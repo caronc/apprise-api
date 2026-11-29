@@ -106,7 +106,7 @@
                  autocomplete="off">
           <button type="submit"
                   id="details-parse"
-                  class="btn waves-effect waves-light"
+                  class="btn btn-primary waves-effect waves-light"
                   disabled>{% trans "Parse" %}</button>
         </div>
         <span id="details-paste-error"
@@ -129,7 +129,7 @@
           </div>
           <div class="plugin-service-actions">
             <a id="details-setup"
-               class="plugin-service-btn plugin-service-btn--external"
+               class="btn-secondary plugin-service-btn plugin-service-btn--external"
                target="_blank"
                rel="nofollow noopener noreferrer">
               <span class="plugin-service-icon" aria-hidden="true">
@@ -138,7 +138,7 @@
               <span>{% trans "Setup Guide" %}</span>
             </a>
             <a id="details-website"
-               class="plugin-service-btn plugin-service-btn--external"
+               class="btn-secondary plugin-service-btn plugin-service-btn--external"
                target="_blank"
                rel="nofollow noopener noreferrer">
               <span class="plugin-service-icon" aria-hidden="true">
@@ -158,7 +158,7 @@
             <i class="material-icons" aria-hidden="true">report</i>
             <span>{% trans "Service Unavailable" %}</span>
             <a id="details-disabled-builder"
-               class="plugin-service-btn plugin-service-btn--external"
+               class="btn-secondary plugin-service-btn plugin-service-btn--external"
                target="_blank"
                rel="nofollow noopener noreferrer"
                title="{% trans "You can still build its URL online." %}"
@@ -213,7 +213,7 @@
                  placeholder="{% trans "Fill in the details above to build the URL." %}">
           <button type="button"
                   id="details-copy"
-                  class="btn-flat value-visibility-toggle"
+                  class="btn-flat btn-icon value-visibility-toggle"
                   aria-label="{% trans "Copy URL" %}"
                   title="{% trans "Copy URL" %}"
                   disabled>
@@ -796,7 +796,7 @@
       row.appendChild(field);
     });
 
-    const remove = appriseIconButton('delete', '{% trans "Remove Value" %}', 'btn-flat notify-template-remove');
+    const remove = appriseIconButton('delete', '{% trans "Remove Value" %}', 'btn-flat btn-danger notify-template-remove');
     remove.addEventListener('click', function () {
       row.remove();
       // Let Add Value check its rows again.
@@ -826,7 +826,7 @@
 
     const add = document.createElement('button');
     add.type = 'button';
-    add.className = 'btn-flat details-map-add';
+    add.className = 'btn-flat btn-secondary details-map-add';
     add.innerHTML = '<i class="material-icons" aria-hidden="true">add</i> ';
     add.appendChild(document.createTextNode('{% trans "Add Value" %}'));
     add.addEventListener('click', function () {

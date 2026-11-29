@@ -691,6 +691,199 @@ class PageBrowserTests(BrowserTestCase):
         self.page.click("#notify-add-reminder")
         expect(time).to_have_value("21:00")
 
+    def test_small_buttons_centre_their_icon_and_keep_its_colour(self):
+        """Each icon-only button on the Configuration List centres its icon, the same wherever it is hovered."""
+        self.open("/cfg/")
+        state = """(b) => {
+          const i = b.querySelector('i.material-icons');
+          const r = b.getBoundingClientRect();
+          const ir = i.getBoundingClientRect();
+          const middle = [ir.left + ir.width / 2, ir.top + ir.height / 2];
+          return {
+            icon: getComputedStyle(i).color,
+            text: getComputedStyle(b).color,
+            looks: /btn-(secondary|danger)/.test(b.className),
+            edge: [r.left + 3, r.top + r.height / 2],
+            mid: middle,
+            off: Math.max(Math.abs(middle[0] - r.left - r.width / 2), Math.abs(middle[1] - r.top - r.height / 2)),
+          };
+        }"""
+        buttons = self.page.locator(".config-list-item .btn-icon:has(i.material-icons)")
+        self.assertGreater(buttons.count(), 0)
+        for index in range(buttons.count()):
+            button = buttons.nth(index)
+            name = button.get_attribute("class")
+            rest = button.evaluate(state)
+            self.assertLessEqual(rest["off"], 1, name)
+            self.page.mouse.move(*rest["edge"])
+            edge = button.evaluate(state)
+            self.page.mouse.move(*rest["mid"])
+            over = button.evaluate(state)
+            self.assertEqual(edge["icon"], over["icon"], name)
+            if rest["looks"]:
+                self.assertEqual(over["icon"], over["text"], name)
+
+    def test_one_banner_shows_at_a_time_until_each_is_dismissed(self):
+        """The support and Apprise Mobile banners take turns; each stays away once closed."""
+        visible = self.page.locator(".support-banner:visible")
+        cookies = {"apprise_support_dismissed", "apprise_mobile_dismissed"}
+        for _ in range(2):
+            self.open("/details/")
+            expect(visible).to_have_count(1)
+            visible.locator(".support-banner-close").click()
+            expect(visible).to_have_count(0)
+
+        # Both are remembered, so neither shows again
+        self.assertEqual(cookies, {c["name"] for c in self.context.cookies()} & cookies)
+        self.open("/details/")
+        expect(visible).to_have_count(0)
+
+    def test_mobile_banner_opens_the_apprise_mobile_dialog(self):
+        """The Apprise Mobile banner's link opens the same dialog as the menu."""
+        support = {"name": "apprise_support_dismissed", "value": "1", "url": self.live_server_url}
+        self.context.add_cookies([support])
+        self.open("/details/")
+        self.page.click("#mobile-banner [data-mobile-app-open]")
+        expect(self.page.locator("#mobile-app-dialog")).to_be_visible()
+
+    def test_add_reminder_in_the_reminders_heading_opens_the_form(self):
+        """Add Reminder in the Reminders heading opens the form with its Reminder section ready."""
+        self.open(f"/cfg/{KEY}#reminders")
+        self.page.click("#reminder-heading-add")
+        expect(self.page.locator("#notify")).to_be_visible()
+        expect(self.page.locator("#reminder-toggle")).to_have_attribute("aria-expanded", "true")
+        expect(self.page.locator("#id_body")).to_be_focused()
+
+    def test_times_can_be_shown_in_the_configuration_timezone(self):
+        """A button beside "Show times in" picks the configuration's timezone, and follows a save that changes it."""
+        config = "asset:\n  timezone: Asia/Kolkata\nurls:\n  - json://localhost:\n      tag: family\n"
+        self.assertTrue(self.cache.put(KEY, config, "yaml"))
+        zone = {"name": "apprise_reminder_zone", "value": "America/New_York", "url": self.live_server_url}
+        self.context.add_cookies([zone])
+        self.open(f"/cfg/{KEY}#reminders")
+        shown = self.page.locator("#reminder-view-zone")
+        button = self.page.locator("#reminder-view-zone-config")
+        expect(shown).to_have_value("America/New_York")
+
+        button.click()
+        expect(shown).to_have_value("Asia/Kolkata")
+        expect(button).to_be_disabled()
+
+        # A save that changes the configuration's timezone hands the new one over
+        self.page.evaluate("window.__appriseConfigZoneChanged('Europe/Paris')")
+        expect(button).to_be_enabled()
+        button.click()
+        expect(shown).to_have_value("Europe/Paris")
+
+        # One this browser cannot show, which Python may still accept, is never applied
+        self.page.evaluate("window.__appriseConfigZoneChanged('posixrules')")
+        expect(button).to_be_disabled()
+        expect(shown).to_have_value("Europe/Paris")
+        # Nor is it offered in the list
+        shown.fill("posix")
+        expect(self.page.locator("#reminder-view-zone-list li")).to_have_count(0)
+
+    def test_a_saved_timezone_the_browser_cannot_show_still_previews(self):
+        """A reminder saved in a timezone the browser does not know still lists its times when edited."""
+        response = self.client.post(
+            f"/reminder/{KEY}/",
+            _reminder("Standup"),
+            content_type="application/json",
+            headers={"authorization": "Basic " + base64.b64encode(b"master:pass").decode()},
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+
+        # The page is told it was saved in "posixrules", which Python may know but browsers do not
+        def unknown_zone(route):
+            answer = route.fetch()
+            route.fulfill(response=answer, body=answer.text().replace('"Etc/UTC"', '"posixrules"'))
+
+        self.page.route(re.compile(rf"/reminder/{KEY}/(\?.*)?$"), unknown_zone)
+        self.page.route(
+            re.compile(r"/preview/\?"),
+            lambda route: route.continue_(url=route.request.url.replace("tz=posixrules", "tz=Etc%2FUTC")),
+        )
+        self.open(f"/cfg/{KEY}#reminders")
+        self.page.click(".fc-listMonth-button")
+        upcoming = self.page.locator(".reminder-upcoming-item").first
+        for choice in ("Edit the series", "Edit this time"):
+            self.page.locator(".fc-list-event .reminder-event-text").first.dblclick()
+            self.page.locator(".reminder-menu button", has_text=choice).click()
+            expect(upcoming).to_be_visible()
+            expect(self.page.get_by_text("This reminder would never be sent")).to_have_count(0)
+            self.open(f"/cfg/{KEY}#reminders")
+            self.page.click(".fc-listMonth-button")
+
+    def test_double_clicking_a_listed_reminder_edits_it(self):
+        """A double click on a row of the calendar's list does what its Edit button does."""
+        response = self.client.post(
+            f"/reminder/{KEY}/",
+            _reminder("Standup"),
+            content_type="application/json",
+            headers={"authorization": "Basic " + base64.b64encode(b"master:pass").decode()},
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+
+        self.open(f"/cfg/{KEY}#reminders")
+        self.page.click(".fc-listMonth-button")
+        row = self.page.locator(".fc-list-event .reminder-event-text").first
+        row.dblclick()
+        # It repeats, so it asks whether to change this time or the whole series
+        self.page.locator(".reminder-menu button", has_text="Edit the series").click()
+        expect(self.page.locator("#id_body")).to_have_value("Time")
+
+    def test_quick_save_leaves_the_default_start_to_the_server(self):
+        """Saved before the preview answers, an untouched default start is left for the server to pick."""
+        # The preview never answers, as on a slow connection
+        self.page.route(re.compile(r"/preview\\?"), lambda route: route.abort())
+        self.open(f"/cfg/{KEY}#notify")
+        self.page.fill("#id_body", "Hi")
+        self.page.click("#notify-add-reminder")
+
+        def adds(response):
+            return response.request.method == "POST" and f"/reminder/{KEY}/" in response.url
+
+        # Only what is sent matters here; the answer is waited for, then set aside.
+        with self.page.expect_response(adds) as answered:
+            self.page.click("#notify-add-reminder")
+        sent = answered.value.request.post_data
+        reminder = json.loads(re.search(r'name="reminder"\r\n\r\n(.*?)\r\n--', sent, re.S).group(1))
+        self.assertNotIn("at", reminder["when"])
+        self.errors.clear()
+
+    def test_quick_save_keeps_the_suggested_start_until_it_passes(self):
+        """The start the server suggested is saved as shown; once it has passed, the server picks again."""
+        self.page.clock.install()
+        self.open(f"/cfg/{KEY}#notify")
+        self.page.fill("#id_body", "Hi")
+        self.page.click("#notify-add-reminder")
+
+        def saved():
+            # Save, and return the reminder the page sent.
+            with self.page.expect_response(
+                lambda response: response.request.method == "POST" and f"/reminder/{KEY}/" in response.url
+            ) as answered:
+                self.page.click("#notify-add-reminder")
+            sent = answered.value.request.post_data
+            return json.loads(re.search(r'name="reminder"\r\n\r\n(.*?)\r\n--', sent, re.S).group(1))
+
+        def suggested():
+            # Wait for the preview to fill in the server's start, and return it as shown.
+            self.page.locator(".reminder-upcoming-item").first.wait_for()
+            return self.page.input_value("#reminder-date") + "T" + self.page.input_value("#reminder-time")
+
+        # Still ahead: saved exactly as shown, so it cannot move to a later hour
+        shown = suggested()
+        self.assertTrue(saved()["when"]["at"].startswith(shown), shown)
+
+        # Passed while the form sat open: left for the server to pick
+        self.page.fill("#id_body", "Hi")
+        suggested()
+        self.page.clock.fast_forward("02:00:00")
+        self.assertNotIn("at", saved()["when"])
+        # Only what is sent matters here, so the answers are set aside
+        self.errors.clear()
+
     def test_reminder_list_search(self):
         """The reminder list search finds a reminder by its title."""
         for name in ("Standup", "Payroll"):
@@ -711,6 +904,46 @@ class PageBrowserTests(BrowserTestCase):
             "document.querySelectorAll('#reminder-list .reminder-card:not(.list-search-hidden)').length === 1"
         )
         self.assertIn("Payroll", self.page.locator(cards).inner_text())
+
+    def test_reminders_tab_search_uses_the_all_view(self):
+        """Searching the Reminders tab switches to All, and clearing it goes back to the earlier view."""
+        for name in ("Standup", "Payroll"):
+            response = self.client.post(
+                f"/reminder/{KEY}/",
+                _reminder(name),
+                content_type="application/json",
+                headers={"authorization": "Basic " + base64.b64encode(b"master:pass").decode()},
+            )
+            self.assertEqual(response.status_code, 200, response.content)
+
+        self.open(f"/cfg/{KEY}#reminders")
+        self.page.click(".fc-timeGridWeek-button")
+        week = self.page.locator(".fc-timeGridWeek-button")
+        expect(week).to_have_class(re.compile(r"fc-button-active"))
+        cards = self.page.locator("#reminder-calendar .reminder-card:visible")
+
+        # Typing switches to All and filters its cards
+        self.page.fill("#reminder-search", "pay")
+        expect(self.page.locator(".fc-reminderAll-button")).to_have_class(re.compile(r"fc-button-active"))
+        expect(cards).to_have_count(1)
+        self.assertIn("Payroll", cards.inner_text())
+
+        # Nothing matching says so, the same way as the Reminder List
+        self.page.fill("#reminder-search", "nothing-like-this")
+        expect(cards).to_have_count(0)
+        expect(self.page.locator("#reminder-search-no-match")).to_be_visible()
+
+        # Clearing goes back to the week
+        self.page.click("#reminder-search-filter .list-search-clear")
+        expect(week).to_have_class(re.compile(r"fc-button-active"))
+        expect(self.page.locator("#reminder-search-no-match")).to_be_hidden()
+
+        # Picking another view while searching ends the search
+        self.page.fill("#reminder-search", "pay")
+        self.page.click(".fc-dayGridMonth-button")
+        expect(self.page.locator("#reminder-search")).to_have_value("")
+        self.page.click(".fc-reminderAll-button")
+        expect(cards).to_have_count(2)
 
     def test_dice_in_the_instructions_matches_its_button(self):
         """The dice drawn in the instructions has the button's picture and name."""

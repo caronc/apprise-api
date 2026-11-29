@@ -32,7 +32,8 @@ _LOG_LEVELS = {
     "TRACE": logging.DEBUG - 1,
 }
 
-# Existing query options accept these familiar truthy first characters.
+# Existing query options accept these familiar truthy first characters, and
+# "on", which a ticked HTML checkbox sends.
 _TRUE_PREFIXES = frozenset(("a", "y", "1", "t", "e", "+"))
 
 
@@ -44,7 +45,7 @@ def parse_bool(value, default=False):
 
     # Empty strings also fall back instead of causing an index error.
     value = str(value).strip().lower()
-    return value[:1] in _TRUE_PREFIXES if value else default
+    return (value[:1] in _TRUE_PREFIXES or value == "on") if value else default
 
 
 def parse_log_level(value, default="WARNING"):

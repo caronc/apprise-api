@@ -74,13 +74,15 @@ class BooleanParsingTests(SimpleTestCase):
     def test_true_prefixes(self):
         """Common affirmative prefixes are accepted."""
         # Every value begins with one of the supported truthy characters.
-        for value in ("active", "yes", "1", "true", "enable", "+", "  Enabled"):
+        # "on" is what a ticked HTML checkbox sends
+        for value in ("active", "yes", "1", "true", "enable", "+", "  Enabled", "on", "On"):
             self.assertTrue(parse_bool(value))
 
     def test_false_and_empty_values(self):
         """Negative and empty values use the expected fallback."""
         # Unrecognized prefixes keep the normal false default.
-        for value in ("no", "false", "0", "disabled", "", "   ", None):
+        # Only "on" itself counts, not other words that start with it
+        for value in ("no", "false", "0", "disabled", "off", "only", "", "   ", None):
             self.assertFalse(parse_bool(value))
 
         # Empty input can also preserve a caller-supplied true default.

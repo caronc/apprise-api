@@ -175,8 +175,8 @@ class AuthGuiTests(SimpleTestCase):
         self.assertIn('data-current-config-id="auth_gui_key"', content)
         self.assertIn('value="auth_current"', content)
         self.assertIn('data-explicit-config-base="/auth/"', content)
-        self.assertIn('class="btn-flat btn-small config-id-apply"', content)
-        self.assertIn('class="btn-flat btn-small config-id-revert"', content)
+        self.assertIn('class="btn-flat btn-icon btn-small config-id-apply"', content)
+        self.assertIn('class="btn-flat btn-icon btn-small config-id-revert"', content)
         self.assertIn('id="config-id-mismatch-notice"', content)
         self.assertIn('class="config-id-mismatch-icon"', content)
         self.assertIn("Changed Config ID Not Applied", content)
@@ -192,10 +192,11 @@ class AuthGuiTests(SimpleTestCase):
         # Starts closed so the randomize button is not clicked by accident
         self.assertIn('<details class="auth-generate">', content)
         # The dice is a full button, and the instructions show it as the one to press
-        self.assertRegex(content, r'id="auth-generate"\s+class="btn waves-effect waves-light auth-randomize-button"')
+        dice = r'id="auth-generate"\s+class="btn btn-icon btn-secondary waves-effect waves-light auth-randomize-button"'
+        self.assertRegex(content, dice)
         self.assertIn('Choose what to generate, then press <span class="auth-generate-dice" role="img"', content)
         self.assertIn("dice.append(generateButton.querySelector('svg').cloneNode(true));", content)
-        self.assertIn('class="btn waves-effect waves-light auth-remove-button"', content)
+        self.assertIn('class="btn btn-danger waves-effect waves-light auth-remove-button"', content)
         self.assertIn('id="auth-mode-status"', content)
         self.assertIn('class="auth-mode-status is-admin"', content)
         # Shown as a card on the right of the heading, with a title and a user icon
@@ -250,13 +251,13 @@ class AuthGuiTests(SimpleTestCase):
         self.assertNotIn("appriseSelect(authAccess);", content)
         self.assertIn("document.querySelectorAll('select:not(.browser-default)').forEach(appriseSelect);", content)
         # Form fields and confirmation dialogs share the same reveal control.
-        self.assertEqual(content.count('class="btn-flat value-visibility-toggle"'), 6)
+        self.assertEqual(content.count('class="btn-flat btn-icon value-visibility-toggle"'), 6)
         self.assertEqual(
-            content.count('class="btn-flat value-visibility-toggle"\n        tabindex="-1"'),
+            content.count('class="btn-flat btn-icon value-visibility-toggle"\n        tabindex="-1"'),
             3,
         )
         self.assertEqual(
-            content.count('class="btn-flat value-visibility-toggle"\n                      tabindex="-1"'),
+            content.count('class="btn-flat btn-icon value-visibility-toggle"\n                      tabindex="-1"'),
             3,
         )
         self.assertIn(">visibility_off</i>", content)
@@ -293,11 +294,11 @@ class AuthGuiTests(SimpleTestCase):
         self.assertIn('name="access"', content)
         self.assertIn('class="auth-access-label"', content)
         self.assertIn('class="auth-access-control-row"', content)
-        self.assertIn('class="btn-flat auth-access-help"', content)
+        self.assertIn('class="btn-flat btn-icon btn-secondary auth-access-help"', content)
         access_help_start = content.index('id="auth-access-help"')
         self.assertIn('tabindex="-1"', content[access_help_start : access_help_start + 500])
         self.assertIn('class="auth-save-result"', content)
-        self.assertIn('class="btn-flat auth-save-copy"', content)
+        self.assertIn('class="btn-flat btn-icon btn-secondary auth-save-copy"', content)
         # Copying credentials includes everything needed to reach the
         # configuration, the Config ID included.
         self.assertIn("'USERNAME=' + savedUsername", content)
@@ -345,7 +346,7 @@ class AuthGuiTests(SimpleTestCase):
         list_content = config_list.content.decode()
         self.assertIn("hideMode ? 'visibility' : 'visibility_off'", list_content)
         self.assertEqual(
-            list_content.count('class="btn-flat value-visibility-toggle"\n                    tabindex="-1"'),
+            list_content.count('class="btn-flat btn-icon value-visibility-toggle"\n                    tabindex="-1"'),
             2,
         )
         # One list-wide toggle and both move fields use Config-ID labels.
@@ -431,7 +432,7 @@ class AuthGuiTests(SimpleTestCase):
         self.assertEqual(content.count('data-1p-ignore="true"'), 4)
         self.assertEqual(content.count('data-bwignore="true"'), 4)
         self.assertEqual(content.count('data-lpignore="true"'), 4)
-        self.assertEqual(content.count('class="btn-flat value-visibility-toggle"'), 8)
+        self.assertEqual(content.count('class="btn-flat btn-icon value-visibility-toggle"'), 8)
         self.assertNotIn('id="auth-generate"', content)
         self.assertNotIn('id="auth-remove"', content)
         self.assertNotIn("secret", content)
@@ -455,7 +456,7 @@ class AuthGuiTests(SimpleTestCase):
         self.assertIn('name="password"', content)
         self.assertIn('name="password_confirm"', content)
         self.assertIn("username: authUsername ? authUsername.value : ''", content)
-        self.assertEqual(content.count('class="btn-flat value-visibility-toggle"'), 8)
+        self.assertEqual(content.count('class="btn-flat btn-icon value-visibility-toggle"'), 8)
         self.assertNotIn("auth-account", content)
         self.assertIn('class="auth-session-nav">', content)
         self.assertIn("auth-logout-link", content)
@@ -616,8 +617,8 @@ class AuthGuiTests(SimpleTestCase):
             "Provide the login credentials required to access the Apprise API.",
             content,
         )
-        self.assertEqual(content.count('class="btn-flat value-visibility-toggle"'), 2)
-        self.assertEqual(content.count('class="btn-flat value-visibility-toggle"\n        tabindex="-1"'), 2)
+        self.assertEqual(content.count('class="btn-flat btn-icon value-visibility-toggle"'), 2)
+        self.assertEqual(content.count('class="btn-flat btn-icon value-visibility-toggle"\n        tabindex="-1"'), 2)
         self.assertIn('aria-controls="id_password"', content)
         self.assertIn('aria-controls="id_key"', content)
         self.assertIn("A Configuration ID is required for non-administrative accounts", content)

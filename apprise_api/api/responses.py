@@ -29,7 +29,7 @@ import logging
 from django.conf import settings
 from django.core.exceptions import RequestDataTooBig
 from django.core.serializers.json import DjangoJSONEncoder
-from django.http import HttpResponse, JsonResponse
+from django.http import HttpResponse, JsonResponse, UnreadablePostError
 from django.shortcuts import render
 from django.utils.translation import gettext_lazy as _
 
@@ -89,6 +89,20 @@ def parse_json_body(request, operation, key=None):
             request,
             _("JSON Payload provided is too large"),
             431,
+        )
+
+    except UnreadablePostError:
+        # The client went away before the whole body arrived.
+        logger.warning(
+            "%s - %s - Request body could not be read%s",
+            operation,
+            request.META.get("REMOTE_ADDR", ""),
+            " using KEY: {}".format(key) if key else "",
+        )
+        return None, error_response(
+            request,
+            _("The message body could not be read"),
+            400,
         )
 
     except (AttributeError, RecursionError, ValueError):

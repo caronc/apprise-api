@@ -5,7 +5,9 @@
 
   // The page language (e.g. "en" or "fr") and the server's own timezone.
   const reminderLocale = '{{ LANGUAGE_CODE|escapejs }}';
-  const reminderServerZone = '{{ config_timezone|escapejs }}';
+  // The configuration's timezone, or the server's when it sets none. A save
+  // that changes it updates this; see __appriseConfigZoneChanged.
+  let reminderServerZone = '{{ config_timezone|escapejs }}';
 
   // dateblock reads these day names in a cron.
   const reminderDayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -19,6 +21,9 @@
     holiday: '{% trans "On a holiday" %}',
     custom: '{% trans "Custom (crontab)" %}'
   };
+
+  // Names the timezone the page shows times in.
+  const reminderShownIn = '{% trans "Shown in {}" %}';
 
   // How a repeating reminder reads: once per unit, or every few units.
   const reminderEveryLabels = {
@@ -75,6 +80,17 @@
   function reminderOwnZone() {
     return Intl.DateTimeFormat().resolvedOptions().timeZone || reminderServerZone;
   }
+  // Whether this browser can show times in a timezone. The server may name
+  // one, such as "posixrules", that the browser does not know.
+  function reminderZoneKnown(zone) {
+    try {
+      // An unknown name throws here.
+      new Intl.DateTimeFormat('en', {timeZone: zone});
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
   // The timezone in use: the saved cookie when it names a real timezone.
   let reminderViewZone = (function () {
     const saved = document.cookie.split('; ').find(function (row) {
@@ -82,12 +98,8 @@
     });
     if (saved) {
       const zone = decodeURIComponent(saved.split('=').slice(1).join('='));
-      try {
-        // An unknown name throws here, and the default is used instead.
-        new Intl.DateTimeFormat('en', {timeZone: zone});
+      if (reminderZoneKnown(zone)) {
         return zone;
-      } catch (e) {
-        // Fall through to the default.
       }
     }
     return reminderOwnZone();
@@ -231,8 +243,10 @@
   }
 
   // A small icon button; its label shows as a tooltip and is read by screen readers.
+  // It takes the shared secondary look unless given classes of its own, such
+  // as 'btn-danger' for one that removes.
   function reminderButton(icon, label, handler, extraClass) {
-    const button = appriseIconButton(icon, label, 'btn-flat reminder-action' + (extraClass ? ' ' + extraClass : ''));
+    const button = appriseIconButton(icon, label, 'btn-flat reminder-action ' + (extraClass || 'btn-secondary'));
     button.addEventListener('click', handler);
     return button;
   }
@@ -325,6 +339,23 @@
     return parts.join(' · ');
   }
 
+  // A small tag naming the timezone the page shows times in, for a reminder
+  // whose own timezone differs, so its times are not read as its own.
+  // Null when the two match.
+  function reminderShownInTag(reminder) {
+    if (reminderViewZone === ((reminder.when || {}).tz || reminderServerZone)) {
+      return null;
+    }
+    const tag = document.createElement('span');
+    const icon = document.createElement('i');
+    tag.className = 'reminder-zone-tag';
+    icon.className = 'material-icons';
+    icon.setAttribute('aria-hidden', 'true');
+    icon.textContent = 'schedule';
+    tag.append(icon, reminderShownIn.replace('{}', reminderViewZone));
+    return tag;
+  }
+
   // How a reminder's last send went: why it was not sent, or else Sent or Failed.
   function reminderLastResult(last) {
     if (last.reason) {
@@ -332,6 +363,36 @@
       return reminderReasons[last.reason] || last.reason;
     }
     return last.ok ? '{% trans "Sent" %}' : '{% trans "Failed" %}';
+  }
+
+  // How a reminder's last send went, as a small coloured label with an icon:
+  // Sent, Skipped or Paused (amber), or Failed (red). Its full reason shows
+  // when hovered, and is what a screen reader reads.
+  function reminderResultPill(last) {
+    const reason = reminderLastResult(last);
+    const [look, icon, word] = !last.reason && last.ok
+      ? ['', 'check_circle', '{% trans "Sent" %}']
+      : last.reason === 'late'
+        ? [' is-warning', 'skip_next', '{% trans "Skipped" %}']
+        : last.reason === 'idle'
+          ? [' is-warning', 'pause_circle', '{% trans "Paused" %}']
+          : [' is-failed', 'error', '{% trans "Failed" %}'];
+    const pill = document.createElement('span');
+    const shown = document.createElement('span');
+    const symbol = document.createElement('i');
+    const spoken = document.createElement('span');
+    pill.className = 'reminder-status reminder-result' + look;
+    shown.setAttribute('aria-hidden', 'true');
+    symbol.className = 'material-icons';
+    symbol.textContent = icon;
+    shown.append(symbol, word);
+    spoken.className = 'sr-only';
+    spoken.textContent = reason;
+    pill.append(shown, spoken);
+    if (reason !== word) {
+      pill.title = reason;
+    }
+    return pill;
   }
 
   // Pausing a repeating reminder stops every time it has, so its button says so.
@@ -552,6 +613,8 @@
     // Finished: nothing left to send, such as a sent one-off or a series past its end.
     const finished = !paused && !reminder.next;
     card.className = 'reminder-card' + (paused ? ' is-paused' : '') + (finished ? ' is-finished' : '');
+    // A search box finds the card by the reminder's name.
+    card.dataset.searchText = reminder.name || '';
     header.className = 'reminder-card-header';
     name.textContent = reminder.name;
     status.className = 'reminder-status';
@@ -561,18 +624,24 @@
     // sent, and how its last send went.
     card.append(header, ...(page.lines ? page.lines(reminder) : []));
     card.append(reminderLine('{% trans "Repeat" %}', reminderSummary(reminder)));
-    // The times sit to the left of the buttons, which drop below them when
-    // the card is too narrow for both.
+    // Its times span the card. The last result sits at the left of the bottom
+    // row with the buttons at its right, so both fit on even a narrow card.
     const footer = document.createElement('div');
-    const times = document.createElement('div');
     footer.className = 'reminder-card-footer';
-    times.className = 'reminder-card-times';
-    times.append(reminderLine('{% trans "Next" %}', paused ? '-' : reminderFormatTime(reminder.next, reminderShowsSeconds(reminder.when, reminder.start))));
+    const next = reminderLine('{% trans "Next" %}', paused ? '-' : reminderFormatTime(reminder.next, reminderShowsSeconds(reminder.when, reminder.start)));
+    // Its times are in the page's timezone; a tag beside Next says so when
+    // that is not its own. Next spans the card, so the tag fits beside it.
+    const shown = reminderShownInTag(reminder);
+    if (shown) {
+      next.append(shown);
+    }
+    card.append(next);
     if (reminder.last) {
-      times.append(reminderLine('{% trans "Last" %}', reminderFormatTime(reminder.last.at) + ' · ' + reminderLastResult(reminder.last)));
+      card.append(reminderLine('{% trans "Last" %}', reminderFormatTime(reminder.last.at)));
+      footer.append(reminderResultPill(reminder.last));
     }
     if ((reminder.attach || []).length) {
-      times.append(reminderLine('{% trans "Attachments" %}', reminderAttachSummary(reminder)));
+      card.append(reminderLine('{% trans "Attachments" %}', reminderAttachSummary(reminder)));
     }
     // Clicking the card, away from its buttons, opens the reminder to change it.
     card.classList.add('is-clickable');
@@ -587,7 +656,7 @@
         page.onEdit(reminder);
       }
     });
-    footer.append(times, reminderActions(reminder, page));
+    footer.append(reminderActions(reminder, page));
     card.append(footer);
     return card;
   }
@@ -595,11 +664,13 @@
   // A reminder's row of buttons, as its card shows them: pause or resume
   // (not once finished), edit, clone, send now, diagnostics and delete.
   // - page: as for reminderCard().
-  function reminderActions(reminder, page) {
+  // - remove: a button that stands in for Delete, on a past send that only
+  //   clears that result. Pausing is left to its upcoming times.
+  function reminderActions(reminder, page, remove) {
     const actions = document.createElement('div');
     actions.className = 'reminder-card-actions';
     // Finished: nothing left to send, so there is nothing to pause.
-    if (reminder.enabled === false || reminder.next) {
+    if (!remove && (reminder.enabled === false || reminder.next)) {
       actions.append(reminderPauseButton(reminder, page));
     }
     actions.append(reminderButton('edit', '{% trans "Edit" %}', function () { page.onEdit(reminder); }));
@@ -610,7 +681,7 @@
       reminderSendButton(page.itemUrl(reminder.id, 'test/')),
       reminderDiagnosticsButton(page.itemUrl(reminder.id, 'diagnostics/')),
       // A card stands for the whole reminder, so it is removed whole.
-      reminderButton('delete', '{% trans "Delete" %}', function () { reminderConfirmDelete(reminder, page, null, true); }, 'reminder-action-delete')
+      remove || reminderButton('delete', '{% trans "Delete" %}', function () { reminderConfirmDelete(reminder, page, null, true); }, 'btn-danger reminder-action-delete')
     );
     return actions;
   }

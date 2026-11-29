@@ -418,7 +418,7 @@ msgid "How much this Config ID's user may save as reminders."
 msgstr "Quanto o usuário deste ID de Configuração pode salvar como lembretes."
 
 #: apprise_api/api/templates/auth.html:266
-#: apprise_api/api/templates/components/config_reminders_tab.html:21
+#: apprise_api/api/templates/components/config_reminders_tab.html:16
 msgid "Reminders used"
 msgstr "Lembretes usados"
 
@@ -795,6 +795,14 @@ msgstr "Sair"
 msgid "If Apprise has been useful to you, please consider supporting its development."
 msgstr "Se Apprise foi útil para você, por favor considere apoiar seu desenvolvimento."
 
+#: apprise_api/api/templates/base.html:304
+msgid "Manage your Apprise configuration and reminders on this server, and send notifications with attachments, from your phone or tablet with the Apprise Mobile companion app."
+msgstr "Gerencie sua configuração e seus lembretes do Apprise neste servidor e envie notificações com anexos pelo celular ou tablet com o app complementar Apprise Mobile."
+
+#: apprise_api/api/templates/base.html:306
+msgid "Check it out"
+msgstr "Confira"
+
 #: apprise_api/api/templates/base.html:242
 msgid "GitHub Sponsors"
 msgstr "Patrocinadores do GitHub"
@@ -874,6 +882,10 @@ msgstr "Construtor de URL do Apprise"
 #: apprise_api/api/templates/login.html:88
 msgid "Get Apprise Mobile"
 msgstr "Obter Apprise Mobile"
+
+#: apprise_api/api/templates/base.html:415
+msgid "Manage your Apprise configuration on this server from your phone or tablet"
+msgstr "Gerencie sua configuração do Apprise neste servidor pelo celular ou tablet"
 
 #: apprise_api/api/templates/base.html:377
 msgid "Support Development"
@@ -1242,6 +1254,10 @@ msgstr "Anos"
 msgid "Custom (crontab)"
 msgstr "Personalizado (crontab)"
 
+#: apprise_api/api/templates/components/reminder_shared_script.html:24
+msgid "Shown in {}"
+msgstr "Mostrado em {}"
+
 #: apprise_api/api/templates/components/config_reminders.html:208
 #: apprise_api/api/templates/components/config_reminders.html:217
 msgid "Drift"
@@ -1411,6 +1427,10 @@ msgstr "Série"
 msgid "Paused"
 msgstr "Pausado"
 
+#: apprise_api/api/templates/components/reminder_shared_script.html:376
+msgid "Skipped"
+msgstr "Ignorado"
+
 #: apprise_api/api/templates/components/config_reminders_script.html:1857
 msgid "Clear this result"
 msgstr "Limpar este resultado"
@@ -1454,9 +1474,13 @@ msgstr "Lembretes"
 msgid "All pre-saved notifications set to be sent at a later time are listed here."
 msgstr "Todas as notificações salvas para envio posterior aparecem aqui."
 
-#: apprise_api/api/templates/components/config_reminders_tab.html:15
+#: apprise_api/api/templates/components/config_reminders_tab.html:36
 msgid "The scheduler is not running, so reminders are saved but not sent."
 msgstr "O agendador não está em execução, então os lembretes são salvos, mas não enviados."
+
+#: apprise_api/api/templates/components/config_reminders_tab.html:39
+msgid "Start it beside the web server with:"
+msgstr "Inicie-o junto ao servidor web com:"
 
 #: apprise_api/api/templates/components/config_reminders_tab.html:35
 #: apprise_api/api/templates/reminder_list.html:44
@@ -1474,8 +1498,12 @@ msgstr "Mostrar horários em"
 
 #: apprise_api/api/templates/components/config_reminders_tab.html:62
 #: apprise_api/api/templates/components/config_reminders_tab.html:63
-msgid "Use my timezone"
-msgstr "Usar meu fuso horário"
+msgid "Use my detected timezone"
+msgstr "Usar meu fuso horário detectado"
+
+#: apprise_api/api/templates/components/config_reminders_tab.html:90
+msgid "Use the configuration timezone"
+msgstr "Usar o fuso horário da configuração"
 
 #: apprise_api/api/templates/components/config_reminders_tab.html:77
 #: apprise_api/api/templates/config.html:686
@@ -1506,8 +1534,8 @@ msgid "Apprise Mobile connects your Android or iOS device to this server. Send a
 msgstr "Apprise Mobile conecta seu dispositivo Android / iOS a este servidor. Envie uma mensagem, uma foto que você acabou de tirar ou qualquer arquivo para um destino, um grupo ou tudo o que você configurou."
 
 #: apprise_api/api/templates/components/mobile_app_dialog.html:35
-msgid "Send notifications and attachments from your phone."
-msgstr "Envie notificações e anexos do seu telefone."
+msgid "Send notifications and attachments from your phone or tablet."
+msgstr "Envie notificações e anexos pelo celular ou tablet."
 
 #: apprise_api/api/templates/components/mobile_app_dialog.html:36
 msgid "Scan the Apprise Mobile Quick Setup QR code to add this server and load a configuration."
@@ -2106,9 +2134,13 @@ msgstr "Configuração Carregada"
 msgid "Show only selected notification services"
 msgstr "Mostrar apenas serviços de notificação selecionados"
 
-#: apprise_api/api/templates/config.html:434
-msgid "<span class=\"loaded-config-heading-status-text\"><span class=\"card-count\" data-count-format=\"plain\">0</span> notification(s) selected for sending</span>"
-msgstr "<span class=\"loaded-config-heading-status-text\"><span class=\"card-count\" data-count-format=\"plain\">0</span> notificação(ões) selecionada(s) para envio</span>"
+#: apprise_api/api/templates/config.html:425
+msgid "Selected for sending"
+msgstr "Selecionados para envio"
+
+#: apprise_api/api/templates/config.html:431
+msgid "Show only selected"
+msgstr "Mostrar só selecionados"
 
 #: apprise_api/api/templates/config.html:446
 msgid "Unsaved Configuration Changes"
@@ -2119,7 +2151,7 @@ msgstr "Alterações de Configuração Não Salvas"
 msgid "The entries below were parsed from the configuration that was last saved, so they may not reflect your recent edits. Save them in the %(config_chip)s section to see the result here."
 msgstr "Os itens abaixo foram extraídos da configuração salva mais recentemente; portanto, podem não refletir suas edições mais recentes. Salve-os na seção %(config_chip)s para visualizar o resultado aqui."
 
-#: apprise_api/api/templates/config.html:452
+#: apprise_api/api/templates/config.html:424
 msgid "Review the parsed destinations below before sending."
 msgstr "Revise os destinos processados ​​abaixo antes de enviar."
 

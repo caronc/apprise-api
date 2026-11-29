@@ -156,10 +156,13 @@ REMINDER_STAMP_FILE = ".reminder.changed"
 HASH_PREFIX_RE = re.compile(r"^[0-9a-f]{2}$")
 
 
-def _configured_datetime(timestamp):
-    """Convert a Unix timestamp to the timezone shown by the API."""
+def _configured_datetime(timestamp, zone=None):
+    """Convert a Unix timestamp to the timezone shown by the API.
+
+    - ``zone``: a timezone name to use instead of the server's own.
+    """
     try:
-        configured_timezone = ZoneInfo(settings.TIME_ZONE)
+        configured_timezone = ZoneInfo(zone or settings.TIME_ZONE)
     except (TypeError, ValueError, ZoneInfoNotFoundError):
         # Startup normally validates this setting. Keep file details usable if
         # an embedded caller supplies an unsupported timezone.
@@ -2088,8 +2091,11 @@ class AppriseConfigCache:
             except OSError as e:
                 logger.warning("Could not restore creation time for KEY %s (%s)", key, e)
 
-    def get_file_times(self, key):
-        """Return stable creation and current modification times, when available."""
+    def get_file_times(self, key, zone=None):
+        """Return stable creation and current modification times, when available.
+
+        - ``zone``: the timezone name to show them in; the server's own when left out.
+        """
         if self.mode == AppriseStoreMode.DISABLED:
             return (None, None)
 
@@ -2102,8 +2108,8 @@ class AppriseConfigCache:
                 return (None, None)
 
             return (
-                _configured_datetime(self._creation_timestamp(key) or file_stat.st_ctime),
-                _configured_datetime(file_stat.st_mtime),
+                _configured_datetime(self._creation_timestamp(key) or file_stat.st_ctime, zone),
+                _configured_datetime(file_stat.st_mtime, zone),
             )
 
         return (None, None)
@@ -2959,8 +2965,14 @@ class AppriseConfigCache:
             # - host: so a scheduler on another machine is never signalled
             # - space: so one in another container sharing the host name
             #   (where the same process ID means another process) is not either
+            # - started: when it started, which diagnostics compare with a late send
             os.ftruncate(descriptor, 0)
-            record = {"pid": os.getpid(), "host": socket.gethostname(), "space": process_space()}
+            record = {
+                "pid": os.getpid(),
+                "host": socket.gethostname(),
+                "space": process_space(),
+                "started": int(time.time()),
+            }
             os.write(descriptor, dumps(record).encode())
             yield True
 
@@ -2985,7 +2997,7 @@ class AppriseConfigCache:
 
             except BlockingIOError:
                 # A running scheduler holds the lock, so its process ID is current.
-                return os.read(descriptor, 256)
+                return os.read(descriptor, 1024)
 
             except OSError:
                 return None
@@ -2999,6 +3011,17 @@ class AppriseConfigCache:
     def scheduler_running(self) -> bool:
         """Return whether a scheduler is running for this configuration directory."""
         return self._scheduler_record() is not None
+
+    def scheduler_started(self) -> int | None:
+        """Return when the running scheduler started, as a UNIX timestamp.
+
+        - ``None`` when none is running, or its record does not say.
+        """
+        try:
+            return int(loads(self._scheduler_record())["started"])
+
+        except (TypeError, ValueError, KeyError):
+            return None
 
     def reminders_changed(self) -> int:
         """Return when reminders last changed, in nanoseconds, or 0 if never."""

@@ -57,7 +57,6 @@ Support Banner
   --section-heading-title: #7de6da;
   --section-heading-subtitle: #b8bec8;
   --section-heading-shadow: rgba(0, 0, 0, 0.22);
-  --config-list-surface: #0d0f12;
   --config-list-row: #15181d;
   --config-list-row-hover: #1c2228;
   --config-list-border: #2a2e38;
@@ -206,6 +205,7 @@ i.material-icons,
 }
 
 i.material-icons:hover,
+.btn-icon:hover i.material-icons,
 .config-id-qr.btn-flat:hover svg,
 .config-id-randomize.btn-flat:hover svg {
   color: #888c96;
@@ -261,12 +261,6 @@ Status & Indicators
   color: #555a62;
 }
 
-.loaded-config-heading-status-text {
-  background-color: #0b3b37;
-  border-color: #2f7f77;
-  color: #cffff9;
-}
-
 :root {
   --review-filter-toggle-bg: #23262f;
   --review-filter-toggle-ring: #3f4552;
@@ -312,30 +306,6 @@ Status & Indicators
 }
 
 
-
-.api-details .plugin-service-btn {
-  color: #c1c3c9 !important;
-  border-color: #555a62;
-  background-color: #23262f;
-}
-
-.api-details .plugin-service-btn:hover {
-  color: #7de6da !important;
-  border-color: #2cb6a6;
-  background-color: #2c3040;
-}
-
-.api-details .plugin-service-btn--external {
-  color: #9cece2 !important;
-  border-color: #2f5a62;
-  background-color: #21353a;
-}
-
-.api-details .plugin-service-btn--external:hover {
-  color: #c3fff7 !important;
-  border-color: #4d8993;
-  background-color: #284149;
-}
 
 #overview strong {
   color: #edeef3 !important;
@@ -401,7 +371,6 @@ Side Nav
   --review-optional-badge-shadow: rgba(0, 0, 0, 0.42);
   --review-autocomplete-scroll-track: #23262f;
   --review-autocomplete-scroll-thumb: #555a62;
-  --review-autocomplete-section-border: #3f4552;
   --review-autocomplete-hover-bg: #34383f;
   --review-autocomplete-hover-text: #7de6da;
   --review-priority-option-bg: #253f43;
@@ -846,21 +815,6 @@ input.config-id-input.is-mismatched {
   color: #f6b45f;
 }
 
-.auth-editor-card .auth-access-help,
-.swal2-popup .auth-save-copy {
-  color: #7de6da;
-  background-color: #263a3a;
-  border-color: #3ab5aa;
-}
-
-.auth-editor-card .auth-access-help:hover,
-.auth-editor-card .auth-access-help:focus-visible,
-.swal2-popup .auth-save-copy:hover,
-.swal2-popup .auth-save-copy:focus-visible {
-  color: #0f1e1c;
-  background-color: #7de6da;
-}
-
 .browser-login-icon,
 .auth-card-icon {
   color: #7de6da;
@@ -918,30 +872,6 @@ input.config-id-input.is-mismatched {
 
 .auth-remove-option {
   border-color: #363942;
-}
-
-.auth-editor-card .auth-remove-button,
-#notify .notify-template-remove,
-#reminders .reminder-action-delete {
-  color: #ff9ca6;
-  background-color: rgba(117, 38, 48, 0.22) !important;
-  border-color: #75404a;
-}
-
-.auth-editor-card .auth-remove-button:hover,
-.auth-editor-card .auth-remove-button:focus-visible,
-#notify .notify-template-remove:hover,
-#notify .notify-template-remove:focus-visible,
-#reminders .reminder-action-delete:hover,
-#reminders .reminder-action-delete:focus-visible {
-  color: #ffd9dd;
-  background-color: rgba(151, 50, 63, 0.4) !important;
-  border-color: #b45b68;
-}
-
-#notify .notify-template-remove i.material-icons,
-#reminders .reminder-action-delete i.material-icons {
-  color: inherit;
 }
 
 /* Solid colours so a highlighted row's tint does not show through. */
@@ -1012,6 +942,11 @@ body .tabs .tab a {
   margin-bottom: -1px;
 }
 
+/* A tab's icon takes its label's colour. */
+body .tabs .tab a i {
+  color: inherit !important;
+}
+
 /* Hover */
 body .tabs .tab a:hover {
   background-color: #2c3040 !important;
@@ -1069,11 +1004,6 @@ input:not([type]):focus:not([readonly])+label {
   color: #2cb6a6;
 }
 
-.file-selected {
-  color: #7de6da;
-  background-color: #23262f;
-}
-
 /* =========================================
 Buttons & Chips
 ========================================= */
@@ -1111,29 +1041,7 @@ Buttons & Chips
   color: #c1c3c9;
 }
 
-#config .config-toolbar .config-url-builder-btn,
-#config .config-toolbar .config-url-builder-btn:visited,
-#config .config-toolbar .config-url-builder-btn:hover,
-#config .config-toolbar .config-url-builder-btn:focus-visible {
-  color: #edeef3 !important;
-}
-
-#notify .notify-form-actions .btn-clear-form {
-  background-color: #3a2226;
-  border-color: #6b3339;
-  color: #e6b8ba;
-}
-
-#notify .notify-form-actions .btn-clear-form:hover,
-#notify .notify-form-actions .btn-clear-form:focus-visible {
-  background-color: #4a262b;
-  border-color: #ef5350;
-  color: #ffcdd2 !important;
-}
-
 /* Small icon buttons share one quiet hover, not the solid button hover. */
-#url-list .copy-url-btn:hover,
-#url-list .review-test-btn:hover,
 .config-id-copy.btn-flat:hover,
 .config-auth-link.btn-flat:hover,
 .config-id-visibility.btn-flat:hover,
@@ -1143,17 +1051,6 @@ Buttons & Chips
 .config-id-randomize.btn-flat:hover,
 .snippet-copy-btn:hover {
   background-color: rgba(255, 255, 255, 0.06);
-}
-
-#url-list .review-test-btn {
-  color: #c1c3c9;
-  background-color: transparent;
-  border-color: transparent;
-}
-
-#url-list .review-test-btn:hover,
-#url-list .review-test-btn:focus-visible {
-  color: #eef4ff;
 }
 
 #url-list .review-test-btn[disabled],
@@ -1214,26 +1111,6 @@ Buttons & Chips
   outline: none;
 }
 
-/* Reminder buttons are small tiles in both themes, like Delete and Resume
-   beside them, which keep their own colours. The rest share a teal outline,
-   the way Delete has a red one. */
-#reminders .reminder-action:not(.reminder-action-delete):not(.reminder-action-resume) {
-  color: #7de6da;
-  background-color: rgba(38, 117, 108, 0.22);
-  border-color: #3f756e;
-}
-
-#reminders .reminder-action:not(.reminder-action-delete):not(.reminder-action-resume):hover,
-#reminders .reminder-action:not(.reminder-action-delete):not(.reminder-action-resume):focus-visible {
-  color: #d9fbf6;
-  background-color: rgba(50, 151, 139, 0.4);
-  border-color: #5bb4a9;
-}
-
-#reminders .reminder-action i.material-icons {
-  color: inherit;
-}
-
 /* Each reminder in the calendar gets one of these colours. They are all cool
    colours led by the theme's teal; red stays for failed sends. */
 #reminders .reminder-color-0 {
@@ -1277,6 +1154,11 @@ Buttons & Chips
   --reminder-event-bg: #24262c;
   --reminder-event-hover: #2a2d34;
   --reminder-event-accent: #5f6570;
+}
+
+/* A time already sent turns the same faded grey when hovered, as it is done. */
+#reminders .fc .reminder-event-past {
+  --reminder-event-hover: #2a2d34;
 }
 
 /* The calendar inside the reminder date picker uses this theme's colours. */
@@ -1341,6 +1223,102 @@ textarea::placeholder {
 
 #url-list .card-panel.url-item-disabled .chip {
   opacity: 0.58;
+}
+
+/* Buttons share three looks across the site:
+   - btn-primary: the main action on a screen (Send, Save, Log In and the
+     like), a teal gradient kept deep so it stands out without glaring.
+   - btn-secondary: every other action, outlined in teal, from text buttons
+     such as Add URL to the small icon tiles beside each reminder or URL.
+   - btn-danger: actions that remove or clear something, outlined in red.
+   An icon in any of them takes the button's own text colour. */
+:root {
+  /* The main action's colours, shared by its buttons and anything else
+     that should stand out the same way. */
+  --primary-gradient: linear-gradient(135deg, #17877b, #0f5f57);
+  --primary-gradient-hover: linear-gradient(135deg, #1c968a, #126b62);
+  --primary-text: #e9fffb;
+  --primary-border: #1f9c8f;
+}
+
+.btn.btn-primary,
+.swal2-popup .swal2-confirm.swal2-styled {
+  color: var(--primary-text) !important;
+  background-color: #127a70 !important;
+  /* Important, as a clicked button's ripple sets its own background image
+     and leaves "none" behind, which would hide the gradient. */
+  background-image: var(--primary-gradient) !important;
+  border: 1px solid var(--primary-border);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+}
+
+.btn.btn-primary:hover,
+.btn.btn-primary:focus-visible,
+.swal2-popup .swal2-confirm.swal2-styled:hover,
+.swal2-popup .swal2-confirm.swal2-styled:focus {
+  background-image: var(--primary-gradient-hover) !important;
+}
+
+.btn-secondary,
+.swal2-popup .swal2-cancel.swal2-styled {
+  color: #7de6da !important;
+  background-color: rgba(38, 117, 108, 0.22) !important;
+  border: 1px solid #3f756e !important;
+}
+
+.btn-secondary:hover,
+.btn-secondary:focus-visible,
+.swal2-popup .swal2-cancel.swal2-styled:hover,
+.swal2-popup .swal2-cancel.swal2-styled:focus {
+  color: #d9fbf6 !important;
+  background-color: rgba(50, 151, 139, 0.4) !important;
+  border-color: #5bb4a9 !important;
+}
+
+.btn-danger,
+.swal2-popup .swal2-confirm.swal2-styled.btn-danger,
+.swal2-popup .swal2-deny.swal2-styled {
+  color: #ff9ca6 !important;
+  background-color: rgba(117, 38, 48, 0.22) !important;
+  background-image: none;
+  border: 1px solid #75404a !important;
+}
+
+.btn-danger:hover,
+.btn-danger:focus-visible,
+.swal2-popup .swal2-confirm.swal2-styled.btn-danger:hover,
+.swal2-popup .swal2-confirm.swal2-styled.btn-danger:focus,
+.swal2-popup .swal2-deny.swal2-styled:hover,
+.swal2-popup .swal2-deny.swal2-styled:focus {
+  color: #ffd9dd !important;
+  background-color: rgba(151, 50, 63, 0.4) !important;
+  background-image: none;
+  border-color: #b45b68 !important;
+}
+
+/* Review tags: outlined until picked, then filled teal. */
+#url-list .url-tags .chip {
+  color: #c1c3c9;
+  background-color: rgba(255, 255, 255, 0.04) !important;
+  border-color: #3f4552;
+}
+
+#url-list .url-tags .chip:hover {
+  color: #7de6da;
+  border-color: #3f756e;
+}
+
+#url-list .url-tags .chip.selected {
+  color: var(--primary-text);
+  background: var(--primary-gradient) !important;
+  border-color: var(--primary-border);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.32);
+}
+
+/* A picked card's bell: a gold gradient with a soft glow. */
+#url-list .card-panel.selected .url-selected-icon .material-icons {
+  background-image: linear-gradient(135deg, #ffe48a, #f5b301 55%, #d98e04);
+  filter: drop-shadow(0 0 4px rgba(245, 179, 1, 0.45));
 }
 
 #url-list .card-panel.url-item-disabled .url-selected-icon i {
@@ -1538,28 +1516,6 @@ Notifications — SweetAlert2
   box-shadow: none !important;
 }
 
-.swal2-popup .swal2-confirm.swal2-styled {
-  background-color: #2cb6a6 !important;
-  color: #0f1e1c !important;
-}
-
-.swal2-popup .swal2-confirm.swal2-styled:hover,
-.swal2-popup .swal2-confirm.swal2-styled:focus {
-  background-color: #38c8b8 !important;
-}
-
-.swal2-popup .swal2-cancel.swal2-styled {
-  background-color: #34383f !important;
-  color: #c1c3c9 !important;
-  border: 1px solid #555a62 !important;
-}
-
-.swal2-popup .swal2-cancel.swal2-styled:hover,
-.swal2-popup .swal2-cancel.swal2-styled:focus {
-  background-color: #3f444d !important;
-  color: #edeef3 !important;
-}
-
 /* Keep dialog controls readable when Materialize changes hover/focus states. */
 .apprise-dialog-close:hover,
 .apprise-dialog-close:focus,
@@ -1642,6 +1598,8 @@ Reminders
   --reminder-accent-soft: rgba(43, 179, 163, 0.14);
   --reminder-paused: #e2c26b;
   --reminder-paused-soft: rgba(226, 194, 107, 0.14);
+  --reminder-finished-stripe: rgba(255, 255, 255, 0.025);
+  --reminder-finished-soft: rgba(143, 148, 157, 0.16);
   --reminder-failed: #ff9ca6;
   --reminder-failed-soft: rgba(255, 156, 166, 0.14);
 }
@@ -1655,7 +1613,9 @@ Reminders
 /* FullCalendar reads its colours from these variables. */
 #reminders .fc {
   --fc-border-color: var(--reminder-card-border);
-  --fc-page-bg-color: transparent;
+  /* The page's own colour, so a row that stays in view while scrolling
+     hides what passes beneath it. */
+  --fc-page-bg-color: #17181c;
   --fc-neutral-bg-color: var(--reminder-card-bg);
   --fc-list-event-hover-bg-color: var(--reminder-accent-soft);
   --fc-today-bg-color: var(--reminder-accent-soft);

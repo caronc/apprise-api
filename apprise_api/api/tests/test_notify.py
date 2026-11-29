@@ -20,6 +20,7 @@
 # LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 # THE SOFTWARE.
+from datetime import UTC, datetime
 from inspect import cleandoc
 import io
 import itertools
@@ -29,6 +30,7 @@ import queue
 import threading
 import time
 from unittest import mock
+from zoneinfo import ZoneInfo
 
 from api import views as runtime_views
 import apprise
@@ -40,6 +42,7 @@ import requests
 from ..exceptions import AppriseAPIImproperlyConfigured
 from ..forms import NotifyForm
 from ..stream_manager import StreamManager
+from ..utils import ConfigCache
 from ..views import (
     _EVENT_SIZE,
     _STREAM_PUT_FAILED,
@@ -145,6 +148,69 @@ class NotifyTests(SimpleTestCase):
             )
         )
         assert fallback == "delivery failed"
+
+    def test_log_times_follow_the_configuration_timezone(self):
+        """Log times show in the timezone given, or else the server's, never raw UTC."""
+        entry = apprise.NotifyLogEntry("INFO", "sent", time=datetime(2026, 1, 1, 12, 0, tzinfo=UTC))
+
+        def shown(zone=None):
+            body = render_notify_response(iter([entry]), json_response=True, content_type="application/json", zone=zone)
+            return json.loads("".join(body))["details"][0][1]
+
+        with override_settings(TIME_ZONE="America/Toronto"):
+            assert shown() == "2026-01-01 07:00:00,000"
+        assert shown("Asia/Kolkata") == "2026-01-01 17:30:00,000"
+
+        # Plain text and HTML show the same time as JSON
+        def rendered(content_type):
+            return "".join(render_notify_response(iter([entry]), False, content_type, zone="Asia/Kolkata"))
+
+        assert rendered("text/plain") == "2026-01-01 17:30:00,000 - INFO - sent"
+        assert '<div class="log_time">2026-01-01 17:30:00,000</div>' in rendered("text/html")
+
+    @override_settings(TIME_ZONE="UTC")
+    @mock.patch("requests.request")
+    def test_notify_logs_use_the_configuration_timezone(self, mock_request):
+        """A send through a configuration that sets a timezone shows its log times in it."""
+        apprise.plugins.NotifyBase.request_rate_per_sec = 0
+        N_MGR["json"].enabled = True
+        response = requests.Request()
+        response.status_code = requests.codes.ok
+        mock_request.return_value = response
+
+        key = "test_notify_log_timezone"
+        self.addCleanup(ConfigCache.clear, key)
+        config = "asset:\n  timezone: Asia/Kolkata\nurls:\n  - json://localhost\n"
+        assert self.client.post("/add/{}".format(key), {"config": config, "format": "yaml"}).status_code == 200
+
+        # The configuration is read once, for both the send and its log times
+        with mock.patch.object(runtime_views.ConfigCache, "get", wraps=runtime_views.ConfigCache.get) as read:
+            sent = self.client.post(
+                "/notify/{}".format(key),
+                {"body": "test"},
+                headers={"Accept": "application/json", "X-Apprise-Log-Level": "info"},
+            )
+        assert read.call_count == 1
+        assert sent.status_code == 200
+        details = json.loads(b"".join(sent.streaming_content))["details"]
+        assert details
+        now = datetime.now(ZoneInfo("Asia/Kolkata")).replace(tzinfo=None)
+        for _level, asctime, _message in details:
+            assert abs((now - datetime.strptime(asctime, "%Y-%m-%d %H:%M:%S,%f")).total_seconds()) < 120
+
+        # A live stream turned away at capacity never looks up the timezone
+        full_manager = StreamManager(capacity=1, queue_size=0)
+        assert full_manager.try_admit()
+        with (
+            mock.patch("api.views._STREAM_MANAGER", full_manager),
+            mock.patch("api.views._config_timezone") as zone,
+            self.assertLogs("django", level="WARNING"),
+        ):
+            refused = self.client.post(
+                "/notify/{}".format(key), {"body": "test"}, headers={"Accept": "text/event-stream"}
+            )
+        assert refused.status_code == 503
+        zone.assert_not_called()
 
     def test_result_response_closes_owned_storage(self):
         """Closing a standard streamed response also closes its result."""

@@ -25,8 +25,10 @@ import base64
 from datetime import datetime
 import hashlib
 import json
+import re
 from unittest import mock
 from unittest.mock import patch
+from zoneinfo import ZoneInfo
 
 from apprise import ConfigFormat
 from django.core.exceptions import RequestDataTooBig
@@ -499,6 +501,25 @@ class AddTests(SimpleTestCase):
 
         # The timezone header is unconditional and still present
         assert response.headers["X-Apprise-Timezone"]
+
+    @override_settings(TIME_ZONE="UTC")
+    def test_configuration_timezone_is_shown(self):
+        """A configuration that sets its own timezone has its file times shown in it."""
+        key = "test_add_timezone"
+        self.addCleanup(ConfigCache.clear, key)
+        config = "asset:\n  timezone: Asia/Kolkata\nurls:\n  - json://localhost\n"
+        response = self.client.post("/add/{}".format(key), {"config": config, "format": "yaml"})
+        assert response.status_code == 200
+        assert response.headers["X-Apprise-Timezone"] == "Asia/Kolkata"
+        mtime = datetime.fromisoformat(response.headers["X-Apprise-Config-MTime"])
+        now = datetime.now(ZoneInfo("Asia/Kolkata")).replace(tzinfo=None)
+        assert abs((now - mtime).total_seconds()) < 120
+
+        # The configuration page shows the same timezone, and its times in it
+        page = self.client.get("/cfg/{}".format(key), headers={"accept": "text/html"}).content.decode()
+        assert re.search(r"data-config-timezone>\s*Asia/Kolkata\s*<", page)
+        shown = re.search(r'data-config-mtime\s+datetime="([^"]+)"', page).group(1)
+        assert abs((now - datetime.fromisoformat(shown)).total_seconds()) < 120
 
     @override_settings(APPRISE_AUTH_REQUIRED=True, APPRISE_BASIC_AUTH_TOKEN=_MASTER_TOKEN)
     def test_add_user_can_replace_own_key_by_url_or_header(self):

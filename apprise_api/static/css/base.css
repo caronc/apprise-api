@@ -104,6 +104,50 @@ table thead {
   cursor: default;
 }
 
+/* Every button's icon takes its text colour (see the theme files for the
+   btn-primary, btn-secondary and btn-danger looks), even while the pointer
+   is on the icon itself, where the themes recolour other icons. */
+.btn-primary i.material-icons,
+.btn-secondary i.material-icons,
+.btn-danger i.material-icons {
+  color: inherit !important;
+}
+
+/* A main action that cannot be used yet drops its colour and fades. */
+.btn.btn-primary:disabled {
+  background-image: none !important;
+  box-shadow: none;
+  opacity: 0.6;
+}
+
+/* Other buttons keep their colour and fade. */
+.btn-secondary:disabled,
+.btn-secondary[disabled],
+.btn-danger:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+/* An icon-only button (btn-icon) centres its icon in its box, whatever the
+   box's size. Without it, Materialize gives the icon the button's full line
+   height, which pushes the icon below the middle. */
+.btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn-icon[hidden] {
+  display: none;
+}
+
+.btn-icon>i.material-icons,
+.btn-icon>span {
+  display: block;
+  margin: 0;
+  line-height: 1;
+}
+
 input:not([type]),
 input[type=text],
 input[type=password],
@@ -231,6 +275,17 @@ input[type=search] {
 /* Outweighs the theme's i.material-icons color rule */
 i.material-icons.support-banner-icon {
   color: #e04c4c;
+}
+
+/* The Apprise Mobile banner's phone is the drawn phone icon, in the site's teal. */
+.support-banner-icon--app {
+  color: var(--mobile-app-accent);
+  vertical-align: middle;
+}
+
+.support-banner-icon--app svg {
+  width: 1rem;
+  height: 1rem;
 }
 
 .support-banner-close {
@@ -1195,7 +1250,6 @@ li.social-theme-nav>a:focus-visible,
   margin-right: 0.16rem;
 }
 
-
 a.apprise-api-ver,
 a.apprise-lib-ver {
   color: inherit;
@@ -1441,9 +1495,6 @@ textarea {
   transition: background-color 0.15s ease, color 0.15s ease;
   border-bottom: none;
 }
-
-
-
 
 /* Apprise API status indicator */
 .api-status-icon {
@@ -2171,7 +2222,6 @@ body.swal2-toast-shown .swal2-container {
   }
 }
 
-
 .api-details .collapsible>li.active>.collapsible-header {
   border-bottom: 1px solid;
 }
@@ -2292,8 +2342,7 @@ body.swal2-toast-shown .swal2-container {
   line-height: 1.25;
 }
 
-.page-section-heading p,
-.page-section-heading__subtitle {
+.page-section-heading p {
   margin: 0.25rem 0 0;
   color: var(--section-heading-subtitle);
   line-height: 1.4;
@@ -2307,6 +2356,59 @@ body.swal2-toast-shown .swal2-container {
   min-width: 0;
   flex: 0 1 auto;
   flex-wrap: wrap;
+}
+
+/* A heading can hold a small card of figures or switches at its right.
+   Once the heading is too narrow for both, the card moves under the title
+   and spans the heading. */
+.page-section-heading--stats {
+  container-type: inline-size;
+}
+
+.page-section-heading--stats>.page-section-heading__copy {
+  flex: 1 1 16rem;
+}
+
+.page-section-heading__card {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin: 0 0 0 auto;
+  padding: 0.5rem 0.9rem;
+  border: 1px solid var(--section-heading-border);
+  border-radius: 0.6rem;
+  background-color: var(--reminder-card-bg);
+}
+
+.page-section-heading__card>div {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.page-section-heading__card dt {
+  color: var(--section-heading-subtitle);
+  font-size: 0.75rem;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+/* A figure, or a switch, on one line of the same height. */
+.page-section-heading__card dd {
+  display: flex;
+  align-items: center;
+  min-height: 1.65rem;
+  margin: 0;
+  color: var(--section-heading-title);
+  font-size: 1.1rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+@container (max-width: 40rem) {
+  .page-section-heading__card {
+    flex-basis: 100%;
+  }
 }
 
 .page-section-heading--card {
@@ -2449,7 +2551,6 @@ body.swal2-toast-shown .swal2-container {
 
 }
 
-
 /* =========================================
 4. Config Page, Tabs & Cards
 ========================================= */
@@ -2581,42 +2682,6 @@ Welcome Page Collapsibles
   margin-bottom: 0.7rem;
 }
 
-.loaded-config-heading h5 {
-  margin: 0;
-}
-
-.loaded-config-heading-meta {
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 0.55rem;
-  flex-shrink: 0;
-  flex-wrap: wrap;
-}
-
-.loaded-config-heading-status {
-  margin: 0;
-  flex-shrink: 0;
-}
-
-.loaded-config-heading-status-text {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.35rem;
-  padding: 0.24rem 0.7rem;
-  border: 1px solid;
-  border-radius: 999px;
-  font-size: 0.92rem;
-  font-weight: 600;
-  line-height: 1.3;
-  white-space: nowrap;
-}
-
-.loaded-config-heading-status-text .card-count {
-  margin-left: 0;
-  font-weight: 800;
-}
-
 .review-selected-filter {
   display: inline-flex;
   align-items: center;
@@ -2734,21 +2799,6 @@ Welcome Page Collapsibles
 }
 
 @media (max-width: 640px) {
-  .loaded-config-heading {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 0.55rem;
-  }
-
-  .loaded-config-heading-status-text {
-    white-space: normal;
-  }
-
-  .loaded-config-heading-meta {
-    align-self: stretch;
-    justify-content: flex-start;
-  }
-
   .loaded-config-tip {
     padding: 0.8rem 0.85rem 0.9rem;
   }
@@ -2835,11 +2885,13 @@ pre code em {
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
+/* Capital letters sit high in their line, so the icon moves down a little
+   to line up with the middle of the label. */
 .tabs .tab a .material-icons {
   position: static;
   font-size: 1.15rem;
   line-height: 1;
-  transform: translateY(-1px);
+  transform: translateY(1px);
 }
 
 .tabs .tab a .card-count,
@@ -2898,6 +2950,7 @@ body .tabs .tab.disabled a:hover i {
 .tabs.config-tabs-compact .tab a i {
   margin-right: 0 !important;
   font-size: 1.45rem;
+  transform: none;
 }
 
 .tabs.config-tabs-compact .tab a .card-count,
@@ -3366,31 +3419,59 @@ body .tabs .tab.disabled a:hover i {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 0.12rem 0.18rem;
+  gap: 0.35rem;
   flex: 1 1 auto;
   min-width: 0;
 }
 
-#url-list .review-test-btn {
+/* Tags are pills the height of the buttons beside them, outlined until
+   picked and filled once they are (colours in the theme files). */
+#url-list .url-tags .chip {
+  display: inline-flex;
+  align-items: center;
+  height: var(--review-control-size);
+  margin: 0;
+  padding: 0 0.75rem;
+  border: 1px solid;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  line-height: 1;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+/* A picked card's bell stands out in gold. */
+#url-list .card-panel.selected .url-selected-icon {
+  opacity: 1;
+}
+
+#url-list .card-panel.selected .url-selected-icon .material-icons {
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+}
+
+/* Copy and test, together at the end of the tag row. */
+#url-list .review-actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 0.25rem;
   margin-left: auto;
+}
+
+#url-list .review-test-btn {
   border-radius: 8px !important;
   padding: 0;
   min-width: var(--review-control-size);
   width: var(--review-control-size);
   height: var(--review-control-size);
   min-height: var(--review-control-size);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   line-height: 1;
   flex: 0 0 auto;
   border: 1px solid transparent;
 }
 
 #url-list .review-test-btn .material-icons {
-  display: block;
   font-size: 1.05rem;
-  line-height: 1;
 }
 
 #url-list .review-test-btn[disabled] {
@@ -3417,9 +3498,6 @@ body .tabs .tab.disabled a:hover i {
 }
 
 #url-list .copy-url-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   width: var(--review-control-size);
   height: var(--review-control-size);
   min-width: var(--review-control-size);
@@ -3427,6 +3505,7 @@ body .tabs .tab.disabled a:hover i {
   margin: 0;
   padding: 0;
   line-height: 1;
+  border: 1px solid transparent;
 }
 
 #url-list .copy-url-btn .material-icons,
@@ -3439,11 +3518,6 @@ body .tabs .tab.disabled a:hover i {
 .snippet-visibility-btn .material-icons,
 .snippet-copy-btn .material-icons {
   font-size: 1.1rem;
-}
-
-#url-list .copy-url-btn .material-icons {
-  display: block;
-  line-height: 1;
 }
 
 @media (max-width: 600px) {
@@ -3646,9 +3720,6 @@ body .tabs .tab.disabled a:hover i {
 }
 
 .config-id-mismatch-action.btn-flat {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   width: 1.35rem;
   min-width: 1.35rem;
   height: 1.35rem;
@@ -3664,7 +3735,6 @@ body .tabs .tab.disabled a:hover i {
 .config-id-mismatch-action.btn-flat i.material-icons {
   color: inherit;
   font-size: 0.95rem;
-  line-height: 1;
 }
 
 .config-id-randomize.btn-flat span,
@@ -3875,8 +3945,8 @@ code.config-id.is-concealed {
   color: var(--config-list-action);
 }
 
-.config-list-collection .config-list-actions .btn-flat:hover,
-.config-list-collection .config-list-actions .btn-flat:focus-visible {
+.config-list-collection .config-list-actions .btn-flat:not(.btn-secondary, .btn-danger):hover,
+.config-list-collection .config-list-actions .btn-flat:not(.btn-secondary, .btn-danger):focus-visible {
   color: var(--mobile-app-accent) !important;
   background: var(--config-list-id-bg);
 }
@@ -4000,15 +4070,6 @@ Authentication Editor
 .auth-mode-status__copy strong {
   font-size: 0.95rem;
   font-weight: 600;
-}
-
-.auth-mode-status__indicator {
-  width: 0.5rem;
-  height: 0.5rem;
-  flex: 0 0 auto;
-  border-radius: 50%;
-  background: currentColor;
-  box-shadow: 0 0 0 0.2rem color-mix(in srgb, currentColor 18%, transparent);
 }
 
 /* As many columns as fit (three on a wide screen, then two), each card only
@@ -4207,9 +4268,6 @@ Authentication Editor
 }
 
 .auth-access-help {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   width: 1.8rem;
   min-width: 1.8rem;
   height: 1.8rem;
@@ -4273,9 +4331,6 @@ Authentication Editor
 }
 
 .swal2-popup .auth-save-copy {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   width: 2.6rem;
   min-width: 2.6rem;
   height: 2.6rem;
@@ -4299,17 +4354,6 @@ Authentication Editor
 .config-id-qr-icon svg {
   overflow: visible;
 }
-
-/* Font icons are centred the same way as the drawn icons (QR, dice) beside them. */
-.config-id-qr.btn-flat,
-.config-id-visibility.btn-flat,
-.config-id-copy.btn-flat {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-
 
 .apprise-qr-popup {
   display: flex;
@@ -4520,20 +4564,10 @@ input[data-concealed-text="true"]:not(.value-is-visible) {
   position: absolute;
   right: 0.75rem;
   top: 0.45rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   min-width: 2rem;
   height: 2rem;
   padding: 0;
   line-height: 2rem;
-}
-
-.value-visibility-toggle .material-icons,
-.config-id-visibility.btn-flat .material-icons,
-.config-id-copy.btn-flat .material-icons {
-  display: block;
-  line-height: 1;
 }
 
 .value-visibility-toggle:focus {
@@ -4996,9 +5030,6 @@ input[data-concealed-text="true"]:not(.value-is-visible) {
 
 /* The generate dice is a full button, the height of the toggles beside it. */
 .auth-randomize-button.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   height: auto;
   min-width: 3rem;
   padding: 0 0.8rem;
@@ -5263,14 +5294,6 @@ input[data-concealed-text="true"]:not(.value-is-visible) {
   background: white;
   cursor: inherit;
   display: block;
-}
-
-.file-selected {
-  line-height: 2.0em;
-  font-size: 1.2rem;
-  border-radius: 5px;
-  padding: 0 1em;
-  overflow: hidden;
 }
 
 /* Health Check */
@@ -5560,14 +5583,10 @@ input[data-concealed-text="true"]:not(.value-is-visible) {
 }
 
 .notify-attach-preview {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   width: 2.5rem;
   min-width: 2.5rem;
   height: 2.75rem;
   padding: 0;
-  border: 1px solid var(--select-border);
   border-radius: 7px;
 }
 
@@ -5877,7 +5896,6 @@ input[data-concealed-text="true"]:not(.value-is-visible) {
   align-items: center;
   flex: 0 0 auto;
   gap: 0.25rem;
-  border: 1px solid var(--select-border);
   border-radius: 8px;
 }
 
@@ -5897,8 +5915,21 @@ input[data-concealed-text="true"]:not(.value-is-visible) {
   gap: 0.55rem;
 }
 
+/* With no template values, a dashed slot sits where their rows will go,
+   in the same border colour as the fields. */
 .notify-template-empty {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   margin: 0.15rem 0;
+  padding: 0.6rem 0.8rem;
+  border: 1px dashed var(--select-border);
+  border-radius: 8px;
+}
+
+.notify-template-empty i.material-icons {
+  color: inherit;
+  font-size: 1.1rem;
 }
 
 .notify-template-row {
@@ -6202,9 +6233,6 @@ input[data-concealed-text="true"]:not(.value-is-visible) {
 }
 
 .notify-template-remove {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   width: 2.5rem;
   min-width: 2.5rem;
   height: 2.75rem;
@@ -6267,7 +6295,6 @@ input[data-concealed-text="true"]:not(.value-is-visible) {
   flex: 0 0 auto;
   font-size: 1.35rem;
   line-height: 1;
-  opacity: 0.85;
 }
 
 .notify-form-actions {
@@ -6607,10 +6634,7 @@ input[data-concealed-text="true"]:not(.value-is-visible) {
   gap: 0.35rem;
   min-height: 2.25rem;
   padding: 0 0.7rem;
-  border: 1px solid var(--notify-log-border);
   border-radius: 0.45rem;
-  color: var(--mobile-app-accent);
-  background: var(--dialog-surface-raised);
   line-height: 2.25rem;
 }
 
@@ -6949,10 +6973,16 @@ Config Page Toolbar (URL Builder)
 Reminders
 ========================================= */
 #reminders .reminder-notice {
-  margin: 0 0 1rem;
-  padding: 0.75rem 1rem;
+  margin: 0 0 0.75rem;
+  padding: 0.4rem 0.75rem;
   border: 1px solid;
   border-radius: 8px;
+  font-size: 0.9rem;
+}
+
+/* The command that starts the scheduler stays on one line. */
+#reminders .reminder-notice code {
+  white-space: nowrap;
 }
 
 /* Cards sit side by side only when each is wide enough for its times and
@@ -6989,12 +7019,7 @@ Reminders
   color: var(--reminder-text);
   background-color: var(--reminder-card-bg);
   border: 1px solid var(--reminder-card-border);
-  border-left: 4px solid var(--reminder-accent);
   border-radius: 8px;
-}
-
-#reminders .reminder-card.is-paused {
-  border-left-color: var(--reminder-paused);
 }
 
 #reminders .reminder-card-header {
@@ -7015,9 +7040,26 @@ Reminders
   border-radius: 1rem;
 }
 
-#reminders .reminder-card.is-paused .reminder-status {
+#reminders .reminder-card.is-paused .reminder-card-header .reminder-status {
   color: var(--reminder-paused);
   background-color: var(--reminder-paused-soft);
+}
+
+/* A finished reminder has nothing left to send, so it sits back from the
+   others: a faint striped fill, softer text and a grey status. Its buttons
+   and its last result keep their colours. */
+#reminders .reminder-card.is-finished {
+  background-image: repeating-linear-gradient(-45deg, transparent 0 0.6rem, var(--reminder-finished-stripe) 0.6rem 1.2rem);
+}
+
+#reminders .reminder-card.is-finished .reminder-card-header>strong,
+#reminders .reminder-card.is-finished .reminder-card-line {
+  color: var(--reminder-muted);
+}
+
+#reminders .reminder-card.is-finished .reminder-card-header .reminder-status {
+  color: var(--reminder-muted);
+  background-color: var(--reminder-finished-soft);
 }
 
 /* A send that failed is marked in red. */
@@ -7025,6 +7067,36 @@ Reminders
   color: var(--reminder-failed);
   background-color: var(--reminder-failed-soft);
   border: 1px solid var(--reminder-failed);
+}
+
+/* A send that was skipped, or held back while paused, is marked in amber. */
+#reminders .reminder-status.is-warning {
+  color: var(--reminder-paused);
+  background-color: var(--reminder-paused-soft);
+}
+
+/* How a send went: a compact pill with an icon and a word, centred in it.
+   A clear edge keeps every result the same height as a failed one. */
+#reminders .reminder-result {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.5rem 0.1rem 0.35rem;
+  border: 1px solid transparent;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  white-space: nowrap;
+}
+
+#reminders .reminder-result>span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+#reminders .reminder-result i.material-icons {
+  color: inherit;
+  font-size: 0.9rem;
+  line-height: 1;
 }
 
 #reminders .reminder-card-line {
@@ -7044,34 +7116,26 @@ Reminders
   padding-top: 0.25rem;
 }
 
-/* The card's last row: its times on the left, its buttons on the right.
-   It fills the rest of the card, so the times stay under Repeat while the
-   buttons sit at the bottom. */
+/* The card's last row: the last result on the left, centred beside the
+   buttons on the right. It fills the rest of the card, so the row sits at
+   the bottom even when a neighbouring card is taller. */
 #reminders .reminder-card-footer {
   display: flex;
   flex: 1 1 auto;
   flex-wrap: wrap;
+  align-content: flex-end;
+  align-items: center;
   gap: 0.35rem 0.75rem;
 }
 
-#reminders .reminder-card-times {
-  display: flex;
-  flex: 1 1 12rem;
-  flex-direction: column;
-  gap: 0.35rem;
-  min-width: 0;
-}
-
-/* Buttons that drop below the times stay at the right. */
+/* Buttons that drop below the result stay at the right. */
 #reminders .reminder-card-footer .reminder-card-actions {
   margin-left: auto;
+  padding-top: 0;
 }
 
 #reminders .reminder-action {
-  display: inline-flex;
   flex: 0 0 2.25rem;
-  align-items: center;
-  justify-content: center;
   width: 2.25rem;
   height: 2.25rem;
   padding: 0;
@@ -7081,10 +7145,8 @@ Reminders
 }
 
 #reminders .reminder-action i.material-icons {
-  display: block;
   width: 1.25rem;
   height: 1.25rem;
-  margin: 0;
   font-size: 1.25rem;
   line-height: 1.25rem;
   text-align: center;
@@ -7105,7 +7167,6 @@ Reminders
 .swal2-popup.reminder-diagnostics-popup .swal2-html-container {
   text-align: left;
 }
-
 
 /* A reminder's diagnostics: shown whole, so only the dialog scrolls. Long
    lines wrap rather than scroll sideways. The theme colours the code. */
@@ -7274,6 +7335,104 @@ Reminders
   font-size: 1.25rem;
 }
 
+/* The calendar's own controls read as a sub-heading, like the section
+   heading above it. */
+#reminders .fc .fc-header-toolbar {
+  margin-bottom: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--section-heading-border);
+  border-radius: 0.65rem;
+  background: linear-gradient(118deg,
+      var(--section-heading-start),
+      var(--section-heading-end));
+}
+
+#reminders .fc .fc-header-toolbar .fc-toolbar-title {
+  color: var(--section-heading-title);
+}
+
+/* The page script moves this row into the toolbar, under its controls:
+   "Show times in" on the left and the search on the right, each with its
+   label beside its field. They share the row, each growing to fill its half,
+   until it is too narrow for both; then each takes a row of its own. */
+#reminders .fc-header-toolbar .reminder-toolbar-row {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  order: 1;
+  gap: 0.5rem 1.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--section-heading-border);
+}
+
+/* FullCalendar spaces the parts of each toolbar section with a margin; the
+   gaps here space them instead. */
+#reminders .fc-header-toolbar .reminder-toolbar-row>*,
+#reminders .fc-header-toolbar .list-search>* {
+  margin: 0 !important;
+}
+
+#reminders .fc-header-toolbar .reminder-view-zone,
+#reminders .fc-header-toolbar .list-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  max-width: none;
+  margin: 0;
+}
+
+#reminders .fc-header-toolbar .reminder-view-zone label,
+#reminders .fc-header-toolbar .list-search label {
+  margin: 0;
+  color: var(--section-heading-subtitle);
+  font-size: 0.9rem;
+}
+
+#reminders .fc-header-toolbar .reminder-view-zone,
+#reminders .fc-header-toolbar #reminder-search-filter {
+  flex: 1 1 24rem;
+  min-width: 0;
+}
+
+/* Each field fills what its label leaves, so the search ends in line with
+   the buttons above. */
+#reminders .fc-header-toolbar .reminder-view-zone-row,
+#reminders .fc-header-toolbar .list-search .concealed-field {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+
+#reminders .fc-header-toolbar .reminder-view-zone input,
+#reminders .fc-header-toolbar .reminder-view-zone-reset,
+#reminders .fc-header-toolbar .list-search input {
+  min-height: 2.4rem;
+  height: 2.4rem;
+}
+
+#reminders .fc-header-toolbar .reminder-view-zone-reset {
+  width: 2.4rem;
+}
+
+/* On a wider screen it stays in sight while a long calendar scrolls. A phone
+   keeps its room, as the site header already stays at the top there. */
+@media (min-width: 601px) {
+  #reminders .fc .fc-header-toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+  }
+
+  /* The calendar's own sticky rows (weekday names, and a list's days) stop
+     just under the toolbar rather than sliding beneath it. The page script
+     keeps the toolbar's height up to date. */
+  #reminders .fc .fc-scrollgrid-section-sticky>*,
+  #reminders .fc .fc-list-sticky .fc-list-day>* {
+    top: var(--reminder-toolbar-height, 0px);
+  }
+}
+
 /* Dates and reminder names are links, but should read as plain text. */
 #reminders .fc a {
   color: var(--reminder-text) !important;
@@ -7283,6 +7442,43 @@ Reminders
 #reminders .fc .fc-list-table {
   border-collapse: separate;
   border-spacing: 0 0.35rem;
+  /* The spacing only belongs between rows, not above the first or below the last. */
+  margin: -0.35rem 0;
+}
+
+/* The list has no frame of its own. Each day is a rounded band with its
+   times under it, and a wider gap before the next day. */
+#reminders .fc-theme-standard .fc-list {
+  border: 0;
+}
+
+/* A day's band stays in view while its times scroll by, so it has the
+   page's colour around it and sits above their buttons. */
+#reminders .fc .fc-list-day>th {
+  z-index: 2;
+  border: 0;
+  background: var(--fc-page-bg-color);
+}
+
+#reminders .fc .fc-list-day:not(:first-child)>th {
+  padding-top: 0.75rem;
+}
+
+/* The date and weekday sit at either end, centred in a slim band. */
+#reminders .fc .fc-list-day-cushion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.45rem 0.85rem;
+  border: 1px solid var(--reminder-card-border);
+  border-radius: 7px;
+  line-height: 1.3;
+}
+
+/* FullCalendar's float clearing is not needed in a flex row. */
+#reminders .fc .fc-list-day-cushion::after {
+  display: none;
 }
 
 #reminders .fc .fc-list-event td {
@@ -7294,7 +7490,6 @@ Reminders
 #reminders .fc .fc-list-event .fc-list-event-time {
   width: 7rem;
   padding-left: 0.85rem;
-  border-left: 4px solid var(--reminder-event-accent);
   border-radius: 7px 0 0 7px;
   font-weight: 600;
 }
@@ -7327,7 +7522,7 @@ Reminders
 
 #reminders .fc .fc-list-event.is-paused .reminder-status {
   color: var(--notify-log-muted);
-  background-color: transparent;
+  background: transparent;
   border: 1px solid var(--notify-log-muted);
 }
 
@@ -7374,6 +7569,28 @@ Reminders
   padding-top: 0;
 }
 
+/* A small tag after a reminder's details naming the timezone its times are
+   shown in, when that is not its own. */
+#reminders .reminder-zone-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  margin-left: 0.5rem;
+  padding: 0 0.45rem;
+  border: 1px solid var(--reminder-card-border);
+  border-radius: 1rem;
+  color: var(--reminder-muted);
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+#reminders .reminder-zone-tag i.material-icons {
+  color: inherit;
+  font-size: 0.85rem;
+}
+
 /* Week and month views colour each reminder the same way. */
 #reminders .fc .fc-event[class*="reminder-color-"] {
   --fc-event-bg-color: var(--reminder-event-accent);
@@ -7386,23 +7603,114 @@ Reminders
   --fc-event-border-color: var(--reminder-failed);
 }
 
+/* A time already sent is drawn as an outline in its reminder's colour, so it
+   still matches its series but reads as spent rather than still to come. */
 #reminders .fc .reminder-event-past:not(.fc-list-event) {
+  --fc-event-bg-color: var(--reminder-card-bg);
+  --fc-event-text-color: var(--fc-event-border-color);
   opacity: 0.75;
 }
 
-/* In the list only the text fades, so the result and buttons stay clear. */
+/* Month view shows it as a ring instead of a filled dot. */
+#reminders .fc .reminder-event-past .fc-daygrid-event-dot {
+  box-sizing: border-box;
+  width: 8px;
+  height: 8px;
+  border-width: 2px;
+}
+
+/* In the list it loses its fill and gets a dashed edge, and only the text
+   fades, so the result and buttons stay clear. */
+#reminders .fc .fc-list-event.reminder-event-past:not(:hover) td {
+  background: transparent;
+}
+
+#reminders .fc .fc-list-event.reminder-event-past {
+  --reminder-spent-edge: color-mix(in srgb, var(--reminder-event-accent) 35%, transparent);
+}
+
+#reminders .fc .fc-list-event.reminder-event-past td {
+  border-top: 1px dashed var(--reminder-spent-edge);
+  border-bottom: 1px dashed var(--reminder-spent-edge);
+}
+
+#reminders .fc .fc-list-event.reminder-event-past .fc-list-event-title {
+  border-right: 1px dashed var(--reminder-spent-edge);
+}
+
 #reminders .fc .fc-list-event.reminder-event-past .fc-list-event-time {
+  border-left: 1px dashed var(--reminder-spent-edge);
   color: var(--reminder-muted);
+}
+
+/* A result keeps its own colour over a row's hover tint: its soft colour is
+   laid over the card colour, so the row never shows through. */
+#reminders .fc .fc-list-event .reminder-status {
+  background: linear-gradient(var(--reminder-accent-soft), var(--reminder-accent-soft)) var(--reminder-card-bg);
+}
+
+#reminders .fc .fc-list-event .reminder-status.is-failed {
+  background: linear-gradient(var(--reminder-failed-soft), var(--reminder-failed-soft)) var(--reminder-card-bg);
+}
+
+#reminders .fc .fc-list-event .reminder-status.is-warning {
+  background: linear-gradient(var(--reminder-paused-soft), var(--reminder-paused-soft)) var(--reminder-card-bg);
 }
 
 #reminders .fc .fc-list-event.reminder-event-past .reminder-event-text {
   opacity: 0.75;
 }
 
-#reminders .reminder-usage {
+/* The usage card and Add Reminder sit together at the right of the heading,
+   each taking a row of its own under the title once the heading is narrow. */
+#reminders .reminder-heading-side {
   display: flex;
+  flex: 0 1 auto;
   flex-wrap: wrap;
-  gap: 0.5rem 1.5rem;
+  align-items: stretch;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-left: auto;
+}
+
+#reminders .reminder-heading-add {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  height: auto;
+  min-height: 2.75rem;
+  margin: 0;
+  padding: 0 1.1rem;
+  border-radius: 0.6rem;
+  line-height: 1.2;
+}
+
+#reminders .reminder-heading-add i.material-icons {
+  color: inherit;
+  font-size: 1.3rem;
+}
+
+/* Too narrow for the card and button beside the title: under it, the card
+   stretches and the button stays at its end. The button alone fits beside it. */
+@container (max-width: 50rem) {
+  #reminders .reminder-heading-side:has(.page-section-heading__card) {
+    flex-basis: 100%;
+  }
+
+  #reminders .reminder-heading-side .page-section-heading__card {
+    flex: 1 1 auto;
+  }
+}
+
+/* Narrower still, the button gets a row of its own across the heading. */
+@container (max-width: 40rem) {
+
+  #reminders .reminder-heading-side,
+  #reminders .reminder-heading-add {
+    flex-basis: 100%;
+  }
 }
 
 /* The section header opens and closes the Reminders section. */
@@ -7463,7 +7771,8 @@ Reminders
   box-shadow: inset 0 2px 0 var(--mobile-app-accent), inset 0 -2px 0 var(--mobile-app-accent), inset -2px 0 0 var(--mobile-app-accent);
 }
 
-/* "Show times in" sits above the calendar, with a button back to the browser's timezone. */
+/* "Show times in" sits above the calendar until it moves into its toolbar, with
+   a button back to the browser's timezone. */
 #reminders .reminder-view-zone {
   max-width: 25rem;
   margin: 0 0 1rem;
@@ -7481,35 +7790,11 @@ Reminders
 
 #reminders .reminder-view-zone-reset,
 #reminder-form .reminder-holiday-step button {
-  display: inline-flex;
   flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
   width: 2.75rem;
   height: 2.75rem;
   padding: 0;
-  border: 1px solid var(--select-border);
   border-radius: 7px;
-  background: var(--select-bg);
-  color: var(--mobile-app-accent);
-}
-
-#reminders .reminder-view-zone-reset:hover,
-#reminders .reminder-view-zone-reset:focus-visible,
-#reminder-form .reminder-holiday-step button:hover,
-#reminder-form .reminder-holiday-step button:focus-visible {
-  border-color: var(--select-border-hover);
-}
-
-#reminders .reminder-view-zone-reset:disabled,
-#reminder-form .reminder-holiday-step button:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
-#reminders .reminder-view-zone-reset i.material-icons,
-#reminder-form .reminder-holiday-step button i.material-icons {
-  color: inherit;
 }
 
 /* Select all, none and invert, small beside the Days and Months labels. */
@@ -7521,9 +7806,6 @@ Reminders
 }
 
 #reminder-form .reminder-pick-actions button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   width: 1.75rem;
   height: 1.6rem;
   padding: 0;

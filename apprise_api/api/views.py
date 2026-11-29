@@ -732,19 +732,25 @@ def service_optional(notification, url):
     return bool(optional)
 
 
-def _notify_log_asctime(entry):
-    """Format a notification log time as ``YYYY-MM-DD HH:MM:SS,mmm``."""
+def _notify_log_asctime(entry, zone=None):
+    """Format a notification log time as ``YYYY-MM-DD HH:MM:SS,mmm``.
+
+    - ``zone``: the timezone name to show it in; the server's own when left out.
+    """
+    when = entry.time.astimezone(ZoneInfo(zone or settings.TIME_ZONE))
     return "{},{:03d}".format(
-        entry.time.strftime("%Y-%m-%d %H:%M:%S"),
-        entry.time.microsecond // 1000,
+        when.strftime("%Y-%m-%d %H:%M:%S"),
+        when.microsecond // 1000,
     )
 
 
-def render_notify_logs(entries, json_response, content_type):
+def render_notify_logs(entries, json_response, content_type, zone=None):
     """Yield logs as JSON, HTML, or plain text.
 
     Entries are read only as the response needs them, including logs stored on
     disk.
+
+    - ``zone``: the timezone name their times are shown in; see ``_notify_log_asctime()``.
     """
     if json_response:
         # Open the details array before reading its first log entry.
@@ -755,7 +761,7 @@ def render_notify_logs(entries, json_response, content_type):
             # Encode one entry at a time.
             yield separator
             yield json.dumps(
-                [entry.level, _notify_log_asctime(entry), entry.message],
+                [entry.level, _notify_log_asctime(entry, zone), entry.message],
                 cls=JSONEncoder,
                 separators=(",", ":"),
             )
@@ -777,7 +783,7 @@ def render_notify_logs(entries, json_response, content_type):
                 '<div class="log_msg">{message}</div></li>'
             ).format(
                 level=entry.level,
-                time=_notify_log_asctime(entry),
+                time=_notify_log_asctime(entry, zone),
                 message=escape(entry.message),
             )
 
@@ -788,7 +794,7 @@ def render_notify_logs(entries, json_response, content_type):
     separator = ""
     for entry in entries:
         yield separator
-        yield str(entry)
+        yield "{} - {} - {}".format(_notify_log_asctime(entry, zone), entry.level, entry.message)
         separator = "\n"
 
 
@@ -797,20 +803,24 @@ def render_notify_response(
     json_response,
     content_type,
     error=None,
+    zone=None,
 ):
-    """Yield the complete HTTP response while keeping log entries lazy."""
+    """Yield the complete HTTP response while keeping log entries lazy.
+
+    - ``zone``: the timezone name log times are shown in.
+    """
     if json_response:
         # Preserve the documented response envelope around streamed details.
         yield '{"error":'
         yield json.dumps(error, cls=JSONEncoder, separators=(",", ":"))
         yield ',"details":'
-        yield from render_notify_logs(entries, True, content_type)
+        yield from render_notify_logs(entries, True, content_type, zone)
         yield "}"
         return
 
     # Track whether plain text produced anything before using an error fallback.
     rendered = False
-    for chunk in render_notify_logs(entries, False, content_type):
+    for chunk in render_notify_logs(entries, False, content_type, zone):
         rendered = True
         yield chunk
 
@@ -822,7 +832,7 @@ def render_notify_response(
 class _ResultLogResponse:
     """Stream one result and close its temporary log storage."""
 
-    def __init__(self, result, json_response, content_type, error=None):
+    def __init__(self, result, json_response, content_type, error=None, zone=None):
         # The result remains open until Django finishes or closes this stream.
         self._result = result
 
@@ -835,6 +845,9 @@ class _ResultLogResponse:
         # Failed notifications include this message in the response envelope.
         self._error = error
 
+        # The timezone name log times are shown in.
+        self._zone = zone
+
         # Closing is safe to request more than once.
         self._closed = False
 
@@ -846,6 +859,7 @@ class _ResultLogResponse:
                 self._json_response,
                 self._content_type,
                 error=self._error,
+                zone=self._zone,
             )
 
         finally:
@@ -868,13 +882,18 @@ def stream_result_response(
     content_type,
     status,
     error=None,
+    zone=None,
 ):
-    """Stream a response and release result storage when it closes."""
+    """Stream a response and release result storage when it closes.
+
+    - ``zone``: the timezone name log times are shown in.
+    """
     content = _ResultLogResponse(
         result,
         json_response,
         content_type,
         error=error,
+        zone=zone,
     )
 
     response = StreamingHttpResponse(
@@ -990,12 +1009,15 @@ def stream_notify_response(
     webhook_source=None,
     match_always=True,
     stream_manager=None,
+    zone=None,
 ):
     """
     Stream notification progress while ``notify()`` runs in the background.
 
     Send logs as they occur, followed by a ``result`` or ``error`` event.
     Release the active slot when work stops and admission when the stream closes.
+
+    - ``zone``: the timezone name log times are shown in.
     """
     events = _SpooledEventQueue()
     finished = threading.Event()
@@ -1026,7 +1048,7 @@ def stream_notify_response(
             "log",
             {
                 "level": entry.level,
-                "asctime": _notify_log_asctime(entry),
+                "asctime": _notify_log_asctime(entry, zone),
                 "message": entry.message,
                 # Include the service type, never its sensitive target URL.
                 "service": getattr(service, "service_name", None),
@@ -1157,7 +1179,7 @@ def stream_notify_response(
                     "log",
                     {
                         "level": entry.level,
-                        "asctime": _notify_log_asctime(entry),
+                        "asctime": _notify_log_asctime(entry, zone),
                         "message": entry.message,
                         "service": None,
                     },
@@ -1913,7 +1935,9 @@ class ConfigView(View):
 
         auth_state = Authentication.config_state(key, request)
         auth_username = auth_state.username
-        config_created, config_mtime = ConfigCache.get_file_times(key)
+        # Times on the page are shown in the configuration's own timezone, when it sets one.
+        config_timezone = _config_timezone(*ConfigCache.get(key))
+        config_created, config_mtime = ConfigCache.get_file_times(key, config_timezone)
 
         return render(
             request,
@@ -1929,7 +1953,7 @@ class ConfigView(View):
                 "auth_username": auth_username or "",
                 "config_created": config_created,
                 "config_mtime": config_mtime,
-                "config_timezone": settings.TIME_ZONE,
+                "config_timezone": config_timezone,
                 # Reminders show only when the API would let this caller use them.
                 "reminders_allowed": reminders_allowed(request, key),
                 # The Apprise URLs rows show for callers who may send to URLs of
@@ -2191,6 +2215,59 @@ def _yaml_refused(content, asset):
     with own_logs(logging.ERROR) as logs:
         ConfigBase.config_parse_yaml(sections, asset=asset)
     return bool(logs.getvalue())
+
+
+def _config_timezone(content: str | None, config_format: str | None) -> str:
+    """Return the timezone a configuration's times are shown and read in.
+
+    - ``content`` and ``config_format``: the configuration as ``ConfigCache.get()``
+      returns it, so a caller that already read it reads it only once.
+    - Its YAML ``asset: timezone`` (or ``tz``), when Apprise accepts it.
+    - Otherwise the server's own (``TIME_ZONE``).
+    """
+    if not content or config_format != apprise.ConfigFormat.YAML.value:
+        return settings.TIME_ZONE
+
+    try:
+        # A value YAML cannot build, such as a date that does not exist,
+        # raises ValueError.
+        document = yaml.safe_load(content)
+    except (RecursionError, ValueError, yaml.YAMLError):
+        return settings.TIME_ZONE
+
+    section = document.get("asset") if isinstance(document, dict) else None
+    if not isinstance(section, dict):
+        return settings.TIME_ZONE
+
+    # Apprise only reads a text value, and ``timezone`` before ``tz``. Any
+    # other value, such as a deeply nested list, is never written back out.
+    zone = section.get("timezone", section.get("tz"))
+    if not isinstance(zone, str):
+        return settings.TIME_ZONE
+
+    # Apprise reads the timezone itself, so the API accepts exactly what it
+    # does; an asset it leaves unchanged means none was set.
+    asset = apprise.AppriseAsset()
+    unset = asset.tzinfo
+    try:
+        ConfigBase.config_parse_yaml(yaml.safe_dump({"asset": {"timezone": zone}, "urls": []}), asset=asset)
+    except ValueError:
+        # Some Apprise releases let a malformed name, such as a path, raise.
+        return settings.TIME_ZONE
+    return settings.TIME_ZONE if asset.tzinfo is unset else str(asset.tzinfo)
+
+
+def _reminder_zone(key: str, content: Any) -> str | None:
+    """Return the timezone a reminder is read in when its ``when`` names none.
+
+    - ``None`` when it names one, so the configuration is only read when needed.
+    - Call it before taking the reminder lock, as reading the configuration
+      can be slow; see ``_config_timezone()``.
+    """
+    when = content.get("when") if isinstance(content, dict) else None
+    if isinstance(when, dict) and when.get("tz"):
+        return None
+    return _config_timezone(*ConfigCache.get(key))
 
 
 @method_decorator(never_cache, name="dispatch")
@@ -2527,12 +2604,13 @@ class AddView(View):
                 status=status,
             )
         )
-        config_created, config_mtime = ConfigCache.get_file_times(key)
+        config_timezone = _config_timezone(*ConfigCache.get(key))
+        config_created, config_mtime = ConfigCache.get_file_times(key, config_timezone)
         if config_created is not None:
             response["X-Apprise-Config-Created"] = config_created.isoformat(timespec="seconds")
         if config_mtime is not None:
             response["X-Apprise-Config-MTime"] = config_mtime.isoformat(timespec="seconds")
-        response["X-Apprise-Timezone"] = settings.TIME_ZONE
+        response["X-Apprise-Timezone"] = config_timezone
         return response
 
 
@@ -3331,8 +3409,12 @@ def _notify_log_level(request, key=None):
     return logging.INFO
 
 
-def _deliver_notification(request, a_obj, content, attach, json_response, stream_response, tag, key=None):
-    """Run and render the common stateful/stateless notification path."""
+def _deliver_notification(request, a_obj, content, attach, json_response, stream_response, tag, key=None, stored=None):
+    """Run and render the common stateful/stateless notification path.
+
+    - ``stored``: the configuration and its format that were sent through, as
+      ``ConfigCache.get()`` returns them; log times are shown in its timezone.
+    """
     if json_response:
         content_type = "application/json"
     else:
@@ -3353,27 +3435,32 @@ def _deliver_notification(request, a_obj, content, attach, json_response, stream
         "log_level": level,
     }
 
-    if stream_response:
-        # Reserve capacity before creating another background stream thread.
-        if not _STREAM_MANAGER.try_admit():
-            # Record the rejection without including notification content.
-            logger.warning(
-                "NOTIFY - %s - Live notification stream rejected; capacity reached",
-                request.META["REMOTE_ADDR"],
-            )
-            # Tell the caller when it is reasonable to try again.
-            return error_response(
-                request,
-                _("The server is temporarily unable to start a new live notification stream"),
-                ResponseCode.service_unavailable,
-                headers={"Retry-After": str(settings.APPRISE_STREAM_RETRY_AFTER_SECONDS)},
-            )
+    # Reserve capacity before creating another background stream thread.
+    if stream_response and not _STREAM_MANAGER.try_admit():
+        # Record the rejection without including notification content.
+        logger.warning(
+            "NOTIFY - %s - Live notification stream rejected; capacity reached",
+            request.META["REMOTE_ADDR"],
+        )
+        # Tell the caller when it is reasonable to try again.
+        return error_response(
+            request,
+            _("The server is temporarily unable to start a new live notification stream"),
+            ResponseCode.service_unavailable,
+            headers={"Retry-After": str(settings.APPRISE_STREAM_RETRY_AFTER_SECONDS)},
+        )
 
+    # The caller sees log times in its configuration's timezone; a stateless
+    # send has none, so the server's is used.
+    zone = None if stored is None else _config_timezone(*stored)
+
+    if stream_response:
         return stream_notify_response(
             a_obj,
             body=content.get("body"),
             webhook_source=request.META.get("REMOTE_ADDR", ""),
             stream_manager=_STREAM_MANAGER,
+            zone=zone,
             **notify_kwargs,
         )
 
@@ -3420,6 +3507,7 @@ def _deliver_notification(request, a_obj, content, attach, json_response, stream
             content_type=content_type,
             status=status,
             error=msg,
+            zone=zone,
         )
 
     if key is None:
@@ -3436,6 +3524,7 @@ def _deliver_notification(request, a_obj, content, attach, json_response, stream
         json_response=json_response,
         content_type=content_type,
         status=ResponseCode.okay,
+        zone=zone,
     )
 
 
@@ -4050,6 +4139,7 @@ class StatefulNotifyView(View):
             stream_response,
             tag,
             key=key,
+            stored=(config, format),
         )
 
 
@@ -4981,10 +5071,12 @@ def _clean_reminder_moment(content: dict, field: str) -> str | None:
         raise _invalid_reminder_field(field) from None
 
 
-def _clean_reminder_time(content: dict, now: datetime | None = None) -> dict:
+def _clean_reminder_time(content: dict, now: datetime | None = None, zone: str | None = None) -> dict:
     """Check a reminder's ``when``, ``start``, ``until`` and ``count`` fields.
 
     - An ``every`` rule without ``at`` counts from ``start``, or else from now.
+    - ``zone``: the timezone used when ``when`` names none; the server's own
+      when left out. See ``_config_timezone()``.
     - ``now``: given for a new reminder, which may leave out its schedule
       (a ``when`` holding at most ``tz``). It is then sent once, at
       ``start``, or else at ``new_start()``.
@@ -5008,8 +5100,8 @@ def _clean_reminder_time(content: dict, now: datetime | None = None) -> dict:
     # A time of day alone is given a date once the holiday is checked.
     start = None if clock is not None else _clean_reminder_moment(content, "start")
 
-    # Times are read in the reminder's timezone, or the server's when none is set.
-    tz = (when.get("tz") if isinstance(when, dict) else None) or settings.TIME_ZONE
+    # Times are read in the reminder's timezone, or the default when none is set.
+    tz = (when.get("tz") if isinstance(when, dict) else None) or zone or settings.TIME_ZONE
     try:
         zone = find_zone(tz)
 
@@ -5350,6 +5442,7 @@ def _clean_reminder(
     known_urls: list[tuple[str, str]] | None = None,
     urls_refused: str | None = None,
     now: datetime | None = None,
+    zone: str | None = None,
 ) -> dict:
     """Check the reminder fields a caller sent and return them ready to store.
 
@@ -5360,6 +5453,7 @@ def _clean_reminder(
     - ``urls_refused``: why new URLs are refused; see ``_reminder_urls_refusal()``.
     - ``attach`` is checked separately by ``_reminder_attachments()``.
     - ``now``: given for a new reminder; see ``_clean_reminder_time()``.
+    - ``zone``: the timezone used when ``when`` names none; see ``_clean_reminder_time()``.
     - A field set to null is the same as one left out, so it takes its default.
     """
     # With its own URLs, a tag given as null or empty also sends to the
@@ -5452,7 +5546,7 @@ def _clean_reminder(
         "tag": tag,
         "template": template,
         "urls": _clean_reminder_urls(content.get("urls", []), kept_urls, known_urls, urls_refused),
-        **_clean_reminder_time(content, now),
+        **_clean_reminder_time(content, now, zone),
     }
     # Its URLs by ID and with their secrets hidden, saved so reads stay quick.
     if cleaned["urls"]:
@@ -5737,6 +5831,22 @@ REMINDER_FLAT_TEXT = ("id", "name", "title", "body", "type", "format", "tag", "t
 REMINDER_FLAT_LISTS = ("urls", "attach", "attachment", "attachments")
 
 
+# The yes and no a form or query string may send; a ticked checkbox sends "on".
+REMINDER_FLAT_BOOLS = {
+    **dict.fromkeys(("1", "true", "yes", "y", "t", "on", "enable", "enabled"), True),
+    **dict.fromkeys(("0", "false", "no", "n", "f", "off", "disable", "disabled"), False),
+}
+
+
+def _flat_bool(data: dict, name: str) -> bool:
+    """Return a yes or no sent as text, or refuse the field for anything else."""
+    try:
+        return REMINDER_FLAT_BOOLS[data[name].strip().lower()]
+
+    except KeyError:
+        raise _invalid_reminder_field(name) from None
+
+
 def _flat_number(data: dict, name: str) -> int:
     """Return a whole number sent as text, or refuse the field for anything else."""
     try:
@@ -5755,6 +5865,7 @@ def _flat_reminder(form) -> dict:
       comma-separated lists.
     - ``urls`` and ``attach`` may be sent more than once, and
       ``template[name]`` fields hold template values, the same as /notify.
+    - ``enabled`` and ``isc`` take a yes or no (see ``REMINDER_FLAT_BOOLS``).
     - A blank field counts as left out, and only the fields sent are
       returned, so a PATCH changes just those.
     - Raises ``ReminderFieldError`` for a value that cannot be read.
@@ -5767,7 +5878,7 @@ def _flat_reminder(form) -> dict:
 
     when = {name: data[name] for name in ("tz", "at", "cron") if name in data}
     # ``isc`` marks a 5-field crontab entry rather than dateblock's 6 fields.
-    if parse_bool(data.get("isc")):
+    if "isc" in data and _flat_bool(data, "isc"):
         when["isc"] = True
 
     # An ``every`` rule: its unit and interval, and any months and weekdays.
@@ -5803,7 +5914,7 @@ def _flat_reminder(form) -> dict:
 
     # A paused reminder is kept but not sent.
     if "enabled" in data:
-        content["enabled"] = parse_bool(data["enabled"])
+        content["enabled"] = _flat_bool(data, "enabled")
 
     try:
         # Read from the form itself, so a value sent twice is refused.
@@ -5892,6 +6003,15 @@ def _reminder_payload(request, key, plain: bool = True):
                 None,
                 None,
                 error_response(request, _("JSON Payload provided is too large"), ResponseCode.fields_too_large),
+            )
+
+        except UnreadablePostError:
+            # The client went away before the whole body arrived.
+            logger.warning("REMINDER - %s - Request body could not be read", request.META.get("REMOTE_ADDR", ""))
+            return (
+                None,
+                None,
+                error_response(request, _("The message body could not be read"), ResponseCode.bad_request),
             )
 
         except ReminderFieldError as e:
@@ -6530,6 +6650,7 @@ class ReminderListView(ReminderLockView):
                     known_urls=known,
                     urls_refused=_reminder_urls_refusal(),
                     now=datetime.fromtimestamp(now, UTC),
+                    zone=_reminder_zone(key, content),
                 ),
                 "runs": 0,
                 "last": None,
@@ -6778,8 +6899,12 @@ class ReminderView(ReminderLockView):
         if invalid is not None:
             return invalid
 
+        # The timezone it is read in when it names none, found once and
+        # before the lock, as reading the configuration can be slow.
+        zone = _reminder_zone(key, content)
+
         # The reminder as it would be saved, checked against the limits and the server's room.
-        changed, refused = self._changed(request, events, stored, content, attach, limits, now)
+        changed, refused = self._changed(request, zone, events, stored, content, attach, limits, now)
         # Whether it reaches a service, by what decides that. Only ever worked
         # out without the lock, since loading the configuration may download
         # the files it includes.
@@ -6811,6 +6936,7 @@ class ReminderView(ReminderLockView):
                     (attach, uploads),
                     limits,
                     reached,
+                    zone,
                     merge=merge,
                 )
                 if refused is REMINDER_RECHECK and attempt == REMINDER_SAVE_TRIES:
@@ -6832,13 +6958,14 @@ class ReminderView(ReminderLockView):
         return _reminder_saved(request, key, event)
 
     @classmethod
-    def _commit(cls, request, key, reminder_file, rid, content, attachments, limits, reached, merge=False):
+    def _commit(cls, request, key, reminder_file, rid, content, attachments, limits, reached, zone, merge=False):
         """Check a change again and save it. Hold the reminder lock while calling.
 
         - ``content``: every field for PUT, or only the fields sent for PATCH.
         - ``attachments``: the attachments and new uploads from ``_reminder_attachments()``.
         - ``reached``: whether each set of targets reaches a service, worked
           out without the lock; see ``_reminder_targets()``.
+        - ``zone``: from ``_reminder_zone()``, found before the lock.
         - ``merge``: PATCH, so ``content`` is laid over the reminder as it is now.
         - Returns ``(event, None)`` once saved, or ``(None, response)`` to send
           back. Returns ``(event, REMINDER_RECHECK)`` when a save made meanwhile
@@ -6871,7 +6998,7 @@ class ReminderView(ReminderLockView):
 
             content = {**_stored_fields(stored), **content}
 
-        event, refused = cls._changed(request, events, stored, content, attach, limits, now)
+        event, refused = cls._changed(request, zone, events, stored, content, attach, limits, now)
         if refused is None and _reminder_targets(event) not in reached:
             # A change saved meanwhile changed where it sends.
             return event, REMINDER_RECHECK
@@ -6902,9 +7029,10 @@ class ReminderView(ReminderLockView):
         return event, None
 
     @staticmethod
-    def _changed(request, events, stored, content, attach, limits, now):
+    def _changed(request, zone, events, stored, content, attach, limits, now):
         """Return the reminder as it will be saved, without changing anything given.
 
+        - ``zone``: the timezone used when ``when`` names none; see ``_reminder_zone()``.
         - ``stored``: the reminder as it is saved now.
         - ``content``: the fields to save, already laid over ``stored`` for PATCH.
         - ``attach``: its attachments, from ``_reminder_attachments()``.
@@ -6935,6 +7063,7 @@ class ReminderView(ReminderLockView):
                 kept_urls=stored.get("urls"),
                 known_urls=_known_urls([stored]),
                 urls_refused=_reminder_urls_refusal(),
+                zone=zone,
             )
             cleaned["skip"] = sorted({*cleaned["skip"], *replaced, *held})
             # The saved reminder with the checked fields laid over it.
@@ -7082,8 +7211,10 @@ class ReminderTestView(View):
         # Imported here because the scheduler module imports this one.
         from .scheduler import prepare_send
 
-        # Load the configuration and attachments exactly as the scheduler would.
-        prepared = prepare_send(reminder_file, event, who=request.META["REMOTE_ADDR"])
+        # Load the configuration and attachments exactly as the scheduler would;
+        # it is read once, so its log times match what was sent through.
+        stored = ConfigCache.reminder_config(reminder_file)
+        prepared = prepare_send(reminder_file, event, stored=stored, who=request.META["REMOTE_ADDR"])
         if prepared is None:
             return error_response(
                 request, _("One or more notification could not be sent"), ResponseCode.failed_dependency
@@ -7109,6 +7240,7 @@ class ReminderTestView(View):
             _stream_requested(request),
             event.get("tag"),
             key=key,
+            stored=stored,
         )
 
 
@@ -7143,7 +7275,7 @@ class ReminderPreviewView(View):
 
             # Checked the same way as a save, then the next times are listed.
             now = datetime.now(UTC)
-            cleaned = _clean_reminder_time(content, now)
+            cleaned = _clean_reminder_time(content, now, _reminder_zone(key, content))
             times = upcoming(cleaned, now, limit)
             # Too short a gap between times is refused the same way a save refuses it.
             # A saved reminder being changed may keep a gap it already had.
@@ -7285,7 +7417,8 @@ class ReminderLimitsView(ReminderLockView):
         # - ``min_interval``: the fewest seconds apart it may repeat (0 is no limit).
         # - ``drift_min`` / ``drift_max``: the drift range, in seconds.
         # - ``holiday_last_year``: the last year a holiday can be looked up.
-        # - ``timezone``: the zone used when a reminder names none.
+        # - ``timezone``: the zone used when a reminder names none; the
+        #   configuration's own when it sets one, or else the server's.
         # - ``preview_max``: the most times one preview can list.
         # - ``urls_max``: the most ``urls`` a reminder can hold (0 is none).
         rules = {
@@ -7293,7 +7426,7 @@ class ReminderLimitsView(ReminderLockView):
             "drift_min": DRIFT_MIN,
             "drift_max": DRIFT_MAX,
             "holiday_last_year": datetime.now(ZoneInfo(settings.TIME_ZONE)).year + HOLIDAY_YEARS - 1,
-            "timezone": settings.TIME_ZONE,
+            "timezone": _config_timezone(*ConfigCache.get(key)),
             "preview_max": REMINDER_PREVIEW_MAX,
             "urls_max": _reminder_urls_max(),
         }

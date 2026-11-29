@@ -92,7 +92,7 @@
                     {{ form_auth.access }}
                     <button type="button"
                             id="auth-access-help"
-                            class="btn-flat auth-access-help"
+                            class="btn-flat btn-icon btn-secondary auth-access-help"
                             tabindex="-1"
                             aria-label="{% trans "Explain Configuration Access Modes" %}"
                             title="{% trans "Explain Configuration Access Modes" %}">
@@ -161,7 +161,7 @@
                   </div>
                   <button type="button"
                           id="auth-generate"
-                          class="btn waves-effect waves-light auth-randomize-button"
+                          class="btn btn-icon btn-secondary waves-effect waves-light auth-randomize-button"
                           aria-label="{% trans "Randomize the Selected Fields" %}"
                           title="{% trans "Randomize the Selected Fields" %}">
                     <span aria-hidden="true">
@@ -172,7 +172,7 @@
               </details>
             {% endif %}
             <div class="auth-form-actions">
-              <button class="btn waves-effect waves-light" type="submit">
+              <button class="btn btn-primary waves-effect waves-light" type="submit">
                 {% trans "Save" %}
                 <i class="material-icons right">save</i>
               </button>
@@ -182,7 +182,7 @@
         {% if not shared_user %}
           <div class="auth-remove-option">
             <button id="auth-remove"
-                    class="btn waves-effect waves-light auth-remove-button"
+                    class="btn btn-danger waves-effect waves-light auth-remove-button"
                     type="button"
                     {% if auth_mode != 'assigned' %}hidden{% endif %}>
               <i class="material-icons" aria-hidden="true">delete</i>
@@ -226,7 +226,7 @@
 
                   <button type="button"
                           id="move-randomize-destination"
-                          class="btn-flat btn-small config-id-randomize move-config-randomize"
+                          class="btn-flat btn-icon btn-small config-id-randomize move-config-randomize"
                           tabindex="-1"
                           aria-label="{% trans "Randomize Destination Config ID" %}"
                           title="{% trans "Randomize Destination Config ID" %}">
@@ -237,7 +237,7 @@
                 </div>
               </div>
               <div class="auth-form-actions">
-                <button class="btn waves-effect waves-light" type="submit">
+                <button class="btn btn-primary waves-effect waves-light" type="submit">
                   {% trans "Move" %}
                   <i class="material-icons right">arrow_forward</i>
                 </button>
@@ -281,7 +281,7 @@
                 {% trans "Leave a field blank to use the server default. An attachment space of 0 turns uploads off." %}
               </p>
               <div class="auth-form-actions">
-                <button class="btn waves-effect waves-light" type="submit">
+                <button class="btn btn-primary waves-effect waves-light" type="submit">
                   {% trans "Save Limits" %}
                   <i class="material-icons right">save</i>
                 </button>
@@ -551,8 +551,8 @@
       }
       // Use a template literal because the included QR icon spans several lines.
       const savedCredentialButtons = savedPassword
-        ? `<button type="button" id="auth-save-copy" class="btn-flat auth-save-copy" aria-label="{% trans "Copy Username, Password, and Config ID to Clipboard" %}" title="{% trans "Copy Username, Password, and Config ID to Clipboard" %}"><i class="material-icons" aria-hidden="true">content_copy</i></button>`
-          + `<button type="button" id="auth-save-qr" class="btn-flat auth-save-copy" aria-label="{% trans "Show Apprise Mobile Quick Config" %}" title="{% trans "Show Apprise Mobile Quick Config" %}"><span class="config-id-qr-icon" aria-hidden="true">{% include 'icons/qrcode.svg' %}</span></button>`
+        ? `<button type="button" id="auth-save-copy" class="btn-flat btn-icon btn-secondary auth-save-copy" aria-label="{% trans "Copy Username, Password, and Config ID to Clipboard" %}" title="{% trans "Copy Username, Password, and Config ID to Clipboard" %}"><i class="material-icons" aria-hidden="true">content_copy</i></button>`
+          + `<button type="button" id="auth-save-qr" class="btn-flat btn-icon btn-secondary auth-save-copy" aria-label="{% trans "Show Apprise Mobile Quick Config" %}" title="{% trans "Show Apprise Mobile Quick Config" %}"><span class="config-id-qr-icon" aria-hidden="true">{% include 'icons/qrcode.svg' %}</span></button>`
         : '';
       appriseFire({
         title: '{% trans "Authentication" %}',
@@ -622,7 +622,7 @@
               <input id="swal-reset-config-id" type="text" data-concealed-text="true" spellcheck="false" autocapitalize="none" readonly>
               <label for="swal-reset-config-id">{% trans "Configuration ID" %}:</label>
               <button type="button"
-                      class="btn-flat value-visibility-toggle"
+                      class="btn-flat btn-icon value-visibility-toggle"
                       tabindex="-1"
                       data-value-toggle
                       aria-controls="swal-reset-config-id"
@@ -669,6 +669,8 @@
         showCancelButton: true,
         confirmButtonText: '{% trans "Reset Access and Configuration" %}',
         cancelButtonText: '{% trans "Cancel" %}',
+        // Removing is shown in red.
+        customClass: {confirmButton: 'btn-danger'},
         focusConfirm: false,
         didOpen: function (popup) {
           const configIdField = popup.querySelector('#swal-reset-config-id');
@@ -833,7 +835,7 @@
               <input id="swal-move-from-config-id" type="text" data-concealed-text="true" spellcheck="false" autocapitalize="none" readonly>
               <label for="swal-move-from-config-id">{% trans "From Config ID" %}</label>
               <button type="button"
-                      class="btn-flat value-visibility-toggle"
+                      class="btn-flat btn-icon value-visibility-toggle"
                       tabindex="-1"
                       data-value-toggle
                       aria-controls="swal-move-from-config-id"
@@ -852,7 +854,7 @@
               <input id="swal-move-to-config-id" type="text" data-concealed-text="true" spellcheck="false" autocapitalize="none" readonly>
               <label for="swal-move-to-config-id">{% trans "To Config ID" %}</label>
               <button type="button"
-                      class="btn-flat value-visibility-toggle"
+                      class="btn-flat btn-icon value-visibility-toggle"
                       tabindex="-1"
                       data-value-toggle
                       aria-controls="swal-move-to-config-id"

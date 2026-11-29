@@ -33,6 +33,7 @@ from json import dumps
 import logging
 import os
 from pathlib import Path
+import re
 from unittest.mock import Mock, patch
 
 import apprise
@@ -119,7 +120,8 @@ class TemplateTests(SimpleTestCase):
         start = base.index("\n.value-visibility-toggle {")
         rule = base[start : base.index("}", start)]
         assert "height: 2rem;" in rule
-        assert ".value-visibility-toggle .material-icons,\n.config-id-visibility.btn-flat .material-icons," in base
+        # Every icon-only button, these included, centres its icon with the shared btn-icon rule
+        assert ".btn-icon>i.material-icons,\n.btn-icon>span {" in base
         assert ".auth-credentials-card .auth-card-heading:has(.auth-state-user) {" in base
         # Small icon buttons share the quiet hover rather than the solid button hover
         for theme in ("theme-light.css", "theme-dark.css"):
@@ -772,6 +774,146 @@ class TemplateTests(SimpleTestCase):
         assert "data-form-type" in page
         assert "Show Value" in page
 
+    def test_review_buttons_sit_together_like_reminder_buttons(self):
+        """The Review tab's copy and test buttons are grouped at the end of the tag row."""
+        result = self.client.get(f"/cfg/{self.key}", headers={"accept": "text/html"})
+        assert result.status_code == 200
+        page = result.content.decode("utf-8")
+        assert "actions.append(copyBtn, testBtn);" in page
+        assert "header.appendChild(copyBtn);" not in page
+
+    def test_review_tags_and_picked_bell_are_styled_in_both_themes(self):
+        """Review tags are pills beside the buttons, and a picked card's bell is gold in both themes."""
+        static = Path(settings.BASE_DIR) / "static" / "css"
+        base = (static / "base.css").read_text(encoding="utf-8")
+        chip = base[base.index("#url-list .url-tags .chip {") :]
+        assert "height: var(--review-control-size);" in chip[: chip.index("}")]
+        bell = base[base.index("#url-list .card-panel.selected .url-selected-icon .material-icons {") :]
+        assert "background-clip: text;" in bell[: bell.index("}")]
+        for theme in ("theme-light.css", "theme-dark.css"):
+            colours = (static / theme).read_text(encoding="utf-8")
+            assert "#url-list .url-tags .chip.selected {" in colours, theme
+            bell = colours[colours.index("#url-list .card-panel.selected .url-selected-icon .material-icons {") :]
+            assert "background-image: linear-gradient(135deg," in bell[: bell.index("}")], theme
+
+    def test_a_saved_timezone_reaches_the_reminders_tab(self):
+        """Saving the configuration passes its timezone to the Reminders tab's button."""
+        result = self.client.get(f"/cfg/{self.key}", headers={"accept": "text/html"})
+        assert result.status_code == 200
+        page = result.content.decode("utf-8")
+        assert "if (timezone && window.__appriseConfigZoneChanged) window.__appriseConfigZoneChanged(timezone);" in page
+
+    def test_buttons_share_three_looks(self):
+        """Buttons are a main action, a secondary one or a destructive one, each styled once per theme."""
+        static = Path(settings.BASE_DIR) / "static" / "css"
+        for theme in ("theme-light.css", "theme-dark.css"):
+            colours = (static / theme).read_text(encoding="utf-8")
+            primary = colours[colours.index(".btn.btn-primary,\n.swal2-popup .swal2-confirm.swal2-styled {") :]
+            # A clicked button's ripple leaves an inline background image behind; the gradient outlasts it
+            assert "background-image: var(--primary-gradient) !important;" in primary[: primary.index("}")], theme
+            assert "--primary-gradient: linear-gradient(135deg," in colours, theme
+            for look in (".btn-secondary,\n", ".btn-danger,\n"):
+                assert look in colours, (theme, look)
+            # A dialog's deny button is destructive too
+            assert ".swal2-popup .swal2-deny.swal2-styled {" in colours, theme
+
+        result = self.client.get(f"/cfg/{self.key}", headers={"accept": "text/html"})
+        assert result.status_code == 200
+        page = result.content.decode("utf-8")
+        for label in ("Save Configuration", "Send Notification"):
+            button = page[: page.index(label)]
+            assert 'class="btn btn-primary waves-effect waves-light"' in button[button.rindex("<button") :], label
+        # The URL Builder leaves the site, so it is a secondary link, and Clear Form is destructive
+        assert 'class="btn btn-secondary waves-effect waves-light config-url-builder-btn"' in page
+        assert 'class="btn btn-danger btn-clear-form waves-effect waves-light"' in page
+
+    def test_clicked_buttons_keep_their_own_colours(self):
+        """Hovered, focused or clicked, a shared look is never recoloured by the plain button rules."""
+        static = Path(settings.BASE_DIR) / "static" / "css"
+        light = (static / "theme-light.css").read_text(encoding="utf-8")
+        looks = ":not(.btn-primary, .btn-secondary, .btn-danger)"
+        for state in (":hover", ":focus-visible", ":focus:not(:focus-visible)"):
+            assert f".btn{state}{looks}" in light, state
+        # The plain rules that recolour text name the looks they leave alone
+        for rule in light.split("}"):
+            if "color: #0f5f57 !important;" in rule and ".btn:focus:not(:focus-visible)" in rule:
+                assert looks in rule
+        base = (static / "base.css").read_text(encoding="utf-8")
+        assert ".btn.btn-primary:disabled {\n  background-image: none !important;" in base
+
+    def test_icon_only_buttons_share_one_centring_rule(self):
+        """Icon-only buttons carry btn-icon, whose one rule centres their icon."""
+        css = (Path(settings.BASE_DIR) / "static" / "css" / "base.css").read_text(encoding="utf-8")
+        assert ".btn-icon {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n}" in css
+        icon = ".btn-icon>i.material-icons,\n.btn-icon>span {\n  display: block;\n  margin: 0;\n  line-height: 1;\n}"
+        assert icon in css
+        base = (Path(settings.BASE_DIR) / "api" / "templates" / "base.html").read_text(encoding="utf-8")
+        assert "button.className = 'btn-icon ' + className;" in base
+
+    def test_mobile_app_link_stands_out_in_the_menu(self):
+        """The menu's Apprise Mobile link has a teal icon, and hovering it says what the app is for."""
+        result = self.client.get(f"/cfg/{self.key}", headers={"accept": "text/html"})
+        assert result.status_code == 200
+        page = result.content.decode("utf-8")
+        link = page[page.index('<a class="side-nav-item"\n                   href="#mobile-app-dialog"') :]
+        link = link[: link.index("</a>")]
+        assert 'title="Manage your Apprise configuration on this server from your phone or tablet"' in link
+        assert '<span class="menu-icon menu-icon--accent">' in link
+
+    def test_every_button_has_a_shared_look(self):
+        """Every button in the templates uses one of the three looks, apart from small icons inside fields."""
+        looks = {"btn-primary", "btn-secondary", "btn-danger"}
+        # Small icons in or beside a field (show, copy, QR, apply, select all) stay quiet on purpose.
+        quiet = (
+            "config-auth-link",
+            "config-id-",
+            "config-list-toggle-all",
+            "snippet-",
+            "value-visibility-toggle",
+        )
+        # The reminder button helper adds its look from its caller, or else the secondary one.
+        helper = "btn-flat reminder-action "
+        templates = Path(settings.BASE_DIR) / "api" / "templates"
+        missing = set()
+        for path in templates.rglob("*.html"):
+            text = path.read_text(encoding="utf-8")
+            if path.name == "reminder_pick_actions.html":
+                # Select all, none and invert sit small beside a label
+                continue
+            for match in re.finditer(r"""["'`]([\w\- ]+)["'`]""", text):
+                tokens = set(match.group(1).split())
+                if not tokens & {"btn", "btn-flat"} or tokens & looks or match.group(1) == helper:
+                    continue
+                if not any(token.startswith(quiet) for token in tokens):
+                    missing.add((path.name, match.group(1)))
+        assert not missing, sorted(missing)
+
+        # Links that leave the site share the secondary look as well
+        details = (templates / "details.html").read_text(encoding="utf-8")
+        assert details.count('class="btn-secondary plugin-service-btn plugin-service-btn--external"') == 3
+
+    def test_empty_template_values_show_as_an_empty_slot(self):
+        """With no template values, a dashed slot with an info icon says so."""
+        result = self.client.get(f"/cfg/{self.key}", headers={"accept": "text/html"})
+        assert result.status_code == 200
+        page = result.content.decode("utf-8")
+        text = "'No template values are currently defined.'"
+        assert "icon.textContent = 'info';\n      message.append(icon, " + text + ");" in page
+        css = (Path(settings.BASE_DIR) / "static" / "css" / "base.css").read_text(encoding="utf-8")
+        empty = css[css.index(".notify-template-empty {\n  display: flex;") :]
+        assert "border: 1px dashed var(--select-border);" in empty[: empty.index("}")]
+
+    def test_review_heading_matches_the_reminders_heading(self):
+        """The Review heading holds its count and filter switch in the same card as the Reminders heading."""
+        result = self.client.get(f"/cfg/{self.key}", headers={"accept": "text/html"})
+        assert result.status_code == 200
+        page = result.content.decode("utf-8")
+        heading = page[page.index('class="loaded-config-heading page-section-heading page-section-heading--stats"') :]
+        heading = heading[: heading.index('id="review-unsaved-guidance"')]
+        assert '<dl class="page-section-heading__card">' in heading
+        assert '<span class="card-count" data-count-format="plain">0</span>' in heading
+        assert 'id="review-selected-filter-toggle"' in heading
+
     def test_reminder_helpers_are_shared(self):
         """Reminder cards and calendar rows are built by one set of helpers."""
         result = self.client.get(f"/cfg/{self.key}", headers={"accept": "text/html"})
@@ -781,6 +923,7 @@ class TemplateTests(SimpleTestCase):
             "reminderActions",
             "reminderPauseButton",
             "reminderLastResult",
+            "reminderResultPill",
             "reminderReadList",
             "reminderGetJson",
             "reminderClock",
@@ -788,8 +931,8 @@ class TemplateTests(SimpleTestCase):
         ):
             assert page.count(f"function {helper}(") == 1, helper
 
-        # A finished reminder's calendar row offers the same buttons as its card
-        assert "const actions = reminderActions(reminder, reminderPage);" in page
+        # A past calendar row offers the same buttons as its card
+        assert "const actions = reminderActions(reminder, reminderPage, clear);" in page
         # A saved message type is compared as text, never placed in a selector
         assert "option.value === entry[1]" in page
         assert "option[value=" not in page

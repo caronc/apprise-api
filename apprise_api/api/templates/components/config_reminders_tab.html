@@ -3,24 +3,52 @@
 {# The Reminders tab: every saved reminder, as cards and on a calendar. #}
 <div id="reminders" class="col s12">
   <div class="section">
-    <div class="page-section-heading">
+    <div class="page-section-heading page-section-heading--stats">
       <div class="page-section-heading__copy">
         <h5>{% trans "Reminders" %}</h5>
         <p>{% trans "All pre-saved notifications set to be sent at a later time are listed here." %}</p>
       </div>
+      {# Beside the title, and under it on a narrow screen: the usage figures, then Add Reminder. #}
+      <div class="reminder-heading-side">
+        {% if not reminders_admin %}
+          {# A configuration's own user sees how much of their limits is used. #}
+          <dl class="reminder-usage page-section-heading__card">
+            <div>
+              <dt>{% trans "Reminders used" %}</dt>
+              <dd id="reminder-usage-count">
+                -
+              </dd>
+            </div>
+            <div>
+              <dt>{% trans "Attachment space used" %}</dt>
+              <dd id="reminder-usage-space">
+                -
+              </dd>
+            </div>
+          </dl>
+        {% endif %}
+        {# Opens the Notifications form with its Reminder section ready for a new reminder. #}
+        <button id="reminder-heading-add"
+                type="button"
+                class="btn btn-primary waves-effect waves-light reminder-heading-add">
+          <i class="material-icons" aria-hidden="true">alarm_add</i>
+          {% trans "Add Reminder" %}
+        </button>
+      </div>
     </div>
     {# A warning while the background process that sends reminders is not running. #}
-    {% if not reminder_scheduler_running %}
-      <div class="reminder-notice" role="note">
-        {% trans "The scheduler is not running, so reminders are saved but not sent." %}
-      </div>
-    {% endif %}
+    {# It is checked again each time this tab opens, so it stays accurate. #}
+    <div id="reminder-scheduler-notice"
+         class="reminder-notice"
+         role="note"
+         {% if reminder_scheduler_running %}hidden{% endif %}>
+      {% trans "The scheduler is not running, so reminders are saved but not sent." %}
+      {# Only the administrator can start it, so only they are told how. #}
+      {% if reminders_admin %}
+        {% trans "Start it beside the web server with:" %} <code>python manage.py scheduler</code>
+      {% endif %}
+    </div>
     {% if not reminders_admin %}
-      {# A configuration's own user sees how much of their limits is used. #}
-      <p class="reminder-usage">
-        <span>{% trans "Reminders used" %}: <strong id="reminder-usage-count">-</strong></span>
-        <span>{% trans "Attachment space used" %}: <strong id="reminder-usage-space">-</strong></span>
-      </p>
       {% include "components/reminder_space_full.html" %}
     {% endif %}
     {# Shown while there are no reminders, the same way the Notifications tab asks for targets. #}
@@ -36,33 +64,53 @@
       </div>
       {% blocktrans with notify_chip='<a href="#notify" class="tab-chip tab-chip-link"><i class="material-icons">announcement</i> '|add:notify_label|add:'</a>'|safe %}No reminders have been added. Use the {{ notify_chip }} section to add one.{% endblocktrans %}
     </div>
-    {# Only changes how times on this tab are shown, not when reminders are sent. #}
-    <div class="reminder-view-zone">
-      <label for="reminder-view-zone">{% trans "Show times in" %}:</label>
-      <div class="reminder-view-zone-row">
-        <div class="reminder-combobox">
-          <input id="reminder-view-zone"
-                 type="text"
-                 role="combobox"
-                 aria-autocomplete="list"
-                 aria-expanded="false"
-                 aria-controls="reminder-view-zone-list"
-                 autocomplete="apprise-search"
-                 spellcheck="false">
-          <ul id="reminder-view-zone-list"
-              class="dropdown-content reminder-combobox-list"
-              role="listbox"
-              hidden>
-          </ul>
+    {# "Show times in" and the search share one row, which the page script moves #}
+    {# into the calendar's toolbar once the calendar is drawn. #}
+    <div class="reminder-toolbar-row">
+      {# Only changes how times on this tab are shown, not when reminders are sent. #}
+      <div class="reminder-view-zone">
+        <label for="reminder-view-zone">{% trans "Show times in" %}:</label>
+        <div class="reminder-view-zone-row">
+          <div class="reminder-combobox">
+            <input id="reminder-view-zone"
+                   type="text"
+                   role="combobox"
+                   aria-autocomplete="list"
+                   aria-expanded="false"
+                   aria-controls="reminder-view-zone-list"
+                   autocomplete="apprise-search"
+                   spellcheck="false">
+            <ul id="reminder-view-zone-list"
+                class="dropdown-content reminder-combobox-list"
+                role="listbox"
+                hidden>
+            </ul>
+          </div>
+          {# Goes back to the timezone this browser is in. #}
+          <button id="reminder-view-zone-reset"
+                  type="button"
+                  class="btn-flat btn-icon btn-secondary reminder-view-zone-reset"
+                  aria-label="{% trans "Use my detected timezone" %}"
+                  title="{% trans "Use my detected timezone" %}">
+            <i class="material-icons" aria-hidden="true">my_location</i>
+          </button>
+          {# Goes to the configuration's timezone, or the server's when it sets none. #}
+          <button id="reminder-view-zone-config"
+                  type="button"
+                  class="btn-flat btn-icon btn-secondary reminder-view-zone-reset"
+                  aria-label="{% trans "Use the configuration timezone" %}"
+                  title="{% trans "Use the configuration timezone" %}">
+            <i class="material-icons" aria-hidden="true">settings</i>
+          </button>
         </div>
-        {# Goes back to the timezone this browser is in. #}
-        <button id="reminder-view-zone-reset"
-                type="button"
-                class="btn-flat reminder-view-zone-reset"
-                aria-label="{% trans "Use my timezone" %}"
-                title="{% trans "Use my timezone" %}">
-          <i class="material-icons" aria-hidden="true">my_location</i>
-        </button>
+      </div>
+      {# Finds a reminder by its name, in the All view; hidden while there are none. #}
+      {# The page script moves its note into the All view. #}
+      <div id="reminder-search-filter" hidden>
+        {% trans "Search Reminders" as search_label %}
+        {% trans "No Matching Reminders" as no_match_title %}
+        {% trans "No reminders match your search." as no_match_text %}
+        {% include "components/list_search.html" with search_id="reminder-search" %}
       </div>
     </div>
     {# The calendar is drawn here by the page script the first time this tab opens. #}
@@ -73,7 +121,7 @@
         <span id="reminder-selection-title"></span>
         <button id="reminder-selection-add"
                 type="button"
-                class="btn-flat notify-template-add">
+                class="btn-flat btn-secondary notify-template-add">
           <i class="material-icons left" aria-hidden="true">add</i>{% trans "Add Reminder" %}
         </button>
       </div>

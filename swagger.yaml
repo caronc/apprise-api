@@ -1232,7 +1232,8 @@ paths:
         twice. Only a `body` (or an attachment) is needed: without a
         schedule (a `when` holding at most `tz`), it is sent once at `start`,
         or else at the next full hour more than 15 minutes away, read in
-        `when.tz` or the server's timezone. A form may send the fields as
+        `when.tz`, else the configuration's `asset: timezone`, else the
+        server's timezone. A form may send the fields as
         they are instead of as JSON; see ReminderForm.
       tags:
         - Reminders
@@ -1394,7 +1395,7 @@ paths:
           name: tz
           schema:
             type: string
-          description: An IANA timezone such as `America/Toronto`. Defaults to the server's timezone.
+          description: "An IANA timezone such as `America/Toronto`. Defaults to the configuration's `asset: timezone`, or else the server's timezone."
         - in: query
           name: isc
           schema:
@@ -2984,7 +2985,7 @@ components:
       properties:
         tz:
           type: string
-          description: An IANA timezone such as `America/Toronto`. Defaults to the server's timezone.
+          description: "An IANA timezone such as `America/Toronto`. Defaults to the configuration's `asset: timezone`, or else the server's timezone."
         at:
           type: string
           description: A single local date and time, e.g. `2026-12-25 09:00`.
@@ -3375,7 +3376,7 @@ components:
           description: The last year a holiday can be looked up.
         timezone:
           type: string
-          description: The time zone used when a reminder names none.
+          description: "The time zone used when a reminder names none; the configuration's `asset: timezone` when it sets one, or else the server's."
         preview_max:
           type: integer
           description: The most times one preview can list.
@@ -3418,6 +3419,10 @@ components:
               properties:
                 at:
                   type: integer
+                  description: When the scheduler sent or skipped it.
+                due:
+                  type: integer
+                  description: When it was due, so `at` shows how late it went. Older results leave it out.
                 ok:
                   type: boolean
                 reason:

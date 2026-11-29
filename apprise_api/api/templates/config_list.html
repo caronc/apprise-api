@@ -10,7 +10,7 @@
       <div class="page-section-heading__actions">
         <button type="button"
                 id="config-list-toggle-all"
-                class="btn-flat config-list-toggle-all"
+                class="btn-flat btn-icon config-list-toggle-all"
                 aria-pressed="false"
                 aria-label="{% trans "Show All Config IDs" %}"
                 title="{% trans "Show All Config IDs" %}"
@@ -69,7 +69,7 @@
           </a>
           <span class="config-list-actions">
             <button type="button"
-                    class="btn-flat btn-small config-id-visibility"
+                    class="btn-flat btn-icon btn-small config-id-visibility"
                     data-config-id-toggle
                     aria-controls="config-list-id-{{ forloop.counter }}"
                     aria-pressed="false"
@@ -80,13 +80,13 @@
               <i class="material-icons" aria-hidden="true">visibility_off</i>
             </button>
             <button type="button"
-                    class="btn-flat btn-small config-id-copy"
+                    class="btn-flat btn-icon btn-small config-id-copy"
                     data-config-id-copy="{{ entry.key }}"
                     title="{% trans "Copy Config ID to Clipboard" %}">
               <i class="material-icons" aria-hidden="true">content_copy</i>
             </button>
             <button type="button"
-                    class="btn-flat btn-small config-id-qr"
+                    class="btn-flat btn-icon btn-small config-id-qr"
                     data-config-id-qr
                     data-qr-url="{% url 'qr' entry.key %}"
                     aria-label="{% trans "Show Apprise Mobile Quick Config" %}"
@@ -96,13 +96,13 @@
               </span>
             </button>
             <button type="button"
-                    class="btn-flat btn-small config-list-move"
+                    class="btn-flat btn-icon btn-small btn-secondary config-list-move"
                     data-config-id="{{ entry.key }}"
                     title="{% trans "Move this Configuration ID" %}">
               <i class="material-icons" aria-hidden="true">swap_horiz</i>
             </button>
             <button type="button"
-                    class="btn-flat btn-small config-list-delete"
+                    class="btn-flat btn-icon btn-small btn-danger config-list-delete"
                     data-config-id="{{ entry.key }}"
                     title="{% trans "Delete this Configuration ID" %}">
               <i class="material-icons" aria-hidden="true">delete</i>
@@ -157,7 +157,9 @@
         icon: 'warning',
         showCancelButton: true,
         confirmButtonText: '{% trans "Delete" %}',
-        cancelButtonText: '{% trans "Cancel" %}'
+        cancelButtonText: '{% trans "Cancel" %}',
+        // Removing is shown in red.
+        customClass: {confirmButton: 'btn-danger'}
       }).then(async function (result) {
         if (!result.isConfirmed) {
           return;
@@ -202,7 +204,7 @@
             <input id="swal-move-from" type="text" data-concealed-text="true" spellcheck="false" autocapitalize="none" readonly>
             <label for="swal-move-from">{% trans "Current Configuration ID" %}</label>
             <button type="button"
-                    class="btn-flat value-visibility-toggle"
+                    class="btn-flat btn-icon value-visibility-toggle"
                     tabindex="-1"
                     data-value-toggle
                     aria-controls="swal-move-from"
@@ -217,7 +219,7 @@
             <input id="swal-move-to" type="text" data-concealed-text="true" spellcheck="false" autocapitalize="none">
             <label for="swal-move-to">{% trans "New Configuration ID" %}</label>
             <button type="button"
-                    class="btn-flat value-visibility-toggle"
+                    class="btn-flat btn-icon value-visibility-toggle"
                     tabindex="-1"
                     data-value-toggle
                     aria-controls="swal-move-to"
