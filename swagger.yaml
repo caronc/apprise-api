@@ -1229,7 +1229,11 @@ paths:
         `X-Apprise-Reminder-ID` header names it. An optional `id` chooses the
         new reminder's ID: adding again with an `id` already saved answers with
         that reminder unchanged, so a retry after a lost answer never adds it
-        twice.
+        twice. Only a `body` (or an attachment) is needed: without a
+        schedule (a `when` holding at most `tz`), it is sent once at `start`,
+        or else at the next full hour more than 15 minutes away, read in
+        `when.tz` or the server's timezone. A form may send the fields as
+        they are instead of as JSON; see ReminderForm.
       tags:
         - Reminders
       security:
@@ -1247,11 +1251,16 @@ paths:
           application/json:
             schema:
               allOf:
-                - $ref: '#/components/schemas/ReminderInput'
+                - $ref: '#/components/schemas/ReminderFields'
                 - $ref: '#/components/schemas/ReminderNewId'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/ReminderUpload'
+              oneOf:
+                - $ref: '#/components/schemas/ReminderUpload'
+                - $ref: '#/components/schemas/ReminderForm'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReminderForm'
       responses:
         '200':
           description: The saved reminder with its new `id` and `next` time.
@@ -1306,6 +1315,11 @@ paths:
     get:
       operationId: Reminders_Preview
       summary: Lists the next times a reminder would be sent, without saving it.
+      description: >
+        Without a schedule, it previews what adding one would save: a
+        one-off at `start`, or else on the next full hour more than 15
+        minutes away in `tz` (`01:44` starts at `02:00`, and `01:45` at
+        `03:00`).
       tags:
         - Reminders
       security:
@@ -1695,7 +1709,12 @@ paths:
               $ref: '#/components/schemas/ReminderInput'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/ReminderUpload'
+              oneOf:
+                - $ref: '#/components/schemas/ReminderUpload'
+                - $ref: '#/components/schemas/ReminderForm'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReminderForm'
       responses:
         '200':
           description: The saved reminder.
@@ -1765,7 +1784,12 @@ paths:
               $ref: '#/components/schemas/ReminderFields'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/ReminderUpload'
+              oneOf:
+                - $ref: '#/components/schemas/ReminderUpload'
+                - $ref: '#/components/schemas/ReminderForm'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReminderForm'
       responses:
         '200':
           description: The saved reminder.
@@ -2026,10 +2050,17 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ReminderInput'
+              allOf:
+                - $ref: '#/components/schemas/ReminderFields'
+                - $ref: '#/components/schemas/ReminderNewId'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/ReminderUpload'
+              oneOf:
+                - $ref: '#/components/schemas/ReminderUpload'
+                - $ref: '#/components/schemas/ReminderForm'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReminderForm'
       responses:
         '200':
           description: The saved reminder with its new `id` and `next` time.
@@ -2938,7 +2969,9 @@ components:
     ReminderWhen:
       type: object
       description: >
-        Holds exactly one of `at`, `cron` or `holiday`. Add `every` to `at` to
+        Holds exactly one of `at`, `cron` or `holiday`. A new reminder may
+        hold just `tz`, or leave `when` out, to be sent once at `start` or
+        else at the next full hour more than 15 minutes away. Add `every` to `at` to
         repeat from that time; `every` without `at` starts at `start`, or else
         at the start of the minute it is saved in. Dates and times are `YYYY-MM-DD` with an optional
         `hh`, `hh:mm` or `hh:mm:ss` (a missing time is midnight), and are
@@ -3033,10 +3066,10 @@ components:
     ReminderFields:
       type: object
       description: >
-        Every field a reminder takes. Only `body` (or an attachment) and `when`
-        are needed; any other field, including those inside `when`, may be
-        left out or set to null to take its default; an empty list counts as
-        left out. A PATCH sends only the
+        Every field a reminder takes. Only `body` (or an attachment) is
+        needed to add one; a full replacement also needs `when`. Any other
+        field, including those inside `when`, may be left out or set to null
+        to take its default; an empty list counts as left out. A PATCH sends only the
         fields it changes, and one set to null goes back to its default.
       properties:
         name:
@@ -3186,7 +3219,7 @@ components:
               - type: object
 
     ReminderInput:
-      description: A whole reminder, as added or replaced.
+      description: A whole reminder, as replaced.
       allOf:
         - $ref: '#/components/schemas/ReminderFields'
         - type: object
@@ -3208,12 +3241,81 @@ components:
       properties:
         reminder:
           type: string
-          description: The ReminderInput fields as a JSON string (with `id` too when adding).
+          description: The ReminderFields as a JSON string (with `id` too when adding).
         attach:
           type: array
           items:
             type: string
             format: binary
+
+    ReminderForm:
+      type: object
+      description: >
+        A reminder sent as form fields instead of JSON. A blank field counts
+        as left out. The schedule is sent the same way as the
+        `/reminder/{key}/preview` query: `at` (with `every`, `interval`,
+        `months` and `days`), `cron` (with `isc`) or `holiday` (with
+        `country` and `region`), plus `tz` and `drift`. `urls` and `attach`
+        may be sent more than once, and `template[name]` fields hold template
+        values, the same as /notify.
+      properties:
+        id:
+          type: string
+          pattern: '^[0-9a-f]{32}$'
+        name:
+          type: string
+        enabled:
+          type: boolean
+        title:
+          type: string
+        body:
+          type: string
+        type:
+          type: string
+        format:
+          type: string
+        tag:
+          type: string
+        urls:
+          type: array
+          items:
+            type: string
+        attach:
+          type: array
+          items:
+            type: string
+            description: An uploaded file, or a web address.
+        tz:
+          type: string
+        at:
+          type: string
+        every:
+          type: string
+          enum: [seconds, minutes, hours, days, weeks, months, years]
+        interval:
+          type: integer
+        months:
+          type: string
+        days:
+          type: string
+        cron:
+          type: string
+        isc:
+          type: boolean
+        holiday:
+          type: string
+        country:
+          type: string
+        region:
+          type: string
+        drift:
+          type: integer
+        start:
+          type: string
+        until:
+          type: string
+        count:
+          type: integer
 
     ReminderAttachment:
       type: object

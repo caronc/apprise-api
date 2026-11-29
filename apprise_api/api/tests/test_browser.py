@@ -670,6 +670,27 @@ class PageBrowserTests(BrowserTestCase):
         self.page.wait_for_function(SHOWN_ROWS_IS_ONE)
         self.assertFalse(more.is_visible())
 
+    def test_reminder_form_refreshes_the_default_start_when_opened(self):
+        """The form leaves the start out and fills it from the preview's first time."""
+        zone = {"name": "apprise_reminder_zone", "value": "America/New_York", "url": self.live_server_url}
+        self.context.add_cookies([zone])
+        preview = re.compile(r"/preview\?")
+        date = self.page.locator("#reminder-date")
+        time = self.page.locator("#reminder-time")
+        # 2030-01-01 00:00, then 02:00 UTC while the tab is still open: 19:00
+        # and 21:00 the day before in New York.
+        starts = [1893456000, 1893463200]
+        self.page.route(preview, lambda route: route.fulfill(json={"next": [starts[0]]}))
+        with self.page.expect_response(preview) as initial:
+            self.open(f"/cfg/{KEY}#notify")
+        self.assertNotIn("at=", initial.value.url)
+        expect(date).to_have_value("2029-12-31")
+        expect(time).to_have_value("19:00")
+
+        starts.pop(0)
+        self.page.click("#notify-add-reminder")
+        expect(time).to_have_value("21:00")
+
     def test_reminder_list_search(self):
         """The reminder list search finds a reminder by its title."""
         for name in ("Standup", "Payroll"):

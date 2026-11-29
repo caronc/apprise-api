@@ -31,7 +31,8 @@ from pathlib import Path
 import re
 import threading
 import time
-from unittest.mock import patch
+from unittest.mock import PropertyMock, patch
+from urllib.parse import urlencode
 from zoneinfo import ZoneInfo
 
 from api import utils as runtime_utils, views as runtime_views
@@ -376,17 +377,25 @@ class ReminderCrudTests(ReminderTestCase):
         self.assertEqual(self.stored()[0]["name"], _DAILY["name"])
         self.assertEqual(self.stored()[0]["url_views"]["apprise"], "0.0")
 
-    def test_json_is_required(self):
-        """Changes must be sent as a JSON object."""
+    def test_changes_are_read_from_json_or_a_form(self):
+        """Changes are a JSON object, under any JSON media type, or form fields."""
+        # A form still needs a body
         response = self.client.post(f"/reminder/{self.key}/", data={"name": "x"})
         self.assertEqual(response.status_code, 400)
 
         response = self.client.post(f"/reminder/{self.key}/", data="[1]", content_type="application/json")
         self.assertEqual(response.status_code, 400)
 
+        # Any JSON media type is read, the same as /notify
+        for kind in ("text/json", "application/x-json", "Application/JSON"):
+            response = self.client.post(f"/reminder/{self.key}/", data=dumps(_DAILY), content_type=kind)
+            self.assertEqual(response.status_code, 200, kind)
+
+        # Anything else is refused
         rid = loads(self.add().content)["reminder"]["id"]
-        response = self.client.patch(f"/reminder/{self.key}/{rid}/", data="name=x")
-        self.assertEqual(response.status_code, 400)
+        for kind in ("application/octet-stream", "text/plain"):
+            response = self.client.patch(f"/reminder/{self.key}/{rid}/", data="name=x", content_type=kind)
+            self.assertEqual(response.status_code, 400, kind)
 
     def test_reminders_turned_off(self):
         """With reminders off, the routes do not exist and status leaves them out."""
@@ -1324,7 +1333,8 @@ class ReminderValidationTests(ReminderTestCase):
             ({"enabled": "yes"}, "enabled"),
             ({"when": "tomorrow"}, "when"),
             ({"when": {"at": "2099-01-01T00:00:00", "cron": "0 0 9"}}, "when"),
-            ({"when": {"tz": "Etc/UTC"}}, "when"),
+            ({"when": {"tz": "Mars/Base"}}, "when"),
+            ({"when": {"corn": "0 0 9"}}, "when"),
             ({"when": {"cron": " "}}, "when"),
             ({"when": {"cron": 5}}, "when"),
             ({"when": {"cron": "0 0 9", "isc": "yes"}}, "when"),
@@ -1529,6 +1539,89 @@ class ReminderPreviewTests(ReminderTestCase):
         self.assertEqual(time.gmtime(times[0])[1:4], (12, 25, 9))
         self.assertEqual(self.preview("holiday=Christmas+Day&country=ZZ").status_code, 400)
 
+    def test_preview_suggests_a_time_when_the_schedule_is_omitted(self):
+        """Without a schedule, preview shows a one-off at the next start, in the asked or server timezone."""
+        # 15:50 UTC is 10:50 in New York, 21:20 in Kolkata, and 00:50 the next day in Tokyo
+        moment = datetime(2026, 11, 27, 15, 50, tzinfo=UTC).timestamp()
+
+        class Clock(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return datetime.fromtimestamp(moment, tz)
+
+        with patch("api.views.datetime", Clock):
+            new_york = loads(self.preview("tz=America/New_York").content)
+            kolkata = loads(self.preview("tz=Asia/Kolkata").content)
+            with override_settings(TIME_ZONE="Asia/Tokyo"):
+                default = loads(self.preview("").content)
+                # A blank timezone is the same as none
+                self.assertEqual(loads(self.preview("tz=&at=").content), default)
+
+        # 11:00 is only 10 minutes away, so it starts at 12:00 in New York,
+        # and at 02:00 in Tokyo: the same moment
+        noon = int(datetime(2026, 11, 27, 17, tzinfo=UTC).timestamp())
+        self.assertEqual(new_york, {"next": [noon]})
+        self.assertEqual(default, {"next": [noon]})
+        # Kolkata's clock is half an hour off: 21:20 there starts at 22:00
+        self.assertEqual(kolkata, {"next": [int(datetime(2026, 11, 27, 16, 30, tzinfo=UTC).timestamp())]})
+
+        # A blank limit lists the default number of times
+        self.assertEqual(len(loads(self.preview("cron=0+0+9&limit=+").content)["next"]), 5)
+
+    @override_settings(TIME_ZONE="Asia/Tokyo")
+    def test_a_reminder_with_only_a_body_starts_on_the_next_hour(self):
+        """A new reminder without a schedule is sent once, at the next start in its timezone."""
+        # 15:50 UTC is 00:50 the next day in Tokyo, so 01:00 is too soon
+        moment = datetime(2026, 11, 27, 15, 50, tzinfo=UTC).timestamp()
+        with patch("api.views.time.time", return_value=moment):
+            added = [
+                loads(self.add({"body": "Remember this", **fields}).content)["reminder"]
+                for fields in ({}, {"when": None}, {"when": {}}, {"when": {"tz": "Etc/UTC", "at": None}})
+            ]
+
+        self.assertEqual(
+            [reminder["when"] for reminder in added],
+            [{"tz": "Asia/Tokyo", "at": "2026-11-28T02:00:00"}] * 3 + [{"tz": "Etc/UTC", "at": "2026-11-27T17:00:00"}],
+        )
+        due = int(datetime(2026, 11, 27, 17, tzinfo=UTC).timestamp())
+        self.assertEqual({reminder["next"] for reminder in added}, {due})
+        self.assertEqual([reminder["start"] for reminder in added], [None] * 4)
+
+        # Anything else in "when" is still a schedule that must be whole
+        for when in ({"tz": "Etc/UTC", "drift": 60}, {"isc": True}, {"every": {"unit": "days"}, "cron": "0 0 9"}):
+            response = self.add({"body": "Remember this", "when": when})
+            self.assertEqual(loads(response.content)["field"], "when", when)
+
+    def test_start_alone_sets_the_one_off_time(self):
+        """A start without a schedule is the one-off's time, and is not kept as a start."""
+        start = "2099-01-01 12:00"
+        response = self.add({"body": "Remember this", "start": start, "when": {"tz": "America/Toronto"}})
+        self.assertEqual(response.status_code, 200)
+        reminder = loads(response.content)["reminder"]
+        self.assertEqual(reminder["when"], {"tz": "America/Toronto", "at": "2099-01-01T12:00:00"})
+        self.assertIsNone(reminder["start"])
+        preview = loads(self.preview("tz=America/Toronto&start=2099-01-01T12:00:00").content)
+        self.assertEqual(preview["next"], [reminder["next"]])
+
+        # An unreadable start names the start
+        self.assertEqual(loads(self.add({"body": "Remember this", "start": "noon"}).content)["field"], "start")
+
+    def test_a_change_still_needs_a_schedule(self):
+        """Replacing or clearing a saved reminder's schedule does not pick a time for it."""
+        rid = loads(self.add().content)["reminder"]["id"]
+        path = f"/reminder/{self.key}/{rid}/"
+        for method, payload in (
+            ("put", {"body": "Remember this"}),
+            ("put", {"body": "Remember this", "start": "2099-01-01T12:00:00"}),
+            ("patch", {"when": None}),
+            ("patch", {"when": {"tz": "Etc/UTC"}}),
+        ):
+            response = self.send(method, path, payload)
+            self.assertEqual(response.status_code, 400, payload)
+            self.assertEqual(loads(response.content)["field"], "when", payload)
+
+        self.assertEqual(self.stored()[0]["when"], _DAILY["when"])
+
     def test_preview_refuses_bad_values(self):
         """Unusable query values name the field they are in."""
         for query, field in (
@@ -1536,7 +1629,7 @@ class ReminderPreviewTests(ReminderTestCase):
             ("cron=0+0+9&limit=two", "limit"),
             ("cron=0+0+9&limit=0", "limit"),
             ("cron=0+0+9&limit=26", "limit"),
-            ("tz=Etc/UTC", "when"),
+            ("tz=Mars/Base", "when"),
         ):
             response = self.preview(query)
             self.assertEqual(response.status_code, 400, query)
@@ -2508,6 +2601,150 @@ class ReminderAttachmentTests(ReminderTestCase):
         self.assertEqual(response.status_code, 400)
         self.assertEqual(loads(response.content)["field"], "body")
         self.assertEqual(self.stored(), [])
+
+
+class ReminderFormTests(ReminderTestCase):
+    """Send a reminder as plain form fields instead of JSON."""
+
+    def form(self, method, path, fields, multipart=False):
+        """Send form fields to a reminder route, returning the response."""
+        data = encode_multipart(BOUNDARY, fields) if multipart else urlencode(fields, doseq=True)
+        kind = f"multipart/form-data; boundary={BOUNDARY}" if multipart else "application/x-www-form-urlencoded"
+        return getattr(self.client, method)(path, data=data, content_type=kind, headers={"Accept": "application/json"})
+
+    def test_a_form_adds_a_repeating_reminder(self):
+        """Every reminder field can be sent as text, the same way the preview query takes them."""
+        fields = {
+            "name": "Payroll",
+            "body": "Check the hours",
+            "title": "Payroll",
+            "type": "warning",
+            "format": "markdown",
+            "tags": "ops",
+            "enabled": "no",
+            "tz": "Etc/UTC",
+            "at": "2099-01-05 09:00",
+            "every": "weeks",
+            "interval": "2",
+            "days": "Mon, Wed",
+            "months": "1, 2",
+            "drift": "60",
+            "until": "2099-12-31",
+            "count": "3",
+            "template[room]": "Ops",
+            "urls": ["json://one.example", "json://two.example"],
+        }
+        for multipart in (False, True):
+            response = self.form("post", f"/reminder/{self.key}/", fields, multipart)
+            self.assertEqual(response.status_code, 200, multipart)
+            reminder = loads(response.content)["reminder"]
+            self.assertEqual(
+                reminder["when"],
+                {
+                    "tz": "Etc/UTC",
+                    "at": "2099-01-05T09:00:00",
+                    "drift": 60,
+                    "every": {"interval": 2, "unit": "weeks", "months": [1, 2], "days": ["Mon", "Wed"]},
+                },
+            )
+            self.assertEqual(
+                {name: reminder[name] for name in ("name", "type", "format", "tag", "enabled", "count", "until")},
+                {
+                    "name": "Payroll",
+                    "type": "warning",
+                    "format": "markdown",
+                    "tag": "ops",
+                    "enabled": False,
+                    "count": 3,
+                    "until": "2099-12-31T00:00:00",
+                },
+            )
+            self.assertEqual(reminder["template"], {"room": "Ops"})
+            self.assertEqual(reminder["urls"], ["json://one.example", "json://two.example"])
+
+    def test_a_form_with_only_a_body_starts_on_the_next_hour(self):
+        """Blank fields count as left out, so a bare form is a one-off at the next start."""
+        moment = datetime(2026, 11, 27, 15, 50, tzinfo=UTC).timestamp()
+        fields = {"body": "Remember this", "tz": "Etc/UTC", "at": "", "cron": " ", "count": "", "template[room]": ""}
+        with patch("api.views.time.time", return_value=moment):
+            reminder = loads(self.form("post", f"/reminder/{self.key}/", fields).content)["reminder"]
+
+        self.assertEqual(reminder["when"], {"tz": "Etc/UTC", "at": "2026-11-27T17:00:00"})
+        self.assertIsNone(reminder["count"])
+        self.assertIsNone(reminder["template"])
+
+    def test_a_form_sends_a_holiday_or_cron(self):
+        """A holiday and a cron are read the same way as the preview query."""
+        reminder = loads(
+            self.form(
+                "post",
+                f"/reminder/{self.key}/",
+                {"body": "Merry", "holiday": "Christmas Day", "country": "ca", "region": "ON", "start": "09:00"},
+            ).content
+        )["reminder"]
+        self.assertEqual(reminder["when"]["holiday"], {"country": "CA", "region": "ON", "name": "Christmas Day"})
+        self.assertTrue(reminder["start"].endswith("-12-25T09:00:00"))
+
+        reminder = loads(
+            self.form("post", f"/reminder/{self.key}/", {"body": "Daily", "cron": "0 9 * * *", "isc": "yes"}).content
+        )["reminder"]
+        self.assertEqual((reminder["when"]["cron"], reminder["when"]["isc"]), ("0 9 * * *", True))
+
+    def test_a_form_changes_only_the_fields_it_sends(self):
+        """A PATCH form keeps the schedule it leaves out, and a PUT form replaces every field."""
+        rid = loads(self.add().content)["reminder"]["id"]
+        path = f"/reminder/{self.key}/{rid}/"
+        for multipart in (False, True):
+            response = self.form("patch", path, {"title": "Moved", "enabled": "yes"}, multipart)
+            changed = loads(response.content)["reminder"]
+            self.assertEqual((changed["title"], changed["body"]), ("Moved", "Time to meet"))
+            self.assertEqual((changed["when"], changed["enabled"]), (_DAILY["when"], True))
+
+        replaced = loads(self.form("put", path, {"body": "New", "at": "2099-01-01 09:00"}).content)["reminder"]
+        self.assertEqual((replaced["title"], replaced["when"]["at"]), ("", "2099-01-01T09:00:00"))
+
+        # A JSON reminder field still works in a PUT form, and a bare form still needs a schedule
+        response = self.form("put", path, {"reminder": dumps(_DAILY)})
+        self.assertEqual(loads(response.content)["reminder"]["when"], _DAILY["when"])
+        response = self.form("put", path, {"body": "New"}, multipart=True)
+        self.assertEqual(loads(response.content)["field"], "when")
+
+    def test_a_form_with_unreadable_values_names_the_field(self):
+        """A number or template value that cannot be read is refused on its own field."""
+        path = f"/reminder/{self.key}/"
+        for fields, field in (
+            ({"drift": "soon"}, "drift"),
+            ({"count": "twice"}, "count"),
+            ({"every": "days", "interval": "two"}, "when"),
+            ({"every": "months", "months": "Jan"}, "when"),
+            ({"template[room]": ["a", "b"]}, "template"),
+            ({"template[]": "a"}, "template"),
+        ):
+            for multipart in (False, True):
+                response = self.form("post", path, {"body": "Remember this", **fields}, multipart)
+                self.assertEqual(response.status_code, 400, fields)
+                self.assertEqual(loads(response.content)["field"], field, fields)
+
+        self.assertEqual(self.stored(), [])
+
+    def test_a_form_too_large_is_refused(self):
+        """A form body over the upload limit is refused, the same as a JSON one."""
+        rid = loads(self.add().content)["reminder"]["id"]
+        with patch("django.http.request.HttpRequest.body", new_callable=PropertyMock, side_effect=RequestDataTooBig):
+            response = self.form("patch", f"/reminder/{self.key}/{rid}/", {"title": "Moved"})
+
+        self.assertEqual(response.status_code, 431)
+
+    @override_settings(APPRISE_AUTH_REQUIRED=True, APPRISE_BASIC_AUTH_TOKEN=_MASTER_TOKEN, APPRISE_USER="master")
+    def test_limits_refuse_plain_form_fields(self):
+        """The limits are only read from JSON, so a plain form is refused."""
+        response = self.client.post(
+            f"/reminder/{self.key}/limits/",
+            data="reminders=3",
+            content_type="application/x-www-form-urlencoded",
+            headers=_MASTER,
+        )
+        self.assertEqual(response.status_code, 400)
 
 
 @override_settings(APPRISE_AUTH_REQUIRED=True, APPRISE_BASIC_AUTH_TOKEN=_MASTER_TOKEN, APPRISE_USER="master")
