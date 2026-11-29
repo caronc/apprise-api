@@ -55,6 +55,7 @@ from django.http import (
     HttpRequest,
     HttpResponse,
     JsonResponse,
+    QueryDict,
     StreamingHttpResponse,
     UnreadablePostError,
 )
@@ -108,6 +109,7 @@ from .schedule import (
     local_moment,
     log_time,
     needs_config,
+    new_start,
     next_run,
     parse_time_of_day,
     shortest_gap,
@@ -130,6 +132,7 @@ from .utils import (
     check_attachment_url,
     config_apprise,
     config_key_header_present_but_invalid,
+    extract_template_fields,
     healthcheck,
     is_html_response,
     is_json_response,
@@ -4353,10 +4356,12 @@ def _json_object_body(request, operation: str, key: str | None) -> tuple[dict | 
     """Read a JSON object from the request body, refusing any other content type.
 
     - Only JSON is read, so a plain cross-site HTML form cannot reach the view.
+    - Any JSON media type is taken, the same as /notify: ``application/json``,
+      ``text/json`` or ``application/x-json``.
     - ``operation``: the name its log lines start with, e.g. ``RESOLVE``.
     - Returns ``(content, None)``, or ``(None, response)`` to send back.
     """
-    if request.content_type != "application/json":
+    if MIME_IS_JSON.match(request.content_type) is None:
         return None, error_response(request, _("Content-Type must be application/json"), ResponseCode.bad_request)
 
     return parse_json_object_body(request, operation, key)
@@ -4976,10 +4981,13 @@ def _clean_reminder_moment(content: dict, field: str) -> str | None:
         raise _invalid_reminder_field(field) from None
 
 
-def _clean_reminder_time(content: dict) -> dict:
+def _clean_reminder_time(content: dict, now: datetime | None = None) -> dict:
     """Check a reminder's ``when``, ``start``, ``until`` and ``count`` fields.
 
     - An ``every`` rule without ``at`` counts from ``start``, or else from now.
+    - ``now``: given for a new reminder, which may leave out its schedule
+      (a ``when`` holding at most ``tz``). It is then sent once, at
+      ``start``, or else at ``new_start()``.
     - A holiday's ``start`` may be just a time of day (``hh:mm`` or
       ``hh:mm:ss``); it is stored on the holiday's next date.
     """
@@ -5010,6 +5018,12 @@ def _clean_reminder_time(content: dict) -> dict:
 
     # Whether the caller gave a time to start from, rather than "now".
     given = bool(start) or (isinstance(when, dict) and "at" in when)
+
+    # A new reminder without a schedule is sent once, at its start or else
+    # on the next full hour far enough away to write it.
+    if now is not None and (when is None or (isinstance(when, dict) and when.keys() <= {"tz"})):
+        when = {"at": start or new_start(zone, now)}
+        start = None
 
     # An "every" rule on its own starts at ``start``, or at the start of this minute.
     if isinstance(when, dict) and "every" in when and not any(kind in when for kind in ("at", "cron", "holiday")):
@@ -5335,6 +5349,7 @@ def _clean_reminder(
     kept_urls: list[str] | None = None,
     known_urls: list[tuple[str, str]] | None = None,
     urls_refused: str | None = None,
+    now: datetime | None = None,
 ) -> dict:
     """Check the reminder fields a caller sent and return them ready to store.
 
@@ -5344,6 +5359,7 @@ def _clean_reminder(
       see ``_clean_reminder_urls()``.
     - ``urls_refused``: why new URLs are refused; see ``_reminder_urls_refusal()``.
     - ``attach`` is checked separately by ``_reminder_attachments()``.
+    - ``now``: given for a new reminder; see ``_clean_reminder_time()``.
     - A field set to null is the same as one left out, so it takes its default.
     """
     # With its own URLs, a tag given as null or empty also sends to the
@@ -5436,7 +5452,7 @@ def _clean_reminder(
         "tag": tag,
         "template": template,
         "urls": _clean_reminder_urls(content.get("urls", []), kept_urls, known_urls, urls_refused),
-        **_clean_reminder_time(content),
+        **_clean_reminder_time(content, now),
     }
     # Its URLs by ID and with their secrets hidden, saved so reads stay quick.
     if cleaned["urls"]:
@@ -5714,6 +5730,94 @@ def _reminder_urls_max() -> int:
     return 0 if _reminder_urls_refusal() is not None else settings.APPRISE_REMINDER_URLS_MAX
 
 
+# Reminder fields a form or query string sends as text, taken as they are.
+REMINDER_FLAT_TEXT = ("id", "name", "title", "body", "type", "format", "tag", "tags", "start", "until")
+
+# Fields a form may send more than once: Apprise URLs and attachment web addresses.
+REMINDER_FLAT_LISTS = ("urls", "attach", "attachment", "attachments")
+
+
+def _flat_number(data: dict, name: str) -> int:
+    """Return a whole number sent as text, or refuse the field for anything else."""
+    try:
+        return int(data[name])
+
+    except ValueError:
+        raise _invalid_reminder_field(name) from None
+
+
+def _flat_reminder(form) -> dict:
+    """Read a reminder sent as flat fields, from a form or a query string.
+
+    - ``at``, ``cron`` or ``holiday`` (with ``country`` and ``region``), plus
+      ``tz``, ``isc`` and ``drift``, make up ``when``. ``every`` (a unit)
+      repeats from ``at``, with ``interval``, and ``months`` and ``days`` as
+      comma-separated lists.
+    - ``urls`` and ``attach`` may be sent more than once, and
+      ``template[name]`` fields hold template values, the same as /notify.
+    - A blank field counts as left out, and only the fields sent are
+      returned, so a PATCH changes just those.
+    - Raises ``ReminderFieldError`` for a value that cannot be read.
+    """
+    # Blank values are left out, the way an HTML form sends fields left empty.
+    lists = {name: [value for value in values if value.strip()] for name, values in form.lists()}
+    data = {name: values[-1] for name, values in lists.items() if values}
+    content = {name: data[name] for name in REMINDER_FLAT_TEXT if name in data}
+    content.update({name: lists[name] for name in REMINDER_FLAT_LISTS if name in data})
+
+    when = {name: data[name] for name in ("tz", "at", "cron") if name in data}
+    # ``isc`` marks a 5-field crontab entry rather than dateblock's 6 fields.
+    if parse_bool(data.get("isc")):
+        when["isc"] = True
+
+    # An ``every`` rule: its unit and interval, and any months and weekdays.
+    if "every" in data:
+        try:
+            when["every"] = {
+                "unit": data["every"],
+                "interval": int(data.get("interval", 1)),
+                "months": [int(month) for month in data.get("months", "").split(",") if month.strip()],
+                "days": [day.strip() for day in data.get("days", "").split(",") if day.strip()],
+            }
+
+        except ValueError:
+            raise _invalid_reminder_field("when") from None
+
+    # Seconds added to every time; a negative drift sends early.
+    if "drift" in data:
+        when["drift"] = _flat_number(data, "drift")
+
+    # A public holiday by name, in a country and an optional region.
+    if "holiday" in data:
+        when["holiday"] = {
+            "name": data["holiday"],
+            **{name: data[name] for name in ("country", "region") if name in data},
+        }
+
+    if when:
+        content["when"] = when
+
+    # ``count``: stop after this many sends.
+    if "count" in data:
+        content["count"] = _flat_number(data, "count")
+
+    # A paused reminder is kept but not sent.
+    if "enabled" in data:
+        content["enabled"] = parse_bool(data["enabled"])
+
+    try:
+        # Read from the form itself, so a value sent twice is refused.
+        template = extract_template_fields(form)
+
+    except TemplateValueError:
+        raise ReminderFieldError(_("The template field must be an object of name/value pairs"), "template") from None
+
+    if template:
+        content["template"] = template
+
+    return content
+
+
 def _reminder_notify_fields(request, content: dict) -> HttpResponse | None:
     """Read a reminder's message fields the same way /notify reads them.
 
@@ -5751,27 +5855,37 @@ def _reminder_notify_fields(request, content: dict) -> HttpResponse | None:
     return None
 
 
-def _reminder_payload(request, key):
+def _reminder_payload(request, key, plain: bool = True):
     """Read a reminder, or return the response explaining why it cannot be read.
 
     - JSON bodies hold the reminder itself.
     - ``multipart/form-data`` holds it as JSON in a ``reminder`` field, beside
-      the uploaded files. The origin checks stop cross-site forms here.
+      the uploaded files.
+    - ``plain``: without that field, a form (``multipart/form-data`` or
+      ``application/x-www-form-urlencoded``) sends the reminder as plain
+      fields; see ``_flat_reminder()``. Turned off, only JSON is read.
+    - The origin checks stop cross-site forms here.
     - Message fields are then read the same way as /notify; see
       ``_reminder_notify_fields()``.
     - Returns ``(content, files, None)``, or ``(None, None, response)``.
     """
-    if request.content_type == "multipart/form-data":
+    forms = ("multipart/form-data", "application/x-www-form-urlencoded") if plain else ("multipart/form-data",)
+    if request.content_type in forms:
         try:
-            # Django reads multipart bodies only for POST, so PUT and PATCH
-            # are read here the same way.
-            form, files = (
-                (request.POST, request.FILES)
-                if request.method == "POST"
-                else request.parse_file_upload(request.META, request)
-            )
-            # The reminder itself is JSON text in the "reminder" field.
-            content = json.loads(form.get("reminder", ""))
+            # Django reads form bodies only for POST, so PUT and PATCH are
+            # read here the same way.
+            if request.method == "POST":
+                form, files = request.POST, request.FILES
+
+            elif request.content_type == "multipart/form-data":
+                form, files = request.parse_file_upload(request.META, request)
+
+            else:
+                form, files = QueryDict(request.body, encoding=request.encoding), MultiValueDict()
+
+            # The reminder itself is JSON text in the "reminder" field, or
+            # else the form's own fields.
+            content = _flat_reminder(form) if plain and "reminder" not in form else json.loads(form.get("reminder", ""))
 
         except RequestDataTooBig:
             return (
@@ -5779,6 +5893,9 @@ def _reminder_payload(request, key):
                 None,
                 error_response(request, _("JSON Payload provided is too large"), ResponseCode.fields_too_large),
             )
+
+        except ReminderFieldError as e:
+            return None, None, error_response(request, e.message, ResponseCode.bad_request, field=e.field)
 
         # Very deeply nested JSON runs out of stack, like a JSON body does.
         except (RecursionError, ValueError):
@@ -5794,9 +5911,8 @@ def _reminder_payload(request, key):
         invalid = _reminder_notify_fields(request, content)
         return (None, None, invalid) if invalid is not None else (content, files, None)
 
-    # Anything else must be JSON, so a plain cross-site HTML form cannot
-    # change reminders. A JSON body never has uploaded files, so an empty set
-    # is returned.
+    # Anything else must be JSON. A JSON body never has uploaded files, so an
+    # empty set is returned.
     content, invalid = _json_object_body(request, "REMINDER", key)
     if invalid is None:
         invalid = _reminder_notify_fields(request, content)
@@ -6413,6 +6529,7 @@ class ReminderListView(ReminderLockView):
                     attached=bool(content.get("attach") or files),
                     known_urls=known,
                     urls_refused=_reminder_urls_refusal(),
+                    now=datetime.fromtimestamp(now, UTC),
                 ),
                 "runs": 0,
                 "last": None,
@@ -7008,69 +7125,25 @@ class ReminderPreviewView(View):
         - A rule that repeats more often than the caller may set is refused,
           exactly as saving it would be. ``id`` names the reminder being
           changed, which may keep times that repeat more often.
+        - With no schedule, it previews what adding one would save: a
+          one-off at ``start``, or else at ``new_start()``.
         """
         key, invalid = _reminder_gate(request, key)
         if invalid is not None:
             return invalid
 
-        # Rebuild a ``when`` object from the query string, as a saved reminder holds it.
         query = request.GET
-        when = {name: query[name] for name in ("tz", "at", "cron") if name in query}
-        # ``isc`` marks a 5-field crontab entry rather than dateblock's 6 fields.
-        if parse_bool(query.get("isc", False)):
-            when["isc"] = True
-
-        # An ``every`` rule: its unit and interval, and any months and weekdays.
-        if "every" in query:
-            try:
-                when["every"] = {
-                    "unit": query["every"],
-                    "interval": int(query.get("interval") or 1),
-                    "months": [int(month) for month in query.get("months", "").split(",") if month],
-                    "days": [day for day in query.get("days", "").split(",") if day],
-                }
-
-            except ValueError:
-                return error_response(
-                    request, _("The {} field is invalid").format("when"), ResponseCode.bad_request, field="when"
-                )
-
-        # Seconds added to every time; a negative drift sends early.
-        if "drift" in query:
-            try:
-                when["drift"] = int(query["drift"])
-
-            except ValueError:
-                return error_response(
-                    request, _("The {} field is invalid").format("drift"), ResponseCode.bad_request, field="drift"
-                )
-
-        # A public holiday by name, in a country and an optional region.
-        if "holiday" in query:
-            when["holiday"] = {
-                "name": query["holiday"],
-                **{name: query[name] for name in ("country", "region") if query.get(name)},
-            }
-
         try:
-            # - ``count``: stop after this many sends.
-            # - ``limit``: how many upcoming times to list.
-            content = {"when": when, "start": query.get("start"), "until": query.get("until")}
-            for name, default in (("count", None), ("limit", REMINDER_PREVIEW_DEFAULT)):
-                try:
-                    content[name] = int(query[name]) if name in query else default
-
-                except ValueError:
-                    raise _invalid_reminder_field(name) from None
-
-            # ``limit`` is for this preview only, not a reminder field.
-            limit = content.pop("limit")
+            # The reminder rebuilt from the query string, as a form sends it.
+            content = _flat_reminder(query)
+            # ``limit``: how many upcoming times to list; for this preview only.
+            limit = _flat_number(query, "limit") if query.get("limit", "").strip() else REMINDER_PREVIEW_DEFAULT
             if not 1 <= limit <= REMINDER_PREVIEW_MAX:
                 raise _invalid_reminder_field("limit")
 
             # Checked the same way as a save, then the next times are listed.
             now = datetime.now(UTC)
-            cleaned = _clean_reminder_time(content)
+            cleaned = _clean_reminder_time(content, now)
             times = upcoming(cleaned, now, limit)
             # Too short a gap between times is refused the same way a save refuses it.
             # A saved reminder being changed may keep a gap it already had.
@@ -7250,7 +7323,7 @@ class ReminderLimitsView(ReminderLockView):
                 ResponseCode.no_access,
             )
 
-        content, _files, invalid = _reminder_payload(request, key)
+        content, _files, invalid = _reminder_payload(request, key, plain=False)
         if invalid is not None:
             return invalid
 

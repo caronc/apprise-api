@@ -123,6 +123,13 @@ LOCAL_TIME_RE = re.compile(
 TIME_OF_DAY_RE = re.compile(r"^(?P<hour>\d{1,2}):(?P<minute>\d{2})(?::(?P<second>\d{2}))?$")
 
 
+# A new reminder starts on the next full hour (dateblock's cron for it) that
+# is more than this many seconds away, so there is time to write it: 01:44
+# starts at 02:00, and 01:45 at 03:00.
+NEW_START_CRON = "0 0 *"
+NEW_START_LEAD = 900
+
+
 def parse_time_of_day(text: Any) -> time | None:
     """Read a time of day given on its own, as ``hh:mm`` or ``hh:mm:ss``.
 
@@ -451,6 +458,25 @@ def _every_due(start: datetime, rule: dict, tz: ZoneInfo, after: datetime) -> in
 
     # Its limits never line up with its interval, e.g. only in months it skips.
     return None
+
+
+def new_start(tz: ZoneInfo, now: datetime) -> str:
+    """Return when a new reminder starts, as local text the way ``at`` takes it.
+
+    - The next full hour in ``tz`` more than ``NEW_START_LEAD`` real seconds
+      after ``now`` (an aware time).
+    - dateblock follows ``tz``'s daylight saving, so an hour the clocks skip
+      is never picked.
+    - An hour in the second pass of the ones the clocks went back is passed
+      over: saved as local text, it would be read as the first pass.
+    """
+    # Counted in UTC, since adding to a local time counts on its wall clock.
+    earliest = now.astimezone(UTC) + timedelta(seconds=NEW_START_LEAD)
+    moment = dateblock(NEW_START_CRON, block=False, ref=earliest.astimezone(tz))
+    while moment.fold:
+        moment = dateblock(NEW_START_CRON, block=False, ref=moment)
+
+    return moment.replace(tzinfo=None).isoformat(timespec="seconds")
 
 
 def _cron_due(when: dict, after: datetime) -> int:

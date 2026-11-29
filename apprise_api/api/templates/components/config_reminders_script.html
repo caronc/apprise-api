@@ -31,6 +31,8 @@
   // Left unchanged, it is cleared when the reminder is made to repeat, so
   // it starts now; one the user picked is kept.
   let reminderStartDefault = null;
+  // Whether that start came from the clock, so the server can choose it.
+  let reminderStartFromClock = false;
   // Custom crons start in the 5-field crontab layout; older ones may not use it.
   let reminderCustomIsc = true;
   // The FullCalendar instance, made the first time the Reminders tab opens.
@@ -68,7 +70,7 @@
   }
 
   // Build the "when" the API expects from the chosen schedule.
-  function reminderWhen() {
+  function reminderWhen(useDefaultStart = false) {
     const time = reminderElement('reminder-time').value || '09:00';
     const when = {tz: reminderElement('reminder-timezone').dataset.value};
     // Time added to every time of a repeating reminder or holiday, saved in
@@ -98,7 +100,7 @@
     }
     const date = reminderElement('reminder-date').value;
     // A repeating reminder with no start counts from now; the server fills it in.
-    if (date || !reminderRecurring()) {
+    if (!useDefaultStart && (date || !reminderRecurring())) {
       when.at = (date || reminderToday()) + 'T' + reminderFullTime(time);
     }
     if (reminderRecurring()) {
@@ -189,6 +191,11 @@
     return Boolean(reminderStartDefault)
       && reminderElement('reminder-date').value === reminderStartDefault.date
       && reminderElement('reminder-time').value === reminderStartDefault.time;
+  }
+
+  // Let the preview suggest a time for an untouched one-off.
+  function reminderUsesDefaultStart() {
+    return reminderStartFromClock && !reminderRecurring() && !reminderIsHoliday() && reminderStartUntouched();
   }
 
   // Switching to a holiday starts a new reminder's time at 09:00, unless the
@@ -625,7 +632,8 @@
     reminderUpcomingTimes = [];
     const run = ++reminderPreviewRun;
     reminderPreviewTimer = setTimeout(async function () {
-      const when = reminderWhen();
+      const useDefaultStart = reminderUsesDefaultStart();
+      const when = reminderWhen(useDefaultStart);
       // An end before the start is shown as is, without asking the server.
       reminderClearFieldErrors();
       // A holiday still loading its list has nothing to ask about yet.
@@ -658,6 +666,14 @@
         if (!data) {
           reminderShowUpcoming([], false, await appriseResponseFailure(response, never));
           return;
+        }
+        if (useDefaultStart && reminderUsesDefaultStart() && data.next.length) {
+          // Sent without a time, the server's first time is the one it chose.
+          const parts = reminderLocalParts(data.next[0], when.tz);
+          reminderElement('reminder-date').value = parts.date;
+          reminderElement('reminder-time').value = parts.time;
+          reminderStartDefault = parts;
+          reminderPickerShowValues();
         }
         reminderShowUpcoming(data.next, reminderShowsSeconds(when, reminderEnds().start), data.next.length ? null : passed);
       } catch (e) {
@@ -1317,6 +1333,10 @@
     reminderElement('reminder-panel').hidden = !open;
     reminderElement('reminder-toggle').setAttribute('aria-expanded', open ? 'true' : 'false');
     reminderShowEditing();
+    // The tab may have been open for a while before someone starts a reminder.
+    if (open && reminderUsesDefaultStart()) {
+      reminderSchedulePreview();
+    }
   }
 
   // Fill the schedule fields from the reminder being changed, or for a new one.
@@ -1337,6 +1357,7 @@
     }
     // Only a new reminder has a start the form chose; a saved one's was set on purpose.
     reminderStartDefault = !reminder && !occurrence ? {date: state.date, time: state.time} : null;
+    reminderStartFromClock = !reminder && !occurrence && !reminderDraftDate;
     reminderCustomIsc = state.unit !== 'custom' || state.isc;
     // The name, and whether it is sent on a date or a holiday.
     reminderElement('reminder-name').value = reminder ? reminder.name : (occurrence ? occurrence.series.name : '');
@@ -1528,6 +1549,8 @@
     reminderOccurrence = null;
     setConfigTabHash('#notify');
     reminderPrepare();
+    // A copy has its own start even if it matches the provisional one.
+    reminderStartFromClock = false;
     // The copy starts at the time picked, else the next time, else an hour from now.
     const parts = reminderLocalParts(at || reminder.next || Math.floor(Date.now() / 1000) + 3600, reminder.when.tz);
     reminderElement('reminder-name').value = reminder.name;

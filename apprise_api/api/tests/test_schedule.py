@@ -29,7 +29,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from ..schedule import _cron_keeps_clock_time, next_run, upcoming
+from ..schedule import _cron_keeps_clock_time, new_start, next_run, upcoming
 
 NEW_YORK = ZoneInfo("America/New_York")
 
@@ -196,3 +196,33 @@ def test_holidays_held_years_apart_are_still_found():
     }
     assert _local([next_run(event, datetime(2027, 12, 25, tzinfo=UTC))]) == ["12-24 09:00-0500"]
     assert datetime.fromtimestamp(next_run(event, datetime(2027, 12, 25, tzinfo=UTC)), UTC).year == 2032
+
+
+def test_a_new_reminder_starts_on_the_next_hour_not_too_soon():
+    """A new reminder starts at the next full hour that is more than 15 minutes away."""
+    utc = ZoneInfo("Etc/UTC")
+    assert new_start(utc, datetime(2026, 11, 27, 1, 44, tzinfo=UTC)) == "2026-11-27T02:00:00"
+    # 02:00 is only 15 minutes away, so it starts at 03:00
+    assert new_start(utc, datetime(2026, 11, 27, 1, 45, tzinfo=UTC)) == "2026-11-27T03:00:00"
+    assert new_start(utc, datetime(2026, 11, 27, 1, tzinfo=UTC)) == "2026-11-27T02:00:00"
+    # Late at night it starts tomorrow
+    assert new_start(utc, datetime(2026, 11, 27, 23, 50, tzinfo=UTC)) == "2026-11-28T01:00:00"
+    # Hours are counted on the timezone's own clock: 17:06 in Kolkata
+    assert new_start(ZoneInfo("Asia/Kolkata"), datetime(2026, 11, 27, 11, 36, tzinfo=UTC)) == "2026-11-27T18:00:00"
+
+
+def test_a_new_reminder_start_follows_daylight_saving():
+    """A skipped hour becomes the time the clocks jump to, and a repeated hour is never picked."""
+    # 2027-03-14 in New York: 02:00 EST jumps to 03:00 EDT
+    assert new_start(NEW_YORK, datetime(2027, 3, 14, 6, 30, tzinfo=UTC)) == "2027-03-14T03:00:00"
+    # 01:50 EST: 03:00 is only 10 real minutes away
+    assert new_start(NEW_YORK, datetime(2027, 3, 14, 6, 50, tzinfo=UTC)) == "2027-03-14T04:00:00"
+    # 2026-11-01: 02:00 EDT falls back to 01:00 EST. 00:30 EDT starts at the first 01:00
+    assert new_start(NEW_YORK, datetime(2026, 11, 1, 4, 30, tzinfo=UTC)) == "2026-11-01T01:00:00"
+    # The second 01:00 would be read back as the first, so 02:00 is used
+    assert new_start(NEW_YORK, datetime(2026, 11, 1, 4, 50, tzinfo=UTC)) == "2026-11-01T02:00:00"
+    assert new_start(NEW_YORK, datetime(2026, 11, 1, 5, 30, tzinfo=UTC)) == "2026-11-01T02:00:00"
+    assert new_start(NEW_YORK, datetime(2026, 11, 1, 6, 30, tzinfo=UTC)) == "2026-11-01T02:00:00"
+    # Expressing the same instant in local time does not change the lead time.
+    now = datetime(2026, 11, 1, 5, 50, tzinfo=UTC)
+    assert new_start(NEW_YORK, now.astimezone(NEW_YORK)) == new_start(NEW_YORK, now) == "2026-11-01T02:00:00"
