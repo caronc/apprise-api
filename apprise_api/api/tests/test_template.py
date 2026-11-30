@@ -127,6 +127,9 @@ class TemplateTests(SimpleTestCase):
         for theme in ("theme-light.css", "theme-dark.css"):
             content = (css_path / theme).read_text(encoding="utf-8")
             assert ".config-id-randomize.btn-flat:hover,\n.snippet-copy-btn:hover {" in content
+        # The list header's eye has no fill at rest or on hover, in either theme
+        assert ".config-list-toggle-all.btn-flat {\n  border-radius: 8px !important;" in base
+        assert ".config-list-toggle-all.btn-flat:hover,\n.config-list-toggle-all.btn-flat:focus," in base
         # A tooltip lets go of the window edge away from its element, and flips when out of room
         for side, edge in (("top", "top"), ("bottom", "bottom"), ("left", "left"), ("right", "right")):
             start = base.rindex(f".material-tooltip[popover][data-position={side}] {{")

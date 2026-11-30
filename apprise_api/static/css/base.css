@@ -3961,11 +3961,20 @@ code.config-id.is-concealed {
   margin: 0;
 }
 
-.config-list-toggle-all {
+/* Named with .btn-flat, like the row buttons, so the light theme's grey
+   flat-button fill never shows behind it. */
+.config-list-toggle-all.btn-flat {
   border-radius: 8px !important;
   flex: 0 0 auto;
   padding: 0 0.5rem;
   min-width: 0;
+  background-color: transparent;
+}
+
+/* Hovering only darkens the eye, in both themes; it never gains a fill. */
+.config-list-toggle-all.btn-flat:hover,
+.config-list-toggle-all.btn-flat:focus,
+.config-list-toggle-all.btn-flat:active {
   background-color: transparent;
 }
 
