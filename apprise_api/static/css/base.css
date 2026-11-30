@@ -7570,8 +7570,9 @@ Reminders
 }
 
 /* A small tag after a reminder's details naming the timezone its times are
-   shown in, when that is not its own. */
-#reminders .reminder-zone-tag {
+   shown in, when that is not its own. The form's upcoming times use it too. */
+#reminders .reminder-zone-tag,
+#reminder-form .reminder-zone-tag {
   display: inline-flex;
   align-items: center;
   gap: 0.2rem;
@@ -7586,7 +7587,8 @@ Reminders
   vertical-align: middle;
 }
 
-#reminders .reminder-zone-tag i.material-icons {
+#reminders .reminder-zone-tag i.material-icons,
+#reminder-form .reminder-zone-tag i.material-icons {
   color: inherit;
   font-size: 0.85rem;
 }
@@ -7655,6 +7657,12 @@ Reminders
 
 #reminders .fc .fc-list-event .reminder-status.is-warning {
   background: linear-gradient(var(--reminder-paused-soft), var(--reminder-paused-soft)) var(--reminder-card-bg);
+}
+
+/* A time still to come is outlined, so it reads apart from a filled Sent. */
+#reminders .fc .fc-list-event .reminder-status.is-upcoming {
+  background: var(--reminder-card-bg);
+  border-color: var(--reminder-accent);
 }
 
 #reminders .fc .fc-list-event.reminder-event-past .reminder-event-text {
@@ -8142,6 +8150,14 @@ Reminders
 
 #reminder-form .reminder-upcoming-item.is-end i.material-icons {
   font-size: 1.1rem;
+}
+
+/* The tag naming the timezone the upcoming times are shown in. */
+#reminder-form .reminder-upcoming-item.is-zone {
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
 }
 
 /* A field that needs fixing is outlined the same way as a missing message body. */

@@ -1296,23 +1296,32 @@ textarea::placeholder {
   border-color: #b45b68 !important;
 }
 
-/* Review tags: outlined until picked, then filled teal. */
+/* Review tags: outlined until picked, then filled teal. Any tag that can be
+   picked lights up when pointed at, the way a button does before a click.
+   The site-wide chip colours are !important, so these are too. */
 #url-list .url-tags .chip {
-  color: #c1c3c9;
+  color: #c1c3c9 !important;
   background-color: rgba(255, 255, 255, 0.04) !important;
-  border-color: #3f4552;
+  border-color: #3f4552 !important;
 }
 
-#url-list .url-tags .chip:hover {
-  color: #7de6da;
-  border-color: #3f756e;
+#url-list .card-panel:not(.url-item-disabled) .url-tags .chip:hover {
+  color: #d9fbf6 !important;
+  background-color: rgba(50, 151, 139, 0.4) !important;
+  border-color: #5bb4a9 !important;
 }
 
 #url-list .url-tags .chip.selected {
-  color: var(--primary-text);
+  color: var(--primary-text) !important;
   background: var(--primary-gradient) !important;
-  border-color: var(--primary-border);
+  border-color: var(--primary-border) !important;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.32);
+}
+
+#url-list .card-panel:not(.url-item-disabled) .url-tags .chip.selected:hover {
+  color: var(--primary-text) !important;
+  background: var(--primary-gradient-hover) !important;
+  border-color: var(--primary-border) !important;
 }
 
 /* A picked card's bell: a gold gradient with a soft glow. */

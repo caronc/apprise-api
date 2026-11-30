@@ -590,6 +590,10 @@ msgstr "Itago ang Buong URL"
 msgid "Copy URL to Clipboard"
 msgstr "Kopyahin ang URL sa Clipboard"
 
+#: apprise_api/api/templates/config.html:2515
+msgid "Copy Full URL (Includes Credentials)"
+msgstr "Kopyahin ang Buong URL (Kasama ang mga Kredensyal)"
+
 #: apprise_api/api/templates/auth.html:595
 #: apprise_api/api/templates/base.html:1311
 msgid "Apprise Mobile URL copied to clipboard"
@@ -3585,6 +3589,10 @@ msgstr "Ang configuration na ito ay hindi pumapayag sa stateless notifications"
 #, python-brace-format
 msgid "The {} field is invalid"
 msgstr "Ang {} field ay hindi wasto"
+
+#: apprise_api/api/views.py:7170
+msgid "A newer result has been saved since this one was shown"
+msgstr "May mas bagong resulta nang na-save mula nang ipakita ito"
 
 #: apprise_api/api/views.py:4608 apprise_api/api/views.py:4858
 #: apprise_api/api/views.py:5397

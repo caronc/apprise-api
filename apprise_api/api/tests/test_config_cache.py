@@ -1761,17 +1761,20 @@ def test_scheduler_status_and_change_stamp(tmpdir):
     """Callers can tell whether a scheduler runs, and when reminders last changed."""
     store = AppriseConfigCache(str(tmpdir), mode=AppriseStoreMode.SIMPLE)
     assert store.scheduler_running() is False
-    assert store.scheduler_started() is None
+    assert store.scheduler_status() == (False, None)
     assert store.reminders_changed() == 0
 
     before = int(time.time())
     with store.scheduler_lock():
         assert store.scheduler_running() is True
-        assert before <= store.scheduler_started() <= time.time()
-        # A record that does not say when it started, or cannot be read
-        for record in (b'{"pid": 1}', b"garbage"):
+        running, started = store.scheduler_status()
+        assert running is True
+        assert before <= started <= time.time()
+        # A record that does not say when it started, is still being written,
+        # or cannot be read still means one is running
+        for record in (b'{"pid": 1}', b"", b"[]", b"garbage"):
             with patch.object(store, "_scheduler_record", return_value=record):
-                assert store.scheduler_started() is None
+                assert store.scheduler_status() == (True, None), record
 
     # Waking marks reminders as changed, even with no scheduler to signal
     assert store.wake_scheduler() is False

@@ -591,6 +591,10 @@ msgstr "Masquer l’URL complète"
 msgid "Copy URL to Clipboard"
 msgstr "Copier l’URL dans le presse-papiers"
 
+#: apprise_api/api/templates/config.html:2515
+msgid "Copy Full URL (Includes Credentials)"
+msgstr "Copier l’URL complète (identifiants inclus)"
+
 #: apprise_api/api/templates/auth.html:595
 #: apprise_api/api/templates/base.html:1311
 msgid "Apprise Mobile URL copied to clipboard"
@@ -3596,6 +3600,10 @@ msgstr "Cette configuration ne permet pas les notifications sans état"
 #, python-brace-format
 msgid "The {} field is invalid"
 msgstr "Le champ {} n’est pas valide"
+
+#: apprise_api/api/views.py:7170
+msgid "A newer result has been saved since this one was shown"
+msgstr "Un résultat plus récent a été enregistré depuis l’affichage de celui-ci"
 
 #: apprise_api/api/views.py:4608 apprise_api/api/views.py:4858
 #: apprise_api/api/views.py:5397

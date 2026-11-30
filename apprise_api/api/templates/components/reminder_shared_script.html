@@ -375,8 +375,14 @@
       : last.reason === 'late'
         ? [' is-warning', 'skip_next', '{% trans "Skipped" %}']
         : last.reason === 'idle'
-          ? [' is-warning', 'pause_circle', '{% trans "Paused" %}']
+          ? [' is-warning', 'pause_circle_filled', '{% trans "Paused" %}']
           : [' is-failed', 'error', '{% trans "Failed" %}'];
+    return reminderPill(look, icon, word, reason);
+  }
+
+  // A small label with an icon and a word. The reason, the word unless given,
+  // is what a screen reader reads, and shows when hovered if it says more.
+  function reminderPill(look, icon, word, reason = word) {
     const pill = document.createElement('span');
     const shown = document.createElement('span');
     const symbol = document.createElement('i');

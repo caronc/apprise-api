@@ -590,6 +590,10 @@ msgstr "隐藏完整 URL"
 msgid "Copy URL to Clipboard"
 msgstr "将 URL 复制到剪贴板"
 
+#: apprise_api/api/templates/config.html:2515
+msgid "Copy Full URL (Includes Credentials)"
+msgstr "复制完整 URL（包含凭据）"
+
 #: apprise_api/api/templates/auth.html:595
 #: apprise_api/api/templates/base.html:1311
 msgid "Apprise Mobile URL copied to clipboard"
@@ -3585,6 +3589,10 @@ msgstr "此配置不允许无状态通知"
 #, python-brace-format
 msgid "The {} field is invalid"
 msgstr "{} 字段无效"
+
+#: apprise_api/api/views.py:7170
+msgid "A newer result has been saved since this one was shown"
+msgstr "显示此结果后，已保存了更新的结果"
 
 #: apprise_api/api/views.py:4608 apprise_api/api/views.py:4858
 #: apprise_api/api/views.py:5397

@@ -3012,16 +3012,22 @@ class AppriseConfigCache:
         """Return whether a scheduler is running for this configuration directory."""
         return self._scheduler_record() is not None
 
-    def scheduler_started(self) -> int | None:
-        """Return when the running scheduler started, as a UNIX timestamp.
+    def scheduler_status(self) -> tuple[bool, int | None]:
+        """Return whether a scheduler is running, and when it started.
 
-        - ``None`` when none is running, or its record does not say.
+        - Both come from one read of its lock file, so they always agree.
+        - The start is a UNIX timestamp, or ``None`` when none is running or
+          its record does not say (an older scheduler, or one still writing it).
         """
+        record = self._scheduler_record()
+        if record is None:
+            return False, None
+
         try:
-            return int(loads(self._scheduler_record())["started"])
+            return True, int(loads(record)["started"])
 
         except (TypeError, ValueError, KeyError):
-            return None
+            return True, None
 
     def reminders_changed(self) -> int:
         """Return when reminders last changed, in nanoseconds, or 0 if never."""

@@ -51,6 +51,7 @@ import threading
 import time
 from types import FrameType
 from typing import Any
+from uuid import uuid4
 
 import apprise
 from dateblock import dateblock
@@ -728,6 +729,8 @@ class Scheduler:
                     if event.get("enabled", True) is not False:
                         event["enabled"] = False
                         event["last"] = {"at": now, "ok": False, "reason": "idle"}
+                        # A send claimed before the pause is not saved over it.
+                        event["revision"] = uuid4().hex
 
             # Each due event's next time is looked for after this moment.
             after = datetime.fromtimestamp(now, UTC)
@@ -783,6 +786,7 @@ class Scheduler:
                         log_time(event["next"], _zone(event)),
                     )
                     event["last"] = {"at": now, "ok": False, "reason": "late", "due": was_due}
+                    event["handled"] = was_due
                     continue
 
                 # On time is routine; a late send (after a busy pool, or the
@@ -929,6 +933,9 @@ class Scheduler:
 
         - ``reason``: why it could not be sent, when that is known.
         - ``due``: the time it was due, so the result shows how late it went.
+        - A send is not saved when, while it was sending, the reminder was
+          removed and added again, given a new time or start, or paused, or a
+          later time was sent or skipped.
         - Returns whether the file holds the reminder.
         """
         # Read fresh under the lock; the file may have changed while sending.
@@ -940,6 +947,19 @@ class Scheduler:
         if saved is None or saved.get("created") != event.get("created"):
             return False
 
+        # Each reminder gets its own ``revision`` when added, and a new one
+        # with a new time or start or a pause, so a send claimed before any of
+        # these is not saved.
+        if saved.get("revision") != event.get("revision"):
+            return True
+
+        # ``handled`` is the latest time of this schedule sent or skipped. A
+        # slow send for that time or before is not saved. Clearing the result
+        # keeps it, and a reminder saved by an older release has none yet.
+        handled = saved.get("handled")
+        if due is not None and isinstance(handled, int) and handled >= due:
+            return True
+
         # When it went out, whether every service took it, why not when known,
         # and when it was due.
         saved["last"] = {
@@ -948,6 +968,9 @@ class Scheduler:
             **({"reason": reason} if reason else {}),
             **({"due": due} if due is not None else {}),
         }
+        if due is not None:
+            saved["handled"] = due
+
         if not ConfigCache.write_reminders(reminder_file, events):
             logger.warning("REMINDER - %s - Could not record how reminder %s went", _actor(), event.get("id"))
 

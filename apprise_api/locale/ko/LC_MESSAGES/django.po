@@ -591,6 +591,10 @@ msgstr "전체 숨기기 URL"
 msgid "Copy URL to Clipboard"
 msgstr "URL를 클립보드에 복사"
 
+#: apprise_api/api/templates/config.html:2515
+msgid "Copy Full URL (Includes Credentials)"
+msgstr "전체 URL 복사 (인증 정보 포함)"
+
 #: apprise_api/api/templates/auth.html:595
 #: apprise_api/api/templates/base.html:1311
 msgid "Apprise Mobile URL copied to clipboard"
@@ -3586,6 +3590,10 @@ msgstr "이 구성은 상태 없는 알림을 허용하지 않습니다"
 #, python-brace-format
 msgid "The {} field is invalid"
 msgstr "{} 필드가 올바르지 않습니다"
+
+#: apprise_api/api/views.py:7170
+msgid "A newer result has been saved since this one was shown"
+msgstr "이 결과가 표시된 후 더 최근 결과가 저장되었습니다"
 
 #: apprise_api/api/views.py:4608 apprise_api/api/views.py:4858
 #: apprise_api/api/views.py:5397

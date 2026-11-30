@@ -591,6 +591,10 @@ msgstr "Ukryj całość URL"
 msgid "Copy URL to Clipboard"
 msgstr "Skopiuj URL do schowka"
 
+#: apprise_api/api/templates/config.html:2515
+msgid "Copy Full URL (Includes Credentials)"
+msgstr "Skopiuj pełny URL (z danymi logowania)"
+
 #: apprise_api/api/templates/auth.html:595
 #: apprise_api/api/templates/base.html:1311
 msgid "Apprise Mobile URL copied to clipboard"
@@ -3586,6 +3590,10 @@ msgstr "Ta konfiguracja nie zezwala na powiadomienia bezstanowe"
 #, python-brace-format
 msgid "The {} field is invalid"
 msgstr "Pole {} jest nieprawidłowe"
+
+#: apprise_api/api/views.py:7170
+msgid "A newer result has been saved since this one was shown"
+msgstr "Od wyświetlenia tego wyniku zapisano nowszy"
 
 #: apprise_api/api/views.py:4608 apprise_api/api/views.py:4858
 #: apprise_api/api/views.py:5397

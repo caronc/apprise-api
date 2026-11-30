@@ -591,6 +591,10 @@ msgstr "ซ่อนทั้งหมด URL"
 msgid "Copy URL to Clipboard"
 msgstr "คัดลอก URL ไปที่คลิปบอร์ด"
 
+#: apprise_api/api/templates/config.html:2515
+msgid "Copy Full URL (Includes Credentials)"
+msgstr "คัดลอก URL แบบเต็ม (รวมข้อมูลรับรอง)"
+
 #: apprise_api/api/templates/auth.html:595
 #: apprise_api/api/templates/base.html:1311
 msgid "Apprise Mobile URL copied to clipboard"
@@ -3586,6 +3590,10 @@ msgstr "การตั้งค่านี้ไม่อนุญาตให
 #, python-brace-format
 msgid "The {} field is invalid"
 msgstr "ฟิลด์ {} ไม่ถูกต้อง"
+
+#: apprise_api/api/views.py:7170
+msgid "A newer result has been saved since this one was shown"
+msgstr "มีการบันทึกผลลัพธ์ที่ใหม่กว่าหลังจากแสดงผลลัพธ์นี้"
 
 #: apprise_api/api/views.py:4608 apprise_api/api/views.py:4858
 #: apprise_api/api/views.py:5397

@@ -21,11 +21,13 @@
 # LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 # THE SOFTWARE.
+import re
 from unittest.mock import patch
 
 from django.test import SimpleTestCase
 from django.test.utils import override_settings
 
+from ..utils import ConfigCache
 from ..views import service_optional, service_retry, tag_detail, tag_names
 
 
@@ -54,6 +56,15 @@ class JsonUrlsTests(SimpleTestCase):
         """
         response = self.client.get("/get/**invalid-key**")
         assert response.status_code == 404
+
+    def test_a_stored_configuration_that_cannot_be_read_lists_nothing(self):
+        """A saved YAML file Apprise cannot read lists no URLs, as an empty one does."""
+        key = "test_json_urls_unreadable"
+        self.addCleanup(ConfigCache.clear, key)
+        assert ConfigCache.put(key, "tag: !!bool x\nurls:\n  - json://localhost\n", "yaml")
+        response = self.client.get("/json/urls/{}?privacy=0".format(key))
+        assert response.status_code == 200
+        assert response.json()["urls"] == []
 
     def test_post_not_supported(self):
         """
@@ -133,6 +144,24 @@ class JsonUrlsTests(SimpleTestCase):
         without_privacy = self.client.get("/json/urls/{}?privacy=1".format(key))
         with_privacy = self.client.get("/json/urls/{}".format(key))
         assert with_privacy.json()["urls"][0] != without_privacy.json()["urls"][0]
+
+        # Each entry also carries its hidden form, from the same read
+        hidden = without_privacy.json()["urls"][0]
+        assert hidden["privacy_url"] == hidden["url"]
+        full = with_privacy.json()["urls"][0]
+        assert full["privacy_url"] == hidden["url"]
+        assert full["url"] != hidden["url"]
+
+        # Only the full listing has a fixed-length fingerprint
+        assert re.fullmatch(r"[0-9a-f]{64}", full["fingerprint"])
+        assert hidden["fingerprint"] is None
+
+        # It is signed with this server's own key, never the shared default
+        with override_settings(SECRET_KEY="another"):
+            assert self.client.get(f"/json/urls/{key}").json()["urls"][0]["fingerprint"] == full["fingerprint"]
+
+        with override_settings(APPRISE_WEB_AUTH_SECRET="another"):
+            assert self.client.get(f"/json/urls/{key}").json()["urls"][0]["fingerprint"] != full["fingerprint"]
 
         with override_settings(APPRISE_CONFIG_LOCK=True):
             # Redaction is not enough when configuration content is locked.

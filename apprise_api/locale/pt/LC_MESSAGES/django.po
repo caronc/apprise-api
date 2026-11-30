@@ -591,6 +591,10 @@ msgstr "Ocultar URL Completo"
 msgid "Copy URL to Clipboard"
 msgstr "Copiar URL para a Área de Transferência"
 
+#: apprise_api/api/templates/config.html:2515
+msgid "Copy Full URL (Includes Credentials)"
+msgstr "Copiar URL Completa (Inclui Credenciais)"
+
 #: apprise_api/api/templates/auth.html:595
 #: apprise_api/api/templates/base.html:1311
 msgid "Apprise Mobile URL copied to clipboard"
@@ -3588,6 +3592,10 @@ msgstr "Esta configuração não permite notificações sem estado"
 #, python-brace-format
 msgid "The {} field is invalid"
 msgstr "O campo {} é inválido"
+
+#: apprise_api/api/views.py:7170
+msgid "A newer result has been saved since this one was shown"
+msgstr "Um resultado mais recente foi salvo desde que este foi mostrado"
 
 #: apprise_api/api/views.py:4608 apprise_api/api/views.py:4858
 #: apprise_api/api/views.py:5397

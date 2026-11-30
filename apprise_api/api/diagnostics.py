@@ -258,6 +258,7 @@ def reminder_diagnostics(reminder_file: str, event: dict, now: int, privacy: boo
         access = "unreadable"
 
     seen = ConfigCache.reminder_seen(reminder_file)
+    running, started = ConfigCache.scheduler_status()
     return {
         "format": DIAGNOSTICS_FORMAT,
         "copied": _written(now),
@@ -265,8 +266,8 @@ def reminder_diagnostics(reminder_file: str, event: dict, now: int, privacy: boo
             # The copy time on the server's own clock, the one its log lines use.
             "time": datetime.fromtimestamp(now).astimezone().isoformat(timespec="seconds"),
             "tz": settings.TIME_ZONE,
-            "scheduler_running": ConfigCache.scheduler_running(),
-            "scheduler_started": _written(ConfigCache.scheduler_started()),
+            "scheduler_running": running,
+            "scheduler_started": _written(started),
             "grace": settings.APPRISE_REMINDER_GRACE,
             "idle_days": settings.APPRISE_REMINDER_IDLE_DAYS,
             "workers": settings.APPRISE_REMINDER_WORKERS,
@@ -441,7 +442,10 @@ def check_diagnostics(text: str) -> list[str]:
         line = f"Last       {show(handled)} {'sent' if last.get('ok') else 'not sent: ' + why}"
         # Older results do not say when they were due.
         delay = handled - was_due if isinstance(handled, int) and isinstance(was_due, int) else None
-        report.append(line if delay is None else f"{line} (due {show(was_due)}, {delay} seconds before)")
+        # A late skip is saved when the scheduler reached it; any other result
+        # once the send finished, so its time includes sending.
+        done = "skipped" if reason == "late" else "finished"
+        report.append(line if delay is None else f"{line} (due {show(was_due)}, {done} {delay} seconds later)")
         if not last.get("ok"):
             findings.append(f"Its last send was not made: {why}.")
 

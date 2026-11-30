@@ -147,7 +147,7 @@ def test_times_are_written_in_utc(store):
     }
     with (
         patch.object(store, "reminder_seen", return_value=COPIED - 5.0),
-        patch.object(store, "scheduler_started", return_value=COPIED - 3600),
+        patch.object(store, "scheduler_status", return_value=(True, COPIED - 3600)),
     ):
         found = reminder_diagnostics(store.reminder_path("key"), event, COPIED)
 
@@ -159,6 +159,8 @@ def test_times_are_written_in_utc(store):
         [_utc(COPIED + 86400)],
         {"at": _utc(COPIED - 10), "ok": True, "due": _utc(COPIED - 12)},
     )
+    # Both come from one read of the scheduler's record
+    assert found["server"]["scheduler_running"] is True
     assert found["server"]["scheduler_started"] == _utc(COPIED - 3600)
     assert (reminder["created"], reminder["updated"], reminder["occurrence"]) == (_utc(COPIED - 60), 10**20, None)
     assert found["upcoming"][0] == "2026-11-19T09:00:00+00:00"
@@ -364,10 +366,10 @@ def test_the_last_send_is_explained():
         f"Its last send was not made: {REASON_SERVICES}."
     ]
 
-    # A send made late says when it was due
+    # A send made late says when it was due, and that its time includes sending
     sent = check_diagnostics(json.dumps(_bundle(last={"at": COPIED - 10, "ok": True, "due": COPIED - 130})))
     assert f"Last       {log_time(COPIED - 10, 'Etc/UTC', 'Etc/UTC')} sent (due " in " ".join(sent)
-    assert "120 seconds before)" in " ".join(sent)
+    assert "finished 120 seconds later)" in " ".join(sent)
 
     # A damaged reason, even one that is not text, reads the same way
     assert _findings(_bundle(last={"at": COPIED - 10, "ok": False, "reason": {"late": 1}})) == [
@@ -384,7 +386,8 @@ def test_a_late_skip_is_set_beside_when_the_scheduler_started():
         return log_time(moment, "Etc/UTC", "Etc/UTC")
 
     report = check_diagnostics(json.dumps(bundle))
-    assert f"Last       {show(handled)} not sent: {REASONS['late']} (due {show(due)}, 9420 seconds before)" in report
+    skipped = f"Last       {show(handled)} not sent: {REASONS['late']} (due {show(due)}, skipped 9420 seconds later)"
+    assert skipped in report
     # Without the scheduler's start, nothing more can be said
     assert len(_findings(bundle)) == 1
 

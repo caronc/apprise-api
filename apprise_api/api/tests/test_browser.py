@@ -293,6 +293,11 @@ class PageBrowserTests(BrowserTestCase):
         self.cache.clear_auth(KEY)
         super().tearDown()
 
+    def list_next_month(self):
+        """Show next month's reminder list, which always holds times still to come."""
+        self.page.click(".fc-listMonth-button")
+        self.page.click(".fc-next-button")
+
     def test_every_page_loads_without_script_errors(self):
         """The main pages, and each configuration tab, run without a script error."""
         with _stored_keys([KEY]):
@@ -316,6 +321,57 @@ class PageBrowserTests(BrowserTestCase):
         self.assertEqual(lost, [])
         self.page.locator("#notify .select-wrapper input.select-dropdown").first.click()
         self.page.locator("#notify .select-wrapper .dropdown-content").first.wait_for()
+
+    def test_review_copy_gives_the_full_url(self):
+        """Each Review card shows its own URL masked, and its copy button copies that one in full."""
+        self.assertTrue(
+            self.cache.put(KEY, "urls:\n  - json://one:first@localhost\n  - json://two:second@example.com\n", "yaml")
+        )
+        self.open(f"/cfg/{KEY}#review")
+        copy = self.page.locator("#url-list .copy-url-btn").nth(1)
+        copy.wait_for()
+        shown = self.page.locator("#url-list code.url-text").nth(1)
+        expect(shown).to_contain_text("example.com")
+        expect(shown).not_to_contain_text("second")
+        self.page.evaluate(
+            "() => { window.copied = []; navigator.clipboard.writeText = async (text) => window.copied.push(text); }"
+        )
+        copy.click()
+        self.page.wait_for_function("() => window.copied.length")
+        self.assertIn("json://two:second@example.com", self.page.evaluate("() => window.copied[0]"))
+
+    def test_review_tags_light_up_when_pointed_at(self):
+        """In both themes a Review tag lights up when pointed at, and a picked one keeps readable text."""
+        chip = self.page.locator("#url-list .url-tags .chip").nth(1)
+
+        def look(pointed):
+            """Return the tag's text, fill, gradient and edge colours, pointed at or not."""
+            if pointed:
+                chip.hover()
+            else:
+                self.page.mouse.move(0, 0)
+
+            # Wait out the colour change before reading it
+            self.page.wait_for_timeout(250)
+            return chip.evaluate(
+                "chip => { const s = getComputedStyle(chip);"
+                " return [s.color, s.backgroundColor, s.backgroundImage, s.borderColor]; }"
+            )
+
+        for theme in ("dark", "light"):
+            self.open(f"/cfg/{KEY}?theme={theme}#review")
+            chip.wait_for()
+
+            # Not picked: its text, fill and edge all change
+            resting, pointed = look(False), look(True)
+            for part in (0, 1, 3):
+                self.assertNotEqual(resting[part], pointed[part], (theme, part))
+
+            # Picked: a brighter gradient, with the same text and edge
+            chip.click()
+            resting, pointed = look(False), look(True)
+            self.assertNotEqual(resting[2], pointed[2], theme)
+            self.assertEqual((resting[0], resting[3]), (pointed[0], pointed[3]), theme)
 
     def test_configuration_format_label_sits_above_its_menu(self):
         """The Format label on the Configuration tab is shown above its menu, not on top of it."""
@@ -804,7 +860,7 @@ class PageBrowserTests(BrowserTestCase):
             lambda route: route.continue_(url=route.request.url.replace("tz=posixrules", "tz=Etc%2FUTC")),
         )
         self.open(f"/cfg/{KEY}#reminders")
-        self.page.click(".fc-listMonth-button")
+        self.list_next_month()
         upcoming = self.page.locator(".reminder-upcoming-item").first
         for choice in ("Edit the series", "Edit this time"):
             self.page.locator(".fc-list-event .reminder-event-text").first.dblclick()
@@ -812,7 +868,17 @@ class PageBrowserTests(BrowserTestCase):
             expect(upcoming).to_be_visible()
             expect(self.page.get_by_text("This reminder would never be sent")).to_have_count(0)
             self.open(f"/cfg/{KEY}#reminders")
-            self.page.click(".fc-listMonth-button")
+            self.list_next_month()
+
+        # An end is saved in the reminder's own timezone, which the browser
+        # cannot work in, so an empty one is not filled in with a guess
+        self.page.locator(".fc-list-event .reminder-event-text").first.dblclick()
+        self.page.locator(".reminder-menu button", has_text="Edit the series").click()
+        # Its times say which timezone they are shown in instead
+        expect(self.page.locator(".reminder-upcoming-item.is-zone .reminder-zone-tag")).to_be_visible()
+        self.page.click("#reminder-until-at")
+        self.page.click(".reminder-picker-confirm")
+        expect(self.page.locator("#reminder-until-date")).to_have_value("")
 
     def test_double_clicking_a_listed_reminder_edits_it(self):
         """A double click on a row of the calendar's list does what its Edit button does."""
@@ -825,12 +891,55 @@ class PageBrowserTests(BrowserTestCase):
         self.assertEqual(response.status_code, 200, response.content)
 
         self.open(f"/cfg/{KEY}#reminders")
-        self.page.click(".fc-listMonth-button")
+        self.list_next_month()
         row = self.page.locator(".fc-list-event .reminder-event-text").first
         row.dblclick()
         # It repeats, so it asks whether to change this time or the whole series
         self.page.locator(".reminder-menu button", has_text="Edit the series").click()
         expect(self.page.locator("#id_body")).to_have_value("Time")
+
+    def test_a_closed_reminder_menu_stops_listening_for_clicks(self):
+        """Closed with Escape or by picking a choice, a reminder menu leaves no click listener behind."""
+        response = self.client.post(
+            f"/reminder/{KEY}/",
+            _reminder("Standup"),
+            content_type="application/json",
+            headers={"authorization": "Basic " + base64.b64encode(b"master:pass").decode()},
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+
+        self.open(f"/cfg/{KEY}#reminders")
+        self.list_next_month()
+        # Keep track of the page's own click listeners from here on
+        self.page.evaluate(
+            """() => {
+              window.listening = new Set();
+              const add = document.addEventListener.bind(document);
+              const remove = document.removeEventListener.bind(document);
+              document.addEventListener = (type, fn, ...rest) => {
+                if (type === 'mousedown') { window.listening.add(fn); }
+                return add(type, fn, ...rest);
+              };
+              document.removeEventListener = (type, fn, ...rest) => {
+                if (type === 'mousedown') { window.listening.delete(fn); }
+                return remove(type, fn, ...rest);
+              };
+            }"""
+        )
+        row = self.page.locator(".fc-list-event .reminder-event-text").first
+        menu = self.page.locator(".reminder-menu")
+        for _ in range(3):
+            row.dblclick()
+            self.page.wait_for_function("() => window.listening.size === 1")
+            self.page.keyboard.press("Escape")
+            expect(menu).to_have_count(0)
+            self.assertEqual(self.page.evaluate("() => window.listening.size"), 0)
+
+        row.dblclick()
+        self.page.wait_for_function("() => window.listening.size === 1")
+        self.page.locator(".reminder-menu button", has_text="Edit the series").click()
+        expect(menu).to_have_count(0)
+        self.assertEqual(self.page.evaluate("() => window.listening.size"), 0)
 
     def test_quick_save_leaves_the_default_start_to_the_server(self):
         """Saved before the preview answers, an untouched default start is left for the server to pick."""
@@ -881,6 +990,17 @@ class PageBrowserTests(BrowserTestCase):
         suggested()
         self.page.clock.fast_forward("02:00:00")
         self.assertNotIn("at", saved()["when"])
+
+        # Another timezone makes it a guess again, even before that timezone's
+        # own preview answers
+        self.page.fill("#id_body", "Hi")
+        suggested()
+        self.page.route(re.compile(r"/preview/"), lambda route: None)
+        self.page.fill("#reminder-timezone", "Kiritimati")
+        self.page.press("#reminder-timezone", "Enter")
+        sent = saved()["when"]
+        self.assertEqual(sent["tz"], "Pacific/Kiritimati")
+        self.assertNotIn("at", sent)
         # Only what is sent matters here, so the answers are set aside
         self.errors.clear()
 

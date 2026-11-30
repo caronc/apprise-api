@@ -36,7 +36,8 @@ if hasattr(time, "tzset"):
     time.tzset()
 
 # A browser-login key every worker shares when none is configured and
-# /config cannot hold one; made here, before the workers start.
+# /config cannot hold one, or logins are off; made here, before the workers
+# start.
 os.environ.setdefault("APPRISE_WEB_AUTH_RUNTIME_SECRET", secrets.token_urlsafe(48))
 
 raw_env = [

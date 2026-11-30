@@ -3086,8 +3086,10 @@ components:
           type: object
           nullable: true
           description: >
-            Only null is taken, on a PUT or PATCH: it clears how the last send
-            went. Moving a reminder to a new time clears it as well.
+            On a PUT or PATCH, null clears how the last send went. The result
+            as it was listed clears it only while it is still the latest; a
+            newer one gives a 400 and is kept. Moving a reminder to a new time
+            clears it as well.
         title:
           type: string
           maxLength: 250
@@ -3419,10 +3421,13 @@ components:
               properties:
                 at:
                   type: integer
-                  description: When the scheduler sent or skipped it.
+                  description: >-
+                    When the send finished, so it includes the time taken to send.
+                    For a reminder skipped as `late` or paused as `idle`, when the
+                    scheduler did so.
                 due:
                   type: integer
-                  description: When it was due, so `at` shows how late it went. Older results leave it out.
+                  description: When it was due. Older results leave it out.
                 ok:
                   type: boolean
                 reason:
@@ -3898,6 +3903,19 @@ components:
             Names used only in unsupported settings appear under `template`
             but have no URL marker. With privacy=1, stored text around markers
             is masked; request privacy=0 for a URL you can fill in and send.
+        privacy_url:
+          type: string
+          description: >
+            The same URL with its secrets hidden, the way privacy=1 shows it.
+            It comes from the same read as `url`, so with privacy=0 the two
+            always describe the same entry.
+        fingerprint:
+          type: string
+          nullable: true
+          description: >
+            A fixed-length value that changes whenever this entry's full URL
+            or its template defaults change. It tells nothing about the URL
+            itself. Only set with privacy=0; `null` otherwise.
         retry:
           type: integer
           description: Configured retry count for this URL.

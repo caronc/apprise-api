@@ -34,9 +34,10 @@
   let reminderStartDefault = null;
   // Whether that start came from the clock, so the server can choose it.
   let reminderStartFromClock = false;
-  // Whether that start is the one the server suggested, rather than the
-  // form's own guess made before the preview answered.
-  let reminderStartSuggested = false;
+  // The timezone the server suggested that start in, or null while it is
+  // still the form's own guess made before the preview answered. A start
+  // suggested in another timezone is a guess again.
+  let reminderSuggestedZone = null;
   // Custom crons start in the 5-field crontab layout; older ones may not use it.
   let reminderCustomIsc = true;
   // The FullCalendar instance, made the first time the Reminders tab opens.
@@ -206,12 +207,13 @@
 
   // Whether Save leaves an untouched start for the server to pick:
   // - the time the server suggested is saved as shown, while still ahead;
-  // - the form's own guess, or a suggestion that has since passed, is not.
+  // - the form's own guess, a suggestion made for another timezone, or one
+  //   that has since passed, is not.
   function reminderSaveLeavesStart() {
     if (!reminderUsesDefaultStart()) {
       return false;
     }
-    if (!reminderStartSuggested) {
+    if (reminderSuggestedZone !== reminderElement('reminder-timezone').dataset.value) {
       return true;
     }
     const zone = reminderShownZone(reminderElement('reminder-timezone').dataset.value);
@@ -603,6 +605,15 @@
       end.append(document.createTextNode('{% trans "No more times after this" %}'));
       items.push(end);
     }
+    // Times shown in another timezone than the reminder's own say which.
+    const zone = reminderElement('reminder-timezone').dataset.value;
+    const shown = times.length && !reminderZoneKnown(zone) && reminderShownInTag({when: {tz: zone}});
+    if (shown) {
+      const note = document.createElement('li');
+      note.className = 'reminder-upcoming-item is-zone';
+      note.append(shown);
+      items.push(note);
+    }
     reminderElement('reminder-upcoming-list').replaceChildren(...items);
     if (problem) {
       reminderFieldError({field: problem.field || 'when', message: problem.message, warning: problem.warning}, false);
@@ -696,7 +707,7 @@
           reminderElement('reminder-date').value = parts.date;
           reminderElement('reminder-time').value = parts.time;
           reminderStartDefault = parts;
-          reminderStartSuggested = true;
+          reminderSuggestedZone = when.tz;
           reminderPickerShowValues();
         }
         reminderShowUpcoming(data.next, reminderShowsSeconds(when, reminderEnds().start), data.next.length ? null : passed);
@@ -1245,10 +1256,12 @@
     // An empty optional field opens on nothing picked, showing the month it
     // counts from; a required one opens on today. An empty end opens on the
     // last upcoming time already shown, so confirming keeps them all; it
-    // stays unlimited unless confirmed, and Clear empties it again.
+    // stays unlimited unless confirmed, and Clear empties it again. The end
+    // is saved in the reminder's own timezone, so a timezone the browser
+    // cannot work in gets no such guess.
     let date = value.date || (optional ? null : today);
-    if (!date && set === 'end' && reminderUpcomingTimes.length) {
-      const zone = reminderShownZone(reminderElement('reminder-timezone').dataset.value);
+    const zone = reminderElement('reminder-timezone').dataset.value;
+    if (!date && set === 'end' && reminderUpcomingTimes.length && reminderZoneKnown(zone)) {
       const last = reminderParseDay(reminderLocalParts(reminderUpcomingTimes[reminderUpcomingTimes.length - 1], zone).date);
       date = last > from ? last : from;
       reminderPicker.hour = 23;
@@ -1391,7 +1404,7 @@
     // Only a new reminder has a start the form chose; a saved one's was set on purpose.
     reminderStartDefault = !reminder && !occurrence ? {date: state.date, time: state.time} : null;
     reminderStartFromClock = !reminder && !occurrence && !reminderDraftDate;
-    reminderStartSuggested = false;
+    reminderSuggestedZone = null;
     reminderCustomIsc = state.unit !== 'custom' || state.isc;
     // The name, and whether it is sent on a date or a holiday.
     reminderElement('reminder-name').value = reminder ? reminder.name : (occurrence ? occurrence.series.name : '');
@@ -1823,9 +1836,17 @@
     }
   }
 
-  // Close any open menu.
+  // Stops the open menu listening for a click elsewhere; null with no menu open.
+  let reminderMenuStop = null;
+
+  // Close any open menu. Every way of closing one comes here, so its
+  // click-elsewhere listener always goes with it.
   function reminderMenuClose() {
     document.querySelectorAll('.reminder-menu').forEach(function (menu) { menu.remove(); });
+    if (reminderMenuStop) {
+      reminderMenuStop();
+      reminderMenuStop = null;
+    }
   }
 
   // A small menu of choices below a button. The arrow keys move between the
@@ -1873,10 +1894,13 @@
     const outside = function (event) {
       if (!menu.contains(event.target)) {
         reminderMenuClose();
-        document.removeEventListener('mousedown', outside);
       }
     };
-    setTimeout(function () { document.addEventListener('mousedown', outside); }, 0);
+    const listen = setTimeout(function () { document.addEventListener('mousedown', outside); }, 0);
+    reminderMenuStop = function () {
+      clearTimeout(listen);
+      document.removeEventListener('mousedown', outside);
+    };
   }
 
   // Edit from the calendar. A repeating reminder with more than one time left
@@ -1937,15 +1961,14 @@
       text.append(note);
     }
     row.append(text);
-    // A label for how the last send went, the same as on its card, or that
-    // the reminder is paused.
+    // A label for how the last send went, the same as on its card, or whether
+    // the reminder is active or paused.
     if (props.past) {
       row.append(reminderResultPill(reminder.last));
     } else if (reminder.enabled === false) {
-      const status = document.createElement('span');
-      status.className = 'reminder-status';
-      status.textContent = '{% trans "Paused" %}';
-      row.append(status);
+      row.append(reminderPill('', 'pause_circle_filled', '{% trans "Paused" %}'));
+    } else {
+      row.append(reminderPill(' is-upcoming', 'schedule', '{% trans "Active" %}'));
     }
     if (props.past) {
       // A finished reminder is only left here as its last send, so it can still
@@ -1953,10 +1976,11 @@
       // The last send of a reminder that still has times to come can be
       // edited, cloned, sent again or checked from here too, but the row's
       // delete only clears this result. Its diagnostics say why a send failed.
+      // It sends the result shown, so a newer one saved since is never cleared
+      // unseen; either way the calendar is listed again to show what is there.
       const clear = reminder.next && reminderButton('delete', '{% trans "Clear this result" %}', async function () {
-        if (await reminderAction(reminderItemUrl(reminder.id), {method: 'PATCH', body: JSON.stringify({last: null})}, '{% trans "Reminder saved." %}')) {
-          reminderLoad();
-        }
+        await reminderAction(reminderItemUrl(reminder.id), {method: 'PATCH', body: JSON.stringify({last: reminder.last})}, '{% trans "Reminder saved." %}');
+        reminderLoad();
       }, 'btn-danger reminder-action-delete');
       const actions = reminderActions(reminder, reminderPage, clear);
       actions.classList.add('reminder-event-actions');

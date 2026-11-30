@@ -198,19 +198,54 @@ class NotifyTests(SimpleTestCase):
         for _level, asctime, _message in details:
             assert abs((now - datetime.strptime(asctime, "%Y-%m-%d %H:%M:%S,%f")).total_seconds()) < 120
 
-        # A live stream turned away at capacity never looks up the timezone
+        # A live stream turned away at capacity never reads the timezone
         full_manager = StreamManager(capacity=1, queue_size=0)
         assert full_manager.try_admit()
         with (
             mock.patch("api.views._STREAM_MANAGER", full_manager),
-            mock.patch("api.views._config_timezone") as zone,
+            mock.patch("api.views._config_timezone") as lookup,
             self.assertLogs("django", level="WARNING"),
         ):
             refused = self.client.post(
                 "/notify/{}".format(key), {"body": "test"}, headers={"Accept": "text/event-stream"}
             )
         assert refused.status_code == 503
-        zone.assert_not_called()
+        lookup.assert_not_called()
+
+    def test_a_stored_configuration_that_cannot_be_read_sends_nothing(self):
+        """A saved YAML file Apprise cannot read sends nothing, and the log says why."""
+        key = "test_notify_unreadable"
+        self.addCleanup(ConfigCache.clear, key)
+        assert ConfigCache.put(key, "tag: !!bool x\nurls:\n  - json://localhost\n", "yaml")
+        response = self.client.post("/notify/{}".format(key), {"body": "test"})
+        assert response.status_code == 424
+        assert b"Invalid Apprise YAML data specified." in b"".join(response.streaming_content)
+
+    def test_a_failed_timezone_lookup_never_holds_a_stream_slot(self):
+        """A live stream gives its slot back when its timezone can't be read."""
+        key = "test_notify_stream_slot"
+        self.addCleanup(ConfigCache.clear, key)
+        assert ConfigCache.put(key, "urls:\n  - json://localhost\n", "yaml")
+        manager = StreamManager(capacity=1, queue_size=0)
+        with (
+            mock.patch("api.views._STREAM_MANAGER", manager),
+            mock.patch("api.views._config_timezone", side_effect=RuntimeError("unreadable")),
+            self.assertRaises(RuntimeError),
+        ):
+            self.client.post("/notify/{}".format(key), {"body": "test"}, headers={"Accept": "text/event-stream"})
+
+        # The one slot is still there for a healthy stream
+        assert manager.try_admit() is True
+
+        # A plain send has no slot to give back; the failure is still raised
+        with (
+            mock.patch("api.views._STREAM_MANAGER", manager),
+            mock.patch("api.views._config_timezone", side_effect=RuntimeError("unreadable")),
+            mock.patch.object(manager, "release_admission") as release,
+            self.assertRaises(RuntimeError),
+        ):
+            self.client.post("/notify/{}".format(key), {"body": "test"})
+        release.assert_not_called()
 
     def test_result_response_closes_owned_storage(self):
         """Closing a standard streamed response also closes its result."""

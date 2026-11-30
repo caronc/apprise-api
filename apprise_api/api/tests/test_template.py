@@ -476,6 +476,91 @@ class TemplateTests(SimpleTestCase):
                 assert mock_request.call_count == sends
 
     @patch("requests.request")
+    def test_review_quick_test_refuses_a_card_that_has_changed(self, mock_request):
+        """A templated card's test is sent only while its position still holds the same entry."""
+        upstream = Mock()
+        upstream.status_code = requests.codes.ok
+        upstream.content = ""
+        upstream.headers = {}
+        mock_request.return_value = upstream
+
+        # The first entry waits on its host name, and its password is written out
+        config = CONFIG.replace("user:${TOKEN}", "user:secret", 1)
+        ConfigCache.put(self.key, config, "yaml")
+        listed = self.client.get(f"/json/urls/{self.key}?privacy=0").json()["urls"][0]
+        headers = {
+            "X-Apprise-Notification-Index": "0",
+            "X-Apprise-Notification-Fingerprint": listed["fingerprint"],
+        }
+        payload = {"body": "test", "template[token]": "abc123"}
+        assert self.client.post(f"/notify/{self.key}", payload, headers=headers).status_code == 200
+        assert mock_request.call_count == 1
+
+        for changed, same_shown in (
+            # Another entry now sits where the card was
+            (config.replace("urls:\n", "urls:\n  - json://user:secret@other-host/:\n    - tag: work\n", 1), False),
+            # The card's own URL is still shown, but with another password
+            # behind it, or another default filled into it
+            (config.replace("user:secret", "user:sorbet", 1), True),
+            (config.replace("host_name: localhost", "host_name: elsewhere", 1), True),
+        ):
+            with self.subTest(changed=changed):
+                mock_request.reset_mock()
+                ConfigCache.put(self.key, changed, "yaml")
+                relisted = self.client.get(f"/json/urls/{self.key}?privacy=1").json()["urls"][0]
+                assert (relisted["url"] == listed["privacy_url"]) is same_shown
+                result = self.client.post(f"/notify/{self.key}", payload, headers=headers)
+                assert result.status_code == 400
+                assert mock_request.call_count == 0
+
+        # A fingerprint without a position names no entry, so nothing is sent
+        mock_request.reset_mock()
+        result = self.client.post(
+            f"/notify/{self.key}",
+            payload,
+            headers={"X-Apprise-Notification-Fingerprint": listed["fingerprint"]},
+        )
+        assert result.status_code == 400
+        assert mock_request.call_count == 0
+
+        # Only 64 lowercase hex digits are a fingerprint; anything else is refused
+        for bad in ("\u00e9" * 64, "A" * 64, "a" * 63, ""):
+            with self.subTest(fingerprint=bad):
+                mock_request.reset_mock()
+                result = self.client.post(
+                    f"/notify/{self.key}",
+                    payload,
+                    headers={"X-Apprise-Notification-Index": "0", "X-Apprise-Notification-Fingerprint": bad},
+                )
+                assert result.status_code == 400
+                assert b"The selected notification entry is invalid" in result.content
+                assert mock_request.call_count == 0
+
+    @patch("requests.request")
+    def test_review_card_can_be_tested_on_any_server_sharing_the_key(self, mock_request):
+        """A card listed by one server is accepted by another only when both use the same key."""
+        upstream = Mock()
+        upstream.status_code = requests.codes.ok
+        upstream.content = ""
+        upstream.headers = {}
+        mock_request.return_value = upstream
+
+        ConfigCache.put(self.key, CONFIG, "yaml")
+        with override_settings(APPRISE_WEB_AUTH_SECRET="replica-key"):
+            listed = self.client.get(f"/json/urls/{self.key}?privacy=0").json()["urls"][0]
+
+        headers = {
+            "X-Apprise-Notification-Index": "0",
+            "X-Apprise-Notification-Fingerprint": listed["fingerprint"],
+        }
+        payload = {"body": "test", "template[token]": "abc123"}
+        for key, status, sends in (("replica-key", 200, 1), ("another-key", 400, 0)):
+            with self.subTest(key=key), override_settings(APPRISE_WEB_AUTH_SECRET=key):
+                mock_request.reset_mock()
+                assert self.client.post(f"/notify/{self.key}", payload, headers=headers).status_code == status
+                assert mock_request.call_count == sends
+
+    @patch("requests.request")
     def test_review_quick_test_rejects_invalid_entry_index(self, mock_request):
         """Malformed or stale card positions never fall back to a broad send."""
         for value in ("-1", "01", "invalid", "999"):
@@ -735,7 +820,6 @@ class TemplateTests(SimpleTestCase):
         result = self.client.get(f"/cfg/{self.key}")
         assert result.status_code == 200
         page = result.content.decode("utf-8")
-        assert "privacy=1" in page
         assert "privacy=0" in page
         assert "selectedNotifyTemplateDetails" in page
         assert "template-prompt-" in page
@@ -751,8 +835,9 @@ class TemplateTests(SimpleTestCase):
         # for its values and is sent to its own entry. Neither sends a tag.
         assert "sendReviewTestNotification(entry, entryIndex, anchorEl, templateValues)" in page
         assert "formData.append('urls', entry.testUrl);" in page
-        assert "entry.testUrl = source.url;" in page
+        assert "entry.testUrl = entry.url;" in page
         assert "headers['X-Apprise-Notification-Index'] = String(entryIndex);" in page
+        assert "headers['X-Apprise-Notification-Fingerprint'] = entry.fingerprint;" in page
         assert "promptForTemplateValues(entry.template || {})" in page
         assert "formData.append('tag'" not in page
         assert "data-notify-copy-logs" in page
@@ -924,6 +1009,7 @@ class TemplateTests(SimpleTestCase):
             "reminderPauseButton",
             "reminderLastResult",
             "reminderResultPill",
+            "reminderPill",
             "reminderReadList",
             "reminderGetJson",
             "reminderClock",
@@ -1103,15 +1189,18 @@ class TemplateTests(SimpleTestCase):
             assert response.status_code == 200, payload
             assert mock_notify.call_args.kwargs["template"] is None, payload
 
-    def test_review_keeps_defaults_separate(self):
-        """The review displays private URLs and reads YAML defaults separately."""
+    def test_review_shows_and_sends_urls_from_one_read(self):
+        """Each card's hidden URL and its full one come from the same listing."""
         result = self.client.get(f"/cfg/{self.key}")
         assert result.status_code == 200
         page = result.content.decode("utf-8")
         assert "/json/urls/" in page
-        assert "?privacy=1" in page
+        assert "?privacy=1" not in page
         assert "?privacy=0" in page
-        assert "entry.template = source.template;" in page
+        assert "entry.url = entry.privacy_url;" in page
+        assert "source.template" not in page
+        # Its copy button says the full URL, credentials and all, is copied
+        assert "Copy Full URL (Includes Credentials)" in page
 
     def test_notification_values_skip_blanks_and_duplicates(self):
         """The Notification tab trims values and sends each name once."""

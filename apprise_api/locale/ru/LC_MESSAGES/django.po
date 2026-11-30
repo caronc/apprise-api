@@ -591,6 +591,10 @@ msgstr "Скрыть полностью URL"
 msgid "Copy URL to Clipboard"
 msgstr "Скопировать URL в буфер обмена"
 
+#: apprise_api/api/templates/config.html:2515
+msgid "Copy Full URL (Includes Credentials)"
+msgstr "Скопировать полный URL (с учётными данными)"
+
 #: apprise_api/api/templates/auth.html:595
 #: apprise_api/api/templates/base.html:1311
 msgid "Apprise Mobile URL copied to clipboard"
@@ -3586,6 +3590,10 @@ msgstr "Эта конфигурация не допускает безсосто
 #, python-brace-format
 msgid "The {} field is invalid"
 msgstr "Поле {} недопустимо"
+
+#: apprise_api/api/views.py:7170
+msgid "A newer result has been saved since this one was shown"
+msgstr "После показа этого результата был сохранён более новый"
 
 #: apprise_api/api/views.py:4608 apprise_api/api/views.py:4858
 #: apprise_api/api/views.py:5397

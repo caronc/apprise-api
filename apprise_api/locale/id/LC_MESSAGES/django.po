@@ -591,6 +591,10 @@ msgstr "Sembunyikan Lengkap URL"
 msgid "Copy URL to Clipboard"
 msgstr "Salin URL ke Clipboard"
 
+#: apprise_api/api/templates/config.html:2515
+msgid "Copy Full URL (Includes Credentials)"
+msgstr "Salin URL Lengkap (Termasuk Kredensial)"
+
 #: apprise_api/api/templates/auth.html:595
 #: apprise_api/api/templates/base.html:1311
 msgid "Apprise Mobile URL copied to clipboard"
@@ -3586,6 +3590,10 @@ msgstr "Konfigurasi ini tidak mengizinkan notifikasi tanpa status"
 #, python-brace-format
 msgid "The {} field is invalid"
 msgstr "Bidang {} tidak valid"
+
+#: apprise_api/api/views.py:7170
+msgid "A newer result has been saved since this one was shown"
+msgstr "Hasil yang lebih baru telah disimpan sejak hasil ini ditampilkan"
 
 #: apprise_api/api/views.py:4608 apprise_api/api/views.py:4858
 #: apprise_api/api/views.py:5397

@@ -492,6 +492,24 @@ class BasicAuthSettingsTests(SimpleTestCase):
             second = _load_settings({"APPRISE_AUTH_REQUIRED": "yes", "APPRISE_CONFIG_DIR": two})
         self.assertNotEqual(first.APPRISE_WEB_AUTH_SECRET, second.APPRISE_WEB_AUTH_SECRET)
 
+    def test_workers_share_the_web_secret_without_authentication(self):
+        """The key gunicorn makes for its workers is used when logins are off."""
+        with tempfile.TemporaryDirectory() as config_dir:
+            mod = _load_settings(
+                {"APPRISE_CONFIG_DIR": config_dir, "APPRISE_WEB_AUTH_RUNTIME_SECRET": "shared-runtime-key"}
+            )
+        self.assertEqual(mod.APPRISE_WEB_AUTH_SECRET, "shared-runtime-key")
+
+    def test_servers_without_logins_share_only_a_configured_web_secret(self):
+        """Separate servers with logins off agree on the key only when it is set."""
+        first = _load_settings({"APPRISE_WEB_AUTH_SECRET": "replica-key"})
+        second = _load_settings({"APPRISE_WEB_AUTH_SECRET": "replica-key"})
+        self.assertEqual(first.APPRISE_WEB_AUTH_SECRET, "replica-key")
+        self.assertEqual(second.APPRISE_WEB_AUTH_SECRET, "replica-key")
+
+        # Left unset, each one makes its own
+        self.assertNotEqual(_load_settings().APPRISE_WEB_AUTH_SECRET, _load_settings().APPRISE_WEB_AUTH_SECRET)
+
     def test_web_secret_is_not_saved_without_authentication(self):
         """Nothing is written when browser logins are not in use."""
         with tempfile.TemporaryDirectory() as config_dir:

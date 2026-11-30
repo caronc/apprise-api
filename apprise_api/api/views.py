@@ -24,7 +24,9 @@ from collections import deque
 from collections.abc import Iterator
 from contextlib import ExitStack, contextmanager
 from datetime import UTC, datetime, timedelta
+import functools
 import hashlib
+import hmac
 from io import StringIO
 import json
 import logging
@@ -189,6 +191,8 @@ def _apprise_object(request, asset=None):
 
 # Used by the Review tab to send a templated card's test to that card alone.
 NOTIFY_ENTRY_INDEX_HEADER = "X-Apprise-Notification-Index"
+# The fingerprint /json/urls gave that card, so a changed entry is not sent to.
+NOTIFY_ENTRY_FINGERPRINT_HEADER = "X-Apprise-Notification-Fingerprint"
 
 # With these content types, the whole request body is the message and its
 # media type sets the input format.
@@ -231,6 +235,12 @@ _STREAM_MANAGER = StreamManager(
     capacity=settings.APPRISE_STREAM_WORKER_COUNT,
     queue_size=settings.APPRISE_STREAM_QUEUE_SIZE,
 )
+
+# What PyYAML can raise for text it cannot read. Besides its own errors, a
+# value it cannot build raises a plain Python error: a date that does not
+# exist (ValueError), "!!bool x" (KeyError), "!!int ''" (IndexError) or
+# "!!timestamp x" (AttributeError). Very deep nesting runs out of stack.
+_YAML_LOAD_ERRORS = (AttributeError, LookupError, RecursionError, ValueError, yaml.YAMLError)
 
 # This safe message is shown to a client after temporary storage is lost.
 _STREAM_STORAGE_WARNING = (
@@ -2199,21 +2209,29 @@ def _yaml_refused(content, asset):
     """
     try:
         document = yaml.safe_load(content)
-    except (RecursionError, yaml.YAMLError):
-        # PyYAML runs out of stack on very deeply nested lists or maps
+
+    except _YAML_LOAD_ERRORS:
+        # PyYAML cannot read it, or runs out of stack on very deeply nested
+        # lists or maps
         return True
+
     if document is None:
         return False
+
     if not isinstance(document, dict):
         return True
+
     # Only the file's own sections; its URLs are judged one by one
     try:
         sections = yaml.safe_dump({**document, "urls": []})
+
     except RecursionError:
         # Writing YAML back out gives up at a shallower depth than reading
         return True
+
     with own_logs(logging.ERROR) as logs:
         ConfigBase.config_parse_yaml(sections, asset=asset)
+
     return bool(logs.getvalue())
 
 
@@ -2229,10 +2247,9 @@ def _config_timezone(content: str | None, config_format: str | None) -> str:
         return settings.TIME_ZONE
 
     try:
-        # A value YAML cannot build, such as a date that does not exist,
-        # raises ValueError.
+        # Text YAML cannot read is treated as setting no timezone.
         document = yaml.safe_load(content)
-    except (RecursionError, ValueError, yaml.YAMLError):
+    except _YAML_LOAD_ERRORS:
         return settings.TIME_ZONE
 
     section = document.get("asset") if isinstance(document, dict) else None
@@ -2241,10 +2258,23 @@ def _config_timezone(content: str | None, config_format: str | None) -> str:
 
     # Apprise only reads a text value, and ``timezone`` before ``tz``. Any
     # other value, such as a deeply nested list, is never written back out.
+    # No timezone name is longer than 64 characters or holds a line break or
+    # control character; such a value is never handed on, so Apprise cannot
+    # repeat it in the log each time a page asks for the timezone.
     zone = section.get("timezone", section.get("tz"))
-    if not isinstance(zone, str):
+    if not isinstance(zone, str) or len(zone := zone.strip()) > 64 or not zone.isprintable():
         return settings.TIME_ZONE
 
+    return _apprise_timezone(zone) or settings.TIME_ZONE
+
+
+@functools.lru_cache(maxsize=256)
+def _apprise_timezone(zone: str) -> str | None:
+    """Return the timezone Apprise reads ``zone`` as, or ``None`` when it reads none.
+
+    - Remembered, names it does not know included, as Apprise may search the
+      whole timezone database (and log a warning) for each one.
+    """
     # Apprise reads the timezone itself, so the API accepts exactly what it
     # does; an asset it leaves unchanged means none was set.
     asset = apprise.AppriseAsset()
@@ -2253,8 +2283,8 @@ def _config_timezone(content: str | None, config_format: str | None) -> str:
         ConfigBase.config_parse_yaml(yaml.safe_dump({"asset": {"timezone": zone}, "urls": []}), asset=asset)
     except ValueError:
         # Some Apprise releases let a malformed name, such as a path, raise.
-        return settings.TIME_ZONE
-    return settings.TIME_ZONE if asset.tzinfo is unset else str(asset.tzinfo)
+        return None
+    return None if asset.tzinfo is unset else str(asset.tzinfo)
 
 
 def _reminder_zone(key: str, content: Any) -> str | None:
@@ -2403,11 +2433,8 @@ class AddView(View):
                     )
                 )
 
-            if not ConfigCache.put(
-                key,
-                "\r\n".join([s.url() for s in a_obj]),
-                apprise.ConfigFormat.TEXT.value,
-            ):
+            stored = ("\r\n".join([s.url() for s in a_obj]), apprise.ConfigFormat.TEXT.value)
+            if not ConfigCache.put(key, *stored):
                 logger.warning(
                     "ADD - %s - configuration could not be saved using KEY: %s",
                     request.META["REMOTE_ADDR"],
@@ -2538,7 +2565,8 @@ class AddView(View):
             # Empty content keeps the format asked for (plain text when
             # auto-detecting); anything else, the format it was read as.
             stored_format = ac_obj[0].config_format.value if len(ac_obj) else (fmt or apprise.ConfigFormat.TEXT.value)
-            if not ConfigCache.put(key, content["config"], fmt=stored_format):
+            stored = (content["config"], stored_format)
+            if not ConfigCache.put(key, *stored):
                 # Something went very wrong; return 500
                 logger.error(
                     "ADD - %s - Configuration could not be saved using KEY: %s",
@@ -2604,7 +2632,8 @@ class AddView(View):
                 status=status,
             )
         )
-        config_timezone = _config_timezone(*ConfigCache.get(key))
+        # The timezone of what was just saved, without reading it back
+        config_timezone = _config_timezone(*stored)
         config_created, config_mtime = ConfigCache.get_file_times(key, config_timezone)
         if config_created is not None:
             response["X-Apprise-Config-Created"] = config_created.isoformat(timespec="seconds")
@@ -3451,8 +3480,15 @@ def _deliver_notification(request, a_obj, content, attach, json_response, stream
         )
 
     # The caller sees log times in its configuration's timezone; a stateless
-    # send has none, so the server's is used.
-    zone = None if stored is None else _config_timezone(*stored)
+    # send has none, so the server's is used. A refused stream never reads
+    # it, and a stream gives its slot back if reading it fails.
+    try:
+        zone = None if stored is None else _config_timezone(*stored)
+
+    except Exception:
+        if stream_response:
+            _STREAM_MANAGER.release_admission()
+        raise
 
     if stream_response:
         return stream_notify_response(
@@ -3528,20 +3564,49 @@ def _deliver_notification(request, a_obj, content, attach, json_response, stream
     )
 
 
+def _template_defaults(notification) -> dict:
+    """Return each template name an entry uses, with its configured default (or ``None``)."""
+    return {
+        name: notification.template_schema.variables[name].default
+        for name in sorted(getattr(notification, "template_names", ()))
+    }
+
+
+def _entry_fingerprint(url: str, defaults: dict) -> str:
+    """Return a fixed-length value that changes whenever an entry's full URL or template defaults do.
+
+    - ``url``: the entry's full URL; ``defaults``: from ``_template_defaults()``.
+    - Signed with a key made for this server alone, so nobody can work it
+      out from a guess at a hidden value.
+    """
+    entry = json.dumps([url, defaults], default=str)
+    return hmac.new(settings.APPRISE_WEB_AUTH_SECRET.encode("utf-8"), entry.encode("utf-8"), hashlib.sha256).hexdigest()
+
+
 def _select_notify_entry(request, a_obj: apprise.Apprise, content: dict) -> tuple:
     """Keep only the loaded entry a Review card asked to test.
 
     - The request header carries the card's position in the loaded entries.
+    - A second header may carry the card's fingerprint from /json/urls; the
+      entry at that position must still have it, so a changed configuration
+      is never sent another card's values.
     - Returns ``(a_obj, None)``, or ``(None, error_response)`` when the
-      position is not valid or no longer exists.
-    - Without the header, nothing changes and the send goes to every match.
+      position or fingerprint is not valid, the position no longer exists or
+      now holds another entry, or a fingerprint comes without a position.
+    - Without either header, nothing changes and the send goes to every match.
     """
     raw_index = request.headers.get(NOTIFY_ENTRY_INDEX_HEADER)
-    if raw_index is None:
+    fingerprint = request.headers.get(NOTIFY_ENTRY_FINGERPRINT_HEADER)
+    if raw_index is None and fingerprint is None:
         return a_obj, None
 
     # Accept only short, ordinary decimal positions before converting to int.
-    if not re.fullmatch(r"0|[1-9][0-9]{0,9}", raw_index):
+    # A fingerprint alone names no entry, so it is never sent to them all.
+    if (
+        raw_index is None
+        or not re.fullmatch(r"0|[1-9][0-9]{0,9}", raw_index)
+        or (fingerprint is not None and not re.fullmatch(r"[0-9a-f]{64}", fingerprint))
+    ):
         return None, error_response(
             request,
             _("The selected notification entry is invalid"),
@@ -3554,8 +3619,13 @@ def _select_notify_entry(request, a_obj: apprise.Apprise, content: dict) -> tupl
         (service for index, service in enumerate(a_obj.find(resolve=False)) if index == wanted),
         None,
     )
-    if selected is None:
-        # A card may have been removed since the Review tab was opened.
+    if selected is None or (
+        fingerprint is not None
+        and not hmac.compare_digest(
+            fingerprint, _entry_fingerprint(selected.url(privacy=False), _template_defaults(selected))
+        )
+    ):
+        # A card may have been removed or moved since the Review tab was opened.
         return None, error_response(
             request,
             _("The selected notification entry is no longer available"),
@@ -4392,14 +4462,17 @@ class JsonUrlView(View):
                 key=lambda item: (item["name"], item["priority"]),
             )
             url = notification.url(privacy=privacy)
+            # The same entry with its secrets hidden, from this same read, so
+            # a caller can show one and use the other without pairing lists.
+            privacy_url = url if privacy else notification.url(privacy=True)
             retry = service_retry(notification, url)
             optional = service_optional(notification, url)
 
+            defaults = _template_defaults(notification)
             # Each name maps to its YAML default when allowed, otherwise None.
             template = {}
             if expose_template_names:
-                for name in sorted(getattr(notification, "template_names", ())):
-                    default = notification.template_schema.variables[name].default
+                for name, default in defaults.items():
                     template[name] = default if expose_template_defaults else None
             # Set Notification
             response["urls"].append(
@@ -4408,6 +4481,10 @@ class JsonUrlView(View):
                     "service_name": str(notification.service_name) if notification.service_name else "",
                     "enabled": bool(notification.enabled),
                     "url": url,
+                    "privacy_url": privacy_url,
+                    # Only a listing that already shows the full URL needs
+                    # one, so a hidden password is never part of what is sent.
+                    "fingerprint": None if privacy else _entry_fingerprint(url, defaults),
                     "retry": retry,
                     "optional": optional,
                     "tags": sorted(tag_names(notification.tags)),
@@ -6430,6 +6507,13 @@ def _reminder_response(name, value):
     return JsonResponse({name: value}, encoder=JSONEncoder, safe=False, status=ResponseCode.okay)
 
 
+# Saved with a reminder but never shown to a caller:
+# - ``url_views``: its URLs by ID and hidden, kept so reads stay quick.
+# - ``revision`` and ``handled``: what the scheduler keeps to tell its own
+#   sends apart.
+REMINDER_HIDDEN_FIELDS = ("url_views", "revision", "handled")
+
+
 def _reminder_privacy(request, events: list[dict], key: str | None = None, private: bool = False) -> list[dict]:
     """Add each reminder's URL IDs, and hide its URLs' secrets when needed.
 
@@ -6442,6 +6526,7 @@ def _reminder_privacy(request, events: list[dict], key: str | None = None, priva
     - Attachment web addresses have their passwords hidden too, the way
       Apprise hides them.
     - The saved ``url_views`` are what make this quick; they are never shown.
+      Nor are ``revision`` and ``handled``, which only the scheduler uses.
     - Each reminder is copied first, so a stored one is never changed.
     """
     private = (
@@ -6452,8 +6537,8 @@ def _reminder_privacy(request, events: list[dict], key: str | None = None, priva
     # The reminders as they are answered, in the same order.
     shown = []
     for event in events:
-        # Everything but the saved views, which are only kept for this.
-        public = {name: value for name, value in event.items() if name != "url_views"}
+        # Everything a caller may see; see REMINDER_HIDDEN_FIELDS.
+        public = {name: value for name, value in event.items() if name not in REMINDER_HIDDEN_FIELDS}
         views = _reminder_url_views(event)
         if views is not None:
             public["url_ids"] = views["ids"]
@@ -6656,6 +6741,10 @@ class ReminderListView(ReminderLockView):
                 "last": None,
                 "created": now,
                 "updated": now,
+                # Only this reminder ever has it, even if one is added again
+                # with the same ID; the scheduler checks it before saving a
+                # send's result. A new time or start gives it a new one.
+                "revision": uuid4().hex,
             }
             # When it is first due, and whether it repeats too often for this caller.
             event["next"] = _plan_reminder(event, now)
@@ -7080,14 +7169,23 @@ class ReminderView(ReminderLockView):
             if cleaned["when"] != stored.get("when") or cleaned["start"] != stored.get("start"):
                 # A new time or start starts the run count again, so a holiday
                 # sent once can be moved to another year. How the last send
-                # went belongs to the old time, so it is forgotten too.
+                # went belongs to the old time, so it is forgotten too. A new
+                # revision keeps out any send of the old time still going.
                 event["runs"] = 0
                 event["last"] = None
+                event["revision"] = uuid4().hex
+                event.pop("handled", None)
 
             if "last" in content:
-                # Only null is taken: it forgets how the last send went.
-                if content["last"] is not None:
+                # Null forgets how the last send went. The result as it was
+                # listed forgets it only while it is still the latest, so a
+                # newer one is never cleared unseen.
+                shown = content["last"]
+                if shown is not None and not isinstance(shown, dict):
                     raise _invalid_reminder_field("last")
+
+                if shown is not None and shown != stored.get("last"):
+                    raise ReminderFieldError(_("A newer result has been saved since this one was shown"), "last")
 
                 event["last"] = None
 
@@ -7212,8 +7310,9 @@ class ReminderTestView(View):
         from .scheduler import prepare_send
 
         # Load the configuration and attachments exactly as the scheduler would;
-        # it is read once, so its log times match what was sent through.
-        stored = ConfigCache.reminder_config(reminder_file)
+        # it is read once, so its log times match what was sent through. A
+        # reminder sent only to its own URLs never reads it.
+        stored = ConfigCache.reminder_config(reminder_file) if needs_config(event) else None
         prepared = prepare_send(reminder_file, event, stored=stored, who=request.META["REMOTE_ADDR"])
         if prepared is None:
             return error_response(

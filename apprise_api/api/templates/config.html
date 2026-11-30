@@ -905,7 +905,6 @@
         codeEl.appendChild(document.createElement('wbr'));
       }
     });
-    codeEl.dataset.rawUrl = normalized;
   }
 
   {% include "components/notify_stream_script.html" %}
@@ -1077,6 +1076,8 @@
     const headers = {'X-Apprise-Log-Level': 'debug'};
     if (templated) {
       headers['X-Apprise-Notification-Index'] = String(entryIndex);
+      // The server refuses the test if the entry there has changed since
+      headers['X-Apprise-Notification-Fingerprint'] = entry.fingerprint;
     } else {
       target = '{% url "s_notify" %}';
       formData.append('urls', entry.testUrl);
@@ -2256,7 +2257,7 @@
     });
     // perform a tag retrieval; start with 'all'
     let tags = ['all'];
-    let jsonResponse = await appriseFetch('{% url "json_urls" key %}/?privacy=1', {
+    let jsonResponse = await appriseFetch('{% url "json_urls" key %}/?privacy=0', {
       method: 'GET',
     })
     if (jsonResponse.status == 204) {
@@ -2278,26 +2279,13 @@
     // configuration.
     const data = await jsonResponse.json();
 
-    // Prefill YAML defaults, which only the unmasked listing includes.
-    const defaultsResponse = await appriseFetch(
-      '{% url "json_urls" key %}/?privacy=0', {method: 'GET'}
-    );
-    if (defaultsResponse.status === 200) {
-      const defaultsData = await defaultsResponse.json();
-      (data.urls || []).forEach(function (entry, index) {
-        const source = (defaultsData.urls || [])[index];
-        if (source) {
-          // A card's test sends this exact URL on its own; the card shows
-          // the masked one.
-          entry.testUrl = source.url;
-        }
-        if (entry.template && source && source.template) {
-          // The masked listing withholds every default; take them from
-          // the unmasked one, which this editor may already read anyway.
-          entry.template = source.template;
-        }
-      });
-    }
+    // Cards show each URL with its passwords hidden. Test sends, and Copy
+    // copies, the full one, which comes from the same read so it always
+    // belongs to the card it sits on. This read also has the YAML defaults.
+    (data.urls || []).forEach(function (entry) {
+      entry.testUrl = entry.url;
+      entry.url = entry.privacy_url;
+    });
     const notifyTagOptions = buildNotifyTagOptions(data);
     const notifyTagOptionMap = notifyTagOptions.reduce(function (result, item) {
       result[item.token] = item;
@@ -2526,7 +2514,7 @@
       let copyBtn = document.createElement('button');
       copyBtn.type = 'button';
       copyBtn.setAttribute('class', 'copy-url-btn btn-flat btn-icon btn-small btn-secondary');
-      copyBtn.setAttribute('title', '{% trans "Copy URL to Clipboard" %}');
+      copyBtn.setAttribute('title', '{% trans "Copy Full URL (Includes Credentials)" %}');
       let copyIcon = document.createElement('i');
       copyIcon.setAttribute('class', 'material-icons');
       copyIcon.textContent = 'content_copy';
@@ -2534,7 +2522,8 @@
       copyBtn.addEventListener('click', function (e) {
         e.preventDefault();
         e.stopPropagation();
-        appriseCopyToClipboard(code.dataset.rawUrl || decodeHtmlEntities(entry.url), '{% trans "URL copied to clipboard" %}');
+        // The full URL, the same one Test sends
+        appriseCopyToClipboard(entry.testUrl, '{% trans "URL copied to clipboard" %}');
       }, false);
       li.appendChild(header);
 
@@ -2626,15 +2615,6 @@
                 sendReviewTestNotification(entry, entryIndex, testBtn, values);
               }
             });
-          return;
-        }
-        if (!entry.testUrl) {
-          // The unmasked listing could not be read, so there is no URL to send.
-          appriseFire({
-            title: '{% trans "Notification" %}',
-            html: '{% trans "Failed to send test notification." %}',
-            icon: 'error'
-          });
           return;
         }
         sendReviewTestNotification(entry, entryIndex, testBtn, {});
