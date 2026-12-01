@@ -926,8 +926,12 @@ class TemplateTests(SimpleTestCase):
         for rule in light.split("}"):
             if "color: #0f5f57 !important;" in rule and ".btn:focus:not(:focus-visible)" in rule:
                 assert looks in rule
-        base = (static / "base.css").read_text(encoding="utf-8")
-        assert ".btn.btn-primary:disabled {\n  background-image: none !important;" in base
+        # A disabled button of any look turns grey, even after a click's ripple
+        for theme in (light, (static / "theme-dark.css").read_text(encoding="utf-8")):
+            disabled = theme[theme.index(".btn.btn-primary:disabled,") :]
+            disabled = disabled[: disabled.index("}")]
+            assert ":is(.btn, .btn-flat).btn-danger:disabled {" in disabled
+            assert "background-image: none !important;" in disabled
 
     def test_icon_only_buttons_share_one_centring_rule(self):
         """Icon-only buttons carry btn-icon, whose one rule centres their icon."""
@@ -937,6 +941,25 @@ class TemplateTests(SimpleTestCase):
         assert icon in css
         base = (Path(settings.BASE_DIR) / "api" / "templates" / "base.html").read_text(encoding="utf-8")
         assert "button.className = 'btn-icon ' + className;" in base
+
+    def test_privacy_mode_follows_its_cookie(self):
+        """Pages turn Privacy Mode off only when this browser's "privacy" cookie says off."""
+        url = f"/cfg/{self.key}"
+        page = self.client.get(url, headers={"accept": "text/html"}).content.decode("utf-8")
+        assert 'id="privacy-toggle"' in page
+        assert 'data-privacy="off"' not in page
+        # The switch names its state before any script runs
+        assert 'aria-pressed="true"\n                      aria-label="Privacy Mode: On"' in page
+
+        self.client.cookies["privacy"] = "off"
+        page = self.client.get(url, headers={"accept": "text/html"}).content.decode("utf-8")
+        assert 'data-privacy="off"' in page[: page.index("<head>")]
+        assert 'aria-pressed="false"\n                      aria-label="Privacy Mode: Off"' in page
+
+        # Any other value keeps it on
+        self.client.cookies["privacy"] = "yes"
+        page = self.client.get(url, headers={"accept": "text/html"}).content.decode("utf-8")
+        assert 'data-privacy="off"' not in page
 
     def test_mobile_app_link_stands_out_in_the_menu(self):
         """The menu's Apprise Mobile link has a teal icon, and hovering it says what the app is for."""

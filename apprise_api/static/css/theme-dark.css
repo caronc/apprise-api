@@ -337,6 +337,24 @@ a.active {
   color: #2cb6a6 !important;
 }
 
+/* The Privacy Mode switch is a button, coloured like the header links beside it. */
+#privacy-toggle {
+  color: #2cb6a6 !important;
+}
+
+#privacy-toggle:hover {
+  color: #7de6da !important;
+}
+
+/* Orange while Privacy Mode is off, so it is clear values are being shown. */
+html[data-privacy="off"] #privacy-toggle {
+  color: #fb923c !important;
+}
+
+html[data-privacy="off"] #privacy-toggle:hover {
+  color: #fdba74 !important;
+}
+
 a:hover {
   color: #7de6da !important;
 }
@@ -1280,7 +1298,9 @@ textarea::placeholder {
 .swal2-popup .swal2-deny.swal2-styled {
   color: #ff9ca6 !important;
   background-color: rgba(117, 38, 48, 0.22) !important;
-  background-image: none;
+  /* Important, as the main action's gradient is too; a dialog's red button
+     would otherwise show it. */
+  background-image: none !important;
   border: 1px solid #75404a !important;
 }
 
@@ -1292,8 +1312,20 @@ textarea::placeholder {
 .swal2-popup .swal2-deny.swal2-styled:focus {
   color: #ffd9dd !important;
   background-color: rgba(151, 50, 63, 0.4) !important;
-  background-image: none;
+  background-image: none !important;
   border-color: #b45b68 !important;
+}
+
+/* A button that cannot be used yet, whatever its look: a flat grey box with
+   faded text, so it never reads as an action waiting for a click. */
+.btn.btn-primary:disabled,
+:is(.btn, .btn-flat, a).btn-secondary:is(:disabled, [disabled]),
+:is(.btn, .btn-flat).btn-danger:disabled {
+  color: #6d7380 !important;
+  background-color: rgba(255, 255, 255, 0.03) !important;
+  background-image: none !important;
+  border-color: #3f4552 !important;
+  box-shadow: none !important;
 }
 
 /* Review tags: outlined until picked, then filled teal. Any tag that can be

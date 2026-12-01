@@ -77,8 +77,6 @@
     const line = document.createElement('div');
     const label = document.createElement('span');
     const code = document.createElement('code');
-    // The eye starts out offering to show the Config ID.
-    const toggle = appriseIconButton('visibility_off', '{% trans "Show Config ID" %}', 'btn-flat btn-small config-id-visibility');
     line.className = 'reminder-card-line reminder-card-key';
     label.className = 'reminder-card-label';
     label.textContent = '{% trans "Config ID" %}: ';
@@ -87,12 +85,8 @@
     code.dataset.configIdValue = reminder.key;
     code.setAttribute('aria-label', '{% trans "Config ID hidden" %}');
     code.textContent = '••••••••';
-    toggle.dataset.configIdToggle = '';
-    toggle.dataset.showLabel = '{% trans "Show Config ID" %}';
-    toggle.dataset.hideLabel = '{% trans "Hide Config ID" %}';
-    toggle.setAttribute('aria-controls', code.id);
-    toggle.setAttribute('aria-pressed', 'false');
-    line.append(label, code, toggle);
+    // The eye starts out offering to show the Config ID.
+    line.append(label, code, appriseConfigIdToggleButton(code.id, 'btn-flat btn-small config-id-visibility'));
     return line;
   }
 
@@ -144,7 +138,6 @@
     reminderElement('reminder-list-filter').hidden = reminderItems.length === 0;
     reminderItems.forEach(function (reminder, index) {
       const card = reminderCard(reminder, reminderPageFor(reminder, index));
-      appriseWireConfigIdToggles(card);
       list.append(card);
       // The eye finds its Config ID on the page, so it is clicked once the card is there.
       if (showAll) {

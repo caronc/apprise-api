@@ -125,6 +125,7 @@ TEMPLATES = [
                 "api.context_processors.stateless_mode",
                 "api.context_processors.reminders",
                 "api.context_processors.config_lock",
+                "api.context_processors.privacy_mode",
                 "api.context_processors.admin_enabled",
                 "api.context_processors.template_variables",
                 "api.context_processors.authentication",

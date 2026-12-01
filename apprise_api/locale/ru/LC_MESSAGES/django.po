@@ -614,8 +614,8 @@ msgid "Configuration ID"
 msgstr "Идентификатор конфигурации"
 
 #: apprise_api/api/templates/auth.html:646
-msgid "Reset Configuration Too"
-msgstr "Сбросить конфигурацию тоже"
+msgid "Reset Configuration"
+msgstr "Сбросить конфигурацию"
 
 #: apprise_api/api/templates/auth.html:647
 msgid "Also permanently remove its saved notification configuration."
@@ -726,6 +726,26 @@ msgstr "Не удалось сохранить ограничения"
 msgid "Limits saved."
 msgstr "Ограничения сохранены."
 
+#: apprise_api/api/templates/auth.html:305
+msgid "Reset Limits"
+msgstr "Сбросить ограничения"
+
+#: apprise_api/api/templates/auth.html:1064
+msgid "Reset Limits?"
+msgstr "Сбросить ограничения?"
+
+#: apprise_api/api/templates/auth.html:1065
+msgid "The reminder limits for this Config ID go back to the server defaults."
+msgstr "Ограничения напоминаний для этого идентификатора конфигурации возвращаются к значениям сервера по умолчанию."
+
+#: apprise_api/api/templates/auth.html:1075
+msgid "Limits reset."
+msgstr "Ограничения сброшены."
+
+#: apprise_api/api/templates/auth.html:1076
+msgid "The limits could not be reset."
+msgstr "Не удалось сбросить ограничения."
+
 #: apprise_api/api/templates/auth_disabled.html:6
 #: apprise_api/api/templates/auth_disabled.html:15
 msgid "Authentication Not Required"
@@ -785,6 +805,22 @@ msgstr "Apprise Mobile"
 #: apprise_api/api/templates/base.html:193
 msgid "Toggle light / dark theme"
 msgstr "Переключить светлую / тёмную тему"
+
+#: apprise_api/api/templates/base.html:206
+msgid "Privacy Mode: On"
+msgstr "Режим конфиденциальности: включён"
+
+#: apprise_api/api/templates/base.html:207
+msgid "Privacy Mode: Off"
+msgstr "Режим конфиденциальности: выключен"
+
+#: apprise_api/api/templates/base.html:869
+msgid "Privacy Mode is off. Config IDs and other hidden values are now shown in this browser."
+msgstr "Режим конфиденциальности выключен. Идентификаторы конфигурации и другие скрытые значения теперь показываются в этом браузере."
+
+#: apprise_api/api/templates/base.html:870
+msgid "Privacy Mode is on. Config IDs and other values stay hidden until you show them."
+msgstr "Режим конфиденциальности включён. Идентификаторы конфигурации и другие значения остаются скрытыми, пока вы их не покажете."
 
 #: apprise_api/api/templates/base.html:205
 msgid "Open Authentication Settings"

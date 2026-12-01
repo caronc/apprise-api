@@ -614,7 +614,7 @@ msgid "Configuration ID"
 msgstr "구성 ID"
 
 #: apprise_api/api/templates/auth.html:646
-msgid "Reset Configuration Too"
+msgid "Reset Configuration"
 msgstr "구성 재설정"
 
 #: apprise_api/api/templates/auth.html:647
@@ -726,6 +726,26 @@ msgstr "제한을 저장할 수 없습니다"
 msgid "Limits saved."
 msgstr "제한을 저장했습니다."
 
+#: apprise_api/api/templates/auth.html:305
+msgid "Reset Limits"
+msgstr "제한 초기화"
+
+#: apprise_api/api/templates/auth.html:1064
+msgid "Reset Limits?"
+msgstr "제한을 초기화할까요?"
+
+#: apprise_api/api/templates/auth.html:1065
+msgid "The reminder limits for this Config ID go back to the server defaults."
+msgstr "이 구성 ID의 알림 제한이 서버 기본값으로 돌아갑니다."
+
+#: apprise_api/api/templates/auth.html:1075
+msgid "Limits reset."
+msgstr "제한이 초기화되었습니다."
+
+#: apprise_api/api/templates/auth.html:1076
+msgid "The limits could not be reset."
+msgstr "제한을 초기화할 수 없습니다."
+
 #: apprise_api/api/templates/auth_disabled.html:6
 #: apprise_api/api/templates/auth_disabled.html:15
 msgid "Authentication Not Required"
@@ -785,6 +805,22 @@ msgstr "Apprise Mobile"
 #: apprise_api/api/templates/base.html:193
 msgid "Toggle light / dark theme"
 msgstr "조명 / 어두운 테마 전환"
+
+#: apprise_api/api/templates/base.html:206
+msgid "Privacy Mode: On"
+msgstr "개인정보 보호 모드: 켜짐"
+
+#: apprise_api/api/templates/base.html:207
+msgid "Privacy Mode: Off"
+msgstr "개인정보 보호 모드: 꺼짐"
+
+#: apprise_api/api/templates/base.html:869
+msgid "Privacy Mode is off. Config IDs and other hidden values are now shown in this browser."
+msgstr "개인정보 보호 모드가 꺼져 있습니다. 이제 이 브라우저에서 구성 ID와 기타 숨겨진 값이 표시됩니다."
+
+#: apprise_api/api/templates/base.html:870
+msgid "Privacy Mode is on. Config IDs and other values stay hidden until you show them."
+msgstr "개인정보 보호 모드가 켜져 있습니다. 구성 ID와 기타 값은 직접 표시하기 전까지 숨겨집니다."
 
 #: apprise_api/api/templates/base.html:205
 msgid "Open Authentication Settings"

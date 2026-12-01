@@ -613,8 +613,8 @@ msgid "Configuration ID"
 msgstr "ID ng Configuration"
 
 #: apprise_api/api/templates/auth.html:646
-msgid "Reset Configuration Too"
-msgstr "I-reset din ang Configuration"
+msgid "Reset Configuration"
+msgstr "I-reset ang Configuration"
 
 #: apprise_api/api/templates/auth.html:647
 msgid "Also permanently remove its saved notification configuration."
@@ -725,6 +725,26 @@ msgstr "Hindi ma-save ang mga limitasyon"
 msgid "Limits saved."
 msgstr "Na-save ang mga limitasyon."
 
+#: apprise_api/api/templates/auth.html:305
+msgid "Reset Limits"
+msgstr "I-reset ang mga Limitasyon"
+
+#: apprise_api/api/templates/auth.html:1064
+msgid "Reset Limits?"
+msgstr "I-reset ang mga Limitasyon?"
+
+#: apprise_api/api/templates/auth.html:1065
+msgid "The reminder limits for this Config ID go back to the server defaults."
+msgstr "Babalik sa mga default ng server ang mga limitasyon ng paalala para sa Config ID na ito."
+
+#: apprise_api/api/templates/auth.html:1075
+msgid "Limits reset."
+msgstr "Na-reset ang mga limitasyon."
+
+#: apprise_api/api/templates/auth.html:1076
+msgid "The limits could not be reset."
+msgstr "Hindi ma-reset ang mga limitasyon."
+
 #: apprise_api/api/templates/auth_disabled.html:6
 #: apprise_api/api/templates/auth_disabled.html:15
 msgid "Authentication Not Required"
@@ -784,6 +804,22 @@ msgstr "Apprise Mobile"
 #: apprise_api/api/templates/base.html:193
 msgid "Toggle light / dark theme"
 msgstr "I-toggle ang ilaw / madilim na tema"
+
+#: apprise_api/api/templates/base.html:206
+msgid "Privacy Mode: On"
+msgstr "Privacy Mode: Naka-on"
+
+#: apprise_api/api/templates/base.html:207
+msgid "Privacy Mode: Off"
+msgstr "Privacy Mode: Naka-off"
+
+#: apprise_api/api/templates/base.html:869
+msgid "Privacy Mode is off. Config IDs and other hidden values are now shown in this browser."
+msgstr "Naka-off ang Privacy Mode. Ipinapakita na ngayon sa browser na ito ang mga Config ID at iba pang nakatagong value."
+
+#: apprise_api/api/templates/base.html:870
+msgid "Privacy Mode is on. Config IDs and other values stay hidden until you show them."
+msgstr "Naka-on ang Privacy Mode. Nananatiling nakatago ang mga Config ID at iba pang value hanggang ipakita mo ang mga ito."
 
 #: apprise_api/api/templates/base.html:205
 msgid "Open Authentication Settings"

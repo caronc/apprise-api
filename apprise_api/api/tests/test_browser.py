@@ -680,6 +680,31 @@ class PageBrowserTests(BrowserTestCase):
         expect(self.page.locator(".nav-actions #theme-toggle")).to_be_visible()
         self.assertEqual(self.page.locator(".nav-actions").evaluate(names), header)
 
+    def test_phone_menu_keeps_logout_beside_the_theme_without_a_name(self):
+        """With no name to show, the phone menu puts logout on the theme's row and the library version last."""
+        key = "browser_no_name"
+        self.assertTrue(self.cache.put(key, "urls:\n  - json://localhost\n", "yaml"))
+        self.assertTrue(self.cache.set_auth(key, "", "secret"))
+        self.addCleanup(self.cache.clear_auth, key)
+        self.addCleanup(self.cache.clear, key)
+        # A login with only a password and the Config ID has no name to show
+        context = self.browser.new_context(viewport={"width": 390, "height": 844})
+        self.addCleanup(context.close)
+        page = context.new_page()
+        page.goto(f"{self.live_server_url}/login")
+        page.fill("input[name=password]", "secret")
+        page.fill("input[name=key]", key)
+        with page.expect_navigation():
+            page.press("input[name=key]", "Enter")
+        page.click("#mobile-menu-open")
+        # How far down the page the middle of each control sits
+        middle = "s => { const box = document.querySelector(s).getBoundingClientRect(); return box.y + box.height/2; }"
+        theme, logout, version = (
+            page.evaluate(middle, selector) for selector in ("#theme-toggle", ".auth-logout-link", ".apprise-lib-ver")
+        )
+        self.assertAlmostEqual(logout, theme, delta=2)
+        self.assertGreater(version, logout)
+
     def test_phone_header_keeps_its_controls_without_javascript(self):
         """Without JavaScript the phone menu cannot open, so the header keeps its controls."""
         context = self.browser.new_context(
@@ -692,6 +717,8 @@ class PageBrowserTests(BrowserTestCase):
         page.goto(f"{self.live_server_url}/")
         expect(page.locator("#site-side-menu")).to_be_attached()
         expect(page.locator(".nav-actions #theme-toggle")).to_be_visible()
+        # Privacy Mode needs the page's script, so it is not offered without it
+        expect(page.locator("#privacy-toggle")).to_be_hidden()
         expect(page.locator(".language-selector-submit")).to_be_visible()
         expect(page.locator("#mobile-menu-open")).to_be_hidden()
 
@@ -707,6 +734,96 @@ class PageBrowserTests(BrowserTestCase):
         self.page.wait_for_function(SHOWN_ROWS_IS_ONE)
         self.page.click(".list-search-clear")
         self.assertEqual(self.page.locator(rows).count(), 3)
+
+    def test_privacy_mode_off_shows_every_hidden_value(self):
+        """
+        Privacy Mode off shows every hidden value and takes away its eye:
+        - the choice is kept by this browser for every page
+        - Config IDs drawn later, like reminder cards, are shown too
+        - turning it back on hides them all again
+        """
+        response = self.client.post(
+            f"/reminder/{KEY}/",
+            _reminder("Standup"),
+            content_type="application/json",
+            headers={"authorization": "Basic " + base64.b64encode(b"master:pass").decode()},
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        display = "e => getComputedStyle(e).display"
+
+        with _stored_keys([KEY]):
+            self.open("/cfg")
+        code = self.page.locator(".config-list-item .config-id")
+        eye = self.page.locator(".config-list-item [data-config-id-toggle]")
+        expect(code).to_have_text("••••••••")
+        # The switch is coloured like the theme link beside it
+        colours = "['#privacy-toggle', '#theme-toggle'].map(s => getComputedStyle(document.querySelector(s)).color)"
+        self.assertEqual(*self.page.evaluate(colours))
+        self.page.click("#privacy-toggle")
+        expect(code).to_have_text(KEY)
+        expect(eye).to_be_hidden()
+        # Off, the switch stands out from the theme link beside it
+        self.assertNotEqual(*self.page.evaluate(colours))
+        expect(self.page.locator("#config-list-toggle-all")).to_be_hidden()
+        self.assertIn(("privacy", "off"), [(cookie["name"], cookie["value"]) for cookie in self.context.cookies()])
+
+        self.open("/reminders")
+        expect(self.page.locator("#reminder-list .reminder-card .config-id")).to_have_text(KEY)
+
+        self.open(f"/cfg/{KEY}")
+        snippet = self.page.locator("#overview .snippet-config-id").first
+        snippet_eye = self.page.locator("#overview .snippet-visibility-btn").first
+        qr = self.page.locator("#overview-mobile-qr")
+        config_id = self.page.locator("#page-config-id")
+        expect(snippet).to_have_text(KEY)
+        expect(qr).not_to_have_class(re.compile("is-concealed"))
+        self.assertEqual(snippet_eye.evaluate(display), "none")
+        self.assertEqual(config_id.evaluate("e => getComputedStyle(e).webkitTextSecurity"), "none")
+        self.assertEqual(self.page.locator("#config-id-select-form .config-id-visibility").evaluate(display), "none")
+
+        # Back on, every value on the page is hidden again
+        self.page.click("#privacy-toggle")
+        expect(snippet).to_have_text("••••••••")
+        expect(qr).to_have_class(re.compile("is-concealed"))
+        self.assertNotEqual(snippet_eye.evaluate(display), "none")
+        self.assertEqual(config_id.evaluate("e => getComputedStyle(e).webkitTextSecurity"), "disc")
+        self.assertNotIn("privacy", [cookie["name"] for cookie in self.context.cookies()])
+
+    def test_qr_dialog_follows_privacy_mode(self):
+        """
+        The Apprise Mobile dialog shows its URL in a read-only box:
+        - shortened with an eye while Privacy Mode is on
+        - complete, with no eye, while it is off
+        """
+        for privacy in ("on", "off"):
+            if privacy == "off":
+                self.context.add_cookies([{"name": "privacy", "value": "off", "url": self.live_server_url}])
+            self.open(f"/cfg/{KEY}")
+            self.page.click("#config-id-select-form .config-id-qr")
+            url = self.page.locator(".swal2-popup textarea.apprise-qr-url")
+            eye = self.page.locator(".swal2-popup .apprise-qr-visibility")
+            if privacy == "on":
+                expect(url).not_to_have_value(re.compile(KEY))
+                expect(eye).to_be_visible()
+            else:
+                expect(url).to_have_value(re.compile(KEY))
+                expect(eye).to_be_hidden()
+            # The box grows to show the whole URL
+            self.assertEqual(*url.evaluate("e => [e.scrollHeight, e.clientHeight]"))
+
+    def test_access_mode_help_shows_each_mode_lock(self):
+        """The access mode help puts each mode's own coloured lock before its name."""
+        self.open(f"/auth/{KEY}")
+        self.page.click("#auth-access-help")
+        heads = self.page.locator(".swal2-popup .auth-access-table tbody th")
+        expect(heads).to_have_count(4)
+        icons = heads.locator(".auth-access-mode-icon")
+        expect(icons).to_have_count(4)
+        colours = icons.evaluate_all("all => all.map(e => getComputedStyle(e).color)")
+        self.assertEqual(len(set(colours)), 4)
+        # The lock comes before the name, and is left out for screen readers
+        self.assertTrue(heads.first.evaluate("e => e.firstElementChild.classList.contains('auth-access-mode-icon')"))
+        self.assertEqual(icons.first.get_attribute("aria-hidden"), "true")
 
     def test_long_configuration_list_shows_more_on_request(self):
         """The list shows 100 rows at a time, with a Show More button that counts the rest."""
@@ -1072,6 +1189,124 @@ class PageBrowserTests(BrowserTestCase):
         dice = self.page.locator(".auth-generate-dice")
         self.assertEqual(dice.get_attribute("aria-label"), "Randomize the Selected Fields")
         self.assertEqual(dice.locator("svg").count(), 1)
+
+    def test_login_save_waits_for_a_change(self):
+        """
+        The login form's Save waits for something to change:
+        - it is offered once another access mode is picked, and not after saving
+        - the reopened access list highlights only the saved mode
+        """
+        save = self.page.locator("#auth-form button[type=submit]")
+        field = self.page.locator(".auth-credential-field .select-wrapper input.select-dropdown")
+        items = self.page.locator(".auth-credential-field .dropdown-content li")
+        self.open(f"/auth/{KEY}")
+        expect(save).to_be_disabled()
+
+        field.click()
+        items.filter(has_text="Locked").click()
+        expect(save).to_be_enabled()
+        save.click()
+        self.page.locator(".swal2-confirm").click()
+        expect(save).to_be_disabled()
+
+        field.click()
+        expect(self.page.locator(".auth-credential-field .dropdown-content li.active")).to_have_count(1)
+        expect(items.filter(has_text="Locked")).to_have_class(re.compile("active"))
+
+        # Typing a new password offers it again
+        self.page.keyboard.press("Escape")
+        self.page.fill("#id_password", "another-password")
+        expect(save).to_be_enabled()
+
+    def test_limits_and_move_wait_for_a_change(self):
+        """
+        Save Limits and Move wait for something to send, and Reset Limits
+        puts the limits back to the server defaults:
+        - a waiting button is grey, with no gradient
+        - Reset Limits shows only while a limit of its own is set
+        """
+        save = self.page.locator("#reminder-limits-form button[type=submit]")
+        reset = self.page.locator("#reminder-limits-reset")
+        move = self.page.locator("#move-form button[type=submit]")
+        count = self.page.locator("#reminder-limit-count")
+        self.open(f"/auth/{KEY}")
+        expect(save).to_be_disabled()
+        expect(move).to_be_disabled()
+        expect(reset).to_be_hidden()
+        self.assertEqual(save.evaluate("e => getComputedStyle(e).backgroundImage"), "none")
+
+        count.fill("5")
+        expect(save).to_be_enabled()
+        save.click()
+        expect(reset).to_be_visible()
+        expect(save).to_be_disabled()
+
+        reset.click()
+        confirm = self.page.locator(".swal2-confirm")
+        # A dialog's red button keeps its own look, with no teal gradient
+        self.assertEqual(confirm.evaluate("e => getComputedStyle(e).backgroundImage"), "none")
+        confirm.hover()
+        self.assertEqual(confirm.evaluate("e => getComputedStyle(e).backgroundImage"), "none")
+        confirm.click()
+        expect(reset).to_be_hidden()
+        expect(count).to_have_value("")
+
+        # Move waits for a destination other than the source
+        self.page.fill("#id_to", KEY)
+        expect(move).to_be_disabled()
+        self.page.click("#move-randomize-destination")
+        expect(move).to_be_enabled()
+
+    def test_a_save_on_its_way_cannot_be_sent_again(self):
+        """
+        While a save is on its way, its buttons stay off however the form is edited:
+        - the login records what was sent, so an edit made meanwhile is still offered
+        - Save Limits and Reset Limits both wait until the limits are shown again
+        """
+        held = []
+        # The limits saved here are not left for the tests after it
+        self.addCleanup(self.cache.set_limits, KEY, {})
+        save = self.page.locator("#auth-form button[type=submit]")
+        limits = self.page.locator("#reminder-limits-form button[type=submit]")
+        reset = self.page.locator("#reminder-limits-reset")
+        self.open(f"/auth/{KEY}")
+        # Hold every save until the test lets it through; pages still load
+        self.page.route(
+            re.compile(r"/(auth|reminder)/"),
+            lambda route: held.append(route) if route.request.method == "POST" else route.continue_(),
+        )
+
+        # A new username needs a password with it
+        self.page.fill("#id_username", "bob")
+        self.page.fill("#id_password", "bob-password")
+        save.click()
+        self.asked(held)
+        self.page.fill("#id_username", "carol")
+        expect(save).to_be_disabled()
+        held.pop(0).continue_()
+        self.page.locator(".swal2-confirm").click()
+        # bob was saved and his password cleared; carol still waits to be saved
+        expect(self.page.locator("#id_password")).to_have_value("")
+        expect(save).to_be_enabled()
+
+        count = self.page.locator("#reminder-limit-count")
+        count.fill("5")
+        limits.click()
+        self.asked(held)
+        count.fill("6")
+        expect(limits).to_be_disabled()
+        held.pop(0).continue_()
+        # Once saved, the card shows the limits the server holds
+        expect(reset).to_be_visible()
+        expect(count).to_have_value("5")
+        expect(limits).to_be_disabled()
+
+        count.fill("6")
+        limits.click()
+        self.asked(held)
+        expect(reset).to_be_disabled()
+        held.pop(0).continue_()
+        expect(reset).to_be_enabled()
 
     def test_saving_a_login_shows_the_reminder_limits(self):
         """The reminder limits card waits until the Config ID has a login, then shows without a reload."""

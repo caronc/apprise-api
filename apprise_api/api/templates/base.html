@@ -3,9 +3,10 @@
 
 <!DOCTYPE html>
 {# Materialize reads "theme" so its own parts follow the site theme, not the system one. #}
+{# data-privacy="off" shows every hidden value; see apprisePrivacyOff(). #}
 <html lang="{{ LANGUAGE_CODE }}"
       dir="{% if LANGUAGE_BIDI %}rtl{% else %}ltr{% endif %}"
-      theme="{{ request.theme|safe }}">
+      theme="{{ request.theme|safe }}"{% if PRIVACY_OFF %} data-privacy="off"{% endif %}>
   <head>
     <meta charset="utf-8">
     <!--Let browser know website is optimized for mobile-->
@@ -199,6 +200,21 @@
                 </span>
               </a>
               <span class="nav-divider mobile-nav-divider" aria-hidden="true"></span>
+              {# Hidden until the script below shows it, as it needs the script to work. #}
+              {% trans "Privacy Mode: On" as privacy_on_label %}
+              {% trans "Privacy Mode: Off" as privacy_off_label %}
+              <button id="privacy-toggle"
+                      type="button"
+                      hidden
+                      aria-pressed="{{ PRIVACY_OFF|yesno:'false,true' }}"
+                      aria-label="{% if PRIVACY_OFF %}{{ privacy_off_label }}{% else %}{{ privacy_on_label }}{% endif %}"
+                      title="{% if PRIVACY_OFF %}{{ privacy_off_label }}{% else %}{{ privacy_on_label }}{% endif %}"
+                      data-on-label="{{ privacy_on_label }}"
+                      data-off-label="{{ privacy_off_label }}">
+                <span class="topbar-icon topbar-icon--stroke">
+                  {% include "icons/topbar-privacy.svg" %}
+                </span>
+              </button>
               <a id="theme-toggle"
                  href="{{ request.path }}?theme={{ request.next_theme }}"
                  data-theme="{{ request.theme|safe }}"
@@ -609,6 +625,8 @@
                     if (!(node instanceof Element)) return;
                     // Fields added later get the same no-suggestions treatment.
                     appriseNoAutofillAll(node);
+                    // Values added later are shown too while Privacy Mode is off.
+                    if (apprisePrivacyOff()) appriseShowAll(node, true);
                     if (node.hasAttribute('title')) {
                         window.appriseSetTooltip(node, node.getAttribute('title'));
                     }
@@ -718,7 +736,10 @@
             const language = actions.querySelector('.library-language-nav');
             // The signed-in controls and the library version leave their own
             // list items on a phone, so where they sit in the header is kept.
-            const homes = Array.from(actions.querySelectorAll('.auth-session-nav, .apprise-lib-ver')).map(function(node) {
+            // The version comes last, so it is always the bottom row.
+            const homes = ['.auth-session-nav', '.apprise-lib-ver'].map(function(selector) {
+                return actions.querySelector(selector);
+            }).filter(Boolean).map(function(node) {
                 return {node: node, parent: node.parentNode, next: node.nextSibling};
             });
             const openLabel = toggle.getAttribute('aria-label');
@@ -824,6 +845,42 @@
             });
         })();
 
+        // The Privacy Mode switch beside the theme; see apprisePrivacyOff().
+        (function() {
+            const toggle = document.querySelector('#privacy-toggle');
+            if (!toggle) return;
+            toggle.hidden = false;
+
+            // The switch is pressed while Privacy Mode is on.
+            function showMode() {
+                const on = !apprisePrivacyOff();
+                const label = on ? toggle.dataset.onLabel : toggle.dataset.offLabel;
+                toggle.setAttribute('aria-pressed', on ? 'true' : 'false');
+                toggle.setAttribute('aria-label', label);
+                window.appriseSetTooltip(toggle, label);
+            }
+
+            toggle.addEventListener('click', function() {
+                const off = !apprisePrivacyOff();
+                if (off) {
+                    // Kept for a year, like the theme.
+                    const expires = new Date();
+                    expires.setFullYear(expires.getFullYear() + 1);
+                    document.documentElement.dataset.privacy = 'off';
+                    document.cookie = 'privacy=off; path=/; SameSite=Lax; expires=' + expires.toUTCString();
+                } else {
+                    delete document.documentElement.dataset.privacy;
+                    document.cookie = 'privacy=; path=/; SameSite=Lax; max-age=0';
+                }
+                appriseShowAll(document, off);
+                showMode();
+                appriseShowStatusToast(off
+                    ? '{% trans "Privacy Mode is off. Config IDs and other hidden values are now shown in this browser." %}'
+                    : '{% trans "Privacy Mode is on. Config IDs and other values stay hidden until you show them." %}',
+                    'info');
+            });
+        })();
+
         // Logout changes the browser session, so confirm an accidental click.
         (function() {
             const logout = document.querySelector('.auth-logout-link');
@@ -886,6 +943,10 @@
           // Health Checks
           appriseStatusStartPolling();
         {% endblock onload %}
+
+        // Last, once every page has set up its eyes: with Privacy Mode off,
+        // show what they hide. Eyes added later are handled when they appear.
+        if (apprisePrivacyOff()) appriseShowAll(document, true);
     });
 </script>
 {# Script Block 2 #}
@@ -959,7 +1020,45 @@
     if (label) {
       spot.replaceWith(label);
     }
+    // Materialize leaves its last highlighted item marked when the list
+    // closes, so reopening it would highlight two items. The old mark is
+    // cleared just before Materialize places the new one.
+    const wrapper = select.closest('.select-wrapper');
+    if (wrapper) {
+      ['click', 'keydown'].forEach(function(type) {
+        wrapper.addEventListener(type, function() {
+          wrapper.querySelectorAll('.dropdown-content li.active').forEach(function(item) {
+            item.classList.remove('active');
+          });
+        }, true);
+      });
+    }
     return instance;
+  }
+
+  // Offer a form's submit button only while there is something to send.
+  // - changed: returns true when the form differs from what was last saved.
+  // - It is checked as the form is edited, including values a script sets
+  //   with a change event. Call the returned function after anything else
+  //   changes, such as a save.
+  // - Its sending(true) keeps the button off while the form is being sent,
+  //   however the form is edited meanwhile; sending(false) ends that.
+  function appriseSubmitWhenChanged(form, changed) {
+    const button = form.querySelector('button[type="submit"]');
+    let sending = false;
+    function update() {
+      button.disabled = sending || !changed();
+    }
+    update.sending = function(on) {
+      sending = on;
+      update();
+    };
+    // Listening while events travel down also catches change events that
+    // do not bubble back up.
+    form.addEventListener('input', update, true);
+    form.addEventListener('change', update, true);
+    update();
+    return update;
   }
 
   // Stop browsers and password managers from suggesting or filling in a
@@ -1055,6 +1154,15 @@
       settings.iconHtml = appriseStatusIconHtml[effectiveIcon];
       settings.showClass = Object.assign({}, settings.showClass || {}, {icon: ''});
     }
+    // Once a dialog has set up its own eyes, it follows Privacy Mode as well.
+    settings.didOpen = function(popup) {
+      if (typeof requested.didOpen === 'function') {
+        requested.didOpen(popup);
+      }
+      if (apprisePrivacyOff()) {
+        appriseShowAll(popup, true);
+      }
+    };
     delete settings.appriseTask;
     return Swal.fire(settings);
   }
@@ -1243,30 +1351,82 @@
   }
 
   // Config IDs begin concealed and can be revealed without changing the page.
-  // The optional root also supports controls added inside dialogs.
-  function appriseWireConfigIdToggles(root) {
-    root.querySelectorAll('[data-config-id-toggle]').forEach(function(toggle) {
-      toggle.addEventListener('click', function() {
-        const value = document.getElementById(toggle.getAttribute('aria-controls'));
-        if (!value) {
-          return;
-        }
-        const show = toggle.getAttribute('aria-pressed') !== 'true';
-        const label = show ? toggle.dataset.hideLabel : toggle.dataset.showLabel;
-        value.textContent = show ? value.dataset.configIdValue : '••••••••';
-        value.classList.toggle('is-concealed', !show);
-        value.setAttribute(
-          'aria-label',
-          show ? value.dataset.configIdValue : '{% trans "Config ID hidden" %}'
-        );
-        toggle.setAttribute('aria-pressed', show ? 'true' : 'false');
-        toggle.setAttribute('aria-label', label);
-        toggle.title = label;
-        toggle.querySelector('i').textContent = show ? 'visibility' : 'visibility_off';
-      });
+  // One listener serves every eye marked data-config-id-toggle, including eyes
+  // added later, so an eye never needs wiring of its own.
+  // - aria-controls may list several ids; one eye then shows them all.
+  // - It runs before other click listeners, so they see the new state.
+  document.addEventListener('click', function(event) {
+    const toggle = event.target instanceof Element && event.target.closest('[data-config-id-toggle]');
+    if (!toggle) {
+      return;
+    }
+    const values = toggle.getAttribute('aria-controls').split(' ').map(function(id) {
+      return document.getElementById(id);
+    }).filter(Boolean);
+    if (!values.length) {
+      return;
+    }
+    const show = toggle.getAttribute('aria-pressed') !== 'true';
+    const label = show ? toggle.dataset.hideLabel : toggle.dataset.showLabel;
+    values.forEach(function(value) {
+      value.textContent = show ? value.dataset.configIdValue : '••••••••';
+      value.classList.toggle('is-concealed', !show);
+      value.setAttribute(
+        'aria-label',
+        show ? value.dataset.configIdValue : '{% trans "Config ID hidden" %}'
+      );
+    });
+    toggle.setAttribute('aria-pressed', show ? 'true' : 'false');
+    toggle.setAttribute('aria-label', label);
+    toggle.title = label;
+    toggle.querySelector('i').textContent = show ? 'visibility' : 'visibility_off';
+  }, true);
+
+  // Build the eye that shows or hides one or more Config IDs on the page.
+  // - controls: the ids of the Config IDs, separated by spaces.
+  // - className: its classes, such as 'btn-flat btn-small config-id-visibility'.
+  // - It starts out "hidden" and works as soon as it is on the page.
+  function appriseConfigIdToggleButton(controls, className) {
+    const toggle = appriseIconButton('visibility_off', '{% trans "Show Config ID" %}', className);
+    toggle.dataset.configIdToggle = '';
+    toggle.dataset.showLabel = '{% trans "Show Config ID" %}';
+    toggle.dataset.hideLabel = '{% trans "Hide Config ID" %}';
+    toggle.setAttribute('aria-controls', controls);
+    toggle.setAttribute('aria-pressed', 'false');
+    return toggle;
+  }
+
+  // Privacy Mode keeps Config IDs and other stored values hidden until their
+  // eye is pressed. Each browser keeps its own choice in the "privacy" cookie;
+  // with no cookie it is on. While it is off:
+  // - every hidden value is shown and its eye is not offered (base.css)
+  // - an input with data-concealed-text needs nothing more
+  // - an eye pressed on and off (data-config-id-toggle, or data-privacy-eye
+  //   with aria-pressed) is pressed for you, even one added later
+  function apprisePrivacyOff() {
+    return document.documentElement.dataset.privacy === 'off';
+  }
+
+  // Show or hide every hidden value inside root at once.
+  function appriseShowAll(root, show) {
+    root.querySelectorAll('[data-value-toggle]').forEach(function(toggle) {
+      const input = document.getElementById(toggle.getAttribute('aria-controls'));
+      if (input && input.dataset.concealedText === 'true') {
+        appriseSetValueVisibility(input, toggle, show, false);
+      }
+    });
+    const eyes = '[data-config-id-toggle], [data-privacy-eye]';
+    const found = Array.from(root.querySelectorAll(eyes));
+    // An eye added on its own is the root itself.
+    if (root instanceof Element && root.matches(eyes)) {
+      found.unshift(root);
+    }
+    found.forEach(function(eye) {
+      if ((eye.getAttribute('aria-pressed') === 'true') !== show) {
+        eye.click();
+      }
     });
   }
-  appriseWireConfigIdToggles(document);
 
   // A list-wide eye that shows or hides every Config ID in ``list``. It offers
   // "hide all" while any is shown, and follows each row's own eye. Returns a
@@ -1363,6 +1523,7 @@
             warning: usesAdminCredentials,
             warningTitle: adminWarning.title,
             warningIconHtml: `{% include 'icons/status-warning.svg' %}`,
+            urlLabel: '{% trans "Apprise URL" %}',
             showUrlLabel: '{% trans "Show Complete URL" %}',
             hideUrlLabel: '{% trans "Hide Complete URL" %}',
             copyLabel: '{% trans "Copy URL to Clipboard" %}',

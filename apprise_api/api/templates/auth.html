@@ -98,6 +98,13 @@
                             title="{% trans "Explain Configuration Access Modes" %}">
                       <i class="material-icons" aria-hidden="true">info_outline</i>
                     </button>
+                    {# The coloured lock of each mode, shown beside its name in the help. #}
+                    <template id="auth-access-mode-icons">
+                      {% include "components/config_auth_status.html" with auth_indicator="user" auth_status_class="auth-access-mode-icon" auth_status_decorative=True %}
+                      {% include "components/config_auth_status.html" with auth_indicator="locked" auth_status_class="auth-access-mode-icon" auth_status_decorative=True %}
+                      {% include "components/config_auth_status.html" with auth_indicator="public" auth_status_class="auth-access-mode-icon" auth_status_decorative=True %}
+                      {% include "components/config_auth_status.html" with auth_indicator="disabled" auth_status_class="auth-access-mode-icon" auth_status_decorative=True %}
+                    </template>
                   </div>
                   {{ form_auth.access.errors }}
                   {% if auth_access_downgraded %}
@@ -288,6 +295,16 @@
               </div>
             </form>
           </div>
+          {# Shown, like Reset Access, only while a limit of its own is set. #}
+          <div class="auth-remove-option">
+            <button id="reminder-limits-reset"
+                    class="btn btn-danger waves-effect waves-light auth-remove-button"
+                    type="button"
+                    hidden>
+              <i class="material-icons" aria-hidden="true">settings_backup_restore</i>
+              <span>{% trans "Reset Limits" %}</span>
+            </button>
+          </div>
         </section>
       {% endif %}
     </div>
@@ -389,6 +406,12 @@
     });
   }
 
+  // The coloured lock of one access mode, as markup for the help table.
+  function authModeIcon(mode) {
+    return document.querySelector('#auth-access-mode-icons').content
+      .querySelector('[data-auth-state="' + mode + '"]').outerHTML;
+  }
+
   if (authAccessHelp) {
     authAccessHelp.addEventListener('click', function () {
       appriseFire({
@@ -398,10 +421,10 @@
         customClass: {popup: 'auth-access-popup'},
         html: '<table class="auth-access-table"><thead><tr><th>{% trans "Mode" %}</th><th>{% trans "Description" %}</th></tr></thead><tbody>'
           {# Each mode says what its login may do, then who manages its reminders. #}
-          + '<tr><th>{% trans "User" %}</th><td>{% trans "Uses its own login to send notifications and to view and edit the configuration." %}{% if REMINDERS_ENABLED %} {% trans "Its user also manages the reminders." %}{% endif %}</td></tr>'
-          + '<tr><th>{% trans "Locked" %}</th><td>{% trans "Uses its own login to send tagged notifications and change its password. The configuration stays hidden." %}{% if REMINDERS_ENABLED %} {% trans "Only an administrator manages reminders, and they still run." %}{% endif %}</td></tr>'
-          + '<tr><th>{% trans "Public" %}</th><td>{% trans "Anyone may send tagged notifications without a login. The configuration and stateless notifications stay protected." %}{% if REMINDERS_ENABLED %} {% trans "Only an administrator manages reminders, and they still run." %}{% endif %}</td></tr>'
-          + '<tr><th>{% trans "Disabled" %}</th><td>{% trans "Only an administrator may use it. The configuration and login are kept." %}{% if REMINDERS_ENABLED %} {% trans "Its reminders are kept, but none run or can be changed." %}{% endif %}</td></tr>'
+          + '<tr><th>' + authModeIcon('user') + '{% trans "User" %}</th><td>{% trans "Uses its own login to send notifications and to view and edit the configuration." %}{% if REMINDERS_ENABLED %} {% trans "Its user also manages the reminders." %}{% endif %}</td></tr>'
+          + '<tr><th>' + authModeIcon('locked') + '{% trans "Locked" %}</th><td>{% trans "Uses its own login to send tagged notifications and change its password. The configuration stays hidden." %}{% if REMINDERS_ENABLED %} {% trans "Only an administrator manages reminders, and they still run." %}{% endif %}</td></tr>'
+          + '<tr><th>' + authModeIcon('public') + '{% trans "Public" %}</th><td>{% trans "Anyone may send tagged notifications without a login. The configuration and stateless notifications stay protected." %}{% if REMINDERS_ENABLED %} {% trans "Only an administrator manages reminders, and they still run." %}{% endif %}</td></tr>'
+          + '<tr><th>' + authModeIcon('disabled') + '{% trans "Disabled" %}</th><td>{% trans "Only an administrator may use it. The configuration and login are kept." %}{% if REMINDERS_ENABLED %} {% trans "Its reminders are kept, but none run or can be changed." %}{% endif %}</td></tr>'
           + '</tbody></table>',
         confirmButtonText: '{% trans "Close" %}'
       });
@@ -478,6 +501,21 @@
     });
   }
 
+  // Save is offered only once something differs from what was last saved:
+  // the access mode, the username, or a typed password.
+  let authSaved = {};
+  const authUpdateSave = appriseSubmitWhenChanged(authForm, function () {
+    return (authAccess && authAccess.value !== authSaved.access)
+      || (authUsername && authUsername.value !== authSaved.username)
+      || Boolean(authPassword.value);
+  });
+  // Record the access mode and username the server now holds.
+  function authRememberSaved(access, username) {
+    authSaved = {access: access, username: username};
+    authUpdateSave();
+  }
+  authRememberSaved(authAccess ? authAccess.value : '', authUsername ? authUsername.value : '');
+
   // A semantic form submit also routes Enter through the same validation.
   authForm.addEventListener('submit', async function (event) {
     event.preventDefault();
@@ -503,8 +541,7 @@
       return;
     }
 
-    const saveButton = authForm.querySelector('button[type="submit"]');
-    saveButton.disabled = true;
+    authUpdateSave.sending(true);
     try {
       const authPayload = {
         // Password-only accounts intentionally submit a blank username.
@@ -533,16 +570,21 @@
       }
       const savedState = await response.json();
 
-      const savedUsername = authUsername ? authUsername.value : '';
-      const savedPassword = authPassword.value;
+      // What was sent is what was saved, even if a field was edited while
+      // waiting. A password typed meanwhile is left for the next save.
+      const savedUsername = authPayload.username;
+      const savedPassword = authPayload.password;
       authHasCredentials = authHasCredentials || Boolean(savedPassword);
-      authPassword.value = '';
-      if (authCurrentPassword) {
-        authCurrentPassword.value = '';
-      }
-      if (authPasswordConfirm) {
-        authPasswordConfirm.value = '';
-      }
+      [
+        [authPassword, authPayload.password],
+        [authCurrentPassword, authPayload.current_password],
+        [authPasswordConfirm, authPayload.password_confirm]
+      ].forEach(function (field) {
+        if (field[0] && field[0].value === field[1]) {
+          field[0].value = '';
+        }
+      });
+      authRememberSaved(authAccess ? authPayload.access : '', savedUsername);
       authSetShared(true);
       authUpdateIndicators(savedState.auth_state);
       // Present only when the page has the reminder limits card.
@@ -589,6 +631,7 @@
                 includesPassword: true,
                 warning: true,
                 warningIconHtml: '<i class="material-icons">vpn_key</i>',
+                urlLabel: '{% trans "Apprise URL" %}',
                 showUrlLabel: '{% trans "Show Complete URL" %}',
                 hideUrlLabel: '{% trans "Hide Complete URL" %}',
                 copyLabel: '{% trans "Copy URL to Clipboard" %}',
@@ -606,7 +649,7 @@
         errorField || authCurrentPassword || authUsername || authPassword
       );
     } finally {
-      saveButton.disabled = false;
+      authUpdateSave.sending(false);
     }
   });
 
@@ -643,7 +686,7 @@
                 <span></span>
               </span>
               <span class="reset-configuration-toggle__copy">
-                <strong>{% trans "Reset Configuration Too" %}</strong>
+                <strong>{% trans "Reset Configuration" %}</strong>
                 <small>{% trans "Also permanently remove its saved notification configuration." %}</small>
               </span>
             </button>
@@ -755,6 +798,7 @@
           if (authPasswordConfirm) {
             authPasswordConfirm.value = '';
           }
+          authRememberSaved(authAccess ? authAccess.value : '', '');
           authSetShared(false);
           authUpdateIndicators(resetState ? resetState.auth_state : 'admin');
           // authShowReminderLimits() is only written into the page when the
@@ -806,8 +850,15 @@
   }
 
   if (moveForm) {
+    // Move is offered once a destination other than the source is filled in.
+    const moveUpdate = appriseSubmitWhenChanged(moveForm, function () {
+      const destination = moveToConfigId.value.trim();
+      return Boolean(destination) && destination !== (moveFromConfigId ? moveFromConfigId.value : pageConfigId);
+    });
+
     moveRandomizeDestination.addEventListener('click', function () {
       moveToConfigId.value = appriseRandomConfigId();
+      moveUpdate();
       moveToConfigId.closest('.input-field').classList.remove('has-errors');
       moveClearError();
       moveToConfigId.focus();
@@ -882,8 +933,7 @@
         return;
       }
 
-      const moveButton = moveForm.querySelector('button[type="submit"]');
-      moveButton.disabled = true;
+      moveUpdate.sending(true);
       try {
         // The browser form names the source and destination directly.
         const response = await appriseFetch(moveForm.action, {
@@ -917,7 +967,7 @@
           errorField || moveToConfigId
         );
       } finally {
-        moveButton.disabled = false;
+        moveUpdate.sending(false);
       }
     });
   }
@@ -930,6 +980,16 @@
 
   // Each field as it was filled in, so only the limits changed are sent.
   const reminderLimitsShown = {};
+  const reminderLimitsForm = document.getElementById('reminder-limits-form');
+  const reminderLimitCount = document.getElementById('reminder-limit-count');
+  const reminderLimitSpace = document.getElementById('reminder-limit-space');
+  const reminderLimitsReset = document.getElementById('reminder-limits-reset');
+
+  // Save Limits is offered once a field differs from the limit it showed.
+  const reminderLimitsUpdate = appriseSubmitWhenChanged(reminderLimitsForm, function () {
+    return reminderLimitCount.value.trim() !== (reminderLimitsShown.reminders || '')
+      || reminderLimitSpace.value.trim() !== (reminderLimitsShown.attach_size || '');
+  });
 
   async function reminderLimitsLoad() {
     const limits = await reminderShowUsage(reminderLimitsUrl);
@@ -952,17 +1012,47 @@
       input.value = custom.includes(field[1]) ? shown : '';
       reminderLimitsShown[field[1]] = input.value;
     });
+    reminderLimitsReset.hidden = custom.length === 0;
+    reminderLimitsUpdate();
   }
 
-  document.getElementById('reminder-limits-form').addEventListener('submit', async function (event) {
+  // Send limit changes, where a null limit goes back to its default.
+  // - done: the message shown once they are saved.
+  // - failed: the message shown when the server gives no reason of its own.
+  // - Save Limits and Reset Limits wait until the limits are shown again.
+  async function reminderLimitsSend(changes, done, failed) {
+    reminderLimitsUpdate.sending(true);
+    reminderLimitsReset.disabled = true;
+    try {
+      const response = await appriseFetch(reminderLimitsUrl, {
+        method: 'POST',
+        headers: {'Accept': 'application/json', 'Content-Type': 'application/json'},
+        body: JSON.stringify(changes)
+      });
+      if (!response.ok) {
+        const failure = await appriseResponseFailure(response, failed);
+        appriseShowStatusToast(failure.message, false);
+        return;
+      }
+      appriseShowStatusToast(done, true);
+      await reminderLimitsLoad();
+    } catch (e) {
+      appriseShowStatusToast(failed, false);
+    } finally {
+      reminderLimitsReset.disabled = false;
+      reminderLimitsUpdate.sending(false);
+    }
+  }
+
+  reminderLimitsForm.addEventListener('submit', async function (event) {
     event.preventDefault();
     // A number the field cannot read is pointed out, not sent as a blank.
     if (!event.target.checkValidity()) {
       event.target.reportValidity();
       return;
     }
-    const count = document.getElementById('reminder-limit-count').value.trim();
-    const space = document.getElementById('reminder-limit-space').value.trim();
+    const count = reminderLimitCount.value.trim();
+    const space = reminderLimitSpace.value.trim();
     // Only the limits changed here are sent; a blank one goes back to its default.
     const changes = {};
     if (count !== reminderLimitsShown.reminders) {
@@ -971,21 +1061,26 @@
     if (space !== reminderLimitsShown.attach_size) {
       changes.attach_size = space === '' ? null : Math.round(parseFloat(space) * 1048576);
     }
-    try {
-      const response = await appriseFetch(reminderLimitsUrl, {
-        method: 'POST',
-        headers: {'Accept': 'application/json', 'Content-Type': 'application/json'},
-        body: JSON.stringify(changes)
-      });
-      if (!response.ok) {
-        const failure = await appriseResponseFailure(response, '{% trans "The limits could not be saved" %}');
-        appriseShowStatusToast(failure.message, false);
-        return;
-      }
-      appriseShowStatusToast('{% trans "Limits saved." %}', true);
-      reminderLimitsLoad();
-    } catch (e) {
-      appriseShowStatusToast('{% trans "The limits could not be saved" %}', false);
+    reminderLimitsSend(changes, '{% trans "Limits saved." %}', '{% trans "The limits could not be saved" %}');
+  });
+
+  // Reset Limits puts both limits back to the server defaults.
+  reminderLimitsReset.addEventListener('click', async function () {
+    const confirmation = await appriseFire({
+      title: '{% trans "Reset Limits?" %}',
+      text: '{% trans "The reminder limits for this Config ID go back to the server defaults." %}',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: '{% trans "Reset Limits" %}',
+      cancelButtonText: '{% trans "Cancel" %}',
+      customClass: {confirmButton: 'btn-danger'}
+    });
+    if (confirmation.isConfirmed) {
+      reminderLimitsSend(
+        {reminders: null, attach_size: null},
+        '{% trans "Limits reset." %}',
+        '{% trans "The limits could not be reset." %}'
+      );
     }
   });
 

@@ -614,8 +614,8 @@ msgid "Configuration ID"
 msgstr "कॉन्फ़िगरेशन ID"
 
 #: apprise_api/api/templates/auth.html:646
-msgid "Reset Configuration Too"
-msgstr "कॉन्फ़िगरेशन भी रीसेट करें"
+msgid "Reset Configuration"
+msgstr "कॉन्फ़िगरेशन रीसेट करें"
 
 #: apprise_api/api/templates/auth.html:647
 msgid "Also permanently remove its saved notification configuration."
@@ -726,6 +726,26 @@ msgstr "सीमाएँ सहेजी नहीं जा सकीं"
 msgid "Limits saved."
 msgstr "सीमाएँ सहेजी गईं।"
 
+#: apprise_api/api/templates/auth.html:305
+msgid "Reset Limits"
+msgstr "सीमाएँ रीसेट करें"
+
+#: apprise_api/api/templates/auth.html:1064
+msgid "Reset Limits?"
+msgstr "सीमाएँ रीसेट करें?"
+
+#: apprise_api/api/templates/auth.html:1065
+msgid "The reminder limits for this Config ID go back to the server defaults."
+msgstr "इस कॉन्फ़िग आईडी की रिमाइंडर सीमाएँ सर्वर के डिफ़ॉल्ट मानों पर लौट जाती हैं।"
+
+#: apprise_api/api/templates/auth.html:1075
+msgid "Limits reset."
+msgstr "सीमाएँ रीसेट की गईं।"
+
+#: apprise_api/api/templates/auth.html:1076
+msgid "The limits could not be reset."
+msgstr "सीमाएँ रीसेट नहीं की जा सकीं।"
+
 #: apprise_api/api/templates/auth_disabled.html:6
 #: apprise_api/api/templates/auth_disabled.html:15
 msgid "Authentication Not Required"
@@ -785,6 +805,22 @@ msgstr "Apprise Mobile"
 #: apprise_api/api/templates/base.html:193
 msgid "Toggle light / dark theme"
 msgstr "लागू करें लाइट / डार्क थीम बदलें"
+
+#: apprise_api/api/templates/base.html:206
+msgid "Privacy Mode: On"
+msgstr "गोपनीयता मोड: चालू"
+
+#: apprise_api/api/templates/base.html:207
+msgid "Privacy Mode: Off"
+msgstr "गोपनीयता मोड: बंद"
+
+#: apprise_api/api/templates/base.html:869
+msgid "Privacy Mode is off. Config IDs and other hidden values are now shown in this browser."
+msgstr "गोपनीयता मोड बंद है। कॉन्फ़िग आईडी और अन्य छिपे हुए मान अब इस ब्राउज़र में दिखाए जाते हैं।"
+
+#: apprise_api/api/templates/base.html:870
+msgid "Privacy Mode is on. Config IDs and other values stay hidden until you show them."
+msgstr "गोपनीयता मोड चालू है। कॉन्फ़िग आईडी और अन्य मान तब तक छिपे रहते हैं जब तक आप उन्हें नहीं दिखाते।"
 
 #: apprise_api/api/templates/base.html:205
 msgid "Open Authentication Settings"

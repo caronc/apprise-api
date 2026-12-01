@@ -113,19 +113,13 @@ table thead {
   color: inherit !important;
 }
 
-/* A main action that cannot be used yet drops its colour and fades. */
-.btn.btn-primary:disabled {
-  background-image: none !important;
-  box-shadow: none;
-  opacity: 0.6;
-}
-
-/* Other buttons keep their colour and fade. */
+/* A button that cannot be used yet turns grey (see the theme files) and
+   shows the not-allowed pointer. */
+.btn.btn-primary:disabled,
 .btn-secondary:disabled,
 .btn-secondary[disabled],
 .btn-danger:disabled {
   cursor: not-allowed;
-  opacity: 0.45;
 }
 
 /* An icon-only button (btn-icon) centres its icon in its box, whatever the
@@ -794,12 +788,13 @@ Side Nav (replaces legacy Materialize collection sidebar)
     height: 2.25rem;
   }
 
-  .mobile-menu-footer li.social-theme-nav>a {
+  .mobile-menu-footer li.social-theme-nav>a,
+  .mobile-menu-footer li.social-theme-nav>button {
     width: 2.25rem;
     height: 2.25rem;
   }
 
-  .mobile-menu-footer li.social-theme-nav>#theme-toggle {
+  .mobile-menu-footer li.social-theme-nav>#privacy-toggle {
     margin-left: auto;
   }
 
@@ -920,7 +915,8 @@ li.auth-health-nav {
   margin-top: 0.18rem;
 }
 
-li.social-theme-nav>a {
+li.social-theme-nav>a,
+li.social-theme-nav>button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -931,8 +927,22 @@ li.social-theme-nav>a {
   transition: opacity 0.15s ease;
 }
 
-li.social-theme-nav>a:hover {
+li.social-theme-nav>a:hover,
+li.social-theme-nav>button:hover {
   opacity: 1;
+}
+
+/* The Privacy Mode switch looks like the links beside it. */
+li.social-theme-nav>button {
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+li.social-theme-nav>button[hidden] {
+  display: none;
 }
 
 li.social-theme-nav .topbar-icon {
@@ -948,8 +958,10 @@ li.social-theme-nav .topbar-icon svg {
   stroke: none;
 }
 
-/* The mobile handset is a stroke icon; do not apply the filled social-icon style. */
-li.social-theme-nav .topbar-icon--mobile svg {
+/* The mobile handset and the privacy shield are stroke icons; do not apply
+   the filled social-icon style. */
+li.social-theme-nav .topbar-icon--mobile svg,
+li.social-theme-nav .topbar-icon--stroke svg {
   fill: none;
   stroke: currentColor;
 }
@@ -980,6 +992,7 @@ li.social-theme-nav .topbar-icon--mobile svg {
 .auth-logout-link:focus,
 .auth-logout-link:active,
 li.social-theme-nav>a:focus:not(:focus-visible),
+li.social-theme-nav>button:focus:not(:focus-visible),
 .auth-account:focus:not(:focus-visible) {
   outline: none;
   background-color: transparent !important;
@@ -988,6 +1001,7 @@ li.social-theme-nav>a:focus:not(:focus-visible),
 
 .auth-logout-link:focus-visible,
 li.social-theme-nav>a:focus-visible,
+li.social-theme-nav>button:focus-visible,
 .auth-account:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 2px;
@@ -1578,6 +1592,12 @@ textarea {
 
 #theme-toggle .topbar-icon svg {
   transform: translateX(0.03rem);
+}
+
+/* The shield shows a tick while Privacy Mode is on, and a slash while off. */
+html[data-privacy="off"] #privacy-toggle .privacy-on,
+html:not([data-privacy="off"]) #privacy-toggle .privacy-off {
+  display: none;
 }
 
 /* Shared modal shell. Native dialogs and SweetAlert popups use the same frame. */
@@ -4328,8 +4348,26 @@ Authentication Editor
 }
 
 .swal2-popup .auth-access-table th:first-child {
-  width: 6rem;
+  width: 7.5rem;
   white-space: nowrap;
+}
+
+/* Each mode's coloured lock sits before its name, sized and weighted to
+   match the bold text beside it. */
+.swal2-popup .auth-access-table .auth-access-mode-icon {
+  display: inline-block;
+  margin-inline-end: 0.45rem;
+  vertical-align: -0.3rem;
+}
+
+.swal2-popup .auth-access-table .auth-access-mode-icon .config-auth-icon,
+.swal2-popup .auth-access-table .auth-access-mode-icon svg {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+
+.swal2-popup .auth-access-table .auth-access-mode-icon .auth-state-lock svg {
+  stroke-width: 2;
 }
 
 .swal2-popup .auth-save-result {
@@ -4422,18 +4460,33 @@ Authentication Editor
 
 .apprise-qr-url-row {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 0.5rem;
   width: 100%;
   justify-content: center;
 }
 
+/* The URL sits in a read-only box, like the site's other fields. Its
+   height is set by apprise-qr.js to fit the text. */
 .apprise-qr-url {
   flex: 1 1 auto;
   min-width: 0;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0.5rem 0.65rem;
+  overflow: hidden;
   overflow-wrap: anywhere;
+  border: 1px solid var(--select-border) !important;
+  border-radius: 7px;
+  box-sizing: border-box;
+  background: var(--select-bg) !important;
+  color: var(--select-text) !important;
+  font-family: monospace;
   font-size: 0.8rem;
+  line-height: 1.4;
   text-align: left;
+  resize: none;
 }
 
 .apprise-qr-url-actions {
@@ -4563,9 +4616,23 @@ Authentication Editor
 
 /* Concealed values (templates, Config IDs) are drawn as dots without becoming
    password fields that browsers and password managers offer to fill. */
-input[data-concealed-text="true"]:not(.value-is-visible) {
+html:not([data-privacy="off"]) input[data-concealed-text="true"]:not(.value-is-visible) {
   -webkit-text-security: disc;
   text-security: disc;
+}
+
+/* With Privacy Mode off (see apprisePrivacyOff in base.html), hidden values
+   are shown, so their eyes are not offered. */
+html[data-privacy="off"] input[data-concealed-text="true"]~[data-value-toggle],
+html[data-privacy="off"] [data-config-id-toggle],
+html[data-privacy="off"] button[data-privacy-eye],
+html[data-privacy="off"] .config-list-toggle-all {
+  display: none !important;
+}
+
+/* An eye that is not a button, such as the QR code, stays shown. */
+html[data-privacy="off"] [data-privacy-eye]:not(button) {
+  pointer-events: none;
 }
 
 /* The same height as the small dice button beside it, so their icons line up. */
