@@ -614,8 +614,8 @@ msgid "Configuration ID"
 msgstr "設定ID"
 
 #: apprise_api/api/templates/auth.html:646
-msgid "Reset Configuration Too"
-msgstr "構成もリセット"
+msgid "Reset Configuration"
+msgstr "構成をリセット"
 
 #: apprise_api/api/templates/auth.html:647
 msgid "Also permanently remove its saved notification configuration."
@@ -726,6 +726,26 @@ msgstr "制限を保存できませんでした"
 msgid "Limits saved."
 msgstr "制限を保存しました。"
 
+#: apprise_api/api/templates/auth.html:305
+msgid "Reset Limits"
+msgstr "制限をリセット"
+
+#: apprise_api/api/templates/auth.html:1064
+msgid "Reset Limits?"
+msgstr "制限をリセットしますか？"
+
+#: apprise_api/api/templates/auth.html:1065
+msgid "The reminder limits for this Config ID go back to the server defaults."
+msgstr "この設定IDのリマインダー制限は、サーバーの既定値に戻ります。"
+
+#: apprise_api/api/templates/auth.html:1075
+msgid "Limits reset."
+msgstr "制限をリセットしました。"
+
+#: apprise_api/api/templates/auth.html:1076
+msgid "The limits could not be reset."
+msgstr "制限をリセットできませんでした。"
+
 #: apprise_api/api/templates/auth_disabled.html:6
 #: apprise_api/api/templates/auth_disabled.html:15
 msgid "Authentication Not Required"
@@ -785,6 +805,22 @@ msgstr "Apprise Mobile"
 #: apprise_api/api/templates/base.html:193
 msgid "Toggle light / dark theme"
 msgstr "ライト／ダークテーマを切り替え"
+
+#: apprise_api/api/templates/base.html:206
+msgid "Privacy Mode: On"
+msgstr "プライバシーモード: オン"
+
+#: apprise_api/api/templates/base.html:207
+msgid "Privacy Mode: Off"
+msgstr "プライバシーモード: オフ"
+
+#: apprise_api/api/templates/base.html:869
+msgid "Privacy Mode is off. Config IDs and other hidden values are now shown in this browser."
+msgstr "プライバシーモードはオフです。設定IDやその他の非表示の値は、このブラウザーで表示されるようになりました。"
+
+#: apprise_api/api/templates/base.html:870
+msgid "Privacy Mode is on. Config IDs and other values stay hidden until you show them."
+msgstr "プライバシーモードはオンです。設定IDやその他の値は、表示するまで非表示のままです。"
 
 #: apprise_api/api/templates/base.html:205
 msgid "Open Authentication Settings"

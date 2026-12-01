@@ -209,9 +209,12 @@
           '<canvas id="' + canvasId + '" class="apprise-qr-canvas"></canvas>' +
         "</div>" +
         '<div class="apprise-qr-url-row">' +
-          '<code class="apprise-qr-url"></code>' +
+          // A read-only box, like the site's other fields; its text can be selected.
+          '<textarea class="apprise-qr-url" rows="1" readonly spellcheck="false" ' +
+            'aria-label="' + (options.urlLabel || "") + '"></textarea>' +
           '<span class="apprise-qr-url-actions">' +
-            '<button type="button" class="btn-flat btn-small apprise-qr-visibility" ' +
+            // data-privacy-eye: shown and left out while Privacy Mode is off.
+            '<button type="button" class="btn-flat btn-small apprise-qr-visibility" data-privacy-eye ' +
               'aria-pressed="false" aria-label="' + (options.showUrlLabel || "") +
               '" title="' + (options.showUrlLabel || "") + '">' +
               '<i class="material-icons" aria-hidden="true">visibility_off</i>' +
@@ -254,13 +257,20 @@
             const urlEl = container.querySelector(".apprise-qr-url");
             const visibilityBtn = container.querySelector(".apprise-qr-visibility");
             const copyBtn = container.querySelector(".apprise-qr-copy");
+            // Show this URL in the box, which grows to fit it.
+            function showUrl(text) {
+              urlEl.value = text;
+              urlEl.style.height = "auto";
+              // The box's height includes its border as well as the text.
+              urlEl.style.height = urlEl.scrollHeight + urlEl.offsetHeight - urlEl.clientHeight + "px";
+            }
             if (urlEl) {
-              urlEl.textContent = redactMobileUrl(options.url);
+              showUrl(redactMobileUrl(options.url));
             }
             if (visibilityBtn && urlEl) {
               visibilityBtn.addEventListener("click", function () {
                 const reveal = visibilityBtn.getAttribute("aria-pressed") !== "true";
-                urlEl.textContent = reveal ? options.url : redactMobileUrl(options.url);
+                showUrl(reveal ? options.url : redactMobileUrl(options.url));
                 visibilityBtn.setAttribute("aria-pressed", reveal ? "true" : "false");
                 visibilityBtn.setAttribute(
                   "aria-label",

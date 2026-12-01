@@ -167,6 +167,7 @@
                     <div id="overview-mobile-qr"
                          class="overview-mobile-qr is-concealed"
                          role="button"
+                         data-privacy-eye
                          tabindex="0"
                          aria-pressed="false"
                          aria-label="{% trans 'Reveal QR Code' %}"
@@ -755,6 +756,27 @@
     const errorMessage = card.querySelector('[data-mobile-qr-error]');
     const passwordNote = card.querySelector('[data-mobile-qr-password-note]');
 
+    // Ready before the code loads, so Privacy Mode can show it at once.
+    function toggleQrVisibility() {
+      const reveal = frame.classList.contains('is-concealed');
+      frame.classList.toggle('is-concealed', !reveal);
+      frame.setAttribute('aria-pressed', reveal ? 'true' : 'false');
+      frame.setAttribute(
+        'aria-label',
+        reveal ? '{% trans "Hide QR Code" %}' : '{% trans "Reveal QR Code" %}'
+      );
+      frame.title = frame.getAttribute('aria-label');
+    }
+
+    frame.addEventListener('click', toggleQrVisibility);
+    frame.addEventListener('keydown', function (event) {
+      // With Privacy Mode off, the code stays shown.
+      if ((event.key === 'Enter' || event.key === ' ') && !apprisePrivacyOff()) {
+        event.preventDefault();
+        toggleQrVisibility();
+      }
+    });
+
     try {
       const response = await appriseFetch(card.dataset.qrUrl, {
         headers: {'Accept': 'application/json'}
@@ -778,25 +800,6 @@
       errorMessage.hidden = false;
       return;
     }
-
-    function toggleQrVisibility() {
-      const reveal = frame.classList.contains('is-concealed');
-      frame.classList.toggle('is-concealed', !reveal);
-      frame.setAttribute('aria-pressed', reveal ? 'true' : 'false');
-      frame.setAttribute(
-        'aria-label',
-        reveal ? '{% trans "Hide QR Code" %}' : '{% trans "Reveal QR Code" %}'
-      );
-      frame.title = frame.getAttribute('aria-label');
-    }
-
-    frame.addEventListener('click', toggleQrVisibility);
-    frame.addEventListener('keydown', function (event) {
-      if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault();
-        toggleQrVisibility();
-      }
-    });
   }
 
   function updateCardSelectedIcon(cardEl) {
@@ -4002,6 +4005,7 @@
   window.setTimeout(function () {
     const configId = '{{ key|escapejs }}';
     const markedConfigId = snippetConfigMarkerStart + configId + snippetConfigMarkerEnd;
+    let snippetConfigIdCount = 0;
     document.querySelectorAll('#overview .code-snippet').forEach(function (snippet) {
       const code = snippet.querySelector('pre code');
       if (!code) {
@@ -4017,6 +4021,8 @@
         }
       }
 
+      // One eye shows every Config ID in this snippet.
+      const ids = [];
       nodes.forEach(function (node) {
         const parts = node.nodeValue.split(markedConfigId);
         const fragment = document.createDocumentFragment();
@@ -4024,43 +4030,20 @@
           fragment.appendChild(document.createTextNode(part));
           if (index < parts.length - 1) {
             const concealedId = document.createElement('span');
+            concealedId.id = 'snippet-config-id-' + String(snippetConfigIdCount++);
             concealedId.className = 'snippet-config-id is-concealed';
-            concealedId.dataset.value = configId;
+            concealedId.dataset.configIdValue = configId;
             concealedId.setAttribute('aria-label', '{% trans "Config ID hidden" %}');
             concealedId.textContent = '••••••••';
             fragment.appendChild(concealedId);
+            ids.push(concealedId.id);
           }
         });
         node.parentNode.replaceChild(fragment, node);
       });
 
-      if (nodes.length) {
-        const visibilityBtn = document.createElement('button');
-        visibilityBtn.type = 'button';
-        visibilityBtn.className = 'snippet-visibility-btn btn-flat btn-icon btn-small';
-        visibilityBtn.setAttribute('aria-pressed', 'false');
-        visibilityBtn.setAttribute('aria-label', '{% trans "Show Config ID" %}');
-        visibilityBtn.setAttribute('title', '{% trans "Show Config ID" %}');
-        visibilityBtn.innerHTML = '<i class="material-icons" aria-hidden="true">visibility_off</i>';
-        visibilityBtn.addEventListener('click', function () {
-          const show = visibilityBtn.getAttribute('aria-pressed') !== 'true';
-          snippet.querySelectorAll('.snippet-config-id').forEach(function (concealedId) {
-            concealedId.textContent = show ? concealedId.dataset.value : '••••••••';
-            concealedId.classList.toggle('is-concealed', !show);
-            concealedId.setAttribute(
-              'aria-label',
-              show ? concealedId.dataset.value : '{% trans "Config ID hidden" %}'
-            );
-          });
-          visibilityBtn.setAttribute('aria-pressed', show ? 'true' : 'false');
-          visibilityBtn.setAttribute(
-            'aria-label',
-            show ? '{% trans "Hide Config ID" %}' : '{% trans "Show Config ID" %}'
-          );
-          visibilityBtn.title = visibilityBtn.getAttribute('aria-label');
-          visibilityBtn.querySelector('i').textContent = show ? 'visibility' : 'visibility_off';
-        });
-        snippet.appendChild(visibilityBtn);
+      if (ids.length) {
+        snippet.appendChild(appriseConfigIdToggleButton(ids.join(' '), 'btn-flat btn-small snippet-visibility-btn'));
       }
       snippet.classList.add('is-ready');
     });

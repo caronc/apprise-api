@@ -614,8 +614,8 @@ msgid "Configuration ID"
 msgstr "Mã cấu hình"
 
 #: apprise_api/api/templates/auth.html:646
-msgid "Reset Configuration Too"
-msgstr "Đặt lại cấu hình cũng"
+msgid "Reset Configuration"
+msgstr "Đặt lại cấu hình"
 
 #: apprise_api/api/templates/auth.html:647
 msgid "Also permanently remove its saved notification configuration."
@@ -726,6 +726,26 @@ msgstr "Không thể lưu các giới hạn"
 msgid "Limits saved."
 msgstr "Đã lưu giới hạn."
 
+#: apprise_api/api/templates/auth.html:305
+msgid "Reset Limits"
+msgstr "Đặt lại giới hạn"
+
+#: apprise_api/api/templates/auth.html:1064
+msgid "Reset Limits?"
+msgstr "Đặt lại giới hạn?"
+
+#: apprise_api/api/templates/auth.html:1065
+msgid "The reminder limits for this Config ID go back to the server defaults."
+msgstr "Giới hạn nhắc nhở của ID cấu hình này trở về giá trị mặc định của máy chủ."
+
+#: apprise_api/api/templates/auth.html:1075
+msgid "Limits reset."
+msgstr "Đã đặt lại giới hạn."
+
+#: apprise_api/api/templates/auth.html:1076
+msgid "The limits could not be reset."
+msgstr "Không thể đặt lại giới hạn."
+
 #: apprise_api/api/templates/auth_disabled.html:6
 #: apprise_api/api/templates/auth_disabled.html:15
 msgid "Authentication Not Required"
@@ -785,6 +805,22 @@ msgstr "Apprise Mobile"
 #: apprise_api/api/templates/base.html:193
 msgid "Toggle light / dark theme"
 msgstr "Chuyển đổi giao diện sáng / tối"
+
+#: apprise_api/api/templates/base.html:206
+msgid "Privacy Mode: On"
+msgstr "Chế độ riêng tư: Bật"
+
+#: apprise_api/api/templates/base.html:207
+msgid "Privacy Mode: Off"
+msgstr "Chế độ riêng tư: Tắt"
+
+#: apprise_api/api/templates/base.html:869
+msgid "Privacy Mode is off. Config IDs and other hidden values are now shown in this browser."
+msgstr "Chế độ riêng tư đang tắt. ID cấu hình và các giá trị ẩn khác giờ được hiển thị trong trình duyệt này."
+
+#: apprise_api/api/templates/base.html:870
+msgid "Privacy Mode is on. Config IDs and other values stay hidden until you show them."
+msgstr "Chế độ riêng tư đang bật. ID cấu hình và các giá trị khác vẫn được ẩn cho đến khi bạn hiển thị chúng."
 
 #: apprise_api/api/templates/base.html:205
 msgid "Open Authentication Settings"

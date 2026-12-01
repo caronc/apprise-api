@@ -614,8 +614,8 @@ msgid "Configuration ID"
 msgstr "معرّف الإعداد"
 
 #: apprise_api/api/templates/auth.html:646
-msgid "Reset Configuration Too"
-msgstr "إعادة ضبط الإعدادات أيضًا"
+msgid "Reset Configuration"
+msgstr "إعادة ضبط الإعدادات"
 
 #: apprise_api/api/templates/auth.html:647
 msgid "Also permanently remove its saved notification configuration."
@@ -726,6 +726,26 @@ msgstr "تعذر حفظ الحدود"
 msgid "Limits saved."
 msgstr "تم حفظ الحدود."
 
+#: apprise_api/api/templates/auth.html:305
+msgid "Reset Limits"
+msgstr "إعادة تعيين الحدود"
+
+#: apprise_api/api/templates/auth.html:1064
+msgid "Reset Limits?"
+msgstr "إعادة تعيين الحدود؟"
+
+#: apprise_api/api/templates/auth.html:1065
+msgid "The reminder limits for this Config ID go back to the server defaults."
+msgstr "تعود حدود التذكيرات لمعرف التكوين هذا إلى القيم الافتراضية للخادم."
+
+#: apprise_api/api/templates/auth.html:1075
+msgid "Limits reset."
+msgstr "تمت إعادة تعيين الحدود."
+
+#: apprise_api/api/templates/auth.html:1076
+msgid "The limits could not be reset."
+msgstr "تعذّرت إعادة تعيين الحدود."
+
 #: apprise_api/api/templates/auth_disabled.html:6
 #: apprise_api/api/templates/auth_disabled.html:15
 msgid "Authentication Not Required"
@@ -785,6 +805,22 @@ msgstr "Apprise Mobile"
 #: apprise_api/api/templates/base.html:193
 msgid "Toggle light / dark theme"
 msgstr "تبديل السمة الفاتحة / الداكنة"
+
+#: apprise_api/api/templates/base.html:206
+msgid "Privacy Mode: On"
+msgstr "وضع الخصوصية: مفعّل"
+
+#: apprise_api/api/templates/base.html:207
+msgid "Privacy Mode: Off"
+msgstr "وضع الخصوصية: معطّل"
+
+#: apprise_api/api/templates/base.html:869
+msgid "Privacy Mode is off. Config IDs and other hidden values are now shown in this browser."
+msgstr "وضع الخصوصية معطّل. تظهر الآن معرفات التكوين والقيم المخفية الأخرى في هذا المتصفح."
+
+#: apprise_api/api/templates/base.html:870
+msgid "Privacy Mode is on. Config IDs and other values stay hidden until you show them."
+msgstr "وضع الخصوصية مفعّل. تبقى معرفات التكوين والقيم الأخرى مخفية حتى تقوم بإظهارها."
 
 #: apprise_api/api/templates/base.html:205
 msgid "Open Authentication Settings"

@@ -316,6 +316,16 @@ a.active {
   color: #148c80 !important;
 }
 
+/* The Privacy Mode switch is a button, coloured like the header links beside it. */
+#privacy-toggle {
+  color: #148c80 !important;
+}
+
+/* Orange while Privacy Mode is off, so it is clear values are being shown. */
+html[data-privacy="off"] #privacy-toggle {
+  color: #c2410c !important;
+}
+
 /* Footer links on light legal footer need strong contrast */
 .page-footer-legal,
 .page-footer-legal small {
@@ -1047,7 +1057,9 @@ Buttons & Chips
 .swal2-popup .swal2-deny.swal2-styled {
   color: #8b2938 !important;
   background-color: #fff1f3 !important;
-  background-image: none;
+  /* Important, as the main action's gradient is too; a dialog's red button
+     would otherwise show it. */
+  background-image: none !important;
   border: 1px solid #d58a93 !important;
 }
 
@@ -1059,6 +1071,7 @@ Buttons & Chips
 .swal2-popup .swal2-deny.swal2-styled:focus {
   color: #ffffff !important;
   background-color: #a83e4d !important;
+  background-image: none !important;
   border-color: #a83e4d !important;
 }
 
@@ -1067,6 +1080,18 @@ Buttons & Chips
   color: #a83e4d !important;
   background-color: #ffe0e5 !important;
   border-color: #a83e4d !important;
+}
+
+/* A button that cannot be used yet, whatever its look: a flat grey box with
+   faded text, so it never reads as an action waiting for a click. */
+.btn.btn-primary:disabled,
+:is(.btn, .btn-flat, a).btn-secondary:is(:disabled, [disabled]),
+:is(.btn, .btn-flat).btn-danger:disabled {
+  color: #8b93a0 !important;
+  background-color: #eff2f6 !important;
+  background-image: none !important;
+  border-color: #d7dde6 !important;
+  box-shadow: none !important;
 }
 
 /* Review tags: outlined until picked, then filled teal. Any tag that can be

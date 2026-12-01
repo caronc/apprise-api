@@ -64,6 +64,14 @@ def config_lock(request):
     return {"CONFIG_LOCK": not Authentication.config_lock_allows(request, key)}
 
 
+def privacy_mode(request: HttpRequest) -> dict[str, bool]:
+    """Tell templates whether this browser turned Privacy Mode off.
+
+    - Off only when the "privacy" cookie says "off"; any other value keeps it on.
+    """
+    return {"PRIVACY_OFF": request.COOKIES.get("privacy") == "off"}
+
+
 def template_variables(request):
     """Share the template-name limit with the page scripts.
 

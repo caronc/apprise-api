@@ -614,8 +614,8 @@ msgid "Configuration ID"
 msgstr "ID configurazione"
 
 #: apprise_api/api/templates/auth.html:646
-msgid "Reset Configuration Too"
-msgstr "Reimpostare anche la Configurazione"
+msgid "Reset Configuration"
+msgstr "Reimposta Configurazione"
 
 #: apprise_api/api/templates/auth.html:647
 msgid "Also permanently remove its saved notification configuration."
@@ -726,6 +726,26 @@ msgstr "Impossibile salvare i limiti"
 msgid "Limits saved."
 msgstr "Limiti salvati."
 
+#: apprise_api/api/templates/auth.html:305
+msgid "Reset Limits"
+msgstr "Reimposta Limiti"
+
+#: apprise_api/api/templates/auth.html:1064
+msgid "Reset Limits?"
+msgstr "Reimpostare i Limiti?"
+
+#: apprise_api/api/templates/auth.html:1065
+msgid "The reminder limits for this Config ID go back to the server defaults."
+msgstr "I limiti dei promemoria per questo ID Config tornano ai valori predefiniti del server."
+
+#: apprise_api/api/templates/auth.html:1075
+msgid "Limits reset."
+msgstr "Limiti reimpostati."
+
+#: apprise_api/api/templates/auth.html:1076
+msgid "The limits could not be reset."
+msgstr "Non è stato possibile reimpostare i limiti."
+
 #: apprise_api/api/templates/auth_disabled.html:6
 #: apprise_api/api/templates/auth_disabled.html:15
 msgid "Authentication Not Required"
@@ -785,6 +805,22 @@ msgstr "Apprise Mobile"
 #: apprise_api/api/templates/base.html:193
 msgid "Toggle light / dark theme"
 msgstr "Alterna tema chiaro / scuro"
+
+#: apprise_api/api/templates/base.html:206
+msgid "Privacy Mode: On"
+msgstr "Modalità Privacy: Attiva"
+
+#: apprise_api/api/templates/base.html:207
+msgid "Privacy Mode: Off"
+msgstr "Modalità Privacy: Disattiva"
+
+#: apprise_api/api/templates/base.html:869
+msgid "Privacy Mode is off. Config IDs and other hidden values are now shown in this browser."
+msgstr "La Modalità Privacy è disattiva. Gli ID Config e gli altri valori nascosti ora sono mostrati in questo browser."
+
+#: apprise_api/api/templates/base.html:870
+msgid "Privacy Mode is on. Config IDs and other values stay hidden until you show them."
+msgstr "La Modalità Privacy è attiva. Gli ID Config e gli altri valori restano nascosti finché non li mostri."
 
 #: apprise_api/api/templates/base.html:205
 msgid "Open Authentication Settings"

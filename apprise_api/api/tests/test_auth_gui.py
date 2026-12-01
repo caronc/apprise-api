@@ -214,11 +214,13 @@ class AuthGuiTests(SimpleTestCase):
         self.assertIn('id="auth-generate"', content)
         self.assertIn('id="auth-generate-user"', content)
         self.assertIn('id="auth-generate-password"', content)
-        self.assertEqual(content.count('aria-pressed="true"'), 2)
+        # Both fields to randomize start out picked
+        options = content[content.index('class="auth-randomize-options"') :]
+        self.assertEqual(options[: options.index("</div>")].count('aria-pressed="true"'), 2)
         self.assertIn(">Username</button>", content)
         self.assertIn('title="Randomize the Selected Fields"', content)
         self.assertIn("Reset User Access", content)
-        self.assertIn("Reset Configuration Too", content)
+        self.assertIn("Reset Configuration", content)
         self.assertIn("Reset Access and Configuration", content)
         self.assertIn('id="swal-reset-config-id"', content)
         self.assertIn("authDeleteConfigUrl", content)
