@@ -417,7 +417,7 @@ msgid "How much this Config ID's user may save as reminders."
 msgstr "Gaano karami ang maaaring i-save ng user ng Config ID na ito bilang mga paalala."
 
 #: apprise_api/api/templates/auth.html:266
-#: apprise_api/api/templates/components/config_reminders_tab.html:21
+#: apprise_api/api/templates/components/config_reminders_tab.html:16
 msgid "Reminders used"
 msgstr "Nagamit na paalala"
 
@@ -589,6 +589,10 @@ msgstr "Itago ang Buong URL"
 #: apprise_api/api/templates/config.html:2510
 msgid "Copy URL to Clipboard"
 msgstr "Kopyahin ang URL sa Clipboard"
+
+#: apprise_api/api/templates/config.html:2515
+msgid "Copy Full URL (Includes Credentials)"
+msgstr "Kopyahin ang Buong URL (Kasama ang mga Kredensyal)"
 
 #: apprise_api/api/templates/auth.html:595
 #: apprise_api/api/templates/base.html:1311
@@ -794,6 +798,14 @@ msgstr "Mag-logout"
 msgid "If Apprise has been useful to you, please consider supporting its development."
 msgstr "Kung Apprise ay naging kapaki-pakinabang sa iyo, mangyaring isaalang-alang ang pagsuporta sa pagpapaunlad nito."
 
+#: apprise_api/api/templates/base.html:304
+msgid "Manage your Apprise configuration and reminders on this server, and send notifications with attachments, from your phone or tablet with the Apprise Mobile companion app."
+msgstr "Pamahalaan ang iyong Apprise configuration at mga paalala sa server na ito, at magpadala ng mga notipikasyon na may attachment, mula sa telepono o tablet gamit ang companion app na Apprise Mobile."
+
+#: apprise_api/api/templates/base.html:306
+msgid "Check it out"
+msgstr "Tingnan ito"
+
 #: apprise_api/api/templates/base.html:242
 msgid "GitHub Sponsors"
 msgstr "GitHub Mga Tagapag-sponsor"
@@ -873,6 +885,10 @@ msgstr "Apprise URL Tagabuo"
 #: apprise_api/api/templates/login.html:88
 msgid "Get Apprise Mobile"
 msgstr "Kunin Apprise Mobile"
+
+#: apprise_api/api/templates/base.html:415
+msgid "Manage your Apprise configuration on this server from your phone or tablet"
+msgstr "Pamahalaan ang iyong Apprise configuration sa server na ito mula sa iyong telepono o tablet"
 
 #: apprise_api/api/templates/base.html:377
 msgid "Support Development"
@@ -1241,6 +1257,10 @@ msgstr "Taon"
 msgid "Custom (crontab)"
 msgstr "Custom (crontab)"
 
+#: apprise_api/api/templates/components/reminder_shared_script.html:24
+msgid "Shown in {}"
+msgstr "Ipinapakita sa {}"
+
 #: apprise_api/api/templates/components/config_reminders.html:208
 #: apprise_api/api/templates/components/config_reminders.html:217
 msgid "Drift"
@@ -1410,6 +1430,10 @@ msgstr "Serye"
 msgid "Paused"
 msgstr "Naka-pause"
 
+#: apprise_api/api/templates/components/reminder_shared_script.html:376
+msgid "Skipped"
+msgstr "Nilaktawan"
+
 #: apprise_api/api/templates/components/config_reminders_script.html:1857
 msgid "Clear this result"
 msgstr "I-clear ang resultang ito"
@@ -1453,9 +1477,13 @@ msgstr "Mga paalala"
 msgid "All pre-saved notifications set to be sent at a later time are listed here."
 msgstr "Nakalista rito ang lahat ng naka-save na abiso na ipapadala sa ibang pagkakataon."
 
-#: apprise_api/api/templates/components/config_reminders_tab.html:15
+#: apprise_api/api/templates/components/config_reminders_tab.html:36
 msgid "The scheduler is not running, so reminders are saved but not sent."
 msgstr "Hindi tumatakbo ang scheduler, kaya nase-save ang mga paalala pero hindi naipapadala."
+
+#: apprise_api/api/templates/components/config_reminders_tab.html:39
+msgid "Start it beside the web server with:"
+msgstr "Simulan ito katabi ng web server gamit ang:"
 
 #: apprise_api/api/templates/components/config_reminders_tab.html:35
 #: apprise_api/api/templates/reminder_list.html:44
@@ -1473,8 +1501,12 @@ msgstr "Ipakita ang oras sa"
 
 #: apprise_api/api/templates/components/config_reminders_tab.html:62
 #: apprise_api/api/templates/components/config_reminders_tab.html:63
-msgid "Use my timezone"
-msgstr "Gamitin ang aking time zone"
+msgid "Use my detected timezone"
+msgstr "Gamitin ang natukoy kong time zone"
+
+#: apprise_api/api/templates/components/config_reminders_tab.html:90
+msgid "Use the configuration timezone"
+msgstr "Gamitin ang timezone ng configuration"
 
 #: apprise_api/api/templates/components/config_reminders_tab.html:77
 #: apprise_api/api/templates/config.html:686
@@ -1505,8 +1537,8 @@ msgid "Apprise Mobile connects your Android or iOS device to this server. Send a
 msgstr "Apprise Mobile ay nagkokonekta ng iyong Android / iOS device sa server na ito. Magpadala ng mensahe, litrato na kakakuha mo lang, o anumang file sa isang destinasyon, grupo, o lahat ng iyong na-configure."
 
 #: apprise_api/api/templates/components/mobile_app_dialog.html:35
-msgid "Send notifications and attachments from your phone."
-msgstr "Magpadala ng mga notipikasyon at attachments mula sa iyong telepono."
+msgid "Send notifications and attachments from your phone or tablet."
+msgstr "Magpadala ng mga notipikasyon at attachment mula sa iyong telepono o tablet."
 
 #: apprise_api/api/templates/components/mobile_app_dialog.html:36
 msgid "Scan the Apprise Mobile Quick Setup QR code to add this server and load a configuration."
@@ -2105,9 +2137,13 @@ msgstr "Na-load na Configuration"
 msgid "Show only selected notification services"
 msgstr "Ipakita lamang ang piniling mga serbisyo ng abiso"
 
-#: apprise_api/api/templates/config.html:434
-msgid "<span class=\"loaded-config-heading-status-text\"><span class=\"card-count\" data-count-format=\"plain\">0</span> notification(s) selected for sending</span>"
-msgstr "<span class=\"loaded-config-heading-status-text\"><span class=\"card-count\" data-count-format=\"plain\">0</span> abiso(s) ang pinili para ipadala</span>"
+#: apprise_api/api/templates/config.html:425
+msgid "Selected for sending"
+msgstr "Napili para ipadala"
+
+#: apprise_api/api/templates/config.html:431
+msgid "Show only selected"
+msgstr "Ipakita lang ang napili"
 
 #: apprise_api/api/templates/config.html:446
 msgid "Unsaved Configuration Changes"
@@ -2118,7 +2154,7 @@ msgstr "Hindi Nasagawang Mga Pagbabago sa Configuration"
 msgid "The entries below were parsed from the configuration that was last saved, so they may not reflect your recent edits. Save them in the %(config_chip)s section to see the result here."
 msgstr "Ang mga entry sa ibaba ay na-parse mula sa configuration na huling na-save, kaya maaaring hindi nito ipakita ang iyong mga kamakailang edit. I-save ang mga ito sa seksyong %(config_chip)s upang makita ang resulta dito."
 
-#: apprise_api/api/templates/config.html:452
+#: apprise_api/api/templates/config.html:424
 msgid "Review the parsed destinations below before sending."
 msgstr "Suriin ang mga na-parse na destinasyon sa ibaba bago magpadala."
 
@@ -3553,6 +3589,10 @@ msgstr "Ang configuration na ito ay hindi pumapayag sa stateless notifications"
 #, python-brace-format
 msgid "The {} field is invalid"
 msgstr "Ang {} field ay hindi wasto"
+
+#: apprise_api/api/views.py:7170
+msgid "A newer result has been saved since this one was shown"
+msgstr "May mas bagong resulta nang na-save mula nang ipakita ito"
 
 #: apprise_api/api/views.py:4608 apprise_api/api/views.py:4858
 #: apprise_api/api/views.py:5397

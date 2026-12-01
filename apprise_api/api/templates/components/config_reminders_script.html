@@ -10,7 +10,8 @@
     list: '{% url "reminder" key %}'.replace(/\/$/, ''),
     preview: '{% url "reminder_preview" key %}',
     limits: '{% url "reminder_limits" key %}',
-    holidays: '{% url "reminder_holidays" key %}'
+    holidays: '{% url "reminder_holidays" key %}',
+    status: '{% url "health_key" key %}'
   };
 
   // A link to #notify/<id> opens that reminder for editing.
@@ -33,10 +34,16 @@
   let reminderStartDefault = null;
   // Whether that start came from the clock, so the server can choose it.
   let reminderStartFromClock = false;
+  // The timezone the server suggested that start in, or null while it is
+  // still the form's own guess made before the preview answered. A start
+  // suggested in another timezone is a guess again.
+  let reminderSuggestedZone = null;
   // Custom crons start in the 5-field crontab layout; older ones may not use it.
   let reminderCustomIsc = true;
   // The FullCalendar instance, made the first time the Reminders tab opens.
   let reminderCalendar = null;
+  // Watches the calendar's toolbar for a change in height; see reminderZoneInToolbar().
+  let reminderToolbarWatch = null;
   // Waits a moment after typing before asking the server for upcoming times.
   let reminderPreviewTimer = null;
   // Counts preview requests, so an answer to an older one is ignored.
@@ -196,6 +203,24 @@
   // Let the preview suggest a time for an untouched one-off.
   function reminderUsesDefaultStart() {
     return reminderStartFromClock && !reminderRecurring() && !reminderIsHoliday() && reminderStartUntouched();
+  }
+
+  // Whether Save leaves an untouched start for the server to pick:
+  // - the time the server suggested is saved as shown, while still ahead;
+  // - the form's own guess, a suggestion made for another timezone, or one
+  //   that has since passed, is not.
+  function reminderSaveLeavesStart() {
+    if (!reminderUsesDefaultStart()) {
+      return false;
+    }
+    if (reminderSuggestedZone !== reminderElement('reminder-timezone').dataset.value) {
+      return true;
+    }
+    const zone = reminderShownZone(reminderElement('reminder-timezone').dataset.value);
+    const now = reminderClock(Math.floor(Date.now() / 1000), zone);
+    // "YYYY-MM-DDTHH:MM[:SS]" text sorts the same as the times it holds.
+    const start = reminderElement('reminder-date').value + 'T' + reminderElement('reminder-time').value;
+    return start <= now.date + 'T' + now.time;
   }
 
   // Switching to a holiday starts a new reminder's time at 09:00, unless the
@@ -541,7 +566,7 @@
   // One upcoming send time, as a small card with its date and time. It is shown
   // in the form's own Timezone, so it reads the same as the time picked.
   function reminderUpcomingItem(due, seconds) {
-    const zone = reminderElement('reminder-timezone').dataset.value || reminderViewZone;
+    const zone = reminderShownZone(reminderElement('reminder-timezone').dataset.value);
     const item = document.createElement('li');
     const day = document.createElement('span');
     const time = document.createElement('span');
@@ -579,6 +604,15 @@
       end.innerHTML = '<i class="material-icons" aria-hidden="true">event_busy</i>';
       end.append(document.createTextNode('{% trans "No more times after this" %}'));
       items.push(end);
+    }
+    // Times shown in another timezone than the reminder's own say which.
+    const zone = reminderElement('reminder-timezone').dataset.value;
+    const shown = times.length && !reminderZoneKnown(zone) && reminderShownInTag({when: {tz: zone}});
+    if (shown) {
+      const note = document.createElement('li');
+      note.className = 'reminder-upcoming-item is-zone';
+      note.append(shown);
+      items.push(note);
     }
     reminderElement('reminder-upcoming-list').replaceChildren(...items);
     if (problem) {
@@ -673,6 +707,7 @@
           reminderElement('reminder-date').value = parts.date;
           reminderElement('reminder-time').value = parts.time;
           reminderStartDefault = parts;
+          reminderSuggestedZone = when.tz;
           reminderPickerShowValues();
         }
         reminderShowUpcoming(data.next, reminderShowsSeconds(when, reminderEnds().start), data.next.length ? null : passed);
@@ -684,10 +719,19 @@
     }, 250);
   }
 
-  // Every timezone the browser knows, plus the server's and a saved one.
+  // Every timezone the browser knows, plus the server's and a saved one when
+  // the browser can show them; one it cannot is never offered.
   function reminderZones(extra) {
     const zones = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : [];
-    return Array.from(new Set([extra, reminderServerZone, 'UTC'].concat(zones).filter(Boolean))).sort();
+    const more = [extra, reminderServerZone, 'UTC'].filter(function (zone) { return zone && reminderZoneKnown(zone); });
+    return Array.from(new Set(more.concat(zones))).sort();
+  }
+
+  // The timezone a reminder's times are shown in: its own, or the "Show
+  // times in" one when the browser cannot show it. The server still sends
+  // it in its own.
+  function reminderShownZone(zone) {
+    return zone && reminderZoneKnown(zone) ? zone : reminderViewZone;
   }
 
   // Show the saved timezone in the form, or else the "Show times in" one.
@@ -1052,8 +1096,8 @@
       + '<button type="button" data-step="-1" data-part="second"><i class="material-icons">keyboard_arrow_down</i></button></div>'
       + '<div class="reminder-picker-presets"></div></div>'
       + '<div class="reminder-picker-footer"><span class="reminder-picker-value"><i class="material-icons" aria-hidden="true">event</i><span></span></span>'
-      + '<button type="button" class="btn-flat reminder-picker-clear"></button>'
-      + '<button type="button" class="btn waves-effect waves-light reminder-picker-confirm"></button></div>';
+      + '<button type="button" class="btn-flat btn-secondary reminder-picker-clear"></button>'
+      + '<button type="button" class="btn btn-primary waves-effect waves-light reminder-picker-confirm"></button></div>';
     // Translated text is added as text, never as HTML.
     picker.querySelector('.reminder-picker-heading').textContent = '{% trans "Quick Select" %}';
     picker.querySelector('.reminder-picker-clear').textContent = '{% trans "Clear" %}';
@@ -1212,10 +1256,12 @@
     // An empty optional field opens on nothing picked, showing the month it
     // counts from; a required one opens on today. An empty end opens on the
     // last upcoming time already shown, so confirming keeps them all; it
-    // stays unlimited unless confirmed, and Clear empties it again.
+    // stays unlimited unless confirmed, and Clear empties it again. The end
+    // is saved in the reminder's own timezone, so a timezone the browser
+    // cannot work in gets no such guess.
     let date = value.date || (optional ? null : today);
-    if (!date && set === 'end' && reminderUpcomingTimes.length) {
-      const zone = reminderElement('reminder-timezone').dataset.value || reminderViewZone;
+    const zone = reminderElement('reminder-timezone').dataset.value;
+    if (!date && set === 'end' && reminderUpcomingTimes.length && reminderZoneKnown(zone)) {
       const last = reminderParseDay(reminderLocalParts(reminderUpcomingTimes[reminderUpcomingTimes.length - 1], zone).date);
       date = last > from ? last : from;
       reminderPicker.hour = 23;
@@ -1350,7 +1396,7 @@
     // starts from that time of the series.
     const state = reminderParse(reminder ? reminder.when : {}, reminder ? reminder.start : null);
     if (occurrence) {
-      Object.assign(state, reminderLocalParts(occurrence.at, occurrence.series.when.tz));
+      Object.assign(state, reminderLocalParts(occurrence.at, reminderShownZone(occurrence.series.when.tz)));
     } else if (!reminder) {
       state.date = reminderDraftDate || nextHour.date;
       state.time = reminderDraftDate ? reminderDraftTime || '09:00' : nextHour.time.slice(0, 2) + ':00';
@@ -1358,6 +1404,7 @@
     // Only a new reminder has a start the form chose; a saved one's was set on purpose.
     reminderStartDefault = !reminder && !occurrence ? {date: state.date, time: state.time} : null;
     reminderStartFromClock = !reminder && !occurrence && !reminderDraftDate;
+    reminderSuggestedZone = null;
     reminderCustomIsc = state.unit !== 'custom' || state.isc;
     // The name, and whether it is sent on a date or a holiday.
     reminderElement('reminder-name').value = reminder ? reminder.name : (occurrence ? occurrence.series.name : '');
@@ -1404,7 +1451,9 @@
     reminderElement('reminder-until-time').value = until.slice(11, 16) || '23:59';
     // The timezone, the weekday and month toggles, and the holiday fields.
     reminderPickerShowValues();
-    reminderFillTimezones(reminder ? reminder.when.tz : (occurrence ? occurrence.series.when.tz : null));
+    // A changed time is filled in a timezone the browser can show, as its
+    // date and time were worked out in it.
+    reminderFillTimezones(reminder ? reminder.when.tz : (occurrence ? reminderShownZone(occurrence.series.when.tz) : null));
     reminderFillToggles('reminder-days', reminderDayNames, state.days, reminderDayLabel);
     reminderFillToggles('reminder-months', reminderMonthNumbers.map(String), state.months.map(String), reminderMonthLabel);
     if (state.send === 'holiday') {
@@ -1551,13 +1600,15 @@
     reminderPrepare();
     // A copy has its own start even if it matches the provisional one.
     reminderStartFromClock = false;
-    // The copy starts at the time picked, else the next time, else an hour from now.
-    const parts = reminderLocalParts(at || reminder.next || Math.floor(Date.now() / 1000) + 3600, reminder.when.tz);
+    // The copy starts at the time picked, else the next time, else an hour
+    // from now, in a timezone the browser can show.
+    const zone = reminderShownZone(reminder.when.tz);
+    const parts = reminderLocalParts(at || reminder.next || Math.floor(Date.now() / 1000) + 3600, zone);
     reminderElement('reminder-name').value = reminder.name;
     reminderKeptUrls = reminder.urls || null;
     reminderElement('reminder-date').value = parts.date;
     reminderElement('reminder-time').value = parts.time;
-    reminderFillTimezones(reminder.when.tz);
+    reminderFillTimezones(zone);
     reminderSyncFields();
     reminderShowEditing();
     appriseShowStatusToast('{% trans "Copied into a new reminder. Change what you like, then choose Add Reminder." %}', 'info');
@@ -1597,7 +1648,9 @@
         values[entry.name] = entry.value;
         return values;
       }, Object.create(null)),
-      when: reminderWhen(),
+      // An untouched default start is saved as shown once the server
+      // suggested it; otherwise it is left out, so the server picks it.
+      when: reminderWhen(reminderSaveLeavesStart()),
       attach: notifyStoredAttachments.map(function (entry) { return {file: entry.file}; }).concat(notifyAttachmentUrls()),
       // Times already deleted from a series stay deleted when it is saved again.
       skip: editing && editing.skip ? editing.skip : []
@@ -1675,6 +1728,14 @@
   const reminderAllList = document.createElement('div');
   reminderAllList.className = 'reminder-list';
 
+  // The search box filters the All view's cards; see remindersInit().
+  let reminderSearchFilter = null;
+  // The view open before a search switched to All, to go back to once cleared.
+  let reminderSearchFrom = null;
+  // The note shown when a search finds nothing, which the All view shows in
+  // place of its cards.
+  const reminderSearchNote = reminderElement('reminder-search-no-match');
+
   // What All shows when there are no reminders. It uses the calendar's own
   // classes, so it looks the same as an empty list, week or month.
   const reminderAllEmpty = document.createElement('div');
@@ -1697,6 +1758,28 @@
       return reminderCard(reminder, reminderPage);
     });
     reminderAllList.replaceChildren(...(cards.length ? cards : [reminderAllEmpty]));
+    // The search shows while there is something to find, and applies to the new cards.
+    reminderElement('reminder-search-filter').hidden = reminderItems.length === 0;
+    if (reminderSearchFilter) {
+      reminderSearchFilter();
+    }
+  }
+
+  // Searching looks through the All view, so typing switches to it, and
+  // clearing the search goes back to the view that was open before.
+  function reminderSearchView() {
+    const searching = reminderElement('reminder-search').value.trim() !== '';
+    if (!reminderCalendar) {
+      return;
+    }
+    if (searching && reminderCalendar.view.type !== 'reminderAll') {
+      reminderSearchFrom = reminderCalendar.view.type;
+      reminderCalendar.changeView('reminderAll');
+    } else if (!searching && reminderSearchFrom) {
+      const back = reminderSearchFrom;
+      reminderSearchFrom = null;
+      reminderCalendar.changeView(back);
+    }
   }
 
   // A UNIX timestamp as the clock time in the "Show times in" timezone
@@ -1711,11 +1794,16 @@
   // in it. Picking the browser's own timezone forgets the choice, so it
   // follows the browser from then on.
   function reminderSetViewZone(zone) {
+    // A timezone this browser cannot show is never applied or remembered.
+    if (!reminderZoneKnown(zone)) {
+      return;
+    }
     const own = reminderOwnZone();
     reminderViewZone = zone;
     // Show the choice; the reset button is off while it is the browser's own.
     reminderComboboxSet('reminder-view-zone', zone, zone);
     reminderElement('reminder-view-zone-reset').disabled = zone === own;
+    reminderConfigZoneSync();
     // Remember the choice in a cookie for a year, or remove the cookie (a
     // date in the past) when it is the browser's own timezone again.
     const expires = new Date();
@@ -1748,9 +1836,17 @@
     }
   }
 
-  // Close any open menu.
+  // Stops the open menu listening for a click elsewhere; null with no menu open.
+  let reminderMenuStop = null;
+
+  // Close any open menu. Every way of closing one comes here, so its
+  // click-elsewhere listener always goes with it.
   function reminderMenuClose() {
     document.querySelectorAll('.reminder-menu').forEach(function (menu) { menu.remove(); });
+    if (reminderMenuStop) {
+      reminderMenuStop();
+      reminderMenuStop = null;
+    }
   }
 
   // A small menu of choices below a button. The arrow keys move between the
@@ -1798,10 +1894,13 @@
     const outside = function (event) {
       if (!menu.contains(event.target)) {
         reminderMenuClose();
-        document.removeEventListener('mousedown', outside);
       }
     };
-    setTimeout(function () { document.addEventListener('mousedown', outside); }, 0);
+    const listen = setTimeout(function () { document.addEventListener('mousedown', outside); }, 0);
+    reminderMenuStop = function () {
+      clearTimeout(listen);
+      document.removeEventListener('mousedown', outside);
+    };
   }
 
   // Edit from the calendar. A repeating reminder with more than one time left
@@ -1846,6 +1945,12 @@
       const count = '{% trans "URLs" %}: ' + reminder.urls.length;
       who.textContent = reminder.tag === null || reminder.tag === undefined ? count : who.textContent + ' · ' + count;
     }
+    // The time on the left is in the "Show times in" timezone; a tag at the
+    // end of this line says so when that is not the reminder's own.
+    const shown = reminderShownInTag(reminder);
+    if (shown) {
+      who.append(shown);
+    }
     text.append(name, summary, who);
     // A one-off that stands in for one time of a repeating reminder names it.
     const series = reminder.series && reminderItems.find(function (item) { return item.id === reminder.series; });
@@ -1856,35 +1961,39 @@
       text.append(note);
     }
     row.append(text);
-    // A label for how the last send went, or that the reminder is paused.
-    if (props.past || reminder.enabled === false) {
-      const status = document.createElement('span');
-      // A send that did not go through stands out in red.
-      status.className = 'reminder-status' + (props.past && !reminder.last.ok ? ' is-failed' : '');
-      status.textContent = props.past ? reminderLastResult(reminder.last) : '{% trans "Paused" %}';
-      row.append(status);
+    // A label for how the last send went, the same as on its card, or whether
+    // the reminder is active or paused.
+    if (props.past) {
+      row.append(reminderResultPill(reminder.last));
+    } else if (reminder.enabled === false) {
+      row.append(reminderPill('', 'pause_circle_filled', '{% trans "Paused" %}'));
+    } else {
+      row.append(reminderPill(' is-upcoming', 'schedule', '{% trans "Active" %}'));
     }
-    if (props.past && !reminder.next) {
+    if (props.past) {
       // A finished reminder is only left here as its last send, so it can still
       // be reused or removed from this row, the same as from its card.
-      const actions = reminderActions(reminder, reminderPage);
+      // The last send of a reminder that still has times to come can be
+      // edited, cloned, sent again or checked from here too, but the row's
+      // delete only clears this result. Its diagnostics say why a send failed.
+      // It sends the result shown, so a newer one saved since is never cleared
+      // unseen; either way the calendar is listed again to show what is there.
+      const clear = reminder.next && reminderButton('delete', '{% trans "Clear this result" %}', async function () {
+        await reminderAction(reminderItemUrl(reminder.id), {method: 'PATCH', body: JSON.stringify({last: reminder.last})}, '{% trans "Reminder saved." %}');
+        reminderLoad();
+      }, 'btn-danger reminder-action-delete');
+      const actions = reminderActions(reminder, reminderPage, clear);
       actions.classList.add('reminder-event-actions');
       row.append(actions);
-    }
-    // The last send of a reminder that still has times to come can only be
-    // cleared from its row; the reminder itself is changed from its next time.
-    // Its diagnostics say why a send failed.
-    if (props.past && reminder.next) {
-      const actions = document.createElement('div');
-      actions.className = 'reminder-card-actions reminder-event-actions';
-      actions.append(reminderDiagnosticsButton(reminderItemUrl(reminder.id, 'diagnostics/')), reminderButton('delete', '{% trans "Clear this result" %}', async function () {
-        if (await reminderAction(reminderItemUrl(reminder.id), {method: 'PATCH', body: JSON.stringify({last: null})}, '{% trans "Reminder saved." %}')) {
-          reminderLoad();
+      // A double click away from the buttons opens it, the same as its Edit button.
+      row.addEventListener('dblclick', function (e) {
+        if (!e.target.closest('button')) {
+          reminderPage.onEdit(reminder);
         }
-      }, 'reminder-action-delete'));
-      row.append(actions);
+      });
     }
-    // An upcoming time: pause or resume, edit, clone, send now and delete.
+    // An upcoming time: pause or resume, edit, clone, send now, diagnostics and
+    // delete. This is the card's order, so its buttons line up with past rows.
     if (!props.past) {
       const actions = document.createElement('div');
       actions.className = 'reminder-card-actions reminder-event-actions';
@@ -1893,16 +2002,23 @@
       const edit = reminderButton('edit', '{% trans "Edit" %}', function () {
         reminderEditFromCalendar(reminder, props.at, edit);
       });
+      // A double click away from the buttons does the same as Edit.
+      row.addEventListener('dblclick', function (e) {
+        if (!e.target.closest('button')) {
+          reminderEditFromCalendar(reminder, props.at, edit);
+        }
+      });
       actions.append(edit, reminderButton('content_copy', '{% trans "Clone" %}', function () {
         reminderClone(reminder, props.at);
       }));
       actions.append(
         reminderSendButton(reminderItemUrl(reminder.id, 'test/')),
+        reminderDiagnosticsButton(reminderItemUrl(reminder.id, 'diagnostics/')),
         reminderButton('delete', '{% trans "Delete" %}', async function () {
           // With one time left, removing it would leave nothing, so the whole reminder goes.
           const whole = !reminderIsOneOff(reminder.when) && !(await reminderHasMoreTimes(reminder));
           reminderConfirmDelete(reminder, reminderPage, props.at, whole);
-        }, 'reminder-action-delete')
+        }, 'btn-danger reminder-action-delete')
       );
       row.append(actions);
     }
@@ -2100,6 +2216,29 @@
     reminderStartNew(start.getUTCFullYear() + '-' + reminderPad(start.getUTCMonth() + 1) + '-' + reminderPad(start.getUTCDate()), reminderPicked.hour);
   }
 
+  // "Show times in" sits in the calendar's toolbar, as part of its heading.
+  // It is put back whenever the calendar draws a new toolbar.
+  function reminderZoneInToolbar() {
+    const toolbar = reminderElement('reminder-calendar').querySelector('.fc-header-toolbar');
+    // The search shares its row, just above the results it filters.
+    const row = document.querySelector('#reminders .reminder-toolbar-row');
+    if (toolbar && row.parentElement !== toolbar) {
+      toolbar.prepend(row);
+    }
+    // The calendar's own sticky rows, such as the weekday names, stop just
+    // under the toolbar, so they are told its height as its controls wrap.
+    if (toolbar && typeof ResizeObserver === 'function') {
+      reminderToolbarWatch = reminderToolbarWatch || new ResizeObserver(function () {
+        const current = reminderElement('reminder-calendar').querySelector('.fc-header-toolbar');
+        if (current) {
+          reminderElement('reminders').style.setProperty('--reminder-toolbar-height', current.getBoundingClientRect().height + 'px');
+        }
+      });
+      reminderToolbarWatch.disconnect();
+      reminderToolbarWatch.observe(toolbar);
+    }
+  }
+
   // Build the calendar the first time the Reminders tab is shown; it cannot
   // measure itself while the tab is hidden.
   function reminderCalendarInit() {
@@ -2114,7 +2253,8 @@
         reminderAll: {
           classNames: ['reminder-all-view'],
           content: function () {
-            return {domNodes: [reminderAllList]};
+            // A search that finds nothing says so where the cards would be.
+            return {domNodes: [reminderSearchNote, reminderAllList]};
           }
         }
       }
@@ -2230,6 +2370,15 @@
       },
       // Other dates or another view start with nothing picked.
       datesSet: function (info) {
+        reminderZoneInToolbar();
+        // Picking another view while searching ends the search, so no
+        // filter is left on that the view does not show.
+        const search = reminderElement('reminder-search');
+        if (info.view.type !== 'reminderAll' && search.value) {
+          reminderSearchFrom = null;
+          search.value = '';
+          reminderSearchFilter();
+        }
         const shown = info.view.type + info.startStr;
         if (shown !== reminderShownDates) {
           reminderShownDates = shown;
@@ -2244,6 +2393,7 @@
       }
     });
     reminderCalendar.render();
+    reminderZoneInToolbar();
     // A double click on an empty day or hour is reported by the calendar as
     // one click, which can come just before or just after it.
     holder.addEventListener('dblclick', function () {
@@ -2263,7 +2413,39 @@
       reminderNewOnPick = Date.now();
     });
     reminderElement('reminder-selection-add').addEventListener('click', reminderStartPicked);
+    // Add Reminder in the tab's heading starts one with the default start.
+    reminderElement('reminder-heading-add').addEventListener('click', function () {
+      reminderStartNew(null);
+    });
   }
+
+  // Show or hide the notice that no scheduler is sending reminders, as one
+  // may have started or stopped since the page loaded.
+  async function reminderCheckScheduler() {
+    try {
+      const response = await appriseFetch(reminderUrls.status, {headers: {Accept: 'application/json'}});
+      const status = await response.json();
+      if (typeof status.scheduler_running === 'boolean') {
+        reminderElement('reminder-scheduler-notice').hidden = status.scheduler_running;
+      }
+    } catch (e) {
+      // The notice stays as it was when the status cannot be read.
+    }
+  }
+
+  // The button for the configuration's timezone is off while that timezone
+  // is shown, or when this browser cannot show it.
+  function reminderConfigZoneSync() {
+    reminderElement('reminder-view-zone-config').disabled = reminderViewZone === reminderServerZone
+      || !reminderZoneKnown(reminderServerZone);
+  }
+
+  // Called by the Configuration tab after a save, with the configuration's
+  // timezone, so the button that picks it follows a change.
+  window.__appriseConfigZoneChanged = function (zone) {
+    reminderServerZone = zone;
+    reminderConfigZoneSync();
+  };
 
   // Called by the tabs when the Reminders tab is shown.
   window.__appriseRemindersShown = function () {
@@ -2271,6 +2453,7 @@
     if (reminderCalendar) {
       reminderCalendar.updateSize();
     }
+    reminderCheckScheduler();
   };
 
   // Wire up the Reminders tab and the Reminder section, once the page loads.
@@ -2286,14 +2469,26 @@
       }
     });
     window.addEventListener('hashchange', reminderFromHash);
-    // The "Show times in" timezone and its reset button.
+    // The search finds a reminder by its name in the All view.
+    reminderSearchFilter = appriseWireListSearch(
+      reminderElement('reminder-search'),
+      function () { return reminderAllList.querySelectorAll('.reminder-card'); },
+      function (card) { return card.dataset.searchText; },
+      reminderSearchView
+    );
+    // The "Show times in" timezone, and its buttons back to the browser's
+    // timezone and to the configuration's.
     reminderComboboxSet('reminder-view-zone', reminderViewZone, reminderViewZone);
     reminderElement('reminder-view-zone-reset').disabled = reminderViewZone === reminderOwnZone();
+    reminderConfigZoneSync();
     reminderCombobox('reminder-view-zone', function () {
       return reminderZones(reminderViewZone).map(function (zone) { return {value: zone, label: zone}; });
     }, reminderSetViewZone);
     reminderElement('reminder-view-zone-reset').addEventListener('click', function () {
       reminderSetViewZone(reminderOwnZone());
+    });
+    reminderElement('reminder-view-zone-config').addEventListener('click', function () {
+      reminderSetViewZone(reminderServerZone);
     });
     // The Reminder heading opens and closes its section.
     reminderElement('reminder-toggle').addEventListener('click', function () {

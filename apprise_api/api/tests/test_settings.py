@@ -74,13 +74,15 @@ class BooleanParsingTests(SimpleTestCase):
     def test_true_prefixes(self):
         """Common affirmative prefixes are accepted."""
         # Every value begins with one of the supported truthy characters.
-        for value in ("active", "yes", "1", "true", "enable", "+", "  Enabled"):
+        # "on" is what a ticked HTML checkbox sends
+        for value in ("active", "yes", "1", "true", "enable", "+", "  Enabled", "on", "On"):
             self.assertTrue(parse_bool(value))
 
     def test_false_and_empty_values(self):
         """Negative and empty values use the expected fallback."""
         # Unrecognized prefixes keep the normal false default.
-        for value in ("no", "false", "0", "disabled", "", "   ", None):
+        # Only "on" itself counts, not other words that start with it
+        for value in ("no", "false", "0", "disabled", "off", "only", "", "   ", None):
             self.assertFalse(parse_bool(value))
 
         # Empty input can also preserve a caller-supplied true default.
@@ -489,6 +491,24 @@ class BasicAuthSettingsTests(SimpleTestCase):
             first = _load_settings({"APPRISE_AUTH_REQUIRED": "yes", "APPRISE_CONFIG_DIR": one})
             second = _load_settings({"APPRISE_AUTH_REQUIRED": "yes", "APPRISE_CONFIG_DIR": two})
         self.assertNotEqual(first.APPRISE_WEB_AUTH_SECRET, second.APPRISE_WEB_AUTH_SECRET)
+
+    def test_workers_share_the_web_secret_without_authentication(self):
+        """The key gunicorn makes for its workers is used when logins are off."""
+        with tempfile.TemporaryDirectory() as config_dir:
+            mod = _load_settings(
+                {"APPRISE_CONFIG_DIR": config_dir, "APPRISE_WEB_AUTH_RUNTIME_SECRET": "shared-runtime-key"}
+            )
+        self.assertEqual(mod.APPRISE_WEB_AUTH_SECRET, "shared-runtime-key")
+
+    def test_servers_without_logins_share_only_a_configured_web_secret(self):
+        """Separate servers with logins off agree on the key only when it is set."""
+        first = _load_settings({"APPRISE_WEB_AUTH_SECRET": "replica-key"})
+        second = _load_settings({"APPRISE_WEB_AUTH_SECRET": "replica-key"})
+        self.assertEqual(first.APPRISE_WEB_AUTH_SECRET, "replica-key")
+        self.assertEqual(second.APPRISE_WEB_AUTH_SECRET, "replica-key")
+
+        # Left unset, each one makes its own
+        self.assertNotEqual(_load_settings().APPRISE_WEB_AUTH_SECRET, _load_settings().APPRISE_WEB_AUTH_SECRET)
 
     def test_web_secret_is_not_saved_without_authentication(self):
         """Nothing is written when browser logins are not in use."""

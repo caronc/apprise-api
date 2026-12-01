@@ -270,8 +270,12 @@
       <template id="close-icon-template">
         {% include "icons/close.svg" %}
       </template>
+      {# Banners: one at a time is shown, picked at random from those not dismissed. #}
       <!-- Support Banner -->
-      <div id="support-banner" class="support-banner" style="display:none">
+      <div id="support-banner"
+           class="support-banner"
+           data-banner-cookie="apprise_support_dismissed"
+           style="display:none">
         <span>
           <i class="material-icons support-banner-icon">favorite</i>
           {% blocktrans %}If Apprise has been useful to you, please consider supporting its development.{% endblocktrans %}
@@ -287,6 +291,24 @@
         <button id="support-banner-close"
                 class="support-banner-close"
                 aria-label="{% trans "Dismiss" %}">
+          <i class="material-icons">close</i>
+        </button>
+      </div>
+      {# Tells people they can manage their reminders and notifications from Apprise Mobile. #}
+      <div id="mobile-banner"
+           class="support-banner"
+           data-banner-cookie="apprise_mobile_dismissed"
+           style="display:none">
+        <span>
+          <span class="menu-icon support-banner-icon support-banner-icon--app"
+                aria-hidden="true">
+            {% include "icons/mobile.svg" %}
+          </span>
+          {% trans "Manage your Apprise configuration and reminders on this server, and send notifications with attachments, from your phone or tablet with the Apprise Mobile companion app." %}
+          &nbsp;
+          <a href="#mobile-app-dialog" data-mobile-app-open>{% trans "Check it out" %}</a>
+        </span>
+        <button class="support-banner-close" aria-label="{% trans "Dismiss" %}">
           <i class="material-icons">close</i>
         </button>
       </div>
@@ -389,8 +411,12 @@
                   </span>
                   <span class="side-nav-text">{% trans "Apprise URL Builder" %}</span>
                 </a>
-                <a class="side-nav-item" href="#mobile-app-dialog" data-mobile-app-open>
-                  <span class="menu-icon">
+                {# Its icon is in the site's teal, and hovering it says what the app is for. #}
+                <a class="side-nav-item"
+                   href="#mobile-app-dialog"
+                   data-mobile-app-open
+                   title="{% trans "Manage your Apprise configuration on this server from your phone or tablet" %}">
+                  <span class="menu-icon menu-icon--accent">
                     {% include "icons/mobile.svg" %}
                   </span>
                   <span class="side-nav-text">{% trans "Get Apprise Mobile" %}</span>
@@ -638,25 +664,28 @@
             });
         })();
 
-        // Support banner – show unless dismissed within the last year
+        // Banners (support, Apprise Mobile): one is shown at a time, picked at
+        // random from those not dismissed in the last year. Each remembers
+        // its own dismissal in the cookie it names.
         (function() {
-            const COOKIE = 'apprise_support_dismissed';
-            const banner = document.querySelector('#support-banner');
-            const close  = document.querySelector('#support-banner-close');
-            if (!banner) return;
-            const dismissed = document.cookie.split('; ').find(function(r) {
-                return r.startsWith(COOKIE + '=');
-            });
-            if (!dismissed) {
-                banner.style.display = '';
-            }
-            if (close) {
-                close.addEventListener('click', function() {
+            const waiting = [];
+            document.querySelectorAll('.support-banner[data-banner-cookie]').forEach(function(banner) {
+                const cookie = banner.dataset.bannerCookie;
+                const dismissed = document.cookie.split('; ').some(function(r) {
+                    return r.startsWith(cookie + '=');
+                });
+                if (!dismissed) {
+                    waiting.push(banner);
+                }
+                banner.querySelector('.support-banner-close').addEventListener('click', function() {
                     banner.style.display = 'none';
                     const expires = new Date();
                     expires.setFullYear(expires.getFullYear() + 1);
-                    document.cookie = COOKIE + '=1; path=/; expires=' + expires.toUTCString();
+                    document.cookie = cookie + '=1; path=/; expires=' + expires.toUTCString();
                 });
+            });
+            if (waiting.length) {
+                waiting[Math.floor(Math.random() * waiting.length)].style.display = '';
             }
         })();
 
@@ -694,7 +723,7 @@
             });
             const openLabel = toggle.getAttribute('aria-label');
             // While the menu is open, only the header and the menu can be reached.
-            const behind = document.querySelectorAll('#support-banner, .main-layout > :not(#site-side-menu)');
+            const behind = document.querySelectorAll('.support-banner, .main-layout > :not(#site-side-menu)');
 
             // The menu starts right below the header.
             function placeMenu() {
@@ -1069,6 +1098,8 @@
               showCancelButton: true,
               confirmButtonText: options.abortConfirmText || '{% trans "Abort Task" %}',
               cancelButtonText: '{% trans "Keep Running" %}',
+              // Stopping the task is shown in red.
+              customClass: {confirmButton: 'btn-danger'},
               focusCancel: true
             }).then(function (result) {
               confirmingAbort = false;
@@ -1175,11 +1206,12 @@
   // A small button that shows only an icon. Its label is read by screen
   // readers and shown as a tooltip.
   // - icon: the Material icon name, such as 'delete'.
-  // - className: its classes, such as 'btn-flat notify-template-remove'.
+  // - className: its classes, such as 'btn-flat btn-danger notify-template-remove'.
   function appriseIconButton(icon, label, className) {
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = className;
+    // btn-icon centres the icon in the button's box.
+    button.className = 'btn-icon ' + className;
     button.setAttribute('aria-label', label);
     button.title = label;
     // The icon is set as text, so its name can never become markup.
@@ -1197,7 +1229,7 @@
   function appriseValueToggleButton(inputId) {
     const toggle = document.createElement('button');
     toggle.type = 'button';
-    toggle.className = 'btn-flat value-visibility-toggle';
+    toggle.className = 'btn-flat btn-icon value-visibility-toggle';
     // Left out of the tab order, so Tab moves from field to field.
     toggle.setAttribute('tabindex', '-1');
     toggle.setAttribute('data-value-toggle', '');
@@ -1709,7 +1741,7 @@
                        spellcheck="false"
                        aria-label="{% trans "New Config ID" %}" />
                 <button type="button"
-                        class="btn-flat btn-small config-id-visibility"
+                        class="btn-flat btn-icon btn-small config-id-visibility"
                         tabindex="-1"
                         data-value-toggle
                         aria-controls="cfggen-config-id"
@@ -1721,7 +1753,7 @@
                 </button>
                 <button type="button"
                         id="cfggen-randomize"
-                        class="btn-flat btn-small config-id-randomize"
+                        class="btn-flat btn-icon btn-small config-id-randomize"
                         tabindex="-1"
                         aria-label="{% trans "Generate Another Config ID" %}"
                         title="{% trans "Generate Another Config ID" %}">

@@ -175,8 +175,8 @@ class ManagerPageTests(SimpleTestCase):
         assert 'data-explicit-config-base="/cfg/"' in content
         assert 'maxlength="{}"'.format(CONFIG_KEY_MAX_LENGTH) in content
         assert "return /^[-\\w]{{1,{}}}$/u.test(configId);".format(CONFIG_KEY_MAX_LENGTH) in content
-        assert 'class="btn-flat btn-small config-id-apply"' in content
-        assert 'class="btn-flat btn-small config-id-revert"' in content
+        assert 'class="btn-flat btn-icon btn-small config-id-apply"' in content
+        assert 'class="btn-flat btn-icon btn-small config-id-revert"' in content
         assert "check_circle" in content
         assert "undo" in content
         assert 'id="config-id-mismatch-notice"' in content
@@ -522,7 +522,7 @@ class ManagerPageTests(SimpleTestCase):
         assert content.count("data-config-id-toggle") >= 2
         assert 'data-config-id-copy="open"' in content
         assert 'data-config-id-copy="shared"' in content
-        assert content.count('class="btn-flat btn-small config-id-qr"') == 2
+        assert content.count('class="btn-flat btn-icon btn-small config-id-qr"') == 2
         assert 'data-qr-url="/qr/open"' in content
         assert 'data-qr-url="/qr/shared"' in content
         assert 'class="config-list-user"' in content

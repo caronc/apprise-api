@@ -4,21 +4,21 @@
 {# - target: the id of the row, such as "reminder-days". #}
 <span class="reminder-pick-actions" data-reminder-pick="{{ target }}">
   <button type="button"
-          class="btn-flat"
+          class="btn-flat btn-icon"
           data-pick="all"
           title="{% trans "Select all" %}"
           aria-label="{% trans "Select all" %}">
     <i class="material-icons" aria-hidden="true">done_all</i>
   </button>
   <button type="button"
-          class="btn-flat"
+          class="btn-flat btn-icon"
           data-pick="none"
           title="{% trans "Select none" %}"
           aria-label="{% trans "Select none" %}">
     <i class="material-icons" aria-hidden="true">clear</i>
   </button>
   <button type="button"
-          class="btn-flat"
+          class="btn-flat btn-icon"
           data-pick="invert"
           title="{% trans "Invert selection" %}"
           aria-label="{% trans "Invert selection" %}">

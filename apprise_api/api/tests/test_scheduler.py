@@ -23,6 +23,7 @@
 from concurrent.futures import Future
 from datetime import UTC, date, datetime, time as clock, timedelta
 import io
+import logging
 import os
 import signal
 import threading
@@ -696,6 +697,7 @@ def test_scan_hands_out_due_events(store):
     assert events["once"]["next"] is None
     assert events["once"]["runs"] == 1
     assert events["once"]["last"]["ok"] is True
+    assert events["once"]["last"]["due"] == now - 5
     assert "runs" not in events["off"]
 
 
@@ -855,12 +857,18 @@ def test_claim_skips_events_past_the_grace_time(store):
         events = {event["id"]: event for event in scheduler.claim(reminder_file, now)}
 
     assert events["once"]["last"]["reason"] == "late"
+    # The time it missed is kept, so its diagnostics show how late it was
+    assert events["once"]["last"]["due"] == now - 7200
+    # A slower send of an earlier time can no longer replace it
+    assert events["once"]["handled"] == now - 7200
     assert events["once"]["next"] is None
     assert events["daily"]["last"]["reason"] == "late"
     assert events["daily"]["next"] > now
     # An event whose time can no longer be worked out sends once, then stops
     assert events["broken"]["next"] is None
     assert [call.args[2]["id"] for call in submit.call_args_list] == ["broken"]
+    # A send is told the time it was due
+    assert submit.call_args.args[4] == now - 5
 
 
 @override_settings(APPRISE_AUTH_REQUIRED=True)
@@ -1024,6 +1032,46 @@ def test_send_records_the_result(store):
     events = store.read_reminders(reminder_file)
     assert "last" not in events[0]
     assert events[1]["last"]["ok"] is False
+    # Sent outside the schedule, it has no time it was due
+    assert "due" not in events[1]["last"]
+
+
+def test_a_slow_send_never_replaces_a_newer_result(store):
+    """A send that finishes after a later time was handled leaves that later result."""
+    scheduler = Scheduler(workers=1, grace=60)
+    for newer in (
+        # The next time was skipped as late while this one was still sending
+        {"last": {"at": 260, "ok": False, "reason": "late", "due": 200}, "handled": 200},
+        # Or it was sent, and finished first
+        {"last": {"at": 205, "ok": True, "due": 200}, "handled": 200},
+        # Or that later result was then cleared
+        {"last": None, "handled": 200},
+    ):
+        reminder_file = _save(store, "key", [{"id": "a", **newer}])
+        with patch.object(scheduler_module, "deliver", return_value=True):
+            scheduler.send(reminder_file, {"id": "a"}, due=100)
+
+        assert store.read_reminders(reminder_file)[0] == {"id": "a", **newer}
+
+    # An older result is still replaced, as is one saved by an older release,
+    # which has nothing to say what it is done with
+    for older in ({"last": {"at": 40, "ok": False, "due": 30}, "handled": 30}, {"last": {"at": 160, "ok": True}}):
+        reminder_file = _save(store, "key", [{"id": "a", **older}])
+        with patch.object(scheduler_module, "deliver", return_value=True):
+            scheduler.send(reminder_file, {"id": "a"}, due=100)
+
+        saved = store.read_reminders(reminder_file)[0]
+        assert (saved["last"]["due"], saved["handled"]) == (100, 100)
+
+
+def test_a_send_from_an_older_schedule_is_not_recorded(store):
+    """A send claimed before the reminder got a new time or start, or was paused, is dropped, whatever its time."""
+    reminder_file = _save(store, "key", [{"id": "a", "revision": "b" * 32, "last": None}])
+    with patch.object(scheduler_module, "deliver", return_value=True):
+        # Due later than anything, as after the clock was set back
+        Scheduler(workers=1, grace=60).send(reminder_file, {"id": "a", "revision": "a" * 32}, due=10**10)
+
+    assert store.read_reminders(reminder_file)[0]["last"] is None
 
 
 def test_send_result_is_dropped_when_the_reminder_goes_while_it_is_found(store):
@@ -1255,6 +1303,9 @@ def test_claim_pauses_idle_configurations(store):
 
     assert [event["enabled"] for event in events] == [False, False, False]
     assert {event["last"]["reason"] for event in events[:2]} == {"idle"}
+    # A send claimed before the pause is not saved over it; nor is the time
+    # each is done with moved, so one due this very second still counts once resumed
+    assert all(len(event["revision"]) == 32 and "handled" not in event for event in events[:2])
     # A reminder that was already off keeps its last result
     assert "last" not in events[2]
     assert submit.call_args_list[-1].args[:2] == (scheduler.send_idle_notice, reminder_file)
@@ -1367,3 +1418,39 @@ def test_sleep_checks_for_changes_now_and_then(store):
         scheduler.sleep(due)
 
     wait.assert_called_once_with(due)
+
+
+def test_late_sends_are_logged_above_on_time_ones(store):
+    """A send on time logs at debug; one over a minute late logs at info."""
+    now = int(time.time())
+    reminder_file = _save(
+        store,
+        "key",
+        [
+            {"id": "on-time", "when": {"at": "2000-01-01T00:00:00"}, "next": now - 5},
+            {"id": "late", "when": {"at": "2000-01-01T00:00:00"}, "next": now - 600},
+        ],
+    )
+    scheduler = Scheduler(workers=2, grace=3600)
+    with patch.object(scheduler.pool, "submit"), patch.object(scheduler_module, "logger") as logger:
+        scheduler.claim(reminder_file, now)
+
+    levels = {call.args[3]: call.args[0] for call in logger.log.call_args_list}
+    assert levels == {"on-time": logging.DEBUG, "late": logging.INFO}
+
+
+def test_sleep_notes_waking_long_after_it_planned(store):
+    """Waking well past the planned time, as after the machine slept, is logged."""
+    scheduler = Scheduler(workers=1, grace=60)
+    due = int(time.time()) + 5
+    with patch.object(scheduler_module, "wait_until"), patch.object(scheduler_module, "logger") as logger:
+        # A moment's delay says nothing
+        with patch.object(scheduler_module.time, "time", return_value=due + 2):
+            scheduler.sleep(due)
+
+        logger.info.assert_not_called()
+        # Two hours late: the server was asleep or paused
+        with patch.object(scheduler_module.time, "time", return_value=due + 7200):
+            scheduler.sleep(due)
+
+    assert logger.info.call_args.args[2] == 7200

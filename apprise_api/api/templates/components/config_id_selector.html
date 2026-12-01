@@ -27,7 +27,7 @@
            aria-describedby="config-id-mismatch-notice"
            aria-label="{% trans "Config ID" %}" />
     <button type="button"
-            class="btn-flat btn-small config-id-visibility"
+            class="btn-flat btn-icon btn-small config-id-visibility"
             tabindex="-1"
             data-value-toggle
             aria-controls="page-config-id"
@@ -38,14 +38,14 @@
       <i class="material-icons" aria-hidden="true">visibility_off</i>
     </button>
     <button type="submit"
-            class="btn-flat btn-small config-id-apply"
+            class="btn-flat btn-icon btn-small config-id-apply"
             aria-label="{% trans "Open Config ID" %}"
             title="{% trans "Open Config ID" %}"
             hidden>
       <i class="material-icons" aria-hidden="true">check_circle</i>
     </button>
     <button type="button"
-            class="btn-flat btn-small config-id-revert"
+            class="btn-flat btn-icon btn-small config-id-revert"
             tabindex="-1"
             aria-label="{% trans "Revert Config ID" %}"
             title="{% trans "Revert Config ID" %}"
@@ -53,7 +53,7 @@
       <i class="material-icons" aria-hidden="true">undo</i>
     </button>
     <button type="button"
-            class="btn-flat btn-small config-id-copy"
+            class="btn-flat btn-icon btn-small config-id-copy"
             tabindex="-1"
             data-config-id-copy="{{ key }}"
             title="{% trans "Copy Config ID to Clipboard" %}">
@@ -61,7 +61,7 @@
     </button>
     {% if STATEFUL_MODE != "disabled" %}
       <button type="button"
-              class="btn-flat btn-small config-id-qr"
+              class="btn-flat btn-icon btn-small config-id-qr"
               tabindex="-1"
               data-config-id-qr
               data-qr-url="{% if COOKIE_CONFIG_URLS %}{% url 'qr_current' %}{% else %}{% url 'qr' key %}{% endif %}"

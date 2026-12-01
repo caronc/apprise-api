@@ -25,8 +25,11 @@ import base64
 from datetime import datetime
 import hashlib
 import json
+import re
+import sys
 from unittest import mock
 from unittest.mock import patch
+from zoneinfo import ZoneInfo
 
 from apprise import ConfigFormat
 from django.core.exceptions import RequestDataTooBig
@@ -500,6 +503,43 @@ class AddTests(SimpleTestCase):
         # The timezone header is unconditional and still present
         assert response.headers["X-Apprise-Timezone"]
 
+    @override_settings(TIME_ZONE="UTC")
+    def test_configuration_timezone_is_shown(self):
+        """A configuration that sets its own timezone has its file times shown in it."""
+        key = "test_add_timezone"
+        self.addCleanup(ConfigCache.clear, key)
+        config = "asset:\n  timezone: Asia/Kolkata\nurls:\n  - json://localhost\n"
+        response = self.client.post("/add/{}".format(key), {"config": config, "format": "yaml"})
+        assert response.status_code == 200
+        assert response.headers["X-Apprise-Timezone"] == "Asia/Kolkata"
+        mtime = datetime.fromisoformat(response.headers["X-Apprise-Config-MTime"])
+        now = datetime.now(ZoneInfo("Asia/Kolkata")).replace(tzinfo=None)
+        assert abs((now - mtime).total_seconds()) < 120
+
+        # The configuration page shows the same timezone, and its times in it
+        page = self.client.get("/cfg/{}".format(key), headers={"accept": "text/html"}).content.decode()
+        assert re.search(r"data-config-timezone>\s*Asia/Kolkata\s*<", page)
+        shown = re.search(r'data-config-mtime\s+datetime="([^"]+)"', page).group(1)
+        assert abs((now - datetime.fromisoformat(shown)).total_seconds()) < 120
+
+    @override_settings(TIME_ZONE="UTC")
+    def test_saving_shows_the_timezone_of_what_was_sent(self):
+        """The timezone header comes from the configuration sent, without reading the saved file back."""
+        key = "test_add_no_read_back"
+        self.addCleanup(ConfigCache.clear, key)
+        cache = sys.modules[resolve("/add/{}".format(key)).func.__module__].ConfigCache
+        yaml = "asset:\n  timezone: Asia/Kolkata\nurls:\n  - json://localhost\n"
+        for data, zone in (
+            ({"config": yaml, "format": "yaml"}, "Asia/Kolkata"),
+            # URLs are saved as text, which sets no timezone of its own
+            ({"urls": "json://localhost"}, "UTC"),
+        ):
+            with patch.object(cache, "get", wraps=cache.get) as read:
+                response = self.client.post("/add/{}".format(key), data)
+            assert response.status_code == 200
+            assert response.headers["X-Apprise-Timezone"] == zone
+            read.assert_not_called()
+
     @override_settings(APPRISE_AUTH_REQUIRED=True, APPRISE_BASIC_AUTH_TOKEN=_MASTER_TOKEN)
     def test_add_user_can_replace_own_key_by_url_or_header(self):
         """A configuration user controls the content assigned to their Config ID."""
@@ -694,6 +734,13 @@ class AddTests(SimpleTestCase):
             # Nested too deeply to be read, or to be written back out
             (ConfigFormat.YAML.value, "tag: {}x{}\n".format("[" * 2000, "]" * 2000)),
             (ConfigFormat.YAML.value, "tag: {}x{}\n".format("[" * 400, "]" * 400)),
+            # A typed value YAML cannot build, including ones Apprise itself
+            # lets escape while it reads them
+            (ConfigFormat.YAML.value, "tag: !!timestamp x\nurls:\n  - json://localhost\n"),
+            (ConfigFormat.YAML.value, "tag: !!bool x\nurls:\n  - json://localhost\n"),
+            (ConfigFormat.YAML.value, "tag: !!int ''\nurls:\n  - json://localhost\n"),
+            (ConfigFormat.YAML.value, "tag: 2020-02-30\nurls:\n  - json://localhost\n"),
+            (AUTO_DETECT_CONFIG_KEYWORD, "version: 1\ntag: !!bool x\nurls:\n  - json://localhost\n"),
         ):
             response = self.client.post(
                 "/add/{}".format(key),

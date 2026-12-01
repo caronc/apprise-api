@@ -38,7 +38,7 @@ import pytest
 
 from .. import diagnostics as diagnostics_module, scheduler as scheduler_module
 from ..auth import AuthStorageError
-from ..diagnostics import REASON_SERVICES, check_diagnostics, reminder_diagnostics, tz_database, versions
+from ..diagnostics import REASON_SERVICES, REASONS, check_diagnostics, reminder_diagnostics, tz_database, versions
 from ..schedule import log_time, next_run, upcoming
 from ..scheduler import Scheduler
 from ..utils import AppriseConfigCache, AppriseStoreMode
@@ -76,7 +76,8 @@ def _bundle(**reminder):
     coming = upcoming(event, after, 5) if "when" not in reminder else None
     shown = {**event, "next": _utc(event["next"]) if event["next"] is not None else None}
     if "last" in event:
-        shown["last"] = {**event["last"], "at": _utc(event["last"]["at"])}
+        last = event["last"]
+        shown["last"] = {**last, **{name: _utc(last[name]) for name in ("at", "due") if name in last}}
 
     return {
         "format": 1,
@@ -138,13 +139,16 @@ def test_times_are_written_in_utc(store):
         "when": DAILY,
         "next": COPIED + 3600,
         "skip": [COPIED + 86400],
-        "last": {"at": COPIED - 10, "ok": True},
+        "last": {"at": COPIED - 10, "ok": True, "due": COPIED - 12},
         "created": COPIED - 60,
         # A time damaged on disk is left as it is, and so is one not set
         "updated": 10**20,
         "occurrence": None,
     }
-    with patch.object(store, "reminder_seen", return_value=COPIED - 5.0):
+    with (
+        patch.object(store, "reminder_seen", return_value=COPIED - 5.0),
+        patch.object(store, "scheduler_status", return_value=(True, COPIED - 3600)),
+    ):
         found = reminder_diagnostics(store.reminder_path("key"), event, COPIED)
 
     assert found["copied"] == _utc(COPIED) == "2026-11-18T11:06:40+00:00"
@@ -153,8 +157,11 @@ def test_times_are_written_in_utc(store):
     assert (reminder["next"], reminder["skip"], reminder["last"]) == (
         _utc(COPIED + 3600),
         [_utc(COPIED + 86400)],
-        {"at": _utc(COPIED - 10), "ok": True},
+        {"at": _utc(COPIED - 10), "ok": True, "due": _utc(COPIED - 12)},
     )
+    # Both come from one read of the scheduler's record
+    assert found["server"]["scheduler_running"] is True
+    assert found["server"]["scheduler_started"] == _utc(COPIED - 3600)
     assert (reminder["created"], reminder["updated"], reminder["occurrence"]) == (_utc(COPIED - 60), 10**20, None)
     assert found["upcoming"][0] == "2026-11-19T09:00:00+00:00"
     assert found["config"]["last_used"] == _utc(COPIED - 5)
@@ -359,10 +366,50 @@ def test_the_last_send_is_explained():
         f"Its last send was not made: {REASON_SERVICES}."
     ]
 
+    # A send made late says when it was due, and that its time includes sending
+    sent = check_diagnostics(json.dumps(_bundle(last={"at": COPIED - 10, "ok": True, "due": COPIED - 130})))
+    assert f"Last       {log_time(COPIED - 10, 'Etc/UTC', 'Etc/UTC')} sent (due " in " ".join(sent)
+    assert "finished 120 seconds later)" in " ".join(sent)
+
     # A damaged reason, even one that is not text, reads the same way
     assert _findings(_bundle(last={"at": COPIED - 10, "ok": False, "reason": {"late": 1}})) == [
         f"Its last send was not made: {REASON_SERVICES}."
     ]
+
+
+def test_a_late_skip_is_set_beside_when_the_scheduler_started():
+    """A late skip shows when it was due, and when the scheduler running now started, as facts only."""
+    due, handled = COPIED - 10020, COPIED - 600
+    bundle = _bundle(last={"at": handled, "ok": False, "reason": "late", "due": due})
+
+    def show(moment):
+        return log_time(moment, "Etc/UTC", "Etc/UTC")
+
+    report = check_diagnostics(json.dumps(bundle))
+    skipped = f"Last       {show(handled)} not sent: {REASONS['late']} (due {show(due)}, skipped 9420 seconds later)"
+    assert skipped in report
+    # Without the scheduler's start, nothing more can be said
+    assert len(_findings(bundle)) == 1
+
+    # Running since before it was due: the facts, and where the log says why
+    bundle["server"]["scheduler_started"] = _utc(due - 60)
+    assert f"Scheduler  running since {show(due - 60)}" in check_diagnostics(json.dumps(bundle))
+    assert _findings(bundle)[1] == (
+        f"The scheduler running now started {show(due - 60)}, before it was due, yet handled it 9420 seconds "
+        "late. The server may have been asleep or paused, or every send thread busy; its log says "
+        '"Woke ... later than planned" for the first.'
+    )
+
+    # Started after it was due: it could not have sent it, but an earlier one may have been running
+    bundle["server"]["scheduler_started"] = _utc(handled - 30)
+    assert _findings(bundle)[1] == (
+        f"The scheduler running now only started {show(handled - 30)}, after it was due. No scheduler may have "
+        "been running then, or an earlier one stopped; its log shows when each started and stopped."
+    )
+
+    # Started again since the skip, so it cannot tell
+    bundle["server"]["scheduler_started"] = _utc(handled + 30)
+    assert len(_findings(bundle)) == 1
 
 
 def test_control_characters_are_escaped():

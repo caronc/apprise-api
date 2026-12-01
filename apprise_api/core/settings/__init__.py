@@ -502,15 +502,14 @@ def _read_web_auth_secret(path):
         return handle.read(WEB_AUTH_SECRET_MAX_BYTES).decode("utf-8").strip()
 
 
-def _web_auth_secret(config_dir):
+def _web_auth_secret(config_dir, runtime_secret):
     """Return this server's saved browser-login key, creating it on first use.
 
     - Kept beside the configurations, so every worker and restart shares it.
-    - If it cannot be read or saved, a key made for this run is used instead;
+    - If it cannot be read or saved, ``runtime_secret`` is used instead;
       logins then end whenever the server restarts.
     """
     path = os.path.join(config_dir, WEB_AUTH_SECRET_FILENAME)
-    runtime_secret = os.environ.get("APPRISE_WEB_AUTH_RUNTIME_SECRET") or secrets.token_urlsafe(48)
     try:
         saved = _read_web_auth_secret(path)
         if saved:
@@ -556,8 +555,16 @@ def _web_auth_secret(config_dir):
     return runtime_secret
 
 
+# A key made for this run; gunicorn makes it before starting its workers so
+# they all agree.
+_RUNTIME_WEB_AUTH_SECRET = os.environ.get("APPRISE_WEB_AUTH_RUNTIME_SECRET") or secrets.token_urlsafe(48)
+
+# Also signs the Review fingerprints in /json/urls, so every worker needs the
+# same key even when logins are off.
 APPRISE_WEB_AUTH_SECRET = os.environ.get("APPRISE_WEB_AUTH_SECRET") or (
-    _web_auth_secret(APPRISE_CONFIG_DIR) if APPRISE_AUTH_REQUIRED else secrets.token_urlsafe(48)
+    _web_auth_secret(APPRISE_CONFIG_DIR, _RUNTIME_WEB_AUTH_SECRET)
+    if APPRISE_AUTH_REQUIRED
+    else _RUNTIME_WEB_AUTH_SECRET
 )
 
 # Active browser sessions renew this 24-hour login window on each request.

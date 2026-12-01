@@ -225,7 +225,7 @@ class DetailTests(SimpleTestCase):
     def test_search_has_a_clear_button(self):
         """The service search uses the shared search box, with its own clear button."""
         content = self.client.get("/details").content.decode()
-        self.assertIn('class="btn-flat value-visibility-toggle list-search-clear"', content)
+        self.assertIn('class="btn-flat btn-icon value-visibility-toggle list-search-clear"', content)
         self.assertIn("function appriseWireListSearch(input, items, textOf, onFilter)", content)
         self.assertIn("appriseWireListSearch(\n    detailsSearch,", content)
 
@@ -285,7 +285,7 @@ class DetailTests(SimpleTestCase):
             content,
             r'<div class="notify-template-value-control concealed-field">\s+<input id="details-url"',
         )
-        self.assertRegex(content, r'id="details-copy"\s+class="btn-flat value-visibility-toggle"')
+        self.assertRegex(content, r'id="details-copy"\s+class="btn-flat btn-icon value-visibility-toggle"')
 
     def test_fields_are_checked_against_their_patterns(self):
         """The builder marks a field that does not fit its service's pattern, and says so under the URL."""

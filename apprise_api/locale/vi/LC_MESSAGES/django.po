@@ -418,7 +418,7 @@ msgid "How much this Config ID's user may save as reminders."
 msgstr "Người dùng của ID Cấu Hình này có thể lưu bao nhiêu lời nhắc."
 
 #: apprise_api/api/templates/auth.html:266
-#: apprise_api/api/templates/components/config_reminders_tab.html:21
+#: apprise_api/api/templates/components/config_reminders_tab.html:16
 msgid "Reminders used"
 msgstr "Số lời nhắc đã dùng"
 
@@ -590,6 +590,10 @@ msgstr "Ẩn Toàn bộ URL"
 #: apprise_api/api/templates/config.html:2510
 msgid "Copy URL to Clipboard"
 msgstr "Sao chép URL vào Bộ nhớ tạm"
+
+#: apprise_api/api/templates/config.html:2515
+msgid "Copy Full URL (Includes Credentials)"
+msgstr "Sao chép URL đầy đủ (bao gồm thông tin xác thực)"
 
 #: apprise_api/api/templates/auth.html:595
 #: apprise_api/api/templates/base.html:1311
@@ -795,6 +799,14 @@ msgstr "Đăng xuất"
 msgid "If Apprise has been useful to you, please consider supporting its development."
 msgstr "Nếu Apprise hữu ích cho bạn, vui lòng xem xét hỗ trợ phát triển của nó."
 
+#: apprise_api/api/templates/base.html:304
+msgid "Manage your Apprise configuration and reminders on this server, and send notifications with attachments, from your phone or tablet with the Apprise Mobile companion app."
+msgstr "Quản lý cấu hình và lời nhắc Apprise trên máy chủ này, và gửi thông báo kèm tệp đính kèm, từ điện thoại hoặc máy tính bảng bằng ứng dụng đồng hành Apprise Mobile."
+
+#: apprise_api/api/templates/base.html:306
+msgid "Check it out"
+msgstr "Xem ngay"
+
 #: apprise_api/api/templates/base.html:242
 msgid "GitHub Sponsors"
 msgstr "GitHub Nhà tài trợ"
@@ -874,6 +886,10 @@ msgstr "Apprise URL Trình Tạo"
 #: apprise_api/api/templates/login.html:88
 msgid "Get Apprise Mobile"
 msgstr "Lấy Apprise Mobile"
+
+#: apprise_api/api/templates/base.html:415
+msgid "Manage your Apprise configuration on this server from your phone or tablet"
+msgstr "Quản lý cấu hình Apprise của bạn trên máy chủ này từ điện thoại hoặc máy tính bảng"
 
 #: apprise_api/api/templates/base.html:377
 msgid "Support Development"
@@ -1242,6 +1258,10 @@ msgstr "Năm"
 msgid "Custom (crontab)"
 msgstr "Tùy chỉnh (crontab)"
 
+#: apprise_api/api/templates/components/reminder_shared_script.html:24
+msgid "Shown in {}"
+msgstr "Hiển thị theo {}"
+
 #: apprise_api/api/templates/components/config_reminders.html:208
 #: apprise_api/api/templates/components/config_reminders.html:217
 msgid "Drift"
@@ -1411,6 +1431,10 @@ msgstr "Chuỗi"
 msgid "Paused"
 msgstr "Đã tạm dừng"
 
+#: apprise_api/api/templates/components/reminder_shared_script.html:376
+msgid "Skipped"
+msgstr "Đã bỏ qua"
+
 #: apprise_api/api/templates/components/config_reminders_script.html:1857
 msgid "Clear this result"
 msgstr "Xóa kết quả này"
@@ -1454,9 +1478,13 @@ msgstr "Lời nhắc"
 msgid "All pre-saved notifications set to be sent at a later time are listed here."
 msgstr "Tất cả thông báo đã lưu để gửi sau được liệt kê ở đây."
 
-#: apprise_api/api/templates/components/config_reminders_tab.html:15
+#: apprise_api/api/templates/components/config_reminders_tab.html:36
 msgid "The scheduler is not running, so reminders are saved but not sent."
 msgstr "Bộ lập lịch không chạy, nên lời nhắc được lưu nhưng không được gửi."
+
+#: apprise_api/api/templates/components/config_reminders_tab.html:39
+msgid "Start it beside the web server with:"
+msgstr "Khởi động nó cùng máy chủ web bằng:"
 
 #: apprise_api/api/templates/components/config_reminders_tab.html:35
 #: apprise_api/api/templates/reminder_list.html:44
@@ -1474,8 +1502,12 @@ msgstr "Hiển thị giờ theo"
 
 #: apprise_api/api/templates/components/config_reminders_tab.html:62
 #: apprise_api/api/templates/components/config_reminders_tab.html:63
-msgid "Use my timezone"
-msgstr "Dùng múi giờ của tôi"
+msgid "Use my detected timezone"
+msgstr "Dùng múi giờ được phát hiện của tôi"
+
+#: apprise_api/api/templates/components/config_reminders_tab.html:90
+msgid "Use the configuration timezone"
+msgstr "Dùng múi giờ của cấu hình"
 
 #: apprise_api/api/templates/components/config_reminders_tab.html:77
 #: apprise_api/api/templates/config.html:686
@@ -1506,8 +1538,8 @@ msgid "Apprise Mobile connects your Android or iOS device to this server. Send a
 msgstr "Apprise Mobile kết nối thiết bị Android / iOS của bạn với máy chủ này. Gửi một tin nhắn, một bức ảnh bạn vừa chụp, hoặc bất kỳ tệp nào đến một điểm đến, một nhóm, hoặc tất cả những gì bạn đã cấu hình."
 
 #: apprise_api/api/templates/components/mobile_app_dialog.html:35
-msgid "Send notifications and attachments from your phone."
-msgstr "Gửi thông báo và tệp đính kèm từ điện thoại của bạn."
+msgid "Send notifications and attachments from your phone or tablet."
+msgstr "Gửi thông báo và tệp đính kèm từ điện thoại hoặc máy tính bảng."
 
 #: apprise_api/api/templates/components/mobile_app_dialog.html:36
 msgid "Scan the Apprise Mobile Quick Setup QR code to add this server and load a configuration."
@@ -2106,9 +2138,13 @@ msgstr "Cấu hình đã tải"
 msgid "Show only selected notification services"
 msgstr "Chỉ hiển thị các dịch vụ thông báo đã chọn"
 
-#: apprise_api/api/templates/config.html:434
-msgid "<span class=\"loaded-config-heading-status-text\"><span class=\"card-count\" data-count-format=\"plain\">0</span> notification(s) selected for sending</span>"
-msgstr "<span class=\"loaded-config-heading-status-text\"><span class=\"card-count\" data-count-format=\"plain\">0</span> thông báo được chọn để gửi</span>"
+#: apprise_api/api/templates/config.html:425
+msgid "Selected for sending"
+msgstr "Đã chọn để gửi"
+
+#: apprise_api/api/templates/config.html:431
+msgid "Show only selected"
+msgstr "Chỉ hiện mục đã chọn"
 
 #: apprise_api/api/templates/config.html:446
 msgid "Unsaved Configuration Changes"
@@ -2119,7 +2155,7 @@ msgstr "Thay đổi Cấu hình Chưa Lưu"
 msgid "The entries below were parsed from the configuration that was last saved, so they may not reflect your recent edits. Save them in the %(config_chip)s section to see the result here."
 msgstr "Các mục bên dưới được phân tích từ cấu hình đã lưu lần cuối, vì vậy chúng có thể không phản ánh các chỉnh sửa gần đây của bạn. Lưu chúng trong phần %(config_chip)s để xem kết quả ở đây."
 
-#: apprise_api/api/templates/config.html:452
+#: apprise_api/api/templates/config.html:424
 msgid "Review the parsed destinations below before sending."
 msgstr "Xem lại các điểm đến đã phân tích bên dưới trước khi gửi."
 
@@ -3554,6 +3590,10 @@ msgstr "Cấu hình này không cho phép thông báo không trạng thái"
 #, python-brace-format
 msgid "The {} field is invalid"
 msgstr "Trường {} không hợp lệ"
+
+#: apprise_api/api/views.py:7170
+msgid "A newer result has been saved since this one was shown"
+msgstr "Một kết quả mới hơn đã được lưu kể từ khi kết quả này được hiển thị"
 
 #: apprise_api/api/views.py:4608 apprise_api/api/views.py:4858
 #: apprise_api/api/views.py:5397

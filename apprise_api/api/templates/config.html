@@ -369,7 +369,7 @@
                            tabindex="-1"
                            rel="nofollow noopener noreferrer"
                            title="{% trans "Apprise URL Builder" %}"
-                           class="btn waves-effect waves-light config-url-builder-btn">
+                           class="btn btn-secondary waves-effect waves-light config-url-builder-btn">
                           <span class="config-url-builder-btn-label">{% trans "Apprise URL Builder" %}</span>
                           <i class="material-icons right">build</i>
                         </a>
@@ -384,7 +384,9 @@
                   {% endfor %}
                   <div class="config-form-actions">
                     {# Reaching this editor means the caller may save changes. #}
-                    <button class="btn waves-effect waves-light" type="submit" name="action">
+                    <button class="btn btn-primary waves-effect waves-light"
+                            type="submit"
+                            name="action">
                       {% trans "Save Configuration" %}
                       <i class="material-icons right">save</i>
                     </button>
@@ -417,23 +419,35 @@
                 </div>
               </div>
               <div class="section has-config">
-                <div class="loaded-config-heading page-section-heading">
-                  <h5>{% trans "Loaded Configuration" %}</h5>
-                  <div class="loaded-config-heading-meta page-section-heading__actions">
-                    <label class="review-selected-filter"
-                           title="{% trans "Show only selected notification services" %}">
-                      <input id="review-selected-filter-toggle"
-                             type="checkbox"
-                             aria-label="{% trans "Show only selected notification services" %}"
-                             disabled>
-                      <span class="review-selected-filter-track" aria-hidden="true">
-                        <span class="review-selected-filter-knob"></span>
-                      </span>
-                    </label>
-                    <p class="loaded-config-heading-status">
-                      {% blocktrans %}<span class="loaded-config-heading-status-text"><span class="card-count" data-count-format="plain">0</span> notification(s) selected for sending</span>{% endblocktrans %}
-                    </p>
+                {# The title, and a card with how many services are picked and a switch to list only those. #}
+                <div class="loaded-config-heading page-section-heading page-section-heading--stats">
+                  <div class="page-section-heading__copy">
+                    <h5>{% trans "Loaded Configuration" %}</h5>
+                    <p>{% trans "Review the parsed destinations below before sending." %}</p>
                   </div>
+                  <dl class="page-section-heading__card">
+                    <div>
+                      <dt>{% trans "Selected for sending" %}</dt>
+                      <dd>
+                        <span class="card-count" data-count-format="plain">0</span>
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>{% trans "Show only selected" %}</dt>
+                      <dd>
+                        <label class="review-selected-filter"
+                               title="{% trans "Show only selected notification services" %}">
+                          <input id="review-selected-filter-toggle"
+                                 type="checkbox"
+                                 aria-label="{% trans "Show only selected notification services" %}"
+                                 disabled>
+                          <span class="review-selected-filter-track" aria-hidden="true">
+                            <span class="review-selected-filter-knob"></span>
+                          </span>
+                        </label>
+                      </dd>
+                    </div>
+                  </dl>
                 </div>
                 <div id="review-unsaved-guidance"
                      class="notify-target-guidance review-unsaved-guidance"
@@ -449,7 +463,6 @@
                 </div>
                 <div class="loaded-config-tip">
                   <ul class="loaded-config-tip-list">
-                    <li>{% trans "Review the parsed destinations below before sending." %}</li>
                     <li>
                       {% blocktrans with notify_chip='<a href="#notify" class="tab-chip tab-chip-link"><i class="material-icons">announcement</i> '|add:notify_label|add:'</a>'|safe %}Select a tag (🏷️) on any entry to include it in {{ notify_chip }}.{% endblocktrans %}
                     </li>
@@ -524,7 +537,7 @@
                     <div class="notify-reminder-editing-body">
                       <strong data-reminder-editing-name></strong>
                       <button type="button"
-                              class="btn-flat notify-template-add notify-reminder-editing-cancel">
+                              class="btn-flat btn-secondary notify-template-add notify-reminder-editing-cancel">
                         <i class="material-icons" aria-hidden="true">close</i>
                         <span>{% trans "Cancel" %}</span>
                       </button>
@@ -574,7 +587,7 @@
                         </div>
                       </div>
                       <button id="notify-url-add"
-                              class="btn-flat notify-template-add"
+                              class="btn-flat btn-secondary notify-template-add"
                               type="button">
                         <i class="material-icons" aria-hidden="true">add</i>
                         <span>{% trans "Add URL" %}</span>
@@ -607,7 +620,7 @@
                       </div>
                     </div>
                     <button id="notify-template-add"
-                            class="btn-flat notify-template-add"
+                            class="btn-flat btn-secondary notify-template-add"
                             type="button">
                       <i class="material-icons" aria-hidden="true">add</i>
                       <span>{% trans "Add Value" %}</span>
@@ -653,7 +666,7 @@
                     <div class="notify-attachments-buttons">
                       {# A web address is sent as is, so the file is fetched fresh at send time. #}
                       <button id="notify-attach-add"
-                              class="btn-flat notify-template-add"
+                              class="btn-flat btn-secondary notify-template-add"
                               type="button">
                         <i class="material-icons" aria-hidden="true">link</i>
                         <span>{% trans "Add URL" %}</span>
@@ -674,14 +687,14 @@
                   {% include "components/config_reminders.html" %}
                 {% endif %}
                 <div class="notify-form-actions">
-                  <span class="btn btn-clear-form waves-effect waves-light">
+                  <span class="btn btn-danger btn-clear-form waves-effect waves-light">
                     <span class="btn-text">{% trans "Clear Form" %}</span>
                     <i class="material-icons">restore_page</i>
                   </span>
                   {# Opens the Reminder section, then saves the reminder; it reads Save Reminder while one is being changed. #}
                   {% if reminders_allowed %}
                     <button id="notify-add-reminder"
-                            class="btn waves-effect waves-light"
+                            class="btn btn-primary waves-effect waves-light"
                             type="button"
                             data-add-label="{% trans "Add Reminder" %}"
                             data-save-label="{% trans "Save Reminder" %}">
@@ -689,7 +702,9 @@
                       <i class="material-icons right">alarm_add</i>
                     </button>
                   {% endif %}
-                  <button class="btn waves-effect waves-light" type="submit" name="action">
+                  <button class="btn btn-primary waves-effect waves-light"
+                          type="submit"
+                          name="action">
                     {% trans "Send Notification" %}
                     <i class="material-icons right">send</i>
                   </button>
@@ -890,7 +905,6 @@
         codeEl.appendChild(document.createElement('wbr'));
       }
     });
-    codeEl.dataset.rawUrl = normalized;
   }
 
   {% include "components/notify_stream_script.html" %}
@@ -1062,6 +1076,8 @@
     const headers = {'X-Apprise-Log-Level': 'debug'};
     if (templated) {
       headers['X-Apprise-Notification-Index'] = String(entryIndex);
+      // The server refuses the test if the entry there has changed since
+      headers['X-Apprise-Notification-Fingerprint'] = entry.fingerprint;
     } else {
       target = '{% url "s_notify" %}';
       formData.append('urls', entry.testUrl);
@@ -1123,10 +1139,14 @@
     if (hasRows && oldMessage) {
       oldMessage.remove();
     } else if (!hasRows && !oldMessage) {
+      // An empty slot where the rows will go, with a small info icon.
       const message = document.createElement('p');
+      const icon = document.createElement('i');
       message.className = 'notify-template-empty';
-      message.textContent =
-        '{% trans "No template values are currently defined." %}';
+      icon.className = 'material-icons';
+      icon.setAttribute('aria-hidden', 'true');
+      icon.textContent = 'info';
+      message.append(icon, '{% trans "No template values are currently defined." %}');
       container.appendChild(message);
     }
   }
@@ -1220,7 +1240,7 @@
 
     const remove = document.createElement('button');
     remove.type = 'button';
-    remove.className = 'btn-flat notify-template-remove';
+    remove.className = 'btn-flat btn-danger notify-template-remove';
     remove.setAttribute('aria-label', '{% trans "Remove Template Value" %}');
     remove.setAttribute('title', '{% trans "Remove Template Value" %}');
     remove.innerHTML = '<i class="material-icons" aria-hidden="true">delete</i>';
@@ -2237,7 +2257,7 @@
     });
     // perform a tag retrieval; start with 'all'
     let tags = ['all'];
-    let jsonResponse = await appriseFetch('{% url "json_urls" key %}/?privacy=1', {
+    let jsonResponse = await appriseFetch('{% url "json_urls" key %}/?privacy=0', {
       method: 'GET',
     })
     if (jsonResponse.status == 204) {
@@ -2259,26 +2279,13 @@
     // configuration.
     const data = await jsonResponse.json();
 
-    // Prefill YAML defaults, which only the unmasked listing includes.
-    const defaultsResponse = await appriseFetch(
-      '{% url "json_urls" key %}/?privacy=0', {method: 'GET'}
-    );
-    if (defaultsResponse.status === 200) {
-      const defaultsData = await defaultsResponse.json();
-      (data.urls || []).forEach(function (entry, index) {
-        const source = (defaultsData.urls || [])[index];
-        if (source) {
-          // A card's test sends this exact URL on its own; the card shows
-          // the masked one.
-          entry.testUrl = source.url;
-        }
-        if (entry.template && source && source.template) {
-          // The masked listing withholds every default; take them from
-          // the unmasked one, which this editor may already read anyway.
-          entry.template = source.template;
-        }
-      });
-    }
+    // Cards show each URL with its passwords hidden. Test sends, and Copy
+    // copies, the full one, which comes from the same read so it always
+    // belongs to the card it sits on. This read also has the YAML defaults.
+    (data.urls || []).forEach(function (entry) {
+      entry.testUrl = entry.url;
+      entry.url = entry.privacy_url;
+    });
     const notifyTagOptions = buildNotifyTagOptions(data);
     const notifyTagOptionMap = notifyTagOptions.reduce(function (result, item) {
       result[item.token] = item;
@@ -2495,7 +2502,7 @@
       }
       meta.appendChild(metaRight);
       li.appendChild(meta);
-      // Header row: URL + copy button
+      // Header row: the URL, across the whole card
       let header = document.createElement('div');
       header.setAttribute('class', 'url-header');
       // URL text
@@ -2506,8 +2513,8 @@
       // Copy button
       let copyBtn = document.createElement('button');
       copyBtn.type = 'button';
-      copyBtn.setAttribute('class', 'copy-url-btn btn-flat btn-small');
-      copyBtn.setAttribute('title', '{% trans "Copy URL to Clipboard" %}');
+      copyBtn.setAttribute('class', 'copy-url-btn btn-flat btn-icon btn-small btn-secondary');
+      copyBtn.setAttribute('title', '{% trans "Copy Full URL (Includes Credentials)" %}');
       let copyIcon = document.createElement('i');
       copyIcon.setAttribute('class', 'material-icons');
       copyIcon.textContent = 'content_copy';
@@ -2515,9 +2522,9 @@
       copyBtn.addEventListener('click', function (e) {
         e.preventDefault();
         e.stopPropagation();
-        appriseCopyToClipboard(code.dataset.rawUrl || decodeHtmlEntities(entry.url), '{% trans "URL copied to clipboard" %}');
+        // The full URL, the same one Test sends
+        appriseCopyToClipboard(entry.testUrl, '{% trans "URL copied to clipboard" %}');
       }, false);
-      header.appendChild(copyBtn);
       li.appendChild(header);
 
       // Tag row
@@ -2579,7 +2586,7 @@
       }
       let testBtn = document.createElement('button');
       testBtn.type = 'button';
-      testBtn.setAttribute('class', 'review-test-btn btn-flat btn-small');
+      testBtn.setAttribute('class', 'review-test-btn btn-flat btn-icon btn-small btn-secondary');
       testBtn.setAttribute('title', '{% trans "Send Test Notification" %}');
       {% if not stateless_allowed %}
       // A test sends the URL through stateless /notify, which this caller may not use.
@@ -2610,18 +2617,14 @@
             });
           return;
         }
-        if (!entry.testUrl) {
-          // The unmasked listing could not be read, so there is no URL to send.
-          appriseFire({
-            title: '{% trans "Notification" %}',
-            html: '{% trans "Failed to send test notification." %}',
-            icon: 'error'
-          });
-          return;
-        }
         sendReviewTestNotification(entry, entryIndex, testBtn, {});
       }, false);
-      tagRow.appendChild(testBtn);
+      // Copy and test sit together at the end of the tag row, the way a
+      // reminder card groups its buttons.
+      let actions = document.createElement('div');
+      actions.setAttribute('class', 'review-actions');
+      actions.append(copyBtn, testBtn);
+      tagRow.appendChild(actions);
       li.appendChild(tagRow);
 
       urlList.appendChild(li);
@@ -2834,6 +2837,8 @@
     mtimeElement.dateTime = mtime;
     mtimeElement.textContent = mtime.replace('T', ' ');
     if (timezone && timezoneElement) timezoneElement.textContent = timezone;
+    // The Reminders tab's button for the configuration's timezone follows it.
+    if (timezone && window.__appriseConfigZoneChanged) window.__appriseConfigZoneChanged(timezone);
     timestamps.hidden = false;
   }
 
@@ -3059,7 +3064,7 @@
     field.appendChild(input);
 
     // Preview downloads the address through the server and shows it.
-    const preview = appriseIconButton('visibility', '{% trans "Preview" %}', 'btn-flat notify-attach-preview');
+    const preview = appriseIconButton('visibility', '{% trans "Preview" %}', 'btn-flat btn-secondary notify-attach-preview');
     preview.addEventListener('click', function () {
       if (notifyCheckAttachmentUrls() && notifyAttachValue(input)) {
         notifyPreviewAttachment(notifyAttachValue(input));
@@ -3067,7 +3072,7 @@
     });
 
     // Remove drops the row.
-    const remove = appriseIconButton('delete', '{% trans "Remove Attachment" %}', 'btn-flat notify-template-remove');
+    const remove = appriseIconButton('delete', '{% trans "Remove Attachment" %}', 'btn-flat btn-danger notify-template-remove');
     remove.addEventListener('click', function () {
       row.remove();
       notifyAttachmentUrlError(null);
@@ -3226,7 +3231,7 @@
     field.appendChild(input);
 
     // Remove drops the row.
-    const remove = appriseIconButton('delete', '{% trans "Remove URL" %}', 'btn-flat notify-template-remove');
+    const remove = appriseIconButton('delete', '{% trans "Remove URL" %}', 'btn-flat btn-danger notify-template-remove');
     remove.addEventListener('click', function () {
       notifyUrlError(input, null);
       row.remove();
@@ -3457,7 +3462,7 @@
       // A button to save the file. It is always plain bytes, so opening it in
       // a new tab saves it rather than running it as a page of this site.
       const download = document.createElement('a');
-      download.className = 'btn waves-effect waves-light notify-attach-download';
+      download.className = 'btn btn-secondary waves-effect waves-light notify-attach-download';
       download.href = previewUrl('application/octet-stream');
       download.download = name;
       download.innerHTML = '<i class="material-icons left" aria-hidden="true">file_download</i>';
@@ -3609,7 +3614,7 @@
     // Create our Browse button
     const browseBtn = document.createElement('button');
     browseBtn.type = 'button';
-    browseBtn.setAttribute('class', 'btn-flat notify-template-add btn-file');
+    browseBtn.setAttribute('class', 'btn-flat btn-secondary notify-template-add btn-file');
     browseBtn.textContent = '{% trans "Browse" %}';
 
     const icon = document.createElement('i');
@@ -3959,7 +3964,7 @@
     // Create copy button
     const copyBtn = document.createElement('button');
     copyBtn.type = 'button';
-    copyBtn.className = 'snippet-copy-btn btn-flat btn-small';
+    copyBtn.className = 'snippet-copy-btn btn-flat btn-icon btn-small';
     copyBtn.setAttribute('title', '{% trans "Copy command to Clipboard" %}');
     const icon = document.createElement('i');
     icon.className = 'material-icons';
@@ -4032,7 +4037,7 @@
       if (nodes.length) {
         const visibilityBtn = document.createElement('button');
         visibilityBtn.type = 'button';
-        visibilityBtn.className = 'snippet-visibility-btn btn-flat btn-small';
+        visibilityBtn.className = 'snippet-visibility-btn btn-flat btn-icon btn-small';
         visibilityBtn.setAttribute('aria-pressed', 'false');
         visibilityBtn.setAttribute('aria-label', '{% trans "Show Config ID" %}');
         visibilityBtn.setAttribute('title', '{% trans "Show Config ID" %}');

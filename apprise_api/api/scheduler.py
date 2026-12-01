@@ -51,6 +51,7 @@ import threading
 import time
 from types import FrameType
 from typing import Any
+from uuid import uuid4
 
 import apprise
 from dateblock import dateblock
@@ -509,12 +510,23 @@ class Scheduler:
                 while not self.dirty:
                     # Never sleep longer than RECHECK seconds at a time.
                     wake = int(time.time()) + RECHECK
-                    if due is not None and due <= wake:
-                        # The next reminder is due before the next check.
-                        wait_until(due)
+                    # The next reminder is due before the next check.
+                    reached = due is not None and due <= wake
+                    target = due if reached else wake
+                    wait_until(target)
+                    # Waking long after the planned time means the machine was
+                    # asleep or the process was paused; due reminders are late.
+                    overslept = int(time.time()) - target
+                    if overslept > RECHECK:
+                        logger.info(
+                            "REMINDER - %s - Woke %d seconds later than planned; the server was asleep or paused",
+                            MAIN_ACTOR,
+                            overslept,
+                        )
+
+                    if reached:
                         break
 
-                    wait_until(wake)
                     # Something changed without a signal, so scan again.
                     if ConfigCache.reminders_changed() != self.seen:
                         self.changed = True
@@ -717,6 +729,8 @@ class Scheduler:
                     if event.get("enabled", True) is not False:
                         event["enabled"] = False
                         event["last"] = {"at": now, "ok": False, "reason": "idle"}
+                        # A send claimed before the pause is not saved over it.
+                        event["revision"] = uuid4().hex
 
             # Each due event's next time is looked for after this moment.
             after = datetime.fromtimestamp(now, UTC)
@@ -728,8 +742,9 @@ class Scheduler:
                 if not _pending(event) or event["next"] > now or (not configured and needs_config(event)):
                     continue
 
-                # How many seconds past its time this event is.
-                late = now - event["next"]
+                # The time it was due, and how many seconds past it this is.
+                was_due = event["next"]
+                late = now - was_due
                 if late <= self.grace and len(jobs) >= room:
                     # No room in the pool; leave it due for the next scan.
                     self.backlog = True
@@ -770,10 +785,14 @@ class Scheduler:
                         self.grace,
                         log_time(event["next"], _zone(event)),
                     )
-                    event["last"] = {"at": now, "ok": False, "reason": "late"}
+                    event["last"] = {"at": now, "ok": False, "reason": "late", "due": was_due}
+                    event["handled"] = was_due
                     continue
 
-                logger.debug(
+                # On time is routine; a late send (after a busy pool, or the
+                # server being asleep) is worth noting.
+                logger.log(
+                    logging.INFO if late > RECHECK else logging.DEBUG,
                     "REMINDER - %s - Sending reminder %s, %d seconds after its time; next %s",
                     MAIN_ACTOR,
                     event.get("id"),
@@ -781,7 +800,7 @@ class Scheduler:
                     log_time(event["next"], _zone(event)),
                 )
                 # A copy, so later changes to the file cannot alter what is sent.
-                jobs.append(dict(event))
+                jobs.append((dict(event), was_due))
 
             if waiting:
                 logger.debug(
@@ -802,13 +821,13 @@ class Scheduler:
             # takes, so a move before the send starts cannot lose it.
             stored = (
                 ConfigCache.reminder_config(reminder_file)
-                if idle or any(needs_config(event) for event in jobs)
+                if idle or any(needs_config(event) for event, _was_due in jobs)
                 else None
             )
 
         # The file is saved, so it is now safe to send.
-        for event in jobs:
-            self.submit(self.send, reminder_file, event, stored)
+        for event, was_due in jobs:
+            self.submit(self.send, reminder_file, event, stored, was_due)
 
         if idle:
             self.submit(self.send_idle_notice, reminder_file, stored)
@@ -846,10 +865,17 @@ class Scheduler:
             stored=stored,
         )
 
-    def send(self, reminder_file: str, event: dict, stored: tuple[str | None, str | None] | None = None) -> None:
+    def send(
+        self,
+        reminder_file: str,
+        event: dict,
+        stored: tuple[str | None, str | None] | None = None,
+        due: int | None = None,
+    ) -> None:
         """Send one event and record how it went.
 
         - ``stored``: the configuration and its format, read when it was claimed.
+        - ``due``: the time it was due, kept with the result.
         - A configuration disabled while the send waited for a worker sends
           nothing, and the reminder is left as it is. The same goes for an
           access record that can no longer be read, since it may say disabled.
@@ -882,7 +908,7 @@ class Scheduler:
         # Save the result on the reminder, read fresh in case it was changed.
         reason = outcome.get("reason")
         with ConfigCache.reminder_guard():
-            if self.record(reminder_file, event, ok, reason=reason):
+            if self.record(reminder_file, event, ok, reason=reason, due=due):
                 return
 
         # Its Config ID may have moved while it was sending, or it was removed.
@@ -898,14 +924,18 @@ class Scheduler:
                 continue
 
             with ConfigCache.reminder_guard():
-                if self.record(other, event, ok, reason=reason):
+                if self.record(other, event, ok, reason=reason, due=due):
                     return
 
     @staticmethod
-    def record(reminder_file: str, event: dict, ok: bool, reason: str | None = None) -> bool:
+    def record(reminder_file: str, event: dict, ok: bool, reason: str | None = None, due: int | None = None) -> bool:
         """Save how a send went on its reminder; the caller holds the lock.
 
         - ``reason``: why it could not be sent, when that is known.
+        - ``due``: the time it was due, so the result shows how late it went.
+        - A send is not saved when, while it was sending, the reminder was
+          removed and added again, given a new time or start, or paused, or a
+          later time was sent or skipped.
         - Returns whether the file holds the reminder.
         """
         # Read fresh under the lock; the file may have changed while sending.
@@ -917,8 +947,30 @@ class Scheduler:
         if saved is None or saved.get("created") != event.get("created"):
             return False
 
-        # When it went out, whether every service took it, and why not when known.
-        saved["last"] = {"at": int(time.time()), "ok": ok, **({"reason": reason} if reason else {})}
+        # Each reminder gets its own ``revision`` when added, and a new one
+        # with a new time or start or a pause, so a send claimed before any of
+        # these is not saved.
+        if saved.get("revision") != event.get("revision"):
+            return True
+
+        # ``handled`` is the latest time of this schedule sent or skipped. A
+        # slow send for that time or before is not saved. Clearing the result
+        # keeps it, and a reminder saved by an older release has none yet.
+        handled = saved.get("handled")
+        if due is not None and isinstance(handled, int) and handled >= due:
+            return True
+
+        # When it went out, whether every service took it, why not when known,
+        # and when it was due.
+        saved["last"] = {
+            "at": int(time.time()),
+            "ok": ok,
+            **({"reason": reason} if reason else {}),
+            **({"due": due} if due is not None else {}),
+        }
+        if due is not None:
+            saved["handled"] = due
+
         if not ConfigCache.write_reminders(reminder_file, events):
             logger.warning("REMINDER - %s - Could not record how reminder %s went", _actor(), event.get("id"))
 

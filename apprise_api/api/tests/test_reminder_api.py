@@ -36,10 +36,12 @@ from urllib.parse import urlencode
 from zoneinfo import ZoneInfo
 
 from api import utils as runtime_utils, views as runtime_views
+from api.scheduler import Scheduler
 import apprise
 from dateblock import DRIFT_MAX, DRIFT_MIN
 from django.conf import settings
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.http import UnreadablePostError
 from django.http.request import RequestDataTooBig
 from django.test import RequestFactory, SimpleTestCase
 from django.test.client import BOUNDARY, encode_multipart
@@ -103,6 +105,11 @@ class ReminderTestCase(SimpleTestCase):
         """Return the reminders saved on disk."""
         return ConfigCache.read_reminders(ConfigCache.reminder_path(self.key))
 
+    def shown(self):
+        """Return the reminders saved on disk as the API shows them, without what only the scheduler keeps."""
+        hidden = runtime_views.REMINDER_HIDDEN_FIELDS
+        return [{name: value for name, value in event.items() if name not in hidden} for event in self.stored()]
+
     def age_url_views(self):
         """Mark every reminder's saved URL views as made by an older Apprise."""
         with ConfigCache.reminder_guard():
@@ -147,7 +154,7 @@ class ReminderCrudTests(ReminderTestCase):
         again = self.add({**_DAILY, "id": chosen, "name": "Changed"})
         self.assertEqual(again.status_code, 200)
         self.assertEqual(loads(again.content)["reminder"], added)
-        self.assertEqual(self.stored(), [added])
+        self.assertEqual(self.shown(), [added])
 
         # Plain text callers get the short message and the same ID
         again = self.add({**_DAILY, "id": chosen}, headers={"Accept": "text/plain"})
@@ -183,21 +190,104 @@ class ReminderCrudTests(ReminderTestCase):
         self.assertEqual(self.stored(), [])
 
     def test_last_result_can_be_cleared(self):
-        """Sending last as null forgets how the last send went; any other value is refused."""
+        """Null, or the result as it was listed, forgets how the last send went."""
         rid = loads(self.add().content)["reminder"]["id"]
+        shown = {"at": int(time.time()), "ok": False, "due": int(time.time()) - 5}
         with ConfigCache.reminder_guard():
             events = self.stored()
-            events[0]["last"] = {"at": int(time.time()), "ok": False}
+            events[0].update(last=shown, handled=shown["due"])
             self.assertTrue(ConfigCache.write_reminders(ConfigCache.reminder_path(self.key), events))
 
         path = f"/reminder/{self.key}/{rid}/"
-        response = self.send("patch", path, {"last": {"ok": True}})
+        response = self.send("patch", path, {"last": "yes"})
         self.assertEqual(loads(response.content)["field"], "last")
-        self.assertFalse(self.stored()[0]["last"]["ok"])
 
-        cleared = loads(self.send("patch", path, {"last": None}).content)["reminder"]
+        # A result that is no longer the latest, such as one replaced since it
+        # was shown, leaves the latest alone
+        response = self.send("patch", path, {"last": {**shown, "ok": True}})
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(loads(response.content)["field"], "last")
+        self.assertEqual(self.stored()[0]["last"], shown)
+
+        cleared = loads(self.send("patch", path, {"last": shown}).content)["reminder"]
         self.assertIsNone(cleared["last"])
         self.assertEqual(cleared["name"], _DAILY["name"])
+        # The scheduler still knows which time it is done with; nobody else sees it
+        self.assertEqual(self.stored()[0]["handled"], shown["due"])
+        self.assertNotIn("handled", cleared)
+
+        # Null clears whatever is there
+        with ConfigCache.reminder_guard():
+            events = self.stored()
+            events[0]["last"] = shown
+            self.assertTrue(ConfigCache.write_reminders(ConfigCache.reminder_path(self.key), events))
+
+        self.assertIsNone(loads(self.send("patch", path, {"last": None}).content)["reminder"]["last"])
+
+    def test_a_send_still_going_when_the_schedule_changes_is_not_recorded(self):
+        """A new time saved during a send, even one set back again, keeps that send's result out."""
+        reminder_file = ConfigCache.reminder_path(self.key)
+        moved = {**_DAILY["when"], "cron": "0 0 10"}
+
+        for changes, recorded in (([{"when": moved}, {"when": _DAILY["when"]}], False), ([{"body": "Again"}], True)):
+            rid = loads(self.add().content)["reminder"]["id"]
+            path = f"/reminder/{self.key}/{rid}/"
+            # The reminder as the scheduler claimed it
+            claimed = runtime_views.find_reminder(self.stored(), rid)
+
+            # Each edit's answer, checked once the send is done
+            answers = []
+
+            def edit(*_args, changes=changes, path=path, answers=answers, **_kwargs):
+                # Saved from the web page while the send is still going
+                answers.extend(self.send("patch", path, change).status_code for change in changes)
+                return True
+
+            with self.subTest(changes=changes), patch("api.scheduler.deliver", side_effect=edit):
+                Scheduler(workers=1, grace=60).send(reminder_file, claimed, due=int(time.time()) - 5)
+                self.assertEqual(answers, [200] * len(changes))
+                saved = runtime_views.find_reminder(self.stored(), rid)
+                # Set back to the time it was claimed with, or never moved
+                self.assertEqual(saved["when"], claimed["when"])
+                # Any other change while it sends keeps its result
+                self.assertEqual(saved["last"] is not None, recorded)
+
+        # Neither the revision nor the time it is done with is ever shown
+        listed = loads(self.client.get(f"/reminder/{self.key}/").content)["reminders"]
+        self.assertTrue(all("revision" not in event and "handled" not in event for event in listed))
+
+    def test_a_reminder_added_again_never_takes_the_old_ones_send(self):
+        """Removed and added again with the same ID in the same second, it keeps no result of the old one."""
+        chosen = "b" * 32
+        now = int(time.time())
+        with patch("api.views.time.time", return_value=now):
+            self.add({**_DAILY, "id": chosen})
+            claimed = runtime_views.find_reminder(self.stored(), chosen)
+            self.assertEqual(self.send("delete", f"/reminder/{self.key}/{chosen}/").status_code, 204)
+            self.add({**_DAILY, "id": chosen})
+
+        added = runtime_views.find_reminder(self.stored(), chosen)
+        self.assertEqual(added["created"], claimed["created"])
+        with patch("api.scheduler.deliver", return_value=True):
+            Scheduler(workers=1, grace=60).send(ConfigCache.reminder_path(self.key), claimed, due=now - 5)
+
+        self.assertIsNone(runtime_views.find_reminder(self.stored(), chosen)["last"])
+
+    def test_a_reminder_retimed_to_now_records_its_send(self):
+        """A one-off moved to this very second is sent and its result kept."""
+        rid = loads(self.add().content)["reminder"]["id"]
+        now = int(time.time())
+        moment = datetime.fromtimestamp(now, ZoneInfo("Etc/UTC")).strftime("%Y-%m-%dT%H:%M:%S")
+        with patch("api.views.time.time", return_value=now):
+            response = self.send("patch", f"/reminder/{self.key}/{rid}/", {"when": {"tz": "Etc/UTC", "at": moment}})
+        self.assertEqual(response.status_code, 200)
+
+        # Claimed and sent within the same second it was moved in
+        claimed = runtime_views.find_reminder(self.stored(), rid)
+        with patch("api.scheduler.deliver", return_value=True):
+            Scheduler(workers=1, grace=60).send(ConfigCache.reminder_path(self.key), claimed, due=now)
+
+        self.assertEqual(runtime_views.find_reminder(self.stored(), rid)["last"]["due"], now)
 
     def test_reminder_round_trip(self):
         """A reminder is added, listed, read, changed and removed."""
@@ -209,7 +299,7 @@ class ReminderCrudTests(ReminderTestCase):
         self.assertEqual(added["name"], "Standup")
         self.assertEqual(added["type"], "info")
         self.assertGreater(added["next"], time.time())
-        self.assertEqual(self.stored(), [added])
+        self.assertEqual(self.shown(), [added])
 
         listed = loads(self.client.get(f"/reminder/{self.key}/").content)["reminders"]
         self.assertEqual(listed, [added])
@@ -500,6 +590,12 @@ class ReminderUrlTests(ReminderTestCase):
             ConfigCache.write_reminders(ConfigCache.reminder_path(self.key), events)
         self.client.get(f"/reminder/{self.key}/")
         self.assertEqual(len(self.stored()[0]["url_views"]["ids"]), 1)
+
+    def test_a_stored_configuration_that_cannot_be_read_has_no_targets(self):
+        """A reminder for a saved YAML file Apprise cannot read is told it has nothing to send to."""
+        self.assertTrue(ConfigCache.put(self.key, "tag: !!bool x\nurls:\n  - json://localhost\n", "yaml"))
+        response = self.add(_DAILY)
+        self.assertEqual((response.status_code, loads(response.content)["field"]), (400, "urls"))
 
     def test_urls_can_be_kept_by_their_id(self):
         """An edit can keep URLs it only knows hidden, by ID, beside new ones."""
@@ -983,6 +1079,55 @@ class ReminderDefaultTests(ReminderTestCase):
         self.assertEqual(added["name"], "Hi")
         self.assertEqual(added["when"], {"tz": settings.TIME_ZONE, "at": "2099-01-01T00:00:00"})
 
+    def test_configuration_timezone_is_used_when_none_is_given(self):
+        """A reminder naming no timezone takes its configuration's, when saved, changed or previewed."""
+        config = "asset:\n  timezone: Asia/Kolkata\nurls:\n  - json://localhost\n"
+        self.assertTrue(ConfigCache.put(self.key, config, "yaml"))
+        added = loads(self.add({"body": "Hi", "when": {"at": "2099-01-01"}}).content)["reminder"]
+        self.assertEqual(added["when"], {"tz": "Asia/Kolkata", "at": "2099-01-01T00:00:00"})
+
+        changed = self.send("patch", f"/reminder/{self.key}/{added['id']}/", {"when": {"at": "2099-02-01"}})
+        self.assertEqual(loads(changed.content)["reminder"]["when"]["tz"], "Asia/Kolkata")
+
+        # Kolkata is half an hour off UTC, so its next full hour falls on a UTC half hour
+        preview = self.client.get(f"/reminder/{self.key}/preview/", headers={"Accept": "application/json"})
+        self.assertEqual(loads(preview.content)["next"][0] % 3600, 1800)
+
+    def test_configuration_timezone_is_only_read_when_needed_and_before_the_lock(self):
+        """A reminder naming its timezone never reads the configuration's; one naming none reads it before the lock."""
+        config = "asset:\n  timezone: Asia/Kolkata\nurls:\n  - json://localhost\n"
+        self.assertTrue(ConfigCache.put(self.key, config, "yaml"))
+        held = []
+        seen = []
+        real_lock = runtime_views._reminder_lock
+        real_zone = runtime_views._config_timezone
+
+        @contextmanager
+        def lock():
+            held.append(True)
+            try:
+                with real_lock():
+                    yield
+            finally:
+                held.pop()
+
+        def zone(content, config_format):
+            # Whether the reminder lock was held while the configuration was read.
+            seen.append(bool(held))
+            return real_zone(content, config_format)
+
+        with patch.object(runtime_views, "_reminder_lock", lock), patch.object(runtime_views, "_config_timezone", zone):
+            added = loads(self.add({"body": "Hi", "when": {"tz": "Etc/UTC", "at": "2099-01-01"}}).content)["reminder"]
+            path = f"/reminder/{self.key}/{added['id']}/"
+            for change in ({"name": "Renamed"}, {"when": {"tz": "Etc/UTC", "at": "2099-03-01"}}):
+                self.assertEqual(self.send("patch", path, change).status_code, 200, change)
+            self.assertEqual(seen, [])
+
+            # Naming none: read once, before the lock
+            changed = self.send("patch", path, {"when": {"at": "2099-04-01"}})
+            self.assertEqual(loads(changed.content)["reminder"]["when"]["tz"], "Asia/Kolkata")
+            self.assertEqual(seen, [False])
+
     def test_null_fields_take_their_defaults(self):
         """Every field set to null is saved as if it were left out."""
         nulls = dict.fromkeys(
@@ -1459,16 +1604,22 @@ class ReminderTestSendTests(ReminderTestCase):
         event = loads(self.add({**_DAILY, "template": {"room": "ops"}}).content)["reminder"]
         path = f"/reminder/{self.key}/{event['id']}/test/"
 
-        with patch.object(apprise.Apprise, "notify", return_value=notify_result()) as notify:
+        cache = runtime_views.ConfigCache
+        with (
+            patch.object(apprise.Apprise, "notify", return_value=notify_result()) as notify,
+            patch.object(cache, "reminder_config", wraps=cache.reminder_config) as read,
+        ):
             response = self.send("post", path)
             body = loads(b"".join(response.streaming_content))
 
         self.assertEqual(response.status_code, 200)
+        # The configuration is read once, for both the send and its log times
+        self.assertEqual(read.call_count, 1)
         self.assertEqual(body["error"], None)
         self.assertIn("details", body)
         self.assertEqual(notify.call_args.kwargs["template"], {"room": "ops"})
         # The schedule is not changed by a test send
-        self.assertEqual(self.stored(), [event])
+        self.assertEqual(self.shown(), [event])
 
         # Without JSON, the answer is plain text, as from /notify
         with patch.object(apprise.Apprise, "notify", return_value=notify_result(success=False)):
@@ -1480,6 +1631,21 @@ class ReminderTestSendTests(ReminderTestCase):
 
         missing = f"/reminder/{self.key}/{'0' * 32}/test/"
         self.assertEqual(self.send("post", missing).status_code, 404)
+
+    def test_send_now_to_its_own_urls_skips_the_configuration(self):
+        """A reminder sent only to its own URLs never reads the configuration."""
+        event = loads(self.add({**_DAILY, "urls": ["json://one.example"]}).content)["reminder"]
+
+        cache = runtime_views.ConfigCache
+        with (
+            patch.object(apprise.Apprise, "notify", return_value=notify_result()),
+            patch.object(cache, "reminder_config", wraps=cache.reminder_config) as read,
+        ):
+            response = self.send("post", f"/reminder/{self.key}/{event['id']}/test/")
+            b"".join(response.streaming_content)
+
+        self.assertEqual(response.status_code, 200)
+        read.assert_not_called()
 
     def test_send_now_with_a_live_log(self):
         """A test send can stream each service's log and the result, like /notify."""
@@ -1494,7 +1660,7 @@ class ReminderTestSendTests(ReminderTestCase):
         self.assertIn("event: result", body)
         self.assertIn('"status": "SUCCESS"', body)
         self.assertEqual(notify.call_args.args[0], "Time to meet")
-        self.assertEqual(self.stored(), [event])
+        self.assertEqual(self.shown(), [event])
 
         # Nothing it could send through
         with patch("api.scheduler.prepare_send", return_value=None):
@@ -1630,6 +1796,7 @@ class ReminderPreviewTests(ReminderTestCase):
             ("cron=0+0+9&limit=0", "limit"),
             ("cron=0+0+9&limit=26", "limit"),
             ("tz=Mars/Base", "when"),
+            ("cron=0+9+*+*+*&isc=maybe", "isc"),
         ):
             response = self.preview(query)
             self.assertEqual(response.status_code, 400, query)
@@ -1893,10 +2060,10 @@ class ReminderOverviewTests(ReminderTestCase):
         self.assertRegex(html, r'Open a configuration from the <a href="/cfg/?" class="tab-chip tab-chip-link">')
         # A note rather than a warning
         self.assertIn('class="notify-target-guidance notify-target-guidance--info reminder-empty"', html)
-        # Each card's times share its last row with the buttons
+        # Each card's last result shares its bottom row with the buttons
         self.assertIn("footer.className = 'reminder-card-footer';", html)
-        self.assertIn("times.className = 'reminder-card-times';", html)
-        self.assertIn("footer.append(times, reminderActions(reminder, page));", html)
+        self.assertIn("footer.append(reminderResultPill(reminder.last));", html)
+        self.assertIn("footer.append(reminderActions(reminder, page));", html)
         # A search finds a reminder by its title, and is hidden while there are none
         self.assertIn('id="reminder-list-search"', html)
         self.assertIn("No reminders match your search.", html)
@@ -2700,6 +2867,11 @@ class ReminderFormTests(ReminderTestCase):
             self.assertEqual((changed["title"], changed["body"]), ("Moved", "Time to meet"))
             self.assertEqual((changed["when"], changed["enabled"]), (_DAILY["when"], True))
 
+        # Each yes and no spelling, including the "on" a ticked checkbox sends
+        for value, enabled in (("on", True), ("TRUE", True), (" 1 ", True), ("off", False), ("No", False)):
+            changed = loads(self.form("patch", path, {"enabled": value}).content)["reminder"]
+            self.assertEqual(changed["enabled"], enabled, value)
+
         replaced = loads(self.form("put", path, {"body": "New", "at": "2099-01-01 09:00"}).content)["reminder"]
         self.assertEqual((replaced["title"], replaced["when"]["at"]), ("", "2099-01-01T09:00:00"))
 
@@ -2710,11 +2882,13 @@ class ReminderFormTests(ReminderTestCase):
         self.assertEqual(loads(response.content)["field"], "when")
 
     def test_a_form_with_unreadable_values_names_the_field(self):
-        """A number or template value that cannot be read is refused on its own field."""
+        """A number, yes or no, or template value that cannot be read is refused on its own field."""
         path = f"/reminder/{self.key}/"
         for fields, field in (
             ({"drift": "soon"}, "drift"),
             ({"count": "twice"}, "count"),
+            ({"enabled": "maybe"}, "enabled"),
+            ({"cron": "0 9 * * *", "isc": "sometimes"}, "isc"),
             ({"every": "days", "interval": "two"}, "when"),
             ({"every": "months", "months": "Jan"}, "when"),
             ({"template[room]": ["a", "b"]}, "template"),
@@ -2734,6 +2908,17 @@ class ReminderFormTests(ReminderTestCase):
             response = self.form("patch", f"/reminder/{self.key}/{rid}/", {"title": "Moved"})
 
         self.assertEqual(response.status_code, 431)
+
+    def test_a_body_cut_off_part_way_is_refused(self):
+        """A body the client stopped sending part way is refused, as a form or as JSON."""
+        rid = loads(self.add().content)["reminder"]["id"]
+        path = f"/reminder/{self.key}/{rid}/"
+        cut = UnreadablePostError("The client went away")
+        with patch("django.http.request.HttpRequest.body", new_callable=PropertyMock, side_effect=cut):
+            change = {"title": "Moved"}
+            for response in (self.form("patch", path, change), self.send("patch", path, change)):
+                self.assertEqual(response.status_code, 400)
+                self.assertIn(b"could not be read", response.content)
 
     @override_settings(APPRISE_AUTH_REQUIRED=True, APPRISE_BASIC_AUTH_TOKEN=_MASTER_TOKEN, APPRISE_USER="master")
     def test_limits_refuse_plain_form_fields(self):
@@ -2804,6 +2989,71 @@ class ReminderLimitsTests(ReminderTestCase):
         # Limits are sent as JSON
         response = self.client.post(f"/reminder/{self.key}/limits/", data={"reminders": 3}, headers=_MASTER)
         self.assertEqual(response.status_code, 400)
+
+    @override_settings(TIME_ZONE="Europe/Paris")
+    def test_configuration_timezone_is_the_default(self):
+        """A YAML configuration's asset timezone is the default; anything else keeps the server's."""
+
+        def zone(content, config_format="yaml"):
+            self.assertTrue(ConfigCache.put(self.key, content, config_format))
+            return loads(self.limits().content)["rules"]["timezone"]
+
+        # Start with nothing remembered from other tests
+        runtime_views._apprise_timezone.cache_clear()
+        urls = "urls:\n  - json://localhost\n"
+        self.assertEqual(zone("asset:\n  timezone: America/Toronto\n" + urls), "America/Toronto")
+        # The tz alias, and the UTC spellings Apprise accepts
+        self.assertEqual(zone("asset:\n  tz: utc\n" + urls), "UTC")
+        # timezone wins over tz, as it does in Apprise
+        self.assertEqual(zone("asset:\n  tz: Asia/Tokyo\n  timezone: America/Toronto\n" + urls), "America/Toronto")
+
+        # Kept as the server's
+        for content in (
+            "asset:\n  timezone: Mars/Olympus\n" + urls,
+            "asset:\n  app_id: Ops\n" + urls,
+            "asset:\n  - timezone: America/Toronto\n" + urls,
+            "asset:\n  timezone: [America/Toronto]\n" + urls,
+            # Nested deeper than YAML can write back out
+            "asset:\n  timezone: {}x{}\n".format("[" * 400, "]" * 400) + urls,
+            "asset: [\n",
+            # A date that does not exist, which YAML cannot build
+            "asset:\n  timezone: 2026-13-45\n" + urls,
+            # Typed values YAML cannot build, each raising a different error
+            "asset:\n  timezone: !!timestamp x\n" + urls,
+            "asset:\n  timezone: !!bool x\n" + urls,
+            "asset:\n  timezone: !!int ''\n" + urls,
+            "- json://localhost\n",
+            urls,
+        ):
+            self.assertEqual(zone(content), "Europe/Paris", content)
+
+        # Spaces around a name are dropped, as Apprise drops them
+        self.assertEqual(zone('asset:\n  timezone: "  America/Toronto  "\n' + urls), "America/Toronto")
+
+        # A name too long to be one, or holding a line break or a control
+        # character, is never handed to Apprise, so it never reaches the log
+        with patch("api.views.ConfigBase.config_parse_yaml") as parse:
+            for value in ('"{}"'.format("A" * 65), '"America/\\nToronto"', '"America/\\x07Toronto"'):
+                self.assertEqual(zone("asset:\n  timezone: {}\n".format(value) + urls), "Europe/Paris", value)
+        parse.assert_not_called()
+
+        # Some Apprise releases raise for a malformed name, such as a path
+        with patch("apprise.config.base.ConfigBase.config_parse_yaml", side_effect=ValueError("not a timezone")):
+            self.assertEqual(zone("asset:\n  timezone: a//b\n" + urls), "Europe/Paris")
+
+        # A name is only looked up once, whether Apprise knows it or not
+        with patch("api.views.ConfigBase.config_parse_yaml") as parse:
+            self.assertEqual(zone("asset:\n  timezone: America/Toronto\n" + urls), "America/Toronto")
+            self.assertEqual(zone("asset:\n  timezone: Mars/Olympus\n" + urls), "Europe/Paris")
+        parse.assert_not_called()
+
+        # A name Apprise does not know keeps whatever the server's is now
+        with override_settings(TIME_ZONE="Asia/Tokyo"):
+            self.assertEqual(zone("asset:\n  timezone: Mars/Olympus\n" + urls), "Asia/Tokyo")
+
+        self.assertEqual(zone("json://localhost", "text"), "Europe/Paris")
+        ConfigCache.clear(self.key)
+        self.assertEqual(loads(self.limits().content)["rules"]["timezone"], "Europe/Paris")
 
     @override_settings(APPRISE_REMINDER_USER_MIN_INTERVAL=60, TIME_ZONE="America/Toronto")
     def test_limits_list_the_reminder_rules(self):
@@ -3366,7 +3616,7 @@ class ReminderPageTests(ReminderTestCase):
             # Picking the same day or hour again unpicks it
             "reminderUnpicked = reminderPicked;",
             # The last send of a reminder with times to come can be cleared
-            "body: JSON.stringify({last: null})",
+            "body: JSON.stringify({last: reminder.last})",
             # The URL Builder opens in a new tab and is not followed
             'rel="nofollow noopener noreferrer">Click here</a> to get help constructing',
             # The untagged choice is a switch, like the others on the page
@@ -3385,7 +3635,7 @@ class ReminderPageTests(ReminderTestCase):
             'data-reminder-from="reminder-date"',
             "A Year Later",
             "reminder-picker-quick button:not([hidden])",
-            "if (!date && set === 'end' && reminderUpcomingTimes.length) {",
+            "if (!date && set === 'end' && reminderUpcomingTimes.length && reminderZoneKnown(zone)) {",
             # A holiday sent once is not a series
             "reminderIsOneOff(reminder.when) || reminder.count === 1",
             # Clear Form refills the start and timezone once the form is reset
@@ -3454,17 +3704,17 @@ class ReminderPageTests(ReminderTestCase):
         html = self.page()
         self.assertRegex(html, r'<label for="reminder-view-zone">Show times in:</label>')
         self.assertIn('aria-controls="reminder-view-zone-list"', html)
-        self.assertRegex(html, r'id="reminder-view-zone-reset"[^>]+aria-label="Use my timezone"')
+        self.assertRegex(html, r'id="reminder-view-zone-reset"[^>]+aria-label="Use my detected timezone"')
         # Option text has no spaces around it, or the dropdown shows them
         self.assertRegex(html, r'<option value="seconds"[^>]*>Seconds</option>')
         self.assertIn("listMonth,timeGridWeek,dayGridMonth,reminderAll", html)
         self.assertIn("buttonText: 'All'", html)
         # Calendar times show seconds only for a reminder whose times need them.
         self.assertIn("reminderShowsSeconds(props.reminder.when, props.reminder.start)", html)
-        # List rows show the tags and mark a failed send; finished reminders keep their buttons
+        # List rows show the tags and mark a failed send; every past row keeps its buttons
         self.assertIn("None (untagged services only)", html)
         self.assertIn("' is-failed'", html)
-        self.assertIn("props.past && !reminder.next", html)
+        self.assertIn("const clear = reminder.next && reminderButton(", html)
         # The start picks seconds, including a holiday's time of day; the end time does not
         self.assertEqual(len(re.findall(r"data-reminder-seconds\s+aria-haspopup", html)), 1)
         self.assertIn("reminder-picker-second", html)
@@ -3548,6 +3798,64 @@ class ReminderPageTests(ReminderTestCase):
         panel = css[css.index(".notify-attach-blocked {") :]
         self.assertIn("text-align: start;", panel[: panel.index("}")])
 
+    def test_spent_times_are_drawn_as_outlines(self):
+        """A time already sent keeps its reminder's colour, but as an outline rather than filled."""
+        css = (Path(settings.BASE_DIR) / "static" / "css" / "base.css").read_text(encoding="utf-8")
+        for rule in (
+            # Week view: no fill, its colour on the edge and text
+            "--fc-event-bg-color: var(--reminder-card-bg);\n  --fc-event-text-color: var(--fc-event-border-color);",
+            # Month view: a ring instead of a dot
+            "#reminders .fc .reminder-event-past .fc-daygrid-event-dot {",
+            # List: no fill and a dashed edge, while hovering aside
+            "#reminders .fc .fc-list-event.reminder-event-past:not(:hover) td {\n  background: transparent;",
+            "border-top: 1px dashed var(--reminder-spent-edge);",
+        ):
+            self.assertIn(rule, css)
+
+    def test_calendar_controls_read_as_a_sub_heading(self):
+        """The calendar's toolbar has the heading's gradient and stays in sight on a wider screen."""
+        css = (Path(settings.BASE_DIR) / "static" / "css" / "base.css").read_text(encoding="utf-8")
+        toolbar = css[css.index("#reminders .fc .fc-header-toolbar {") :]
+        toolbar = toolbar[: toolbar.index("}")]
+        self.assertIn("var(--section-heading-start),", toolbar)
+        self.assertNotIn("border-left", toolbar)
+        wide = css[css.index("@media (min-width: 601px) {\n  #reminders .fc .fc-header-toolbar {") :]
+        self.assertIn("position: sticky;", wide[: wide.index("}")])
+        # "Show times in" and the search share a row of their own in the toolbar, each filling half until
+        # it is too narrow for both
+        row = css[css.index("#reminders .fc-header-toolbar .reminder-toolbar-row {") :]
+        self.assertIn("flex: 1 1 100%;", row[: row.index("}")])
+        halves = "#reminders .fc-header-toolbar .reminder-view-zone,\n"
+        halves += "#reminders .fc-header-toolbar #reminder-search-filter {"
+        self.assertIn(halves + "\n  flex: 1 1 24rem;", css)
+        # No gap above the first day or below the last
+        self.assertIn("border-spacing: 0 0.35rem;\n  /* The spacing only belongs between rows", css)
+        self.assertIn("  margin: -0.35rem 0;\n}", css)
+        # A result keeps its colour while its row is hovered
+        failed = "var(--reminder-failed-soft)"
+        self.assertIn(f"background: linear-gradient({failed}, {failed}) var(--reminder-card-bg);", css)
+        # The list has no frame; each day is a rounded band, set apart from the day before
+        self.assertIn("#reminders .fc-theme-standard .fc-list {\n  border: 0;", css)
+        self.assertIn("#reminders .fc .fc-list-day:not(:first-child)>th {\n  padding-top: 0.75rem;", css)
+        # Its date and weekday are centred in the band
+        self.assertIn("#reminders .fc .fc-list-day-cushion {\n  display: flex;\n  align-items: center;", css)
+        self.assertIn("#reminders .fc .fc-list-day-cushion::after {\n  display: none;", css)
+        # The usage card spans the heading once it no longer fits beside the title
+        narrow = "@container (max-width: 40rem) {\n  .page-section-heading__card {\n    flex-basis: 100%;"
+        self.assertIn(narrow, css)
+        # A spent time hovers in the same grey as a paused one, in both themes
+        for theme in ("theme-light.css", "theme-dark.css"):
+            colours = (Path(settings.BASE_DIR) / "static" / "css" / theme).read_text(encoding="utf-8")
+            paused = colours[colours.index("#reminders .fc .is-paused {") :]
+            grey = re.search(r"--reminder-event-hover: (#[0-9a-f]+);", paused).group(1)
+            self.assertIn(f"#reminders .fc .reminder-event-past {{\n  --reminder-event-hover: {grey};", colours, theme)
+        # Cards have no bar down the side either
+        card = css[css.index("#reminders .reminder-card {") :]
+        self.assertNotIn("border-left", card[: card.index("}")])
+        # List rows carry their reminder's colour as a tint, without a bar down the side
+        row = css[css.index("#reminders .fc .fc-list-event .fc-list-event-time {") :]
+        self.assertNotIn("border-left", row[: row.index("}")])
+
     def test_preview_never_offers_a_file_as_a_page_of_this_site(self):
         """A previewed file is only shown typed when it is a safe picture, sound or video; Download is plain bytes."""
         html = self.page()
@@ -3572,6 +3880,13 @@ class ReminderPageTests(ReminderTestCase):
         html = self.page()
         self.assertIn('id="notify-add-reminder"', html)
         self.assertIn('id="reminder-usage-count"', html)
+        # The usage figures are a card inside the tab's heading, after its title
+        tab = html[html.index('<div id="reminders"') :]
+        heading = tab[tab.index('class="page-section-heading') : tab.index('id="reminder-scheduler-notice"')]
+        self.assertIn('class="reminder-usage page-section-heading__card"', heading)
+        self.assertLess(heading.index("page-section-heading__copy"), heading.index("page-section-heading__card"))
+        # Add Reminder follows the card, and the administrator has it too
+        self.assertLess(heading.index("page-section-heading__card"), heading.index('id="reminder-heading-add"'))
         # The full attachment space alert waits, hidden, on the tab and in the Reminder section
         self.assertEqual(html.count('class="notify-target-guidance reminder-space-full"'), 2)
 
@@ -3590,6 +3905,7 @@ class ReminderPageTests(ReminderTestCase):
         self.assertTrue(ConfigCache.set_access(self.key, "public"))
         html = self.page()
         self.assertIn('<a href="#reminders"', html)
+        self.assertIn('id="reminder-heading-add"', html)
         self.assertIn('id="notify-add-reminder"', html)
         self.assertNotIn('id="reminder-usage-count"', html)
         self.assertNotIn('class="notify-target-guidance reminder-space-full"', html)
@@ -3658,11 +3974,143 @@ class ReminderPageTests(ReminderTestCase):
         self.assertNotRegex(self.page(), locked)
 
     def test_scheduler_notice(self):
-        """The tab says when no scheduler is running to send reminders."""
-        notice = "The scheduler is not running, so reminders are saved but not sent."
-        self.assertIn(notice, self.page())
+        """The tab says when no scheduler is running, and checks again each time it opens."""
+        notice = re.compile(r'<div id="reminder-scheduler-notice"\s+class="reminder-notice"\s+role="note"\s*(hidden)?>')
+        page = self.page()
+        self.assertIsNone(notice.search(page).group(1))
+        self.assertIn("The scheduler is not running, so reminders are saved but not sent.", page)
+        # Kept on the page but hidden, so opening the tab can show it later
         with patch("api.views.ConfigCache.scheduler_running", return_value=True):
-            self.assertNotIn(notice, self.page())
+            self.assertEqual(notice.search(self.page()).group(1), "hidden")
+
+        # Opening the tab asks the server again
+        self.assertIn(f"status: '/status/{self.key}'", page)
+        self.assertIn("reminderElement('reminder-scheduler-notice').hidden = status.scheduler_running;", page)
+        self.assertIn("    reminderCheckScheduler();\n  };", page)
+
+    def test_tab_icons_match_and_line_up_with_their_labels(self):
+        """Each tab's icon takes its label's colour in both themes, and sits level with the label."""
+        static = Path(settings.BASE_DIR) / "static" / "css"
+        for theme in ("theme-light.css", "theme-dark.css"):
+            css = (static / theme).read_text(encoding="utf-8")
+            self.assertIn("body .tabs .tab a i {\n  color: inherit !important;", css, theme)
+
+        css = (static / "base.css").read_text(encoding="utf-8")
+        self.assertIn("line-height: 1;\n  transform: translateY(1px);", css)
+        # With no label beside it, an icon stays in the middle of its tab
+        self.assertIn("font-size: 1.45rem;\n  transform: none;", css)
+
+    def test_times_in_another_timezone_are_tagged(self):
+        """A reminder in another timezone than "Show times in" gets a tag naming the one its times use."""
+        page = self.page()
+        self.assertIn("const reminderShownIn = 'Shown in {}';", page)
+        own = "if (reminderViewZone === ((reminder.when || {}).tz || reminderServerZone)) {\n      return null;"
+        self.assertIn(own, page)
+        # At the end of a calendar row's last line
+        self.assertIn("const shown = reminderShownInTag(reminder);\n    if (shown) {\n      who.append(shown);", page)
+        # On a card's Next line, which spans the card, even when it has no next time
+        self.assertIn("const shown = reminderShownInTag(reminder);\n    if (shown) {\n      next.append(shown);", page)
+        self.assertIn("card.append(next);", page)
+
+    def test_a_finished_card_sits_back(self):
+        """A finished card gets a striped fill, softer text and a grey status; its result keeps its colour."""
+        self.assertIn("(finished ? ' is-finished' : '')", self.page())
+        static = Path(settings.BASE_DIR) / "static" / "css"
+        css = (static / "base.css").read_text(encoding="utf-8")
+        card = css[css.index("#reminders .reminder-card.is-finished {") :]
+        self.assertIn("var(--reminder-finished-stripe)", card[: card.index("}")])
+        status = css[css.index("#reminders .reminder-card.is-finished .reminder-card-header .reminder-status {") :]
+        self.assertIn("var(--reminder-finished-soft)", status[: status.index("}")])
+        # A paused card's colour is for its own status, not its last result
+        self.assertIn("#reminders .reminder-card.is-paused .reminder-card-header .reminder-status {", css)
+        for theme in ("theme-dark.css", "theme-light.css"):
+            colours = (static / theme).read_text(encoding="utf-8")
+            for name in ("--reminder-finished-stripe:", "--reminder-finished-soft:"):
+                self.assertIn(name, colours, theme)
+
+    def test_a_last_send_shows_as_a_coloured_result(self):
+        """A card and a calendar row show how the last send went as a pill: an icon, a word, and its reason."""
+        page = self.page()
+        self.assertIn("function reminderResultPill(last) {", page)
+        for look, icon, word in (
+            ("''", "check_circle", "Sent"),
+            ("' is-warning'", "skip_next", "Skipped"),
+            ("' is-warning'", "pause_circle_filled", "Paused"),
+            ("' is-failed'", "error", "Failed"),
+        ):
+            self.assertIn(f"[{look}, '{icon}', '{word}']", page)
+        # The full reason is read aloud and shown when hovered
+        self.assertIn("spoken.className = 'sr-only';\n    spoken.textContent = reason;", page)
+        self.assertIn("pill.title = reason;", page)
+        self.assertIn("footer.append(reminderResultPill(reminder.last));", page)
+        self.assertIn("row.append(reminderResultPill(reminder.last));", page)
+        # A row still to come says whether its reminder is active or paused
+        self.assertIn("row.append(reminderPill('', 'pause_circle_filled', 'Paused'));", page)
+        self.assertIn("row.append(reminderPill(' is-upcoming', 'schedule', 'Active'));", page)
+        self.assertIn("function reminderPill(look, icon, word, reason = word) {", page)
+        # Each icon is one the bundled font has; any other name shows as wide text
+        codepoints = (Path(settings.BASE_DIR) / "static" / "iconfont" / "codepoints").read_text(encoding="utf-8")
+        glyphs = {line.split()[0] for line in codepoints.splitlines() if line.strip()}
+        for icon in ("check_circle", "skip_next", "pause_circle_filled", "error", "schedule"):
+            self.assertIn(icon, glyphs)
+        css = (Path(settings.BASE_DIR) / "static" / "css" / "base.css").read_text(encoding="utf-8")
+        self.assertIn("#reminders .reminder-status.is-warning {\n  color: var(--reminder-paused);", css)
+        self.assertIn("#reminders .fc .fc-list-event .reminder-status.is-warning {", css)
+        upcoming = css[css.index("#reminders .fc .fc-list-event .reminder-status.is-upcoming {") :]
+        self.assertIn("border-color: var(--reminder-accent);", upcoming[: upcoming.index("}")])
+        # Compact, on one line, with its icon and word centred
+        pill = css[css.index("#reminders .reminder-result {") :]
+        for rule in ("display: inline-flex;", "align-items: center;", "white-space: nowrap;"):
+            self.assertIn(rule, pill[: pill.index("}")])
+        # On a card it sits at the left of the bottom row, centred beside the buttons
+        footer = css[css.index("#reminders .reminder-card-footer {") :]
+        self.assertIn("align-items: center;", footer[: footer.index("}")])
+
+    def test_calendar_rows_stick_under_the_toolbar(self):
+        """While scrolling, the calendar's header rows stop under the toolbar and hide what passes beneath them."""
+        page = self.page()
+        # The toolbar's height is kept up to date as its controls wrap
+        self.assertIn("reminderToolbarWatch.observe(toolbar);", page)
+        self.assertIn("style.setProperty('--reminder-toolbar-height'", page)
+        css = (Path(settings.BASE_DIR) / "static" / "css" / "base.css").read_text(encoding="utf-8")
+        toolbar = css[css.index("  #reminders .fc .fc-header-toolbar {\n    position: sticky;") :]
+        # Above the calendar's own sticky rows, which FullCalendar puts at 3
+        self.assertIn("z-index: 4;", toolbar[: toolbar.index("}")])
+        self.assertIn(
+            "  #reminders .fc .fc-scrollgrid-section-sticky>*,\n"
+            "  #reminders .fc .fc-list-sticky .fc-list-day>* {\n"
+            "    top: var(--reminder-toolbar-height, 0px);",
+            css,
+        )
+        # A list's day band sits above the buttons of the times passing beneath it
+        band = css[css.index("#reminders .fc .fc-list-day>th {") :]
+        self.assertIn("z-index: 2;", band[: band.index("}")])
+        self.assertIn("background: var(--fc-page-bg-color);", band[: band.index("}")])
+        # Each sticky row has the page's own colour, so nothing shows through it
+        for theme, colour in (("theme-light.css", "#ffffff"), ("theme-dark.css", "#17181c")):
+            colours = (Path(settings.BASE_DIR) / "static" / "css" / theme).read_text(encoding="utf-8")
+            self.assertIn(f"--fc-page-bg-color: {colour};", colours, theme)
+
+    def test_timezone_moves_into_the_calendar_toolbar(self):
+        """ "Show times in" and the search move into the calendar's toolbar, and back whenever it is drawn again."""
+        page = self.page()
+        self.assertIn("if (toolbar && row.parentElement !== toolbar) {\n      toolbar.prepend(row);", page)
+        # The search sits in the same row as "Show times in"
+        tab = page[page.index('<div class="reminder-toolbar-row">') :]
+        self.assertLess(tab.index('class="reminder-view-zone"'), tab.index('id="reminder-search-filter"'))
+        self.assertIn("    reminderCalendar.render();\n    reminderZoneInToolbar();", page)
+        self.assertIn("      datesSet: function (info) {\n        reminderZoneInToolbar();", page)
+
+    @override_settings(APPRISE_AUTH_REQUIRED=True, APPRISE_BASIC_AUTH_TOKEN=_MASTER_TOKEN, APPRISE_USER="master")
+    def test_scheduler_notice_tells_the_administrator_how_to_start_it(self):
+        """Only the administrator is shown the command that starts the scheduler."""
+        command = "<code>python manage.py scheduler</code>"
+        self.assertTrue(ConfigCache.set_auth(self.key, "alice", "secret", access="user"))
+        self.sign_in("alice", "secret", self.key)
+        self.assertNotIn(command, self.page())
+
+        self.sign_in("master", "pass")
+        self.assertIn(command, self.page())
 
     @override_settings(APPRISE_AUTH_REQUIRED=True, APPRISE_BASIC_AUTH_TOKEN=_MASTER_TOKEN, APPRISE_USER="master")
     def test_reset_access_offers_to_keep_reminders(self):
@@ -3798,12 +4246,18 @@ class ReminderDiagnosticsTests(ReminderTestCase):
             self.assertEqual(self.client.get(f"/reminder/{self.key}/{rid}/diagnostics/").status_code, 403)
 
     def test_each_reminder_offers_its_diagnostics(self):
-        """Reminder cards and past calendar rows offer Diagnostics, and every failure reason has words."""
+        """Reminder cards and every calendar row offer Diagnostics, and every failure reason has words."""
         html = self.client.get(f"/cfg/{self.key}", headers={"Accept": "text/html"}).content.decode()
         self.assertIn("reminderDiagnosticsButton(page.itemUrl(reminder.id, 'diagnostics/'))", html)
-        # A last result's row, and a finished reminder's row through the card's own buttons
-        self.assertEqual(html.count("reminderDiagnosticsButton(reminderItemUrl(reminder.id, 'diagnostics/'))"), 1)
-        self.assertIn("const actions = reminderActions(reminder, reminderPage);", html)
+        # Upcoming rows follow the card's order, so their buttons line up with past rows
+        send = "reminderSendButton(reminderItemUrl(reminder.id, 'test/')),\n"
+        self.assertIn(send + "        reminderDiagnosticsButton(reminderItemUrl(reminder.id, 'diagnostics/')),", html)
+        # Every past row uses the card's own buttons; a reminder with times
+        # still to come clears just that result instead of being deleted
+        self.assertIn("const actions = reminderActions(reminder, reminderPage, clear);", html)
+        # A double click on a past row, away from its buttons, opens the reminder
+        self.assertIn("if (!e.target.closest('button')) {\n          reminderPage.onEdit(reminder);", html)
+        self.assertIn("if (!remove && (reminder.enabled === false || reminder.next)) {", html)
         # Coloured by the page's highlighter, keeping its indentation
         self.assertIn("code.innerHTML = hljs.highlight(shown, {language: 'json'}).value;", html)
         # Links to how to read them, and reads left to right

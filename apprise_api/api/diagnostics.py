@@ -90,8 +90,11 @@ DIAGNOSTICS_FIELDS = (
 )
 
 # Reminder fields saved as a UNIX timestamp, written out as a date and time.
-# ``skip`` (a list of them) and ``last.at`` are too.
+# ``skip`` (a list of them) is too, and ``LAST_TIME_FIELDS`` in ``last``.
 TIME_FIELDS = ("next", "occurrence", "created", "updated")
+
+# The times in ``last``: when it was handled, and when it was due.
+LAST_TIME_FIELDS = ("at", "due")
 
 # What stands in for a redacted name, tag or URL.
 REDACTED = "(redacted)"
@@ -233,8 +236,9 @@ def reminder_diagnostics(reminder_file: str, event: dict, now: int, privacy: boo
     if isinstance(reminder.get("skip"), list):
         reminder["skip"] = [_written(due) for due in reminder["skip"]]
 
-    if isinstance(reminder.get("last"), dict) and "at" in reminder["last"]:
-        reminder["last"] = {**reminder["last"], "at": _written(reminder["last"]["at"])}
+    last = reminder.get("last")
+    if isinstance(last, dict):
+        reminder["last"] = {**last, **{name: _written(last[name]) for name in LAST_TIME_FIELDS if name in last}}
 
     if privacy:
         _redact(reminder)
@@ -254,6 +258,7 @@ def reminder_diagnostics(reminder_file: str, event: dict, now: int, privacy: boo
         access = "unreadable"
 
     seen = ConfigCache.reminder_seen(reminder_file)
+    running, started = ConfigCache.scheduler_status()
     return {
         "format": DIAGNOSTICS_FORMAT,
         "copied": _written(now),
@@ -261,7 +266,8 @@ def reminder_diagnostics(reminder_file: str, event: dict, now: int, privacy: boo
             # The copy time on the server's own clock, the one its log lines use.
             "time": datetime.fromtimestamp(now).astimezone().isoformat(timespec="seconds"),
             "tz": settings.TIME_ZONE,
-            "scheduler_running": ConfigCache.scheduler_running(),
+            "scheduler_running": running,
+            "scheduler_started": _written(started),
             "grace": settings.APPRISE_REMINDER_GRACE,
             "idle_days": settings.APPRISE_REMINDER_IDLE_DAYS,
             "workers": settings.APPRISE_REMINDER_WORKERS,
@@ -324,12 +330,14 @@ def _read(text: str) -> dict:
     skips = event.get("skip") if isinstance(event.get("skip"), list) else []
     event["skip"] = [due for due in map(_read_time, skips) if due is not None]
     if isinstance(event.get("last"), dict):
-        event["last"]["at"] = _read_time(event["last"].get("at"))
+        for name in LAST_TIME_FIELDS:
+            event["last"][name] = _read_time(event["last"].get(name))
 
     if isinstance(bundle.get("upcoming"), list):
         bundle["upcoming"] = [_read_time(due) for due in bundle["upcoming"]]
 
     bundle["config"]["last_used"] = _read_time(bundle["config"].get("last_used"))
+    bundle["server"]["scheduler_started"] = _read_time(bundle["server"].get("scheduler_started"))
     return bundle
 
 
@@ -430,13 +438,41 @@ def check_diagnostics(text: str) -> list[str]:
         # as services that did not take it.
         reason = last.get("reason")
         why = REASONS.get(reason, REASON_SERVICES) if isinstance(reason, str) else REASON_SERVICES
-        report.append(f"Last       {show(last.get('at'))} {'sent' if last.get('ok') else 'not sent: ' + why}")
+        handled, was_due = last.get("at"), last.get("due")
+        line = f"Last       {show(handled)} {'sent' if last.get('ok') else 'not sent: ' + why}"
+        # Older results do not say when they were due.
+        delay = handled - was_due if isinstance(handled, int) and isinstance(was_due, int) else None
+        # A late skip is saved when the scheduler reached it; any other result
+        # once the send finished, so its time includes sending.
+        done = "skipped" if reason == "late" else "finished"
+        report.append(line if delay is None else f"{line} (due {show(was_due)}, {done} {delay} seconds later)")
         if not last.get("ok"):
             findings.append(f"Its last send was not made: {why}.")
+
+        # When the scheduler running now started, beside when it was due and
+        # when it was handled. These are facts only: the scheduler's log says
+        # what actually held it up. One started after the skip says nothing.
+        started = server.get("scheduler_started")
+        if reason == "late" and delay is not None and isinstance(started, int):
+            if started <= was_due:
+                findings.append(
+                    f"The scheduler running now started {show(started)}, before it was due, yet handled it "
+                    f"{delay} seconds late. The server may have been asleep or paused, or every send thread busy; "
+                    'its log says "Woke ... later than planned" for the first.'
+                )
+
+            elif started <= handled:
+                findings.append(
+                    f"The scheduler running now only started {show(started)}, after it was due. No scheduler may "
+                    "have been running then, or an earlier one stopped; its log shows when each started and stopped."
+                )
 
     # Whether the server would send it at all.
     if not server.get("scheduler_running"):
         findings.append("No scheduler was running, so no reminder was being sent.")
+
+    elif isinstance(server.get("scheduler_started"), int):
+        report.append(f"Scheduler  running since {show(server['scheduler_started'])}")
 
     # Its own clock and its TZ setting disagreeing points at a timezone set up wrong.
     local = server.get("time")
