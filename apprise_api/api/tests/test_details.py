@@ -28,6 +28,7 @@ from unittest import mock
 from apprise.manager_plugins import NotificationManager
 from django.test import SimpleTestCase, override_settings
 
+from .. import utils
 from ..utils import service_turned_off
 
 N_MGR = NotificationManager()
@@ -332,3 +333,30 @@ class DetailTests(SimpleTestCase):
 
         with override_settings(APPRISE_ALLOW_SERVICES="", APPRISE_DENY_SERVICES=""):
             self.assertFalse(service_turned_off(["json"]))
+
+    def test_unknown_service_names_are_logged_once(self):
+        """An unknown allow or deny entry is logged once and otherwise ignored."""
+        with (
+            mock.patch.object(utils, "_REPORTED_SERVICE_NAMES", set()),
+            override_settings(APPRISE_ALLOW_SERVICES="", APPRISE_DENY_SERVICES="form, jsnn, 9bad"),
+            self.assertLogs("django", level="WARNING") as logs,
+        ):
+            # The known entry still works, however often the list is read
+            self.assertTrue(service_turned_off(["form"]))
+            self.assertFalse(service_turned_off(["json"]))
+
+        # Each mistake was reported once
+        self.assertEqual(len(logs.output), 2)
+        self.assertIn("APPRISE_DENY_SERVICES lists 'jsnn'", logs.output[0])
+        self.assertIn("APPRISE_DENY_SERVICES lists '9bad'", logs.output[1])
+
+        with (
+            mock.patch.object(utils, "_REPORTED_SERVICE_NAMES", set()),
+            override_settings(APPRISE_ALLOW_SERVICES="json, nosuch"),
+            self.assertLogs("django", level="WARNING") as logs,
+        ):
+            self.assertFalse(service_turned_off(["json"]))
+            self.assertTrue(service_turned_off(["form"]))
+
+        self.assertEqual(len(logs.output), 1)
+        self.assertIn("APPRISE_ALLOW_SERVICES lists 'nosuch'", logs.output[0])

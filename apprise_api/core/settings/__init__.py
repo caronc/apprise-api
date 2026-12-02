@@ -610,12 +610,13 @@ APPRISE_STATELESS_MODE = "enabled" if env_bool("APPRISE_STATELESS_MODE", default
 
 # Our Apprise Deny List
 # - By default we disable all non-remote calling services
+# - Printers are disabled too, so callers cannot print on the local network
 # - You do not need to identify every schema supported by the service you
 #   wish to disable (only one).  For example, if you were to specify
 #   xml, that would include the xmls entry as well (or vs versa)
 APPRISE_DENY_SERVICES = os.environ.get(
     "APPRISE_DENY_SERVICES",
-    ",".join(("windows", "dbus", "gnome", "macosx", "syslog")),
+    ",".join(("windows", "dbus", "gnome", "macosx", "syslog", "cups", "ipp")),
 )
 
 # Our Apprise Exclusive Allow List
