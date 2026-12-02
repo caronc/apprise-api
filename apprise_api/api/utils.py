@@ -3107,11 +3107,42 @@ def config_key_header_present_but_invalid(request: HttpRequest) -> bool:
 SERVICE_NAME_RE = re.compile(r"^(?P<name>[a-z][a-z0-9]+)", re.IGNORECASE)
 
 
-def _service_names(value: str) -> list[str]:
-    """Return the schemas named in an allow or deny list."""
-    # Each entry is matched once; entries that name no schema are skipped.
-    matches = (SERVICE_NAME_RE.match(x) for x in re.split(r"[ ,]+", value))
-    return [match.group("name").lower() for match in matches if match]
+# Allow and deny list entries already warned about.  The lists are read on
+# every request, so each mistake is only logged once.
+_REPORTED_SERVICE_NAMES: set[tuple[str, str]] = set()
+
+
+def _service_names(value: str, setting: str) -> list[str]:
+    """Return the schemas named in the allow or deny list ``setting``.
+
+    An entry that is not a known schema is logged once and otherwise ignored.
+    """
+    names = []
+    for entry in re.split(r"[ ,]+", value):
+        if not entry:
+            # Separators on their own name nothing
+            continue
+
+        # Entries that name no schema at all are skipped
+        match = SERVICE_NAME_RE.match(entry)
+        name = match.group("name").lower() if match else None
+        if name:
+            names.append(name)
+
+        if (name and name in N_MGR) or (setting, entry) in _REPORTED_SERVICE_NAMES:
+            # A known schema, or a mistake that was already reported
+            continue
+
+        # A typo, or a schema this version of Apprise does not have, must
+        # never stop the server
+        _REPORTED_SERVICE_NAMES.add((setting, entry))
+        logger.warning(
+            "%s lists '%s', which is not a known schema; it is ignored.",
+            setting,
+            entry,
+        )
+
+    return names
 
 
 def apply_global_filters():
@@ -3119,10 +3150,10 @@ def apply_global_filters():
     # Apply Any Global Filters (if identified)
     #
     if settings.APPRISE_ALLOW_SERVICES:
-        N_MGR.enable_only(*_service_names(settings.APPRISE_ALLOW_SERVICES))
+        N_MGR.enable_only(*_service_names(settings.APPRISE_ALLOW_SERVICES, "APPRISE_ALLOW_SERVICES"))
 
     elif settings.APPRISE_DENY_SERVICES:
-        N_MGR.disable(*_service_names(settings.APPRISE_DENY_SERVICES))
+        N_MGR.disable(*_service_names(settings.APPRISE_DENY_SERVICES, "APPRISE_DENY_SERVICES"))
 
 
 def service_turned_off(schemas: list[str]) -> bool:
@@ -3132,10 +3163,10 @@ def service_turned_off(schemas: list[str]) -> bool:
     """
     names = {schema.lower() for schema in schemas}
     if settings.APPRISE_ALLOW_SERVICES:
-        return not names & set(_service_names(settings.APPRISE_ALLOW_SERVICES))
+        return not names & set(_service_names(settings.APPRISE_ALLOW_SERVICES, "APPRISE_ALLOW_SERVICES"))
 
     if settings.APPRISE_DENY_SERVICES:
-        return bool(names & set(_service_names(settings.APPRISE_DENY_SERVICES)))
+        return bool(names & set(_service_names(settings.APPRISE_DENY_SERVICES, "APPRISE_DENY_SERVICES")))
 
     return False
 
