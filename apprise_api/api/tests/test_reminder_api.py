@@ -3646,6 +3646,11 @@ class ReminderPageTests(ReminderTestCase):
             'data-reminder-pick="reminder-months"',
             f"/reminder/{self.key}/holidays'",
             "fullcalendar.global.min.js",
+            # FullCalendar's look comes from its own stylesheets and theme
+            "/s/css/fullcalendar.css?v=7.1.5",
+            "/s/css/fullcalendar-classic.css?v=7.1.5",
+            "/s/css/fullcalendar-classic-palette.css?v=7.1.5",
+            "/s/js/fullcalendar-theme-classic.global.min.js?v=7.1.5",
         ):
             self.assertIn(marker, html)
 
@@ -3696,7 +3701,7 @@ class ReminderPageTests(ReminderTestCase):
         # Like Notifications, the tab stays off until the configuration has a URL
         self.assertIn('li a[href="#notify"], .config-overview li a[href="#reminders"]', html)
         # The All view shows the same empty box as the calendar views
-        self.assertIn("'fc-list reminder-all-empty'", html)
+        self.assertIn("reminderAllEmpty.className = 'reminder-all-empty';", html)
         self.assertIn("No reminders have been added yet.", html)
 
     def test_reminders_tab_lists_all_and_picks_a_timezone(self):
@@ -3708,7 +3713,7 @@ class ReminderPageTests(ReminderTestCase):
         # Option text has no spaces around it, or the dropdown shows them
         self.assertRegex(html, r'<option value="seconds"[^>]*>Seconds</option>')
         self.assertIn("listMonth,timeGridWeek,dayGridMonth,reminderAll", html)
-        self.assertIn("buttonText: 'All'", html)
+        self.assertIn("buttons: {reminderAll: {text: 'All'}}", html)
         # Calendar times show seconds only for a reminder whose times need them.
         self.assertIn("reminderShowsSeconds(props.reminder.when, props.reminder.start)", html)
         # List rows show the tags and mark a failed send; every past row keeps its buttons
@@ -3803,57 +3808,64 @@ class ReminderPageTests(ReminderTestCase):
         css = (Path(settings.BASE_DIR) / "static" / "css" / "base.css").read_text(encoding="utf-8")
         for rule in (
             # Week view: no fill, its colour on the edge and text
-            "--fc-event-bg-color: var(--reminder-card-bg);\n  --fc-event-text-color: var(--fc-event-border-color);",
+            "--fc-classic-event-contrast: var(--fc-classic-event);",
+            "#reminders .reminder-calendar-block.reminder-event-past {\n  border-color: var(--fc-classic-event);\n"
+            "  background-color: var(--reminder-card-bg);",
             # Month view: a ring instead of a dot
-            "#reminders .fc .reminder-event-past .fc-daygrid-event-dot {",
+            "#reminders .reminder-event-past .reminder-calendar-dot {",
             # List: no fill and a dashed edge, while hovering aside
-            "#reminders .fc .fc-list-event.reminder-event-past:not(:hover) td {\n  background: transparent;",
-            "border-top: 1px dashed var(--reminder-spent-edge);",
+            "#reminders .reminder-calendar-list .reminder-event-past:not(:hover) {\n  background: transparent;",
+            "border: 1px dashed var(--reminder-spent-edge);",
         ):
             self.assertIn(rule, css)
 
     def test_calendar_controls_read_as_a_sub_heading(self):
         """The calendar's toolbar has the heading's gradient and stays in sight on a wider screen."""
         css = (Path(settings.BASE_DIR) / "static" / "css" / "base.css").read_text(encoding="utf-8")
-        toolbar = css[css.index("#reminders .fc .fc-header-toolbar {") :]
+        toolbar = css[css.index("#reminders .reminder-calendar-toolbar {") :]
         toolbar = toolbar[: toolbar.index("}")]
         self.assertIn("var(--section-heading-start),", toolbar)
         self.assertNotIn("border-left", toolbar)
-        wide = css[css.index("@media (min-width: 601px) {\n  #reminders .fc .fc-header-toolbar {") :]
+        wide = css[css.index("@media (min-width: 601px) {\n  #reminders .reminder-calendar-toolbar {") :]
         self.assertIn("position: sticky;", wide[: wide.index("}")])
         # "Show times in" and the search share a row of their own in the toolbar, each filling half until
         # it is too narrow for both
-        row = css[css.index("#reminders .fc-header-toolbar .reminder-toolbar-row {") :]
+        row = css[css.index("#reminders .reminder-calendar-toolbar .reminder-toolbar-row {") :]
         self.assertIn("flex: 1 1 100%;", row[: row.index("}")])
-        halves = "#reminders .fc-header-toolbar .reminder-view-zone,\n"
-        halves += "#reminders .fc-header-toolbar #reminder-search-filter {"
+        halves = "#reminders .reminder-calendar-toolbar .reminder-view-zone,\n"
+        halves += "#reminders .reminder-calendar-toolbar #reminder-search-filter {"
         self.assertIn(halves + "\n  flex: 1 1 24rem;", css)
-        # No gap above the first day or below the last
-        self.assertIn("border-spacing: 0 0.35rem;\n  /* The spacing only belongs between rows", css)
-        self.assertIn("  margin: -0.35rem 0;\n}", css)
+        # Rows and days are spaced only between each other, not above the first or below the last
+        days = "#reminders .reminder-calendar-day-body {"
+        self.assertIn(days + "\n  display: flex;\n  flex-direction: column;\n  gap: 0.35rem;", css)
         # A result keeps its colour while its row is hovered
         failed = "var(--reminder-failed-soft)"
         self.assertIn(f"background: linear-gradient({failed}, {failed}) var(--reminder-card-bg);", css)
         # The list has no frame; each day is a rounded band, set apart from the day before
-        self.assertIn("#reminders .fc-theme-standard .fc-list {\n  border: 0;", css)
-        self.assertIn("#reminders .fc .fc-list-day:not(:first-child)>th {\n  padding-top: 0.75rem;", css)
-        # Its date and weekday are centred in the band
-        self.assertIn("#reminders .fc .fc-list-day-cushion {\n  display: flex;\n  align-items: center;", css)
-        self.assertIn("#reminders .fc .fc-list-day-cushion::after {\n  display: none;", css)
+        self.assertIn("#reminders .reminder-calendar-list,\n#reminder-calendar .reminder-all-view {\n  border: 0;", css)
+        self.assertIn(
+            "#reminders .reminder-calendar-day:not(:first-child) .reminder-calendar-day-header::before {\n"
+            "  top: 0.75rem;",
+            css,
+        )
+        # Its date and weekday sit in a rounded band drawn behind them
+        band = css[css.index("#reminders .reminder-calendar-day-header::before {") :]
+        self.assertIn("border-radius: 7px;", band[: band.index("}")])
         # The usage card spans the heading once it no longer fits beside the title
         narrow = "@container (max-width: 40rem) {\n  .page-section-heading__card {\n    flex-basis: 100%;"
         self.assertIn(narrow, css)
         # A spent time hovers in the same grey as a paused one, in both themes
         for theme in ("theme-light.css", "theme-dark.css"):
             colours = (Path(settings.BASE_DIR) / "static" / "css" / theme).read_text(encoding="utf-8")
-            paused = colours[colours.index("#reminders .fc .is-paused {") :]
+            paused = colours[colours.index("#reminders .reminder-calendar-root .is-paused {") :]
             grey = re.search(r"--reminder-event-hover: (#[0-9a-f]+);", paused).group(1)
-            self.assertIn(f"#reminders .fc .reminder-event-past {{\n  --reminder-event-hover: {grey};", colours, theme)
+            past = f"#reminders .reminder-calendar-root .reminder-event-past {{\n  --reminder-event-hover: {grey};"
+            self.assertIn(past, colours, theme)
         # Cards have no bar down the side either
         card = css[css.index("#reminders .reminder-card {") :]
         self.assertNotIn("border-left", card[: card.index("}")])
         # List rows carry their reminder's colour as a tint, without a bar down the side
-        row = css[css.index("#reminders .fc .fc-list-event .fc-list-event-time {") :]
+        row = css[css.index("#reminders .reminder-calendar-list .reminder-event-time {") :]
         self.assertNotIn("border-left", row[: row.index("}")])
 
     def test_preview_never_offers_a_file_as_a_page_of_this_site(self):
@@ -4055,8 +4067,8 @@ class ReminderPageTests(ReminderTestCase):
             self.assertIn(icon, glyphs)
         css = (Path(settings.BASE_DIR) / "static" / "css" / "base.css").read_text(encoding="utf-8")
         self.assertIn("#reminders .reminder-status.is-warning {\n  color: var(--reminder-paused);", css)
-        self.assertIn("#reminders .fc .fc-list-event .reminder-status.is-warning {", css)
-        upcoming = css[css.index("#reminders .fc .fc-list-event .reminder-status.is-upcoming {") :]
+        self.assertIn("#reminders .reminder-calendar-list .reminder-status.is-warning {", css)
+        upcoming = css[css.index("#reminders .reminder-calendar-list .reminder-status.is-upcoming {") :]
         self.assertIn("border-color: var(--reminder-accent);", upcoming[: upcoming.index("}")])
         # Compact, on one line, with its icon and word centred
         pill = css[css.index("#reminders .reminder-result {") :]
@@ -4073,23 +4085,23 @@ class ReminderPageTests(ReminderTestCase):
         self.assertIn("reminderToolbarWatch.observe(toolbar);", page)
         self.assertIn("style.setProperty('--reminder-toolbar-height'", page)
         css = (Path(settings.BASE_DIR) / "static" / "css" / "base.css").read_text(encoding="utf-8")
-        toolbar = css[css.index("  #reminders .fc .fc-header-toolbar {\n    position: sticky;") :]
+        toolbar = css[css.index("  #reminders .reminder-calendar-toolbar {\n    position: sticky;") :]
         # Above the calendar's own sticky rows, which FullCalendar puts at 3
         self.assertIn("z-index: 4;", toolbar[: toolbar.index("}")])
         self.assertIn(
-            "  #reminders .fc .fc-scrollgrid-section-sticky>*,\n"
-            "  #reminders .fc .fc-list-sticky .fc-list-day>* {\n"
-            "    top: var(--reminder-toolbar-height, 0px);",
+            "  #reminders .reminder-calendar-table-header,\n"
+            "  #reminders .reminder-calendar-day-header {\n"
+            "    top: var(--reminder-toolbar-height, 0px) !important;",
             css,
         )
         # A list's day band sits above the buttons of the times passing beneath it
-        band = css[css.index("#reminders .fc .fc-list-day>th {") :]
+        band = css[css.index("\n#reminders .reminder-calendar-day-header {") :]
         self.assertIn("z-index: 2;", band[: band.index("}")])
-        self.assertIn("background: var(--fc-page-bg-color);", band[: band.index("}")])
+        self.assertIn("background: var(--fc-classic-background);", band[: band.index("}")])
         # Each sticky row has the page's own colour, so nothing shows through it
         for theme, colour in (("theme-light.css", "#ffffff"), ("theme-dark.css", "#17181c")):
             colours = (Path(settings.BASE_DIR) / "static" / "css" / theme).read_text(encoding="utf-8")
-            self.assertIn(f"--fc-page-bg-color: {colour};", colours, theme)
+            self.assertIn(f"--fc-classic-background: {colour};", colours, theme)
 
     def test_timezone_moves_into_the_calendar_toolbar(self):
         """ "Show times in" and the search move into the calendar's toolbar, and back whenever it is drawn again."""
@@ -4100,6 +4112,19 @@ class ReminderPageTests(ReminderTestCase):
         self.assertLess(tab.index('class="reminder-view-zone"'), tab.index('id="reminder-search-filter"'))
         self.assertIn("    reminderCalendar.render();\n    reminderZoneInToolbar();", page)
         self.assertIn("      datesSet: function (info) {\n        reminderZoneInToolbar();", page)
+
+    def test_phone_toolbar_puts_the_views_on_their_own_row(self):
+        """On a phone the title sits between Today and the arrows, with the views spread on the row below."""
+        page = self.page()
+        self.assertIn("'reminder-calendar-toolbar-section reminder-calendar-toolbar-' + info.name", page)
+        self.assertIn("info.hasSelection ? 'reminder-calendar-views' : 'reminder-calendar-arrows'", page)
+        css = (Path(settings.BASE_DIR) / "static" / "css" / "base.css").read_text(encoding="utf-8")
+        phone = css[css.index("@media (max-width: 600px) {\n  #reminders .reminder-calendar-toolbar-start {") :]
+        phone = phone[: phone.index("\n}\n")]
+        self.assertIn("#reminders .reminder-calendar-toolbar-start {\n    display: contents;", phone)
+        self.assertIn("#reminders .reminder-calendar-arrows {\n    order: 2;", phone)
+        self.assertIn("#reminders .reminder-calendar-toolbar-end {\n    flex: 1 1 100%;", phone)
+        self.assertIn("#reminders .reminder-calendar-views>* {\n    flex: 1 1 0;", phone)
 
     @override_settings(APPRISE_AUTH_REQUIRED=True, APPRISE_BASIC_AUTH_TOKEN=_MASTER_TOKEN, APPRISE_USER="master")
     def test_scheduler_notice_tells_the_administrator_how_to_start_it(self):

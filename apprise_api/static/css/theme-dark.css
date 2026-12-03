@@ -1168,14 +1168,14 @@ Buttons & Chips
 }
 
 /* A paused reminder is grey in the calendar. */
-#reminders .fc .is-paused {
+#reminders .reminder-calendar-root .is-paused {
   --reminder-event-bg: #24262c;
   --reminder-event-hover: #2a2d34;
   --reminder-event-accent: #5f6570;
 }
 
 /* A time already sent turns the same faded grey when hovered, as it is done. */
-#reminders .fc .reminder-event-past {
+#reminders .reminder-calendar-root .reminder-event-past {
   --reminder-event-hover: #2a2d34;
 }
 
@@ -1652,25 +1652,27 @@ Reminders
 }
 
 /* FullCalendar reads its colours from these variables. */
-#reminders .fc {
-  --fc-border-color: var(--reminder-card-border);
+#reminders .reminder-calendar-root {
+  --fc-classic-border: var(--reminder-card-border);
+  --fc-classic-strong-border: var(--reminder-card-border);
   /* The page's own colour, so a row that stays in view while scrolling
      hides what passes beneath it. */
-  --fc-page-bg-color: #17181c;
-  --fc-neutral-bg-color: var(--reminder-card-bg);
-  --fc-list-event-hover-bg-color: var(--reminder-accent-soft);
-  --fc-today-bg-color: var(--reminder-accent-soft);
-  --fc-highlight-color: rgba(43, 179, 163, 0.3);
-  --fc-event-bg-color: var(--reminder-accent);
-  --fc-event-border-color: var(--reminder-accent);
-  --fc-event-text-color: #0d0f12;
-  --fc-button-text-color: #c1c3c9;
-  --fc-button-bg-color: #1c1f26;
-  --fc-button-border-color: #454a55;
-  --fc-button-hover-bg-color: #262a33;
-  --fc-button-hover-border-color: #68717f;
-  --fc-button-active-bg-color: #20403c;
-  --fc-button-active-border-color: #2bb3a3;
+  --fc-classic-background: #17181c;
+  --fc-classic-faint: #ffffff0a;
+  --fc-classic-muted: #ffffff14;
+  --fc-classic-strong: #ffffff24;
+  --fc-classic-faint-foreground: #4b5563;
+  --fc-classic-muted-foreground: #9ca3af;
+  --fc-classic-today: var(--reminder-accent-soft);
+  --fc-classic-highlight: rgba(43, 179, 163, 0.3);
+  --fc-classic-primary: var(--reminder-accent);
+  --fc-classic-event-contrast: #0d0f12;
+  --fc-classic-foreground: var(--reminder-text);
+  --fc-classic-button-foreground: #c1c3c9;
+  --fc-classic-button: #1c1f26;
+  --fc-classic-button-border: #454a55;
+  --fc-classic-button-strong: #20403c;
+  --fc-classic-button-strong-border: #2bb3a3;
   color: var(--reminder-text);
 }
 

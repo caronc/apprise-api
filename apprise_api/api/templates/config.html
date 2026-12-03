@@ -732,8 +732,12 @@
   {{ block.super }}
   {% if reminders_allowed %}
     <!--fullcalendar-->
-    <script src="{% static 'js/fullcalendar.global.min.js' %}?v=6.1.22"></script>
-    <script src="{% static 'js/fullcalendar-locales.global.min.js' %}?v=6.1.22"></script>
+    <link rel="stylesheet" href="{% static 'css/fullcalendar.css' %}?v=7.1.5">
+    <link rel="stylesheet" href="{% static 'css/fullcalendar-classic.css' %}?v=7.1.5">
+    <link rel="stylesheet" href="{% static 'css/fullcalendar-classic-palette.css' %}?v=7.1.5">
+    <script src="{% static 'js/fullcalendar.global.min.js' %}?v=7.1.5"></script>
+    <script src="{% static 'js/fullcalendar-theme-classic.global.min.js' %}?v=7.1.5"></script>
+    <script src="{% static 'js/fullcalendar-locales.global.min.js' %}?v=7.1.5"></script>
     <!--air-datepicker, the calendar inside the reminder date picker-->
     <link rel="stylesheet" href="{% static 'css/air-datepicker.css' %}?v=3.6.0">
     <script src="{% static 'js/air-datepicker.js' %}?v=3.6.0"></script>

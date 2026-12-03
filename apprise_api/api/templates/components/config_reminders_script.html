@@ -1736,17 +1736,12 @@
   // place of its cards.
   const reminderSearchNote = reminderElement('reminder-search-no-match');
 
-  // What All shows when there are no reminders. It uses the calendar's own
-  // classes, so it looks the same as an empty list, week or month.
+  // What All shows when there are no reminders, drawn like an empty list.
   const reminderAllEmpty = document.createElement('div');
-  reminderAllEmpty.className = 'fc-list reminder-all-empty';
-  const reminderAllEmptyBox = document.createElement('div');
-  reminderAllEmptyBox.className = 'fc-list-empty';
+  reminderAllEmpty.className = 'reminder-all-empty';
   const reminderAllEmptyText = document.createElement('div');
-  reminderAllEmptyText.className = 'fc-list-empty-cushion';
   reminderAllEmptyText.textContent = '{% trans "No reminders have been added yet." %}';
-  reminderAllEmptyBox.append(reminderAllEmptyText);
-  reminderAllEmpty.append(reminderAllEmptyBox);
+  reminderAllEmpty.append(reminderAllEmptyText);
 
   function reminderRender() {
     // The notice above the calendar only shows while there is nothing saved.
@@ -2079,17 +2074,50 @@
   // List rows carry their own buttons; the week and month views keep the plain name.
   function reminderEventContent(arg) {
     if (arg.view.type.startsWith('list')) {
-      return {domNodes: [reminderEventRow(arg.event)]};
+      // Content of our own replaces the time as well, so it is drawn here.
+      const time = document.createElement('div');
+      time.className = arg.timeClass + ' reminder-event-time';
+      time.textContent = arg.timeText;
+      return {domNodes: [time, reminderEventRow(arg.event)]};
     }
     // True keeps FullCalendar's own time and name.
     return true;
   }
 
+  // Names for the parts of the calendar this page styles, as FullCalendar
+  // gives them none of its own.
+  const reminderCalendarLook = {
+    className: 'reminder-calendar-root',
+    // The list draws its own rows, without the frame the other views keep.
+    viewClass: function (info) {
+      return info.view.type.startsWith('list') ? 'reminder-calendar-list' : '';
+    },
+    headerToolbarClass: 'reminder-calendar-toolbar',
+    toolbarSectionClass: function (info) {
+      return 'reminder-calendar-toolbar-section reminder-calendar-toolbar-' + info.name;
+    },
+    // The views are the group with one picked, the arrows the other.
+    buttonGroupClass: function (info) {
+      return info.hasSelection ? 'reminder-calendar-views' : 'reminder-calendar-arrows';
+    },
+    toolbarTitleClass: 'reminder-calendar-title',
+    eventClass: 'reminder-calendar-event',
+    blockEventClass: 'reminder-calendar-block',
+    eventTimeClass: 'reminder-event-time',
+    listItemEventBeforeClass: 'reminder-calendar-dot',
+    listDaysClass: 'reminder-calendar-days',
+    listDayClass: 'reminder-calendar-day',
+    listDayBodyClass: 'reminder-calendar-day-body',
+    listDayHeaderClass: 'reminder-calendar-day-header',
+    listDayHeaderInnerClass: 'reminder-calendar-day-band',
+    tableHeaderClass: 'reminder-calendar-table-header'
+  };
+
   // A drift can move a time off the whole minute, so its seconds are shown.
   function reminderEventSeconds(arg) {
     const props = arg.event.extendedProps;
     const time = !props.past && reminderShowsSeconds(props.reminder.when, props.reminder.start)
-      && arg.el.querySelector('.fc-list-event-time, .fc-event-time');
+      && arg.el.querySelector('.reminder-event-time');
     if (time) {
       // Same style as the times around it: "9:01:30am" in the list, "9:01:30" in the week, "9:01:30a" in the month.
       const meridiem = arg.view.type.startsWith('list') ? 'short' : arg.view.type.startsWith('timeGrid') ? false : 'narrow';
@@ -2160,7 +2188,7 @@
   // Clear the mark on the reminder time clicked before.
   function reminderClearPickedEvent() {
     reminderPickedEvent = null;
-    document.querySelectorAll('#reminder-calendar .fc-event.is-picked').forEach(function (el) {
+    document.querySelectorAll('#reminder-calendar .is-picked').forEach(function (el) {
       el.classList.remove('is-picked');
     });
   }
@@ -2185,10 +2213,11 @@
     const events = reminderCalendar.getEvents().filter(function (event) {
       return event.start >= start && event.start < end;
     }).map(function (event) {
-      return {title: event.title, start: event.start, classNames: event.classNames, extendedProps: event.extendedProps};
+      return {title: event.title, start: event.start, className: event.className, extendedProps: event.extendedProps};
     });
     if (!reminderSelectionList) {
       reminderSelectionList = new FullCalendar.Calendar(reminderElement('reminder-selection-list'), {
+        ...reminderCalendarLook,
         initialView: 'list',
         locale: reminderCalendarLocale(),
         timeZone: 'UTC',
@@ -2219,7 +2248,7 @@
   // "Show times in" sits in the calendar's toolbar, as part of its heading.
   // It is put back whenever the calendar draws a new toolbar.
   function reminderZoneInToolbar() {
-    const toolbar = reminderElement('reminder-calendar').querySelector('.fc-header-toolbar');
+    const toolbar = reminderElement('reminder-calendar').querySelector('.reminder-calendar-toolbar');
     // The search shares its row, just above the results it filters.
     const row = document.querySelector('#reminders .reminder-toolbar-row');
     if (toolbar && row.parentElement !== toolbar) {
@@ -2229,7 +2258,7 @@
     // under the toolbar, so they are told its height as its controls wrap.
     if (toolbar && typeof ResizeObserver === 'function') {
       reminderToolbarWatch = reminderToolbarWatch || new ResizeObserver(function () {
-        const current = reminderElement('reminder-calendar').querySelector('.fc-header-toolbar');
+        const current = reminderElement('reminder-calendar').querySelector('.reminder-calendar-toolbar');
         if (current) {
           reminderElement('reminders').style.setProperty('--reminder-toolbar-height', current.getBoundingClientRect().height + 'px');
         }
@@ -2247,19 +2276,20 @@
       return;
     }
     // All lists every reminder as a card, whether or not it has a time left.
-    const allView = FullCalendar.createPlugin({
+    const allView = {
       name: 'reminder-all',
       views: {
         reminderAll: {
-          classNames: ['reminder-all-view'],
+          className: 'reminder-all-view',
           content: function () {
             // A search that finds nothing says so where the cards would be.
             return {domNodes: [reminderSearchNote, reminderAllList]};
           }
         }
       }
-    });
+    };
     reminderCalendar = new FullCalendar.Calendar(holder, {
+      ...reminderCalendarLook,
       plugins: [allView],
       // The list shows every reminder time with its buttons; week and month give an overview.
       initialView: 'listMonth',
@@ -2269,7 +2299,7 @@
       // Times arrive as clock times in the "Show times in" timezone.
       timeZone: 'UTC',
       now: function () { return reminderZoneStamp(Date.now() / 1000); },
-      views: {reminderAll: {buttonText: '{% trans "All" %}'}},
+      buttons: {reminderAll: {text: '{% trans "All" %}'}},
       height: 'auto',
       // Every view grows to fit, so only the page scrolls. The week shows one
       // row per hour to keep a whole day short.
@@ -2302,16 +2332,16 @@
           };
           (await response.json()).reminders.forEach(function (reminder, index) {
             const color = reminderColor(index);
-            const classes = reminder.enabled === false ? [color, 'is-paused'] : [color];
+            const classes = reminder.enabled === false ? color + ' is-paused' : color;
             (reminder.occurrences || []).forEach(function (due) {
-              events.push({title: reminder.name, start: reminderZoneStamp(due), classNames: classes, extendedProps: {reminder: reminder, at: due}});
+              events.push({title: reminder.name, start: reminderZoneStamp(due), className: classes, extendedProps: {reminder: reminder, at: due}});
             });
             // The latest send shows too, marked by how it went.
             if (reminder.last && inside(reminder.last.at)) {
               events.push({
                 title: reminder.name,
                 start: reminderZoneStamp(reminder.last.at),
-                classNames: [color, 'reminder-event-past', reminder.last.ok ? 'is-ok' : 'is-failed'],
+                className: color + ' reminder-event-past ' + (reminder.last.ok ? 'is-ok' : 'is-failed'),
                 extendedProps: {reminder: reminder, at: reminder.last.at, past: true}
               });
             }
@@ -2450,9 +2480,6 @@
   // Called by the tabs when the Reminders tab is shown.
   window.__appriseRemindersShown = function () {
     reminderCalendarInit();
-    if (reminderCalendar) {
-      reminderCalendar.updateSize();
-    }
     reminderCheckScheduler();
   };
 
