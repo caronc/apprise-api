@@ -1495,8 +1495,8 @@ msgstr "Tanggalin"
 
 #: apprise_api/api/templates/components/config_reminders_script.html:2058
 #: apprise_api/api/templates/components/config_reminders_script.html:2118
-msgid "No reminders are due in this period."
-msgstr "Walang paalalang nakatakda sa panahong ito."
+msgid "No reminders have been defined for this timeframe."
+msgstr "Walang paalalang naitakda para sa panahong ito."
 
 #: apprise_api/api/templates/components/config_reminders_script.html:2109
 msgid "All"
@@ -1525,11 +1525,6 @@ msgstr "Simulan ito katabi ng web server gamit ang:"
 #: apprise_api/api/templates/reminder_list.html:44
 msgid "No Reminders Yet"
 msgstr "Wala pang paalala"
-
-#: apprise_api/api/templates/components/config_reminders_tab.html:37
-#, python-format
-msgid "No reminders have been added. Use the %(notify_chip)s section to add one."
-msgstr "Walang naidagdag na paalala. Gamitin ang seksyong %(notify_chip)s para magdagdag."
 
 #: apprise_api/api/templates/components/config_reminders_tab.html:41
 msgid "Show times in"

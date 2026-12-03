@@ -7420,6 +7420,32 @@ Reminders
       var(--section-heading-end));
 }
 
+/* The calendar's buttons get a full frame with rounded ends, like the tabs
+   above. FullCalendar's classic look only draws their sides. */
+#reminders .reminder-calendar-button {
+  border-block-style: solid;
+  border-block-width: 1px;
+  border-radius: 7px;
+}
+
+/* Buttons in a group join up: only the outer ends are rounded. */
+#reminders .reminder-calendar-views>.reminder-calendar-button,
+#reminders .reminder-calendar-arrows>.reminder-calendar-button {
+  border-radius: 0;
+}
+
+#reminders .reminder-calendar-views>.reminder-calendar-button:first-child,
+#reminders .reminder-calendar-arrows>.reminder-calendar-button:first-child {
+  border-start-start-radius: 7px;
+  border-end-start-radius: 7px;
+}
+
+#reminders .reminder-calendar-views>.reminder-calendar-button:last-child,
+#reminders .reminder-calendar-arrows>.reminder-calendar-button:last-child {
+  border-start-end-radius: 7px;
+  border-end-end-radius: 7px;
+}
+
 #reminders .reminder-calendar-toolbar .reminder-calendar-title {
   color: var(--section-heading-title);
   font-size: 1.25rem;
@@ -7976,13 +8002,45 @@ Reminders
   margin: 0;
 }
 
-/* All has no times of its own, so it draws the same box an empty list has. */
-#reminder-calendar .reminder-all-empty {
+/* An empty list, an empty picked day and an empty All share one panel:
+   a soft teal fade with a calendar icon above the note. */
+#reminders .reminder-calendar-empty {
+  display: flex;
+  justify-content: center;
+  border: 1px dashed color-mix(in srgb, var(--reminder-accent) 45%, transparent);
+  border-radius: 0.6rem;
+  background: linear-gradient(145deg,
+      color-mix(in srgb, var(--reminder-accent) 14%, var(--reminder-card-bg)),
+      var(--reminder-card-bg));
+}
+
+#reminders .reminder-calendar-empty-note {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 2.5rem 1rem;
+  color: var(--reminder-muted);
+  text-align: center;
+}
+
+#reminders .reminder-calendar-empty-note::before {
+  content: "event_note";
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 60px 0;
-  background: var(--fc-classic-muted);
+  width: 3.5rem;
+  height: 3.5rem;
+  border: 1px solid color-mix(in srgb, var(--reminder-accent) 42%, transparent);
+  border-radius: 0.75rem;
+  color: var(--reminder-accent);
+  background: var(--reminder-card-bg);
+  box-shadow: 0 0.18rem 0.5rem color-mix(in srgb, var(--reminder-accent) 16%, transparent);
+  font-family: "Material Icons";
+  font-size: 2rem;
+  line-height: 1;
+  font-feature-settings: "liga";
+  -webkit-font-smoothing: antialiased;
 }
 
 /* The empty box spans both card columns on a wide screen. */

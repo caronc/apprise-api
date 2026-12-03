@@ -1496,8 +1496,8 @@ msgstr "حذف"
 
 #: apprise_api/api/templates/components/config_reminders_script.html:2058
 #: apprise_api/api/templates/components/config_reminders_script.html:2118
-msgid "No reminders are due in this period."
-msgstr "لا توجد تذكيرات مستحقة في هذه الفترة."
+msgid "No reminders have been defined for this timeframe."
+msgstr "لم يتم تحديد أي تذكيرات لهذا الإطار الزمني."
 
 #: apprise_api/api/templates/components/config_reminders_script.html:2109
 msgid "All"
@@ -1526,11 +1526,6 @@ msgstr "شغّله بجانب خادم الويب باستخدام:"
 #: apprise_api/api/templates/reminder_list.html:44
 msgid "No Reminders Yet"
 msgstr "لا توجد تذكيرات بعد"
-
-#: apprise_api/api/templates/components/config_reminders_tab.html:37
-#, python-format
-msgid "No reminders have been added. Use the %(notify_chip)s section to add one."
-msgstr "لم تتم إضافة أي تذكيرات. استخدم قسم %(notify_chip)s لإضافة واحد."
 
 #: apprise_api/api/templates/components/config_reminders_tab.html:41
 msgid "Show times in"

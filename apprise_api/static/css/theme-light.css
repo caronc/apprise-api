@@ -1578,9 +1578,9 @@ Reminders
   --fc-classic-primary: var(--reminder-accent);
   --fc-classic-foreground: var(--reminder-text);
   --fc-classic-button-foreground: #0f5f57;
-  --fc-classic-button: #edeef3;
-  --fc-classic-button-border: #cfd2d9;
-  --fc-classic-button-strong: #cde9e4;
+  --fc-classic-button: #f6f7fa;
+  --fc-classic-button-border: #c7ccd6;
+  --fc-classic-button-strong: #e6f5f2;
   --fc-classic-button-strong-border: #148c80;
   color: var(--reminder-text);
 }

@@ -1738,14 +1738,13 @@
 
   // What All shows when there are no reminders, drawn like an empty list.
   const reminderAllEmpty = document.createElement('div');
-  reminderAllEmpty.className = 'reminder-all-empty';
+  reminderAllEmpty.className = 'reminder-all-empty reminder-calendar-empty';
   const reminderAllEmptyText = document.createElement('div');
+  reminderAllEmptyText.className = 'reminder-calendar-empty-note';
   reminderAllEmptyText.textContent = '{% trans "No reminders have been added yet." %}';
   reminderAllEmpty.append(reminderAllEmptyText);
 
   function reminderRender() {
-    // The notice above the calendar only shows while there is nothing saved.
-    reminderElement('reminder-empty').hidden = reminderItems.length > 0;
     document.querySelector('.reminder-tab-count').textContent = '(' + reminderItems.length + ')';
 
     // All lists one card per reminder, or the empty box when there are none.
@@ -2100,6 +2099,7 @@
     buttonGroupClass: function (info) {
       return info.hasSelection ? 'reminder-calendar-views' : 'reminder-calendar-arrows';
     },
+    buttonClass: 'reminder-calendar-button',
     toolbarTitleClass: 'reminder-calendar-title',
     eventClass: 'reminder-calendar-event',
     blockEventClass: 'reminder-calendar-block',
@@ -2110,6 +2110,8 @@
     listDayBodyClass: 'reminder-calendar-day-body',
     listDayHeaderClass: 'reminder-calendar-day-header',
     listDayHeaderInnerClass: 'reminder-calendar-day-band',
+    noEventsClass: 'reminder-calendar-empty',
+    noEventsInnerClass: 'reminder-calendar-empty-note',
     tableHeaderClass: 'reminder-calendar-table-header'
   };
 
@@ -2223,7 +2225,7 @@
         timeZone: 'UTC',
         headerToolbar: false,
         height: 'auto',
-        noEventsContent: '{% trans "No reminders are due in this period." %}',
+        noEventsContent: '{% trans "No reminders have been defined for this timeframe." %}',
         eventContent: reminderEventContent,
         eventDidMount: reminderEventSeconds,
         // List rows act only through their buttons.
@@ -2308,7 +2310,7 @@
       // Reminders always have a time, so the week has no all-day row.
       allDaySlot: false,
       headerToolbar: {left: 'today prev,next', center: 'title', right: 'listMonth,timeGridWeek,dayGridMonth,reminderAll'},
-      noEventsContent: '{% trans "No reminders are due in this period." %}',
+      noEventsContent: '{% trans "No reminders have been defined for this timeframe." %}',
       events: async function (info, success, failure) {
         // Paused reminders keep their times on the calendar, shown greyed out,
         // so pausing one never makes it hard to find again.

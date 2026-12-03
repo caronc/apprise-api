@@ -3686,22 +3686,23 @@ class ReminderPageTests(ReminderTestCase):
         ):
             self.assertNotIn(marker, html)
 
-    def test_empty_tab_points_to_notifications(self):
-        """With no reminders, the tab explains how to add one and links to Notifications."""
+    def test_empty_tab_shows_one_empty_panel(self):
+        """With no reminders, the calendar's own empty panel is the only note; Add Reminder covers the rest."""
         html = self.page()
-        # A note rather than a warning: the info style and icon
-        self.assertRegex(
-            html, r'id="reminder-empty"\s+class="notify-target-guidance notify-target-guidance--info reminder-empty"'
-        )
-        empty = html[html.index('id="reminder-empty"') :]
-        self.assertIn("M12 10.5V17", empty[: empty.index("No Reminders Yet")])
-        self.assertIn("No Reminders Yet", html)
+        self.assertIn('id="reminder-heading-add"', html)
+        self.assertNotIn('id="reminder-empty"', html)
+        self.assertNotIn("No Reminders Yet", html)
         self.assertIn("All pre-saved notifications set to be sent at a later time are listed here.", html)
-        self.assertRegex(html, r'have been added. Use the <a href="#notify" class="tab-chip tab-chip-link">')
         # Like Notifications, the tab stays off until the configuration has a URL
         self.assertIn('li a[href="#notify"], .config-overview li a[href="#reminders"]', html)
-        # The All view shows the same empty box as the calendar views
-        self.assertIn("reminderAllEmpty.className = 'reminder-all-empty';", html)
+        # The All view shows the same empty panel as the calendar views
+        self.assertIn("reminderAllEmpty.className = 'reminder-all-empty reminder-calendar-empty';", html)
+        self.assertIn("reminderAllEmptyText.className = 'reminder-calendar-empty-note';", html)
+        self.assertIn("noEventsClass: 'reminder-calendar-empty',", html)
+        self.assertIn("noEventsInnerClass: 'reminder-calendar-empty-note',", html)
+        self.assertIn("No reminders have been defined for this timeframe.", html)
+        # The calendar's buttons take the page's framed look
+        self.assertIn("buttonClass: 'reminder-calendar-button',", html)
         self.assertIn("No reminders have been added yet.", html)
 
     def test_reminders_tab_lists_all_and_picks_a_timezone(self):
