@@ -1496,8 +1496,8 @@ msgstr "हटाएँ"
 
 #: apprise_api/api/templates/components/config_reminders_script.html:2058
 #: apprise_api/api/templates/components/config_reminders_script.html:2118
-msgid "No reminders are due in this period."
-msgstr "इस अवधि में कोई रिमाइंडर नहीं है।"
+msgid "No reminders have been defined for this timeframe."
+msgstr "इस समय-सीमा के लिए कोई रिमाइंडर तय नहीं किया गया है।"
 
 #: apprise_api/api/templates/components/config_reminders_script.html:2109
 msgid "All"
@@ -1526,11 +1526,6 @@ msgstr "इसे वेब सर्वर के साथ इससे शु
 #: apprise_api/api/templates/reminder_list.html:44
 msgid "No Reminders Yet"
 msgstr "अभी कोई रिमाइंडर नहीं है"
-
-#: apprise_api/api/templates/components/config_reminders_tab.html:37
-#, python-format
-msgid "No reminders have been added. Use the %(notify_chip)s section to add one."
-msgstr "कोई रिमाइंडर नहीं जोड़ा गया है। एक जोड़ने के लिए %(notify_chip)s अनुभाग का उपयोग करें।"
 
 #: apprise_api/api/templates/components/config_reminders_tab.html:41
 msgid "Show times in"

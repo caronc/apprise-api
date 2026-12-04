@@ -1496,8 +1496,8 @@ msgstr "Удалить"
 
 #: apprise_api/api/templates/components/config_reminders_script.html:2058
 #: apprise_api/api/templates/components/config_reminders_script.html:2118
-msgid "No reminders are due in this period."
-msgstr "В этот период нет запланированных напоминаний."
+msgid "No reminders have been defined for this timeframe."
+msgstr "Для этого промежутка времени не задано ни одного напоминания."
 
 #: apprise_api/api/templates/components/config_reminders_script.html:2109
 msgid "All"
@@ -1526,11 +1526,6 @@ msgstr "Запустите его рядом с веб-сервером кома
 #: apprise_api/api/templates/reminder_list.html:44
 msgid "No Reminders Yet"
 msgstr "Напоминаний пока нет"
-
-#: apprise_api/api/templates/components/config_reminders_tab.html:37
-#, python-format
-msgid "No reminders have been added. Use the %(notify_chip)s section to add one."
-msgstr "Напоминания не добавлены. Используйте раздел %(notify_chip)s, чтобы добавить напоминание."
 
 #: apprise_api/api/templates/components/config_reminders_tab.html:41
 msgid "Show times in"

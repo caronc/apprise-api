@@ -51,19 +51,6 @@
     {% if not reminders_admin %}
       {% include "components/reminder_space_full.html" %}
     {% endif %}
-    {# Shown while there are no reminders, the same way the Notifications tab asks for targets. #}
-    <div id="reminder-empty"
-         class="notify-target-guidance notify-target-guidance--info reminder-empty"
-         aria-live="polite"
-         hidden>
-      <div class="notify-target-guidance-title">
-        <span class="notify-target-guidance-icon" aria-hidden="true">
-          {% include "icons/status-info.svg" %}
-        </span>
-        <span>{% trans "No Reminders Yet" %}</span>
-      </div>
-      {% blocktrans with notify_chip='<a href="#notify" class="tab-chip tab-chip-link"><i class="material-icons">announcement</i> '|add:notify_label|add:'</a>'|safe %}No reminders have been added. Use the {{ notify_chip }} section to add one.{% endblocktrans %}
-    </div>
     {# "Show times in" and the search share one row, which the page script moves #}
     {# into the calendar's toolbar once the calendar is drawn. #}
     <div class="reminder-toolbar-row">

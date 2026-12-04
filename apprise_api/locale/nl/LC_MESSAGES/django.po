@@ -1496,8 +1496,8 @@ msgstr "Verwijderen"
 
 #: apprise_api/api/templates/components/config_reminders_script.html:2058
 #: apprise_api/api/templates/components/config_reminders_script.html:2118
-msgid "No reminders are due in this period."
-msgstr "Er staan in deze periode geen herinneringen gepland."
+msgid "No reminders have been defined for this timeframe."
+msgstr "Er zijn geen herinneringen ingesteld voor deze periode."
 
 #: apprise_api/api/templates/components/config_reminders_script.html:2109
 msgid "All"
@@ -1526,11 +1526,6 @@ msgstr "Start hem naast de webserver met:"
 #: apprise_api/api/templates/reminder_list.html:44
 msgid "No Reminders Yet"
 msgstr "Nog geen herinneringen"
-
-#: apprise_api/api/templates/components/config_reminders_tab.html:37
-#, python-format
-msgid "No reminders have been added. Use the %(notify_chip)s section to add one."
-msgstr "Er zijn geen herinneringen toegevoegd. Gebruik de sectie %(notify_chip)s om er een toe te voegen."
 
 #: apprise_api/api/templates/components/config_reminders_tab.html:41
 msgid "Show times in"

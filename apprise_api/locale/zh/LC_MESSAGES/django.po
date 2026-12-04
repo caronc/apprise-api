@@ -1495,8 +1495,8 @@ msgstr "删除"
 
 #: apprise_api/api/templates/components/config_reminders_script.html:2058
 #: apprise_api/api/templates/components/config_reminders_script.html:2118
-msgid "No reminders are due in this period."
-msgstr "此期间没有到期的提醒。"
+msgid "No reminders have been defined for this timeframe."
+msgstr "此时间范围内尚未设置任何提醒。"
 
 #: apprise_api/api/templates/components/config_reminders_script.html:2109
 msgid "All"
@@ -1525,11 +1525,6 @@ msgstr "在 Web 服务器旁使用以下命令启动它："
 #: apprise_api/api/templates/reminder_list.html:44
 msgid "No Reminders Yet"
 msgstr "还没有提醒"
-
-#: apprise_api/api/templates/components/config_reminders_tab.html:37
-#, python-format
-msgid "No reminders have been added. Use the %(notify_chip)s section to add one."
-msgstr "尚未添加任何提醒。请使用 %(notify_chip)s 部分添加。"
 
 #: apprise_api/api/templates/components/config_reminders_tab.html:41
 msgid "Show times in"

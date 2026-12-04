@@ -1218,14 +1218,14 @@ Buttons & Chips
 }
 
 /* A paused reminder is grey in the calendar. */
-#reminders .fc .is-paused {
+#reminders .reminder-calendar-root .is-paused {
   --reminder-event-bg: #eceef2;
   --reminder-event-hover: #e3e6eb;
   --reminder-event-accent: #a3a8b1;
 }
 
 /* A time already sent turns the same faded grey when hovered, as it is done. */
-#reminders .fc .reminder-event-past {
+#reminders .reminder-calendar-root .reminder-event-past {
   --reminder-event-hover: #e3e6eb;
 }
 
@@ -1567,25 +1567,21 @@ Reminders
 }
 
 /* FullCalendar reads its colours from these variables. */
-#reminders .fc {
-  --fc-border-color: var(--reminder-card-border);
+#reminders .reminder-calendar-root {
+  --fc-classic-border: var(--reminder-card-border);
+  --fc-classic-strong-border: var(--reminder-card-border);
   /* The page's own colour, so a row that stays in view while scrolling
      hides what passes beneath it. */
-  --fc-page-bg-color: #ffffff;
-  --fc-neutral-bg-color: var(--reminder-card-bg);
-  --fc-list-event-hover-bg-color: var(--reminder-accent-soft);
-  --fc-today-bg-color: var(--reminder-accent-soft);
-  --fc-highlight-color: rgba(20, 140, 128, 0.22);
-  --fc-event-bg-color: var(--reminder-accent);
-  --fc-event-border-color: var(--reminder-accent);
-  --fc-event-text-color: #ffffff;
-  --fc-button-text-color: #0f5f57;
-  --fc-button-bg-color: #edeef3;
-  --fc-button-border-color: #cfd2d9;
-  --fc-button-hover-bg-color: #e3f4f1;
-  --fc-button-hover-border-color: #a9cec9;
-  --fc-button-active-bg-color: #cde9e4;
-  --fc-button-active-border-color: #148c80;
+  --fc-classic-background: #ffffff;
+  --fc-classic-today: var(--reminder-accent-soft);
+  --fc-classic-highlight: rgba(20, 140, 128, 0.22);
+  --fc-classic-primary: var(--reminder-accent);
+  --fc-classic-foreground: var(--reminder-text);
+  --fc-classic-button-foreground: #0f5f57;
+  --fc-classic-button: #f6f7fa;
+  --fc-classic-button-border: #c7ccd6;
+  --fc-classic-button-strong: #e6f5f2;
+  --fc-classic-button-strong-border: #148c80;
   color: var(--reminder-text);
 }
 

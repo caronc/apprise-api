@@ -293,10 +293,14 @@ class PageBrowserTests(BrowserTestCase):
         self.cache.clear_auth(KEY)
         super().tearDown()
 
+    def view_tab(self, name):
+        """The calendar's button for the view called [name]."""
+        return self.page.get_by_role("tab", name=f"{name} view")
+
     def list_next_month(self):
         """Show next month's reminder list, which always holds times still to come."""
-        self.page.click(".fc-listMonth-button")
-        self.page.click(".fc-next-button")
+        self.view_tab("List").click()
+        self.page.get_by_role("button", name=re.compile(r"^Next ")).click()
 
     def test_every_page_loads_without_script_errors(self):
         """The main pages, and each configuration tab, run without a script error."""
@@ -980,7 +984,7 @@ class PageBrowserTests(BrowserTestCase):
         self.list_next_month()
         upcoming = self.page.locator(".reminder-upcoming-item").first
         for choice in ("Edit the series", "Edit this time"):
-            self.page.locator(".fc-list-event .reminder-event-text").first.dblclick()
+            self.page.locator(".reminder-calendar-list .reminder-event-text").first.dblclick()
             self.page.locator(".reminder-menu button", has_text=choice).click()
             expect(upcoming).to_be_visible()
             expect(self.page.get_by_text("This reminder would never be sent")).to_have_count(0)
@@ -989,7 +993,7 @@ class PageBrowserTests(BrowserTestCase):
 
         # An end is saved in the reminder's own timezone, which the browser
         # cannot work in, so an empty one is not filled in with a guess
-        self.page.locator(".fc-list-event .reminder-event-text").first.dblclick()
+        self.page.locator(".reminder-calendar-list .reminder-event-text").first.dblclick()
         self.page.locator(".reminder-menu button", has_text="Edit the series").click()
         # Its times say which timezone they are shown in instead
         expect(self.page.locator(".reminder-upcoming-item.is-zone .reminder-zone-tag")).to_be_visible()
@@ -1009,11 +1013,60 @@ class PageBrowserTests(BrowserTestCase):
 
         self.open(f"/cfg/{KEY}#reminders")
         self.list_next_month()
-        row = self.page.locator(".fc-list-event .reminder-event-text").first
+        row = self.page.locator(".reminder-calendar-list .reminder-event-text").first
         row.dblclick()
         # It repeats, so it asks whether to change this time or the whole series
         self.page.locator(".reminder-menu button", has_text="Edit the series").click()
         expect(self.page.locator("#id_body")).to_have_value("Time")
+
+    def test_picking_a_day_or_hour_lists_its_reminders(self):
+        """Picking a day in Month, or a reminder in Week, lists its times under the calendar.
+
+        - Each row has its time, name and buttons.
+        - A picked reminder is marked on the calendar.
+        """
+        self.context.add_cookies([{"name": "apprise_reminder_zone", "value": "Etc/UTC", "url": self.live_server_url}])
+        response = self.client.post(
+            f"/reminder/{KEY}/",
+            _reminder("Standup"),
+            content_type="application/json",
+            headers={"authorization": "Basic " + base64.b64encode(b"master:pass").decode()},
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+
+        self.open(f"/cfg/{KEY}#reminders")
+        selection = self.page.locator("#reminder-selection")
+        title = self.page.locator("#reminder-selection-title")
+        rows = self.page.locator("#reminder-selection-list .reminder-event-row")
+        times = self.page.locator("#reminder-selection-list .reminder-event-time")
+        buttons = self.page.locator("#reminder-selection-list .reminder-event-actions button")
+        expect(selection).to_be_hidden()
+
+        # Next month is always to come, so the 15th has its 9:00 time. The
+        # click lands below that time, on the day itself.
+        self.view_tab("Month").click()
+        self.page.get_by_role("button", name=re.compile(r"^Next ")).click()
+        day = self.page.locator("#reminder-calendar [data-date$='-15']")
+        expect(day.locator(".reminder-calendar-event")).to_have_count(1)
+        day.scroll_into_view_if_needed()
+        day.click(position={"x": 5, "y": day.bounding_box()["height"] - 5})
+        expect(selection).to_be_visible()
+        expect(title).to_contain_text("15")
+        expect(rows).to_have_count(1)
+        expect(rows).to_contain_text("Standup")
+        expect(times).to_have_text(["9:00am"])
+        expect(buttons).to_have_count(6)
+
+        # Another view starts with nothing picked; a reminder picks its hour.
+        self.view_tab("Week").click()
+        expect(selection).to_be_hidden()
+        self.page.locator("#reminder-calendar .reminder-calendar-event").last.click()
+        expect(selection).to_be_visible()
+        expect(title).to_contain_text("9:00 \u2013 10:00am")
+        expect(rows).to_have_count(1)
+        expect(times).to_have_text(["9:00am"])
+        expect(buttons).to_have_count(6)
+        expect(self.page.locator("#reminder-calendar .reminder-calendar-event.is-picked")).to_have_count(1)
 
     def test_a_closed_reminder_menu_stops_listening_for_clicks(self):
         """Closed with Escape or by picking a choice, a reminder menu leaves no click listener behind."""
@@ -1043,7 +1096,7 @@ class PageBrowserTests(BrowserTestCase):
               };
             }"""
         )
-        row = self.page.locator(".fc-list-event .reminder-event-text").first
+        row = self.page.locator(".reminder-calendar-list .reminder-event-text").first
         menu = self.page.locator(".reminder-menu")
         for _ in range(3):
             row.dblclick()
@@ -1154,14 +1207,14 @@ class PageBrowserTests(BrowserTestCase):
             self.assertEqual(response.status_code, 200, response.content)
 
         self.open(f"/cfg/{KEY}#reminders")
-        self.page.click(".fc-timeGridWeek-button")
-        week = self.page.locator(".fc-timeGridWeek-button")
-        expect(week).to_have_class(re.compile(r"fc-button-active"))
+        week = self.view_tab("Week")
+        week.click()
+        expect(week).to_have_attribute("aria-selected", "true")
         cards = self.page.locator("#reminder-calendar .reminder-card:visible")
 
         # Typing switches to All and filters its cards
         self.page.fill("#reminder-search", "pay")
-        expect(self.page.locator(".fc-reminderAll-button")).to_have_class(re.compile(r"fc-button-active"))
+        expect(self.view_tab("All")).to_have_attribute("aria-selected", "true")
         expect(cards).to_have_count(1)
         self.assertIn("Payroll", cards.inner_text())
 
@@ -1172,14 +1225,14 @@ class PageBrowserTests(BrowserTestCase):
 
         # Clearing goes back to the week
         self.page.click("#reminder-search-filter .list-search-clear")
-        expect(week).to_have_class(re.compile(r"fc-button-active"))
+        expect(week).to_have_attribute("aria-selected", "true")
         expect(self.page.locator("#reminder-search-no-match")).to_be_hidden()
 
         # Picking another view while searching ends the search
         self.page.fill("#reminder-search", "pay")
-        self.page.click(".fc-dayGridMonth-button")
+        self.view_tab("Month").click()
         expect(self.page.locator("#reminder-search")).to_have_value("")
-        self.page.click(".fc-reminderAll-button")
+        self.view_tab("All").click()
         expect(cards).to_have_count(2)
 
     def test_dice_in_the_instructions_matches_its_button(self):
@@ -1283,7 +1336,10 @@ class PageBrowserTests(BrowserTestCase):
         self.asked(held)
         self.page.fill("#id_username", "carol")
         expect(save).to_be_disabled()
-        held.pop(0).continue_()
+        # Saving the login also reloads the limits card; typing a limit before
+        # that finishes would have it cleared again
+        with self.page.expect_response(re.compile(r"/reminder/[^/]+/limits$")):
+            held.pop(0).continue_()
         self.page.locator(".swal2-confirm").click()
         # bob was saved and his password cleared; carol still waits to be saved
         expect(self.page.locator("#id_password")).to_have_value("")
