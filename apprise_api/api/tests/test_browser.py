@@ -1336,7 +1336,10 @@ class PageBrowserTests(BrowserTestCase):
         self.asked(held)
         self.page.fill("#id_username", "carol")
         expect(save).to_be_disabled()
-        held.pop(0).continue_()
+        # Saving the login also reloads the limits card; typing a limit before
+        # that finishes would have it cleared again
+        with self.page.expect_response(re.compile(r"/reminder/[^/]+/limits$")):
+            held.pop(0).continue_()
         self.page.locator(".swal2-confirm").click()
         # bob was saved and his password cleared; carol still waits to be saved
         expect(self.page.locator("#id_password")).to_have_value("")

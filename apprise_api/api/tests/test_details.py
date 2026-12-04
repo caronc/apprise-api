@@ -334,6 +334,15 @@ class DetailTests(SimpleTestCase):
         with override_settings(APPRISE_ALLOW_SERVICES="", APPRISE_DENY_SERVICES=""):
             self.assertFalse(service_turned_off(["json"]))
 
+    def test_stray_separators_in_a_service_list_are_ignored(self):
+        """Leading, trailing or doubled commas and spaces add no entry and log nothing."""
+        with (
+            mock.patch.object(utils, "_REPORTED_SERVICE_NAMES", set()),
+            self.assertNoLogs("django", level="WARNING"),
+        ):
+            self.assertEqual(utils._service_names(", form ,, json ,", "APPRISE_DENY_SERVICES"), ["form", "json"])
+            self.assertEqual(utils._service_names(" , ", "APPRISE_DENY_SERVICES"), [])
+
     def test_unknown_service_names_are_logged_once(self):
         """An unknown allow or deny entry is logged once and otherwise ignored."""
         with (
