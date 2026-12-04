@@ -1019,6 +1019,55 @@ class PageBrowserTests(BrowserTestCase):
         self.page.locator(".reminder-menu button", has_text="Edit the series").click()
         expect(self.page.locator("#id_body")).to_have_value("Time")
 
+    def test_picking_a_day_or_hour_lists_its_reminders(self):
+        """Picking a day in Month, or a reminder in Week, lists its times under the calendar.
+
+        - Each row has its time, name and buttons.
+        - A picked reminder is marked on the calendar.
+        """
+        self.context.add_cookies([{"name": "apprise_reminder_zone", "value": "Etc/UTC", "url": self.live_server_url}])
+        response = self.client.post(
+            f"/reminder/{KEY}/",
+            _reminder("Standup"),
+            content_type="application/json",
+            headers={"authorization": "Basic " + base64.b64encode(b"master:pass").decode()},
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+
+        self.open(f"/cfg/{KEY}#reminders")
+        selection = self.page.locator("#reminder-selection")
+        title = self.page.locator("#reminder-selection-title")
+        rows = self.page.locator("#reminder-selection-list .reminder-event-row")
+        times = self.page.locator("#reminder-selection-list .reminder-event-time")
+        buttons = self.page.locator("#reminder-selection-list .reminder-event-actions button")
+        expect(selection).to_be_hidden()
+
+        # Next month is always to come, so the 15th has its 9:00 time. The
+        # click lands below that time, on the day itself.
+        self.view_tab("Month").click()
+        self.page.get_by_role("button", name=re.compile(r"^Next ")).click()
+        day = self.page.locator("#reminder-calendar [data-date$='-15']")
+        expect(day.locator(".reminder-calendar-event")).to_have_count(1)
+        day.scroll_into_view_if_needed()
+        day.click(position={"x": 5, "y": day.bounding_box()["height"] - 5})
+        expect(selection).to_be_visible()
+        expect(title).to_contain_text("15")
+        expect(rows).to_have_count(1)
+        expect(rows).to_contain_text("Standup")
+        expect(times).to_have_text(["9:00am"])
+        expect(buttons).to_have_count(6)
+
+        # Another view starts with nothing picked; a reminder picks its hour.
+        self.view_tab("Week").click()
+        expect(selection).to_be_hidden()
+        self.page.locator("#reminder-calendar .reminder-calendar-event").last.click()
+        expect(selection).to_be_visible()
+        expect(title).to_contain_text("9:00 \u2013 10:00am")
+        expect(rows).to_have_count(1)
+        expect(times).to_have_text(["9:00am"])
+        expect(buttons).to_have_count(6)
+        expect(self.page.locator("#reminder-calendar .reminder-calendar-event.is-picked")).to_have_count(1)
+
     def test_a_closed_reminder_menu_stops_listening_for_clicks(self):
         """Closed with Escape or by picking a choice, a reminder menu leaves no click listener behind."""
         response = self.client.post(
