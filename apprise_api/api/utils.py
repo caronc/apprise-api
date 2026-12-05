@@ -72,6 +72,7 @@ from .exceptions import (
     AppriseAPIStorageError,
 )
 from .schedule import SCHEDULE_ERRORS, next_run
+from .scheduler_wait import STOP_SIGNALS, stamp_time
 from .urlfilter import AppriseURLFilter
 
 # Get an instance of a logger
@@ -122,6 +123,11 @@ REMINDER_GUARD_PAUSE = (0.005, 0.1)
 # several reminders is stored once and a config move never has to touch them.
 REMINDER_FILES_DIR = ".reminder-files"
 
+# The name of a stored reminder file: a SHA-256, written in lowercase hex.
+# Anything else (such as "../x" in a reminder edited by hand) is never
+# turned into a path, so it can neither read nor remove a file elsewhere.
+REMINDER_FILE_NAME_RE = re.compile(r"[0-9a-f]{64}")
+
 # A stored file no reminder uses is kept this many seconds before pruning, in
 # case the reminder that uploaded it is still being saved.
 REMINDER_FILE_GRACE = 3600
@@ -147,6 +153,11 @@ SEEN_SUFFIX = ".seen"
 # The running scheduler holds a lock on this file and records its process ID
 # in it. The name must not end in .lock, or SIMPLE mode would list it as a key.
 SCHEDULER_PID_FILE = ".scheduler.pid"
+
+# How long, in seconds, a scheduler back from resting waits between tries
+# when it cannot tell whether the lock it holds is still the lock file
+# (such as a folder whose permissions changed). It sends nothing meanwhile.
+SCHEDULER_LOCK_RETRY = 5
 
 # Touched whenever reminders change. A scheduler that cannot be signalled,
 # such as one on another host sharing this directory, checks it now and then.
@@ -301,18 +312,48 @@ def process_space() -> int | None:
         return None
 
 
+def still_the_lock(descriptor: int, path: str) -> bool | None:
+    """Return whether a lock handed back still refers to the lock file at ``path``.
+
+    - ``False`` when the descriptor is not an open file, or the file at
+      ``path`` is gone or another one.
+    - ``None`` when ``path`` cannot be looked at right now (such as a
+      folder whose permissions changed), so it cannot be told either way.
+    """
+    try:
+        handed = os.fstat(descriptor)
+
+    except OSError:
+        return False
+
+    if not stat.S_ISREG(handed.st_mode):
+        return False
+
+    try:
+        return os.path.samestat(handed, os.stat(path))
+
+    except FileNotFoundError:
+        return False
+
+    except OSError:
+        return None
+
+
 def reminder_file_names(events: list) -> set[str]:
     """Return the name of every stored file the given reminders use.
 
     - Anything that is not a list of attachments (such as a file edited by
       hand) names no files, rather than stopping a removal or a prune.
+    - A name no stored file can have is left out, so it is never removed.
     """
     return {
         entry["file"]
         for event in events
         if isinstance(event.get("attach"), list)
         for entry in event["attach"]
-        if isinstance(entry, dict) and isinstance(entry.get("file"), str)
+        if isinstance(entry, dict)
+        and isinstance(entry.get("file"), str)
+        and REMINDER_FILE_NAME_RE.fullmatch(entry["file"])
     }
 
 
@@ -2263,17 +2304,22 @@ class AppriseConfigCache:
         """Return the hidden file that holds a Config ID's reminders."""
         return self._sidecar_path(key, REMINDER_SUFFIX)
 
-    def reminder_files(self, suffix: str = REMINDER_SUFFIX, complete: bool = False) -> list[str] | None:
+    def reminder_files(
+        self, suffix: str = REMINDER_SUFFIX, complete: bool = False, quiet: bool = False
+    ) -> list[str] | None:
         """Return every reminder file in the configuration directory.
 
         - ``suffix``: the ending to look for; reminders being removed end in
           REMINDER_SUFFIX + REMOVING_SUFFIX.
         - ``complete``: return ``None`` when a directory could not be listed,
           rather than leaving its files out.
+        - ``quiet``: a folder already reported as unreadable is only logged
+          at debug level.
         """
         if self.mode == AppriseStoreMode.DISABLED:
             return []
 
+        level = logging.DEBUG if quiet else logging.WARNING
         # SIMPLE mode keeps every file directly in the root.
         directories = [self.root]
         if self.mode == AppriseStoreMode.HASH:
@@ -2290,7 +2336,9 @@ class AppriseConfigCache:
             except FileNotFoundError:
                 return []
 
-            except OSError:
+            except OSError as e:
+                logger.log(level, "Could not list reminders in %s", self.root)
+                logger.debug("Reminder listing error: %s", e)
                 return None if complete else []
 
         # Gather the hidden reminder files from each directory.
@@ -2305,7 +2353,7 @@ class AppriseConfigCache:
                 continue
 
             except OSError as e:
-                logger.warning("Could not list reminders in %s", directory)
+                logger.log(level, "Could not list reminders in %s", directory)
                 logger.debug("Reminder listing error: %s", e)
                 if complete:
                     return None
@@ -2450,12 +2498,14 @@ class AppriseConfigCache:
                 self._release_auth_guard(descriptor)
 
     @staticmethod
-    def read_reminders(reminder_file: str) -> list[dict] | None:
+    def read_reminders(reminder_file: str, quiet: bool = False) -> list[dict] | None:
         """Return the events stored in a reminder file.
 
         - A missing file returns an empty list.
         - An unreadable or damaged file returns ``None``.
+        - ``quiet``: a failure already reported is only logged at debug level.
         """
+        level = logging.DEBUG if quiet else logging.WARNING
         try:
             with open(reminder_file, encoding="utf-8") as f:
                 data = loads(f.read())
@@ -2465,27 +2515,29 @@ class AppriseConfigCache:
 
         # Very deeply nested JSON (a damaged file) runs out of stack.
         except (OSError, ValueError, RecursionError) as e:
-            logger.warning("Could not read reminders %s", reminder_file)
+            logger.log(level, "Could not read reminders %s", reminder_file)
             logger.debug("Reminder read error: %s", e)
             return None
 
         # The file looks like {"version": 1, "events": [...]}.
         events = data.get("events") if isinstance(data, dict) else None
         if not isinstance(events, list):
-            logger.warning("Ignored damaged reminders %s", reminder_file)
+            logger.log(level, "Ignored damaged reminders %s", reminder_file)
             return None
 
         # Anything in the list that is not a reminder is left out.
         return [event for event in events if isinstance(event, dict)]
 
-    def write_reminders(self, reminder_file: str, events: list[dict]) -> bool:
+    def write_reminders(self, reminder_file: str, events: list[dict], quiet: bool = False) -> bool:
         """Replace a reminder file in one step, then wake the scheduler.
 
-        An empty list removes the file. Hold ``reminder_guard()`` while calling.
+        - An empty list removes the file.
+        - ``quiet``: log a failure at debug level, as it was reported already.
+        - Hold ``reminder_guard()`` while calling.
         """
         # No reminders left: remove the file rather than saving an empty one.
         if not events:
-            removed = self._remove_file(reminder_file)
+            removed = self._remove_file(reminder_file, quiet=quiet)
             if removed:
                 self.wake_scheduler()
 
@@ -2496,7 +2548,7 @@ class AppriseConfigCache:
 
             return removed is not False
 
-        if not self._replace_json(reminder_file, {"version": REMINDER_VERSION, "events": events}):
+        if not self._replace_json(reminder_file, {"version": REMINDER_VERSION, "events": events}, quiet=quiet):
             return False
 
         # The scheduler reads the change so its next wake-up time stays right.
@@ -2504,8 +2556,11 @@ class AppriseConfigCache:
         return True
 
     @staticmethod
-    def _remove_file(path: str) -> bool | None:
-        """Remove a file. Return ``None`` when it was already gone, ``False`` on failure."""
+    def _remove_file(path: str, quiet: bool = False) -> bool | None:
+        """Remove a file. Return ``None`` when it was already gone, ``False`` on failure.
+
+        - ``quiet``: log a failure at debug level, as it was reported already.
+        """
         try:
             os.remove(path)
 
@@ -2513,15 +2568,19 @@ class AppriseConfigCache:
             return None
 
         except OSError as e:
-            logger.warning("Could not remove %s", path)
+            logger.log(logging.DEBUG if quiet else logging.WARNING, "Could not remove %s", path)
             logger.debug("Removal error: %s", e)
             return False
 
         return True
 
     @staticmethod
-    def _replace_json(path: str, data: dict) -> bool:
-        """Write JSON to a file in one step, so readers never see half of it."""
+    def _replace_json(path: str, data: dict, quiet: bool = False) -> bool:
+        """Write JSON to a file in one step, so readers never see half of it.
+
+        - ``quiet``: log a failure at debug level, as it was reported already.
+        """
+        level = logging.DEBUG if quiet else logging.WARNING
         directory, filename = os.path.split(path)
         try:
             os.makedirs(directory, exist_ok=True)
@@ -2529,7 +2588,7 @@ class AppriseConfigCache:
             fd, tmp_path = tempfile.mkstemp(prefix=filename, dir=directory)
 
         except OSError as e:
-            logger.warning("Could not prepare %s", path)
+            logger.log(level, "Could not prepare %s", path)
             logger.debug("Preparation error: %s", e)
             return False
 
@@ -2546,7 +2605,7 @@ class AppriseConfigCache:
             os.replace(tmp_path, path)
 
         except OSError as e:
-            logger.warning("Could not write %s", path)
+            logger.log(level, "Could not write %s", path)
             logger.debug("Write error: %s", e)
             with suppress(OSError):
                 os.remove(tmp_path)
@@ -2649,12 +2708,23 @@ class AppriseConfigCache:
             return None
 
     def reminder_file_path(self, digest: str) -> str:
-        """Return where a stored reminder attachment lives."""
+        """Return where a stored reminder attachment lives.
+
+        - Raises ``AppriseAPIImproperlyConfigured`` for a name that is not a
+          stored file's, so no path outside the store is ever made.
+        """
+        if not isinstance(digest, str) or not REMINDER_FILE_NAME_RE.fullmatch(digest):
+            raise AppriseAPIImproperlyConfigured("Not the name of a stored reminder file")
+
         return os.path.join(self.root, REMINDER_FILES_DIR, digest)
 
     def reminder_file_stored(self, digest: str) -> bool:
         """Return whether a reminder attachment is in the store."""
-        return os.path.isfile(self.reminder_file_path(digest))
+        try:
+            return os.path.isfile(self.reminder_file_path(digest))
+
+        except AppriseAPIImproperlyConfigured:
+            return False
 
     @staticmethod
     def reminder_file_digest(source: str) -> tuple[str, int] | None:
@@ -2812,8 +2882,9 @@ class AppriseConfigCache:
         - Hold ``reminder_guard()`` while calling, so no save starts using one
           meanwhile. A save that uploaded the same file stores it again.
         """
-        # Each name once; nothing to do when no file was named.
-        candidates = set(names)
+        # Each name once, and only names a stored file can have; nothing to
+        # do when no file was named.
+        candidates = {name for name in names if isinstance(name, str) and REMINDER_FILE_NAME_RE.fullmatch(name)}
         if not candidates:
             return
 
@@ -2911,25 +2982,56 @@ class AppriseConfigCache:
         return pruned
 
     @contextmanager
-    def scheduler_lock(self, wait: bool = False) -> Iterator[bool]:
+    def scheduler_lock(self, wait: bool = False, held: int | None = None) -> Iterator[int | None]:
         """Hold the lock that lets only one scheduler run at a time.
 
         - ``wait``: when another scheduler holds it, wait until it lets go
           (a second instance sharing this directory takes over that way).
-        - Yields ``False`` when another scheduler holds it and ``wait`` is
-          off, or when the lock cannot be taken at all.
+        - ``held``: a descriptor of the lock this process already holds,
+          handed back by the waiter it rested in. It is kept, so the lock is
+          never free in between. One that is not the lock file is ignored.
+          When it cannot be checked, ``wait`` waits until it can be.
+        - Yields the lock file's descriptor while the lock is held.
+        - Yields ``None`` when another scheduler holds it, or ``held`` cannot
+          be checked, and ``wait`` is off, or when the lock cannot be taken
+          at all.
         - The scheduler's process ID is stored so it can be woken up.
         """
+        path = os.path.join(self.root, SCHEDULER_PID_FILE)
+        kept = None if held is None else still_the_lock(held, path)
+        if kept is None and held is not None:
+            if not wait:
+                logger.warning("REMINDER - scheduler - Could not check the scheduler lock")
+                yield None
+                return
+
+            # Keep holding it, but send nothing until it is known to be the
+            # lock file, so two schedulers never run at once.
+            logger.warning("REMINDER - scheduler - Could not check the scheduler lock; waiting until it can be")
+            # Back from resting, the stop signals arrive blocked; a stop must
+            # still end the wait.
+            signal.pthread_sigmask(signal.SIG_UNBLOCK, STOP_SIGNALS)
+            while kept is None:
+                time.sleep(SCHEDULER_LOCK_RETRY)
+                kept = still_the_lock(held, path)
+
         try:
             os.makedirs(self.root, exist_ok=True)
-            # The lock file is created if missing, readable only by this user.
-            descriptor = os.open(os.path.join(self.root, SCHEDULER_PID_FILE), os.O_CREAT | os.O_RDWR, 0o600)
+            if kept:
+                # Locking it again below succeeds at once, as this process
+                # holds it already. A process started from here never keeps it.
+                descriptor = held
+                os.set_inheritable(descriptor, False)
+
+            else:
+                # The lock file is created if missing, readable only by this user.
+                descriptor = os.open(path, os.O_CREAT | os.O_RDWR, 0o600)
 
         except OSError as e:
             # Such as a read-only configuration folder.
             logger.warning("REMINDER - scheduler - Could not open the scheduler lock")
             logger.debug("Scheduler lock error: %s", e)
-            yield False
+            yield None
             return
 
         try:
@@ -2939,10 +3041,13 @@ class AppriseConfigCache:
 
             except BlockingIOError:
                 if not wait:
-                    yield False
+                    yield None
                     return
 
                 logger.info("REMINDER - scheduler - Another scheduler is running; waiting to take over")
+                # A scheduler coming back from rest arrives with its stop
+                # signals blocked, so they are let through first.
+                signal.pthread_sigmask(signal.SIG_UNBLOCK, STOP_SIGNALS)
                 try:
                     # Blocks until the other scheduler stops; a stop signal
                     # still ends this process while it waits.
@@ -2951,13 +3056,13 @@ class AppriseConfigCache:
                 except OSError as e:
                     logger.warning("REMINDER - scheduler - Could not wait for the scheduler lock")
                     logger.debug("Scheduler lock error: %s", e)
-                    yield False
+                    yield None
                     return
 
             except OSError as e:
                 logger.warning("REMINDER - scheduler - Could not take the scheduler lock")
                 logger.debug("Scheduler lock error: %s", e)
-                yield False
+                yield None
                 return
 
             # Record who holds it:
@@ -2966,15 +3071,48 @@ class AppriseConfigCache:
             # - space: so one in another container sharing the host name
             #   (where the same process ID means another process) is not either
             # - started: when it started, which diagnostics compare with a late send
-            os.ftruncate(descriptor, 0)
+            # A lock handed back after resting keeps when this same process
+            # first started. The record is only written when it differs, such
+            # as one emptied or edited meanwhile.
             record = {
                 "pid": os.getpid(),
                 "host": socket.gethostname(),
                 "space": process_space(),
                 "started": int(time.time()),
             }
-            os.write(descriptor, dumps(record).encode())
-            yield True
+            written = None
+            if descriptor == held:
+                # A record that cannot be read (or is damaged) is written again.
+                with suppress(OSError, ValueError):
+                    written = loads(os.pread(descriptor, 1024, 0))
+
+                if (
+                    isinstance(written, dict)
+                    and written.get("pid") == record["pid"]
+                    and type(written.get("started")) is int
+                ):
+                    record["started"] = written["started"]
+
+            if written != record:
+                try:
+                    os.ftruncate(descriptor, 0)
+                    # Write from the start; a handed lock may sit past the end of the emptied file
+                    data = dumps(record).encode()
+                    if os.pwrite(descriptor, data, 0) != len(data):
+                        # Only part of it written (such as a nearly full disk)
+                        # leaves a record saves cannot read; handled the same.
+                        raise OSError(errno.ENOSPC, "Only part of the scheduler record was written")
+
+                except OSError as e:
+                    # Such as a full disk. Without a record, saves cannot find
+                    # it to wake it, so the lock is let go like any other lock
+                    # failure, and the scheduler waits before trying again.
+                    logger.warning("REMINDER - scheduler - Could not record the scheduler in its lock file")
+                    logger.debug("Scheduler lock error: %s", e)
+                    yield None
+                    return
+
+            yield descriptor
 
         finally:
             self._release_auth_guard(descriptor)
@@ -3031,12 +3169,8 @@ class AppriseConfigCache:
 
     def reminders_changed(self) -> int:
         """Return when reminders last changed, in nanoseconds, or 0 if never."""
-        try:
-            # The stamp file's modified time is the moment of the last change.
-            return os.stat(os.path.join(self.root, REMINDER_STAMP_FILE)).st_mtime_ns
-
-        except OSError:
-            return 0
+        # Read the same way the resting waiter reads it, so both agree.
+        return stamp_time(os.path.join(self.root, REMINDER_STAMP_FILE))
 
     def wake_scheduler(self) -> bool:
         """Ask the running scheduler to read every reminder file again.
@@ -3131,6 +3265,11 @@ def _service_names(value: str, setting: str) -> list[str]:
 
         if (name and name in N_MGR) or (setting, entry) in _REPORTED_SERVICE_NAMES:
             # A known schema, or a mistake that was already reported
+            continue
+
+        if setting == "APPRISE_DENY_SERVICES" and entry in settings.DEFAULT_DENY_SERVICES:
+            # The built-in list may name a service this version of Apprise
+            # does not have yet; nobody typed it, so there is nothing to fix.
             continue
 
         # A typo, or a schema this version of Apprise does not have, must

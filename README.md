@@ -519,6 +519,8 @@ curl -X POST -H "Content-Type: application/json" \
 
 See [Reminders](https://appriseit.com/api/endpoints/#reminders) for every option, including attachments, holidays and [troubleshooting](https://appriseit.com/api/reference/reminder-diagnostics/).
 
+After a minute with no reminder waiting to be sent, the scheduler that sends them waits in a small process until reminders change. See [Resource Usage](https://appriseit.com/qa/resource-usage/#reminders) for the memory it uses.
+
 ### Plain Text Messages and Headers
 
 `/notify` and `/notify/{KEY}` also accept the message as the whole request body. The `Content-Type` sets its format:

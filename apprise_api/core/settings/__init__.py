@@ -614,10 +614,8 @@ APPRISE_STATELESS_MODE = "enabled" if env_bool("APPRISE_STATELESS_MODE", default
 # - You do not need to identify every schema supported by the service you
 #   wish to disable (only one).  For example, if you were to specify
 #   xml, that would include the xmls entry as well (or vs versa)
-APPRISE_DENY_SERVICES = os.environ.get(
-    "APPRISE_DENY_SERVICES",
-    ",".join(("windows", "dbus", "gnome", "macosx", "syslog", "cups", "ipp")),
-)
+DEFAULT_DENY_SERVICES = ("windows", "dbus", "gnome", "macosx", "syslog", "cups", "ipp")
+APPRISE_DENY_SERVICES = os.environ.get("APPRISE_DENY_SERVICES", ",".join(DEFAULT_DENY_SERVICES))
 
 # Our Apprise Exclusive Allow List
 #  - anything not identified here is denied/disabled)

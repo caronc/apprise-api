@@ -220,6 +220,8 @@ curl -X POST -H "Content-Type: application/json" \
 
 Consulte [Reminders](https://appriseit.com/api/endpoints/#reminders) para ver todas las opciones, incluidos los adjuntos, los días festivos y la [resolución de problemas](https://appriseit.com/api/reference/reminder-diagnostics/).
 
+Tras un minuto sin ningún recordatorio pendiente de envío, el planificador que los envía espera en un proceso pequeño hasta que los recordatorios cambian. Consulte [Resource Usage](https://appriseit.com/qa/resource-usage/#reminders) para ver la memoria que utiliza.
+
 ### Mensajes de Texto Plano y Encabezados
 
 `/notify` y `/notify/{KEY}` también aceptan el mensaje como el cuerpo completo de la solicitud. El `Content-Type` define su formato:

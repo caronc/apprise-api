@@ -1256,7 +1256,13 @@ class PageBrowserTests(BrowserTestCase):
         expect(save).to_be_disabled()
 
         field.click()
-        items.filter(has_text="Locked").click()
+        # The list fades and grows into place; a click before it settles can
+        # land on the field beneath it on a slow machine, so wait for the end
+        locked = items.filter(has_text="Locked")
+        menu = locked.locator("xpath=..")
+        expect(menu).to_have_css("opacity", "1")
+        expect(menu).to_have_css("transform", "matrix(1, 0, 0, 1, 0, 0)")
+        locked.click()
         expect(save).to_be_enabled()
         save.click()
         self.page.locator(".swal2-confirm").click()

@@ -21,14 +21,19 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 # THE SOFTWARE.
 from concurrent.futures import Future
+from contextlib import nullcontext, suppress
 from datetime import UTC, date, datetime, time as clock, timedelta
+import errno
+import fcntl
+from importlib import import_module
 import io
 import logging
 import os
 import signal
+import sys
 import threading
 import time
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 from zoneinfo import ZoneInfo
 
 import apprise
@@ -95,9 +100,11 @@ def ignore_wake_signal():
 
 @pytest.fixture
 def restore_signals():
-    """Put back the signal handlers the scheduler replaces."""
+    """Put back the signal handlers and blocked signals the scheduler replaces."""
     saved = {signum: signal.getsignal(signum) for signum in (signal.SIGUSR1, signal.SIGTERM, signal.SIGINT)}
+    mask = signal.pthread_sigmask(signal.SIG_BLOCK, [])
     yield
+    signal.pthread_sigmask(signal.SIG_SETMASK, mask)
     for signum, handler in saved.items():
         signal.signal(signum, handler)
 
@@ -726,8 +733,56 @@ def test_scan_looks_again_soon_when_something_cannot_be_read(store):
 
         # A folder that cannot be listed; the others are still gone through
         real = store.reminder_files
-        with patch.object(store, "reminder_files", side_effect=lambda complete=False: None if complete else real()):
+        with patch.object(
+            store, "reminder_files", side_effect=lambda complete=False, quiet=False: None if complete else real()
+        ):
             assert scheduler.scan() < later
+
+    finally:
+        scheduler.pool.shutdown(wait=True)
+
+
+def test_scan_reports_something_unreadable_once(store, caplog):
+    """A file or folder that stays unreadable is warned about once, then only noted at debug level."""
+    damaged = store.reminder_path("damaged")
+    os.makedirs(os.path.dirname(damaged), exist_ok=True)
+    with open(damaged, "w") as f:
+        f.write("not json")
+
+    real = store.reminder_files
+
+    def unlistable(complete=False, quiet=False):
+        # One folder cannot be listed; the rest still can
+        if complete:
+            scheduler_module.logger.log(logging.DEBUG if quiet else logging.WARNING, "Could not list reminders in x")
+            return None
+        return real()
+
+    scheduler = Scheduler(workers=1, grace=60)
+    try:
+        with patch.object(store, "reminder_files", side_effect=unlistable), caplog.at_level(logging.DEBUG, "django"):
+            for _ in range(3):
+                scheduler.scan()
+
+        warnings = [r.getMessage() for r in caplog.records if r.levelno == logging.WARNING]
+        assert sum("Could not read reminders" in message for message in warnings) == 1
+        assert sum("Could not list reminders" in message for message in warnings) == 1
+        # Still looked at on every scan, just quietly
+        assert sum("Could not read reminders" in r.getMessage() for r in caplog.records) == 3
+
+        # Once it can be read again, a later failure is reported again
+        os.unlink(damaged)
+        caplog.clear()
+        with caplog.at_level(logging.DEBUG, "django"):
+            scheduler.scan()
+            assert "Read again what could not be read before" in caplog.text
+            with open(damaged, "w") as f:
+                f.write("not json")
+
+            scheduler.scan()
+
+        warned = [r for r in caplog.records if r.levelno == logging.WARNING]
+        assert any("Could not read reminders" in r.getMessage() for r in warned)
 
     finally:
         scheduler.pool.shutdown(wait=True)
@@ -1186,6 +1241,388 @@ def test_run_waits_quietly_when_nothing_is_queued(store, restore_signals):
     assert Scheduler(workers=1, grace=60).run() is True
 
 
+def test_run_rests_when_nothing_is_scheduled(store, restore_signals, caplog):
+    """After a whole RECHECK with nothing scheduled, the scheduler hands its lock to ``rest``."""
+    # A paused reminder needs nothing from the scheduler
+    _save(store, "key", [{"id": "off", "when": {"at": "2999-01-01T00:00:00"}, "next": None}])
+    handed = []
+
+    def rest(lock, seen):
+        handed.append((lock, seen, set(signal.pthread_sigmask(signal.SIG_BLOCK, []))))
+        # Still holding the lock, so saves can find and signal it
+        assert store.scheduler_running() is True
+
+    started = time.monotonic()
+    with patch.object(scheduler_module, "RECHECK", 1), caplog.at_level(scheduler_module.TRACE, logger="django"):
+        assert Scheduler(workers=1, grace=60).run(rest=rest) is True
+
+    # It waited out the whole RECHECK first, so it never restarts more often
+    assert time.monotonic() - started >= 1
+    ((lock, seen, blocked),) = handed
+    assert isinstance(lock, int)
+    assert seen == store.reminders_changed()
+    # The wake and stop signals wait for the next program
+    assert set(scheduler_module.WAKE_SIGNALS) <= blocked
+    # Routine, so only shown at debug level, with the hand-over at trace level
+    (resting,) = [r for r in caplog.records if "resting until reminders change" in r.getMessage()]
+    assert resting.levelno == logging.DEBUG
+    assert any(r.levelno == scheduler_module.TRACE and "to the waiter" in r.getMessage() for r in caplog.records)
+    assert "Scheduler stopped" not in caplog.text
+
+
+def test_run_takes_back_the_lock_and_signals_from_resting(store, restore_signals, caplog):
+    """Back from resting, the scheduler keeps the handed lock and acts on a signal sent meanwhile."""
+    path = os.path.join(store.root, ".scheduler.pid")
+    os.makedirs(store.root, exist_ok=True)
+    held = os.open(path, os.O_CREAT | os.O_RDWR, 0o600)
+    fcntl.flock(held, fcntl.LOCK_EX)
+    taken = []
+    real_lock = store.scheduler_lock
+
+    def lock(wait=False, held=None):
+        # Note what the scheduler was handed and kept
+        taken.append(held)
+        return real_lock(wait=wait, held=held)
+
+    # A stop sent while it rested waits, blocked, for the scheduler
+    signal.pthread_sigmask(signal.SIG_BLOCK, scheduler_module.WAKE_SIGNALS)
+    signal.pthread_kill(threading.main_thread().ident, signal.SIGTERM)
+    with (
+        patch.object(store, "scheduler_lock", side_effect=lock),
+        patch.object(store, "recover_removed_reminders") as recover,
+        caplog.at_level(logging.DEBUG, logger="django"),
+    ):
+        assert Scheduler(workers=1, grace=60).run(held=held) is True
+
+    assert taken == [held]
+    assert "Scheduler stopped" in caplog.text
+    assert not set(scheduler_module.WAKE_SIGNALS) & signal.pthread_sigmask(signal.SIG_BLOCK, [])
+    # Coming back is routine: logged at debug level, and removals are only
+    # finished on a real start
+    (resumed,) = [r for r in caplog.records if "Scheduler resumed" in r.getMessage()]
+    assert resumed.levelno == logging.DEBUG
+    recover.assert_not_called()
+
+
+def test_a_lock_file_replaced_while_resting_is_taken_fresh(store, restore_signals):
+    """The old lock handed back is closed, so none piles up, and the new lock file is taken."""
+    path = os.path.join(store.root, ".scheduler.pid")
+    os.makedirs(store.root, exist_ok=True)
+    old = os.open(path, os.O_CREAT | os.O_RDWR, 0o600)
+    fcntl.flock(old, fcntl.LOCK_EX)
+    os.set_inheritable(old, True)
+    # Replaced while the waiter held the old one
+    os.unlink(path)
+    running = []
+
+    def stop():
+        running.append(store.scheduler_running())
+        _leave_signals_to_main_thread()
+        os.kill(os.getpid(), signal.SIGTERM)
+
+    threading.Timer(0.5, stop).start()
+    assert Scheduler(workers=1, grace=60).run(held=old) is True
+    # The new lock file was taken while it ran
+    assert running == [True]
+    with pytest.raises(OSError):
+        os.fstat(old)
+
+
+def test_a_handed_number_that_is_a_standard_stream_is_never_closed(store, restore_signals):
+    """A wrong lock number never closes the process's own input or output."""
+    signal.pthread_sigmask(signal.SIG_BLOCK, scheduler_module.WAKE_SIGNALS)
+    signal.pthread_kill(threading.main_thread().ident, signal.SIGTERM)
+    assert Scheduler(workers=1, grace=60).run(held=1) is True
+
+    # Standard output is still open
+    os.fstat(1)
+
+
+def test_a_scheduler_back_from_rest_can_be_stopped_while_waiting_for_the_lock(store, restore_signals):
+    """With the lock file replaced and taken by another scheduler, a stop still ends the wait."""
+    path = os.path.join(store.root, ".scheduler.pid")
+    os.makedirs(store.root, exist_ok=True)
+    old = os.open(path, os.O_CREAT | os.O_RDWR, 0o600)
+    fcntl.flock(old, fcntl.LOCK_EX)
+    os.unlink(path)
+    # Another scheduler holds the replacement
+    other = os.open(path, os.O_CREAT | os.O_RDWR, 0o600)
+    fcntl.flock(other, fcntl.LOCK_EX)
+
+    # Back from rest: the stop signals arrive blocked
+    signal.pthread_sigmask(signal.SIG_BLOCK, scheduler_module.WAKE_SIGNALS)
+    signal.signal(signal.SIGINT, signal.default_int_handler)
+    main = threading.main_thread().ident
+    interrupt = threading.Timer(0.5, signal.pthread_kill, (main, signal.SIGINT))
+    # Lets the lock go in the end, so a wait that ignored the stop fails rather than hangs
+    release = threading.Timer(5, os.close, (other,))
+    interrupt.start()
+    release.start()
+    try:
+        with pytest.raises(KeyboardInterrupt):
+            Scheduler(workers=1, grace=60).run(wait=True, held=old)
+
+    finally:
+        interrupt.cancel()
+        release.cancel()
+        for descriptor in (other, old):
+            with suppress(OSError):
+                os.close(descriptor)
+
+
+def test_a_stop_is_not_held_up_when_the_lock_cannot_be_opened(store, restore_signals):
+    """Back from rest with the lock out of reach, a stop that arrived meanwhile still ends the process."""
+    # Back from rest: the stop signals arrive blocked, and one is waiting
+    signal.pthread_sigmask(signal.SIG_BLOCK, scheduler_module.WAKE_SIGNALS)
+    signal.signal(signal.SIGINT, signal.default_int_handler)
+    signal.pthread_kill(threading.main_thread().ident, signal.SIGINT)
+    # Such as a configuration folder that can no longer be reached
+    with (
+        patch.object(store, "scheduler_lock", side_effect=lambda **_kwargs: nullcontext(None)),
+        pytest.raises(KeyboardInterrupt),
+    ):
+        Scheduler(workers=1, grace=60).run(wait=True)
+
+
+def test_a_failed_rest_keeps_the_scheduler_sending(store, restore_signals, caplog):
+    """When the waiter cannot be started, the scheduler keeps its lock and goes on sending."""
+    reminder_file = _save(store, "key", [{"id": "off", "when": {"at": "2999-01-01T00:00:00"}, "next": None}])
+    rested = []
+    held = []
+    sent = threading.Event()
+
+    def rest(lock, _seen):
+        rested.append(lock)
+        # Such as Python being replaced by an upgrade
+        raise FileNotFoundError("no such interpreter")
+
+    def add_due():
+        _leave_signals_to_main_thread()
+        deadline = time.monotonic() + 10
+        while not rested and time.monotonic() < deadline:
+            time.sleep(0.05)
+
+        time.sleep(0.2)
+        with store.reminder_guard():
+            due = {"id": "soon", "when": {"at": "2000-01-01T00:00:00"}, "next": int(time.time())}
+            store.write_reminders(reminder_file, [due])
+
+        os.kill(os.getpid(), signal.SIGUSR1)
+        sent.wait(10)
+        os.kill(os.getpid(), signal.SIGTERM)
+
+    def record(_reminder_file, event, **_kwargs):
+        # Still the running scheduler, and the lock is not passed on to anything it starts
+        held.append((store.scheduler_running(), os.get_inheritable(rested[0])))
+        sent.set()
+        return True
+
+    worker = threading.Thread(target=add_due)
+    with (
+        patch.object(scheduler_module, "RECHECK", 1),
+        patch.object(scheduler_module, "deliver", side_effect=record) as send,
+        caplog.at_level(logging.WARNING, logger="django"),
+    ):
+        worker.start()
+        assert Scheduler(workers=1, grace=60).run(rest=rest) is True
+
+    worker.join()
+    # Tried once only, then kept going in full
+    assert len(rested) == 1
+    assert [call.args[1]["id"] for call in send.call_args_list] == ["soon"]
+    assert held == [(True, False)]
+    assert sum("Could not rest" in r.getMessage() for r in caplog.records) == 1
+
+
+def test_a_burst_of_changes_costs_one_scan(store, restore_signals):
+    """Many saves in a row are handled by one scan rather than one each."""
+    scheduler = Scheduler(workers=1, grace=60)
+    real_scan = scheduler.scan
+    scans = []
+
+    def scan():
+        scans.append(time.monotonic())
+        return real_scan()
+
+    def burst():
+        _leave_signals_to_main_thread()
+        time.sleep(0.5)
+        # Like 50 saves arriving back to back
+        for _ in range(50):
+            os.kill(os.getpid(), signal.SIGUSR1)
+            time.sleep(0.002)
+
+        time.sleep(1)
+        os.kill(os.getpid(), signal.SIGTERM)
+
+    worker = threading.Thread(target=burst)
+    with patch.object(scheduler, "scan", side_effect=scan), patch.object(scheduler_module, "WAKE_DELAY", 0.5):
+        worker.start()
+        assert scheduler.run() is True
+
+    worker.join()
+    # The first scan, then one or two for the whole burst
+    assert len(scans) <= 3
+
+
+def test_a_handed_lock_that_cannot_be_recorded_is_closed_once(store, restore_signals):
+    """Back from rest with a full disk, the scheduler gives up its lock, closing it exactly once."""
+    path = os.path.join(store.root, ".scheduler.pid")
+    os.makedirs(store.root, exist_ok=True)
+    handed = os.open(path, os.O_CREAT | os.O_RDWR, 0o600)
+    fcntl.flock(handed, fcntl.LOCK_EX)
+    signal.pthread_sigmask(signal.SIG_BLOCK, scheduler_module.WAKE_SIGNALS)
+    with (
+        patch("os.pwrite", side_effect=OSError(errno.ENOSPC, "No space left on device")),
+        patch("os.close", wraps=os.close) as close,
+    ):
+        assert Scheduler(workers=1, grace=60).run(wait=True, held=handed) is False
+
+    # Closed once, so a number reused by another file in between is never closed by mistake
+    assert [call.args[0] for call in close.call_args_list].count(handed) == 1
+    assert store.scheduler_running() is False
+
+
+def test_a_handed_number_that_is_not_a_file_is_never_closed(store, restore_signals):
+    """A wrong lock number that points at something other than a file is left open."""
+    reader, writer = os.pipe()
+    try:
+        signal.pthread_sigmask(signal.SIG_BLOCK, scheduler_module.WAKE_SIGNALS)
+        signal.pthread_kill(threading.main_thread().ident, signal.SIGTERM)
+        assert Scheduler(workers=1, grace=60).run(held=reader) is True
+
+        # The pipe is still open
+        os.fstat(reader)
+
+    finally:
+        os.close(reader)
+        os.close(writer)
+
+
+def test_a_real_start_is_logged_and_finishes_removals(store, restore_signals, caplog):
+    """A fresh start is logged at info level and finishes removals a crash left part way."""
+    signal.pthread_sigmask(signal.SIG_BLOCK, scheduler_module.WAKE_SIGNALS)
+    signal.pthread_kill(threading.main_thread().ident, signal.SIGTERM)
+    with (
+        patch.object(store, "recover_removed_reminders", return_value=0) as recover,
+        caplog.at_level(logging.INFO, logger="django"),
+    ):
+        assert Scheduler(workers=1, grace=60).run() is True
+
+    (started,) = [r for r in caplog.records if "Scheduler started" in r.getMessage()]
+    assert started.levelno == logging.INFO
+    recover.assert_called_once_with()
+
+
+def test_run_keeps_running_while_a_reminder_is_scheduled(store, restore_signals):
+    """A reminder still to come keeps the full scheduler running."""
+    far = int(time.time()) + 365 * 86400
+    _save(store, "key", [{"id": "far", "when": {"at": "2999-01-01T00:00:00"}, "next": far}])
+
+    def stop():
+        _leave_signals_to_main_thread()
+        os.kill(os.getpid(), signal.SIGTERM)
+
+    threading.Timer(0.5, stop).start()
+    with patch.object(scheduler_module, "wait_until", side_effect=lambda _due: time.sleep(5)):
+        assert Scheduler(workers=1, grace=60).run(rest=lambda *_args: pytest.fail("rested")) is True
+
+
+@pytest.mark.parametrize("signum", [signal.SIGUSR1, signal.SIGTERM])
+def test_a_signal_while_the_last_sends_finish_is_kept_for_the_waiter(store, restore_signals, signum):
+    """A change or stop that lands while the last sends finish waits for the waiter, so it is never lost."""
+    scheduler = Scheduler(workers=1, grace=60)
+    real_shutdown = scheduler.pool.shutdown
+    pending = []
+
+    def shutdown(wait=True):
+        # The signal lands while sends are finishing
+        signal.pthread_kill(threading.main_thread().ident, signum)
+        real_shutdown(wait=wait)
+
+    def rest(_lock, _seen):
+        pending.append(signal.sigpending())
+        # Taken here, as the waiter would take it
+        signal.sigwait({signum})
+
+    with (
+        patch.object(scheduler_module, "RECHECK", 0),
+        patch.object(scheduler.pool, "shutdown", side_effect=shutdown),
+    ):
+        assert scheduler.run(rest=rest) is True
+
+    (waiting,) = pending
+    assert signum in waiting
+    # This process never acted on it
+    assert scheduler.stopping is False
+
+
+def test_a_change_noted_before_resting_is_looked_at_first(store, restore_signals):
+    """A save that lands during the last scan is scanned for before the scheduler rests."""
+    scheduler = Scheduler(workers=1, grace=60)
+    real_scan = scheduler.scan
+    # The signals blocked during each scan
+    blocked = []
+
+    def scan():
+        blocked.append(signal.pthread_sigmask(signal.SIG_BLOCK, []))
+        # A save lands during the first scan only
+        scheduler.dirty = len(blocked) == 1
+        return real_scan()
+
+    rest = MagicMock()
+    with (
+        patch.object(scheduler_module, "RECHECK", 0),
+        patch.object(scheduler_module, "WAKE_DELAY", 0),
+        patch.object(scheduler, "scan", side_effect=scan),
+    ):
+        assert scheduler.run(rest=rest) is True
+
+    # Scanned again, with the signals let through, before resting
+    assert len(blocked) == 2
+    assert not set(scheduler_module.WAKE_SIGNALS) & blocked[1]
+    rest.assert_called_once()
+
+
+def test_rest_hands_the_lock_to_the_waiter(store):
+    """Resting swaps the process for the waiter, which keeps the lock and starts this command again."""
+    command_module = import_module("api.management.commands.scheduler")
+    with (
+        patch.object(command_module, "ConfigCache", store),
+        store.scheduler_lock() as lock,
+        patch.object(command_module.os, "execv") as execv,
+        patch.object(command_module.sys, "orig_argv", ["python3", "-X", "dev", "manage.py", "scheduler"]),
+    ):
+        command_module.rest(lock, 1234)
+        # The waiter's copy of the lock stays open through the swap
+        assert os.get_inheritable(lock) is True
+
+    program, argv = execv.call_args.args
+    assert argv[:4] == [program, "-I", "-S", command_module.scheduler_wait.__file__]
+    assert argv[4:8] == [str(lock), os.path.join(store.root, ".reminder.changed"), "1234", str(RECHECK)]
+    # Once reminders change, the waiter runs this same command again, Python options included
+    assert argv[8:] == [program, "-X", "dev", "manage.py", "scheduler"]
+
+
+@pytest.mark.parametrize("executable", ["", None])
+def test_rest_fails_cleanly_without_a_known_python(store, executable):
+    """Without a path to Python, resting raises OSError, so the scheduler goes on without it."""
+    command_module = import_module("api.management.commands.scheduler")
+    with (
+        patch.object(command_module, "ConfigCache", store),
+        store.scheduler_lock() as lock,
+        patch.object(command_module.sys, "executable", executable),
+        patch.object(command_module.os, "execv") as execv,
+    ):
+        with pytest.raises(OSError):
+            command_module.rest(lock, 1234)
+
+        # Nothing started could be handed the lock
+        assert os.get_inheritable(lock) is False
+
+    execv.assert_not_called()
+
+
 @override_settings(APPRISE_REMINDER_ENABLED=False)
 def test_command_exits_when_disabled():
     """A disabled scheduler exits cleanly without starting."""
@@ -1209,13 +1646,19 @@ def test_command_exits_without_stateful_storage():
 @override_settings(APPRISE_REMINDER_WORKERS=3, APPRISE_REMINDER_GRACE=90)
 def test_command_runs_the_scheduler():
     """The command starts the scheduler with its settings."""
-    with patch("api.management.commands.scheduler.Scheduler") as scheduler:
+    with (
+        patch("api.management.commands.scheduler.Scheduler") as scheduler,
+        patch("api.management.commands.scheduler.rest") as rest,
+        patch.object(sys, "argv", ["manage.py", "scheduler"]),
+    ):
         scheduler.return_value.run.return_value = True
-        management.call_command("scheduler", stdout=io.StringIO())
+        # Started on the command line, as "manage.py scheduler"
+        management.execute_from_command_line(["manage.py", "scheduler"])
 
     scheduler.assert_called_once_with(3, 90)
-    # A second instance sharing the directory waits to take over
-    scheduler.return_value.run.assert_called_once_with(wait=True)
+    # A second instance sharing the directory waits to take over, and with
+    # nothing scheduled it rests in a smaller process
+    scheduler.return_value.run.assert_called_once_with(wait=True, rest=rest, held=None)
 
     # Without the lock it pauses before failing, so restarts never spin
     with (
@@ -1227,6 +1670,70 @@ def test_command_runs_the_scheduler():
             management.call_command("scheduler", stdout=io.StringIO())
 
     sleep.assert_called_once_with(RECHECK)
+
+
+@pytest.mark.parametrize("argv", [["app.py", "--serve"], ["app.py", "scheduler"]])
+def test_the_scheduler_never_rests_inside_another_program(argv):
+    """Run through call_command() from another program, the scheduler never replaces that program."""
+    with (
+        patch("api.management.commands.scheduler.Scheduler") as scheduler,
+        # Even a host program started with "scheduler" as its own argument
+        patch.object(sys, "argv", argv),
+    ):
+        scheduler.return_value.run.return_value = True
+        management.call_command("scheduler", stdout=io.StringIO())
+
+    scheduler.return_value.run.assert_called_once_with(wait=True, rest=None, held=None)
+
+
+def test_a_reused_command_never_rests_inside_another_program():
+    """The same command object, run from the command line and then by call_command(), only rests the first time."""
+    command_module = import_module("api.management.commands.scheduler")
+    command = command_module.Command()
+    with (
+        patch("api.management.commands.scheduler.Scheduler") as scheduler,
+        patch("api.management.commands.scheduler.rest") as rest,
+        patch.object(sys, "argv", ["manage.py", "scheduler"]),
+    ):
+        scheduler.return_value.run.return_value = True
+        command.run_from_argv(["manage.py", "scheduler"])
+        management.call_command(command, stdout=io.StringIO())
+
+    assert scheduler.return_value.run.call_args_list[0].kwargs["rest"] is rest
+    assert scheduler.return_value.run.call_args_list[1].kwargs["rest"] is None
+
+
+def test_a_command_line_that_is_not_this_process_never_rests():
+    """A program that hands Django a made-up command line is not replaced either."""
+    with (
+        patch("api.management.commands.scheduler.Scheduler") as scheduler,
+        patch.object(sys, "argv", ["app.py", "--serve"]),
+    ):
+        scheduler.return_value.run.return_value = True
+        management.execute_from_command_line(["manage.py", "scheduler"])
+
+    scheduler.return_value.run.assert_called_once_with(wait=True, rest=None, held=None)
+
+
+@pytest.mark.parametrize(
+    ("value", "held"),
+    [("5:{pid}", 5), ("5:{other}", None), ("5", None), ("junk:{pid}", None), ("junk", None)],
+)
+def test_command_takes_the_lock_handed_back(value, held):
+    """Back from resting, the command passes the waiter's lock on, and nothing it starts sees it.
+
+    - Only a value naming this process counts; one set anywhere else is ignored.
+    """
+    value = value.format(pid=os.getpid(), other=os.getpid() + 1)
+    with (
+        patch.dict(os.environ, {"APPRISE_SCHEDULER_LOCK_FD": value}),
+        patch("api.management.commands.scheduler.Scheduler") as scheduler,
+    ):
+        scheduler.return_value.run.return_value = True
+        management.call_command("scheduler", stdout=io.StringIO())
+        assert "APPRISE_SCHEDULER_LOCK_FD" not in os.environ
+
+    assert scheduler.return_value.run.call_args.kwargs["held"] == held
 
 
 def test_reminder_attachments(store, tmpdir):
@@ -1259,6 +1766,48 @@ def test_reminder_attachments(store, tmpdir):
 
         # Nothing to attach is fine either way
         assert reminder_attachments({"id": "b"}) == []
+
+
+@pytest.mark.parametrize("name", ["/etc/passwd", "../../secret", "../" + "a" * 61, "A" * 64, "a" * 63])
+def test_a_stored_file_name_outside_the_store_is_never_sent(store, name):
+    """A hand-edited name that is no stored file's (an absolute path, "../", not a SHA-256) stops the send."""
+    reminder_file = _save(store, "key", [])
+    outcome = {}
+    with patch("apprise.Apprise.notify") as notify:
+        event = {"id": "a", "body": "Hi", "attach": [{"file": name, "filename": "x"}]}
+        assert deliver(reminder_file, event, outcome=outcome) is False
+
+    notify.assert_not_called()
+    assert outcome == {"reason": "attach"}
+
+
+def test_a_stored_file_that_is_a_link_is_never_sent(store, tmpdir):
+    """A link placed in the store could point anywhere, so it stops the send."""
+    secret = tmpdir.join("secret")
+    secret.write("private")
+    link = store.reminder_file_path("a" * 64)
+    os.makedirs(os.path.dirname(link), exist_ok=True)
+    os.symlink(str(secret), link)
+    reminder_file = _save(store, "key", [])
+    outcome = {}
+    with patch("apprise.Apprise.notify") as notify:
+        event = {"id": "a", "body": "Hi", "attach": [{"file": "a" * 64, "filename": "x"}]}
+        assert deliver(reminder_file, event, outcome=outcome) is False
+
+    notify.assert_not_called()
+    assert outcome == {"reason": "attach"}
+
+
+@pytest.mark.parametrize("attach", [{"file": "abc"}, ["https://example.com/a.png"], [{"file": "abc"}, 7]])
+def test_damaged_attachments_stop_the_send_as_an_attachment_problem(store, attach):
+    """Attachments damaged on disk stop the send with reason ``attach``, rather than failing unexpectedly."""
+    reminder_file = _save(store, "key", [])
+    outcome = {}
+    with patch("apprise.Apprise.notify") as notify:
+        assert deliver(reminder_file, {"id": "a", "body": "Hi", "attach": attach}, outcome=outcome) is False
+
+    notify.assert_not_called()
+    assert outcome == {"reason": "attach"}
 
 
 def test_deliver_refuses_unusable_attachments(store):
@@ -1345,6 +1894,74 @@ def test_claim_sends_nothing_when_the_file_cannot_be_saved(store):
 
     submit.assert_not_called()
     assert store.read_reminders(reminder_file)[0]["next"] == now
+
+
+def test_a_file_that_stays_unsaveable_is_reported_once(store, caplog):
+    """A reminder file that cannot be saved is warned about once, then noted at debug level until it can be."""
+    now = int(time.time())
+    _save(store, "key", [{"id": "a", "when": {"at": "2000-01-01T00:00:00"}, "next": now}])
+    scheduler = Scheduler(workers=1, grace=60)
+    with (
+        patch.object(scheduler.pool, "submit") as submit,
+        caplog.at_level(logging.DEBUG, "django"),
+    ):
+        # Such as a folder that turned read-only
+        with patch("tempfile.mkstemp", side_effect=PermissionError("read-only")):
+            for _ in range(3):
+                scheduler.scan()
+
+        warnings = [r.getMessage() for r in caplog.records if r.levelno == logging.WARNING]
+        assert sum("Could not prepare" in message for message in warnings) == 1
+        assert sum("Could not save" in message for message in warnings) == 1
+        # Still tried on every scan, just quietly
+        assert sum("Could not save" in r.getMessage() for r in caplog.records) == 3
+        submit.assert_not_called()
+
+        # Saved once it can be, and sent
+        caplog.clear()
+        scheduler.scan()
+
+    assert "Saved" in caplog.text
+    assert submit.call_count == 1
+    assert scheduler.unsaved == set()
+
+
+def test_nothing_saved_is_never_reported_as_saved_again(store, caplog):
+    """A file that could not be saved, then emptied, is not reported as saved again."""
+    now = int(time.time())
+    reminder_file = _save(store, "key", [{"id": "a", "when": {"at": "2000-01-01T00:00:00"}, "next": now}])
+    scheduler = Scheduler(workers=1, grace=60)
+    scheduler.unsaved.add(reminder_file)
+    # Emptied before it could be saved, so there is nothing to write
+    os.unlink(reminder_file)
+    with caplog.at_level(logging.DEBUG, "django"):
+        assert scheduler.claim(reminder_file, now, quiet=True) == []
+
+    assert "Saved" not in caplog.text
+    scheduler.pool.shutdown(wait=True)
+
+
+def test_a_reminder_lock_that_stays_unopenable_is_reported_once(store, caplog):
+    """A reminder lock that cannot be opened is warned about once, and a file that is gone is forgotten."""
+    now = int(time.time())
+    reminder_file = _save(store, "key", [{"id": "a", "when": {"at": "2000-01-01T00:00:00"}, "next": now}])
+    scheduler = Scheduler(workers=1, grace=60)
+    with (
+        patch.object(scheduler.pool, "submit") as submit,
+        patch.object(store, "reminder_guard", side_effect=PermissionError("read-only")),
+        caplog.at_level(logging.DEBUG, "django"),
+    ):
+        for _ in range(3):
+            scheduler.scan()
+
+    warnings = [r.getMessage() for r in caplog.records if r.levelno == logging.WARNING]
+    assert sum("Could not lock the reminders" in message for message in warnings) == 1
+    submit.assert_not_called()
+    assert scheduler.unsaved == {reminder_file}
+
+    os.unlink(reminder_file)
+    scheduler.scan()
+    assert scheduler.unsaved == set()
 
 
 def test_claim_leaves_reminders_due_while_the_pool_is_full(store):

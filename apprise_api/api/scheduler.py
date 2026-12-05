@@ -38,15 +38,19 @@ sleeps until then with dateblock. A small thread pool does the sending.
 - Reminders on a disabled configuration are paused when due.
 - With ``APPRISE_REMINDER_IDLE_DAYS`` set, a configuration nobody has used
   for that long has every reminder paused, and is sent one notice saying so.
+- Once no reminder has been waiting to be sent for ``RECHECK`` seconds, it
+  rests in a much smaller process (see ``scheduler_wait``) until reminders change.
 """
 
 from collections.abc import Callable, Iterator
 from concurrent.futures import Future, ThreadPoolExecutor
+from contextlib import suppress
 from datetime import UTC, datetime, timedelta
 import logging
 from operator import itemgetter
 import os
 import signal
+import stat
 import threading
 import time
 from types import FrameType
@@ -62,6 +66,11 @@ from django.utils.translation import gettext as _
 from .auth import AuthStorageError
 from .exceptions import AppriseAPIError, AppriseAPIImproperlyConfigured
 from .schedule import DAMAGED_ERRORS, PAUSED_ACCESS, log_time, needs_config, next_run
+
+# The signals the main thread acts on:
+# - SIGUSR1: reminders changed, so look again.
+# - SIGTERM and SIGINT: stop.
+from .scheduler_wait import STOP_SIGNALS, WAKE_SIGNALS
 from .utils import (
     Attachment,
     ConfigCache,
@@ -88,16 +97,21 @@ RECHECK = 60
 # due in their files until there is room.
 QUEUE_PER_WORKER = 2
 
-# The signals the main thread acts on:
-# - SIGUSR1: reminders changed, so look again.
-# - SIGTERM and SIGINT: stop.
-WAKE_SIGNALS = (signal.SIGUSR1, signal.SIGTERM, signal.SIGINT)
+# How long, in seconds, the scheduler waits after being told reminders
+# changed before it looks at them. Each save sends its own signal, so a
+# burst of saves (a script, or someone flooding the API) would otherwise
+# cost one full scan per save; waiting this long lets the rest of a burst
+# arrive and be handled by one scan, capping how often it scans.
+WAKE_DELAY = 0.25
 
 # Send threads are named this, then a number, e.g. sched-runner-001.
 RUNNER_PREFIX = "sched-runner"
 
 # How the main thread names itself in log lines.
 MAIN_ACTOR = "scheduler"
+
+# The TRACE log level the settings add, below DEBUG.
+TRACE = logging.DEBUG - 1
 
 
 def _actor() -> str:
@@ -148,12 +162,21 @@ def reminder_attachments(event: dict, who: str | None = None) -> list:
     if entries and settings.APPRISE_ATTACH_SIZE <= 0:
         raise AppriseAPIImproperlyConfigured("Attachment support has been disabled")
 
+    # A list damaged on disk, such as by a hand edit, stops the send.
+    if not isinstance(entries, list) or not all(isinstance(entry, dict) for entry in entries):
+        raise AppriseAPIImproperlyConfigured("The stored attachments are damaged")
+
     # The attachments to send, in the order saved.
     attach = []
     for entry in entries:
         if entry.get("file"):
-            # A file uploaded with the reminder and kept on disk.
+            # A file uploaded with the reminder and kept on disk. A name no
+            # stored file can have raises here and stops the send.
             path = ConfigCache.reminder_file_path(entry["file"])
+            if os.path.islink(path):
+                # The store only ever holds files it wrote; a link could point anywhere.
+                raise AppriseAPIImproperlyConfigured("A stored attachment is a link")
+
             if not os.path.isfile(path):
                 logger.warning(
                     "REMINDER - %s - An attachment of reminder %s is missing", who or _actor(), event.get("id")
@@ -369,17 +392,18 @@ class Scheduler:
         # How many send threads have started, to number them.
         self.runners = 0
         # The threads that do the sending; the main thread only waits and plans.
-        self.pool = ThreadPoolExecutor(
-            max_workers=workers,
-            thread_name_prefix=RUNNER_PREFIX,
-            initializer=self._start_runner,
-        )
+        self.pool = self._new_pool()
         # The last wake-up planned, as (time, reminder), so only a change is logged.
         self.planned = None
         # The soonest reminder found by the latest scan, as (time, ID, timezone).
         self.soonest = None
         # Reminder files the latest scan could not send from, with why.
         self.held = {}
+        # Reminder files the latest scan could not read; each is reported once.
+        self.unread = set()
+        # Reminder files whose due reminders could not be saved, so were not
+        # sent; each is reported once until it can be saved again.
+        self.unsaved = set()
         # Set when a due reminder had to wait for room in the pool.
         self.backlog = False
         # When reminders last changed, as seen by the latest scan.
@@ -393,6 +417,14 @@ class Scheduler:
         # Set when the last sleep ended on a change found without a signal.
         self.changed = False
 
+    def _new_pool(self) -> ThreadPoolExecutor:
+        """Return a pool of send threads for this scheduler."""
+        return ThreadPoolExecutor(
+            max_workers=self.workers,
+            thread_name_prefix=RUNNER_PREFIX,
+            initializer=self._start_runner,
+        )
+
     def _start_runner(self) -> None:
         """Prepare a new send thread and name it, e.g. ``sched-runner-001``."""
         _leave_signals_to_main_thread()
@@ -400,11 +432,18 @@ class Scheduler:
             self.runners += 1
             threading.current_thread().name = f"{RUNNER_PREFIX}-{self.runners:03d}"
 
-    def run(self, wait: bool = False) -> bool:
+    def run(self, wait: bool = False, rest: Callable[[int, int], None] | None = None, held: int | None = None) -> bool:
         """Run until stopped.
 
         - ``wait``: when another scheduler is running, wait to take over
           once it stops, instead of giving up.
+        - ``rest``: called once no reminder has been waiting to be sent for
+          ``RECHECK`` seconds, with the scheduler lock's descriptor and when reminders
+          last changed. It replaces this process with one that waits using
+          less memory, so it never returns. The wake and stop signals are
+          blocked by then, so none is lost. Should it fail (``OSError``),
+          the scheduler goes on without resting.
+        - ``held``: the lock's descriptor, handed back by that waiter.
         - Returns ``False`` when it could not become the running scheduler.
         """
         # A web save may send SIGUSR1 as soon as the lock below records this
@@ -414,46 +453,142 @@ class Scheduler:
         signal.signal(signal.SIGUSR1, self._on_signal)
 
         # Only one scheduler may send reminders at a time.
-        with ConfigCache.scheduler_lock(wait=wait) as held:
-            if not held:
+        with ConfigCache.scheduler_lock(wait=wait, held=held) as lock:
+            # Only when a new lock was taken; without one, the lock's own
+            # clean-up closes whatever it opened, so nothing is closed twice.
+            if held is not None and lock is not None and lock != held and held > 2:
+                # The lock file was replaced while resting, so the one handed
+                # back is no longer the lock. It is closed rather than carried
+                # into every later rest; never a standard stream, nor anything
+                # but a file, in case the number was wrong.
+                logger.debug("REMINDER - %s - The scheduler lock file was replaced while resting", MAIN_ACTOR)
+                with suppress(OSError):
+                    if stat.S_ISREG(os.fstat(held).st_mode):
+                        os.close(held)
+
+            if lock is None:
+                # Back from resting, the stop signals arrive blocked; let them
+                # through, so a stop is not held up by the wait before retrying.
+                signal.pthread_sigmask(signal.SIG_UNBLOCK, STOP_SIGNALS)
                 return False
 
             # SIGUSR1 means reminders changed; SIGTERM and SIGINT mean stop.
             for signum in WAKE_SIGNALS:
                 signal.signal(signum, self._on_signal)
 
-            logger.info(
-                "REMINDER - %s - Scheduler started with %d send threads; reminders up to %d seconds late are sent",
+            # Back from resting, these were blocked so none was lost; any that
+            # arrived meanwhile is handled now.
+            signal.pthread_sigmask(signal.SIG_UNBLOCK, WAKE_SIGNALS)
+
+            # Coming back from resting is routine, so it is not logged as a start.
+            resumed = held is not None and lock == held
+            logger.log(
+                logging.DEBUG if resumed else logging.INFO,
+                "REMINDER - %s - Scheduler %s with %d send threads; reminders up to %d seconds late are sent",
                 MAIN_ACTOR,
+                "resumed" if resumed else "started",
                 self.workers,
                 self.grace,
             )
+            logger.log(TRACE, "REMINDER - %s - Holding the scheduler lock as descriptor %d", MAIN_ACTOR, lock)
 
             # Finish any configuration removal a crash left part way, so the
-            # reminders it set aside are sent again or removed.
-            recovered = ConfigCache.recover_removed_reminders()
+            # reminders it set aside are sent again or removed. Only on a real
+            # start, as before resting; the daily prune also finishes them.
+            recovered = 0 if resumed else ConfigCache.recover_removed_reminders()
             if recovered:
                 logger.info(
                     "REMINDER - %s - Finished %d configuration removals that stopped part way", MAIN_ACTOR, recovered
                 )
 
-            try:
-                while not self.stopping:
-                    self.dirty = False
-                    # Send what is due now, and learn when the next one is.
-                    due = self.scan()
-                    # With the pool full, wait for a send to finish instead.
-                    due = None if self.backlog and self.room() <= 0 else due
-                    self.plan(due)
-                    self.sleep(due)
-                    # Logged once awake; a signal during logging would be lost in it.
-                    if (self.dirty or self.changed) and not self.stopping:
-                        logger.debug("REMINDER - %s - Woken by a reminder change", MAIN_ACTOR)
+            # When scans started finding nothing scheduled, as a monotonic
+            # time; None while something is.
+            idle_since = None
+            # Set once the process is handed to ``rest``.
+            resting = False
+            while True:
+                try:
+                    while not self.stopping:
+                        self.dirty = False
+                        # Send what is due now, and learn when the next one is.
+                        due = self.scan()
+                        # With the pool full, wait for a send to finish instead.
+                        due = None if self.backlog and self.room() <= 0 else due
+                        if rest is not None and due is None and not self.backlog:
+                            idle_since = time.monotonic() if idle_since is None else idle_since
+                            idle = time.monotonic() - idle_since
+                            # Rest only once no reminder has been waiting to be
+                            # sent for a whole RECHECK, so however often reminders change,
+                            # the scheduler starts again at most that often.
+                            if idle >= RECHECK:
+                                # From here a wake or stop signal waits for the next
+                                # program, so one that lands while the last sends
+                                # finish, or during the hand-over, is not lost.
+                                signal.pthread_sigmask(signal.SIG_BLOCK, WAKE_SIGNALS)
+                                # A change noted before then is looked at first.
+                                resting = not self.dirty
+                                if resting:
+                                    break
 
-            finally:
-                # Let sends already started finish before exiting.
-                self.pool.shutdown(wait=True)
-                logger.info("REMINDER - %s - Scheduler stopped", MAIN_ACTOR)
+                                signal.pthread_sigmask(signal.SIG_UNBLOCK, WAKE_SIGNALS)
+
+                            # Look again once that time is up.
+                            due = int(time.time()) + max(1, RECHECK - int(idle))
+
+                        else:
+                            idle_since = None
+
+                        self.plan(due)
+                        self.sleep(due)
+                        # Logged once awake; a signal during logging would be lost in it.
+                        if (self.dirty or self.changed) and not self.stopping:
+                            logger.debug("REMINDER - %s - Woken by a reminder change", MAIN_ACTOR)
+                            # Give the rest of a burst of saves time to arrive,
+                            # so it costs one scan rather than one per save. A
+                            # signal meanwhile is only noted (no sleep is
+                            # running), and a stop waits at most this long.
+                            time.sleep(WAKE_DELAY)
+
+                finally:
+                    # Let sends already started finish before exiting.
+                    self.pool.shutdown(wait=True)
+                    if not resting:
+                        logger.info("REMINDER - %s - Scheduler stopped", MAIN_ACTOR)
+
+                if not resting:
+                    break
+
+                # The signals are blocked, so a stop asked for since is still
+                # waiting; the waiter takes it at once and ends.
+                logger.debug(
+                    "REMINDER - %s - No reminder is waiting to be sent; resting until reminders change", MAIN_ACTOR
+                )
+                logger.log(
+                    TRACE,
+                    "REMINDER - %s - Handing the scheduler lock (descriptor %d) to the waiter; last change %d",
+                    MAIN_ACTOR,
+                    lock,
+                    self.seen,
+                )
+                try:
+                    rest(lock, self.seen)
+                    # Only reached when ``rest`` hands back without replacing
+                    # this process (as tests do).
+                    break
+
+                except OSError as e:
+                    # Resting only saves memory. When the waiter cannot be
+                    # started (such as Python being replaced by an upgrade),
+                    # the scheduler keeps the lock and goes on in full.
+                    logger.warning("REMINDER - %s - Could not rest; going on without resting", MAIN_ACTOR)
+                    logger.debug("Rest error: %s", e)
+                    with suppress(OSError):
+                        os.set_inheritable(lock, False)
+
+                    rest = None
+                    resting = False
+                    self.pool = self._new_pool()
+                    signal.pthread_sigmask(signal.SIG_UNBLOCK, WAKE_SIGNALS)
 
         return True
 
@@ -556,21 +691,26 @@ class Scheduler:
         # Whether something could not be read; if so, look again soon, as a
         # fix to the disk does not mark the reminders as changed.
         unread = False
-        files = ConfigCache.reminder_files(complete=True)
+        # A folder or file that still cannot be read was reported on an
+        # earlier scan, so it is only logged at debug level now.
+        files = ConfigCache.reminder_files(complete=True, quiet=None in self.unread)
         if files is None:
             # A directory could not be listed; go through the ones that can.
             unread = True
-            files = ConfigCache.reminder_files()
+            files = ConfigCache.reminder_files(quiet=True)
 
+        # The reminder files (and None for a folder) this scan could not read.
+        failed = {None} if unread else set()
         # Files with something due, as (how long overdue, file, has a configuration).
         due = []
         for reminder_file in files:
             # Read without the lock; each file is replaced in one step.
-            events = ConfigCache.read_reminders(reminder_file)
+            events = ConfigCache.read_reminders(reminder_file, quiet=reminder_file in self.unread)
             # Whether a configuration is saved beside it (None when that cannot be told).
             has_config = ConfigCache.reminder_has_config(reminder_file) if events else False
             if events is None or has_config is None:
                 unread = True
+                failed.add(reminder_file)
                 continue
 
             # A disabled configuration's reminders are neither sent nor waited
@@ -605,14 +745,23 @@ class Scheduler:
         # The file overdue the longest is claimed first, so a busy Config ID
         # can never keep the others waiting for room in the pool.
         for _oldest, reminder_file, has_config in sorted(due):
+            # A file that still cannot be saved was reported on an earlier
+            # scan, so it is only logged at debug level now.
+            quiet = reminder_file in self.unsaved
             try:
-                claimed = self.claim(reminder_file, now, configured=has_config)
+                claimed = self.claim(reminder_file, now, configured=has_config, quiet=quiet)
 
             except OSError as e:
                 # The reminder lock could not be opened, such as on a full or
                 # read-only disk; nothing was changed, so try again later.
-                logger.warning("REMINDER - %s - Could not lock the reminders to send %s", MAIN_ACTOR, reminder_file)
+                logger.log(
+                    logging.DEBUG if quiet else logging.WARNING,
+                    "REMINDER - %s - Could not lock the reminders to send %s",
+                    MAIN_ACTOR,
+                    reminder_file,
+                )
                 logger.debug("Reminder lock error: %s", e)
+                self.unsaved.add(reminder_file)
                 claimed = None
 
             if claimed is None:
@@ -627,7 +776,14 @@ class Scheduler:
             soonest = _earliest(soonest, retry)
 
         self.hold(held)
+        # Forget files that are gone, so the set never grows without end.
+        if self.unsaved:
+            self.unsaved &= set(files)
         self.soonest = soonest
+        if self.unread - failed:
+            logger.debug("REMINDER - %s - Read again what could not be read before", MAIN_ACTOR)
+
+        self.unread = failed
         return None if soonest is None else soonest[0]
 
     def hold(self, held: dict[str, str]) -> None:
@@ -669,11 +825,13 @@ class Scheduler:
             # The pool was full, so the main thread may be waiting for room.
             os.kill(os.getpid(), signal.SIGUSR1)
 
-    def claim(self, reminder_file: str, now: int, configured: bool = True) -> list[dict] | None:
+    def claim(self, reminder_file: str, now: int, configured: bool = True, quiet: bool = False) -> list[dict] | None:
         """Move each due event in a file on to its next time, then send it.
 
         - ``configured``: a configuration is saved beside the file. Without
           one, only events sent to their own URLs alone are handled.
+        - ``quiet``: the file could not be saved before, so a failure to save
+          it is logged at debug level.
 
         - Moving on before sending means a crash mid-send skips that send
           instead of repeating it.
@@ -810,12 +968,20 @@ class Scheduler:
                     reminder_file,
                 )
 
-            if not ConfigCache.write_reminders(reminder_file, events):
+            if not ConfigCache.write_reminders(reminder_file, events, quiet=quiet):
                 # Sending now could send it again once the file is readable.
-                logger.warning(
-                    "REMINDER - %s - Could not save %s; its due reminders were not sent", MAIN_ACTOR, reminder_file
+                logger.log(
+                    logging.DEBUG if quiet else logging.WARNING,
+                    "REMINDER - %s - Could not save %s; its due reminders were not sent",
+                    MAIN_ACTOR,
+                    reminder_file,
                 )
+                self.unsaved.add(reminder_file)
                 return None
+
+            if quiet:
+                self.unsaved.discard(reminder_file)
+                logger.debug("REMINDER - %s - Saved %s again; its due reminders are sent", MAIN_ACTOR, reminder_file)
 
             # Read the configuration under the same lock a Config ID move
             # takes, so a move before the send starts cannot lose it.

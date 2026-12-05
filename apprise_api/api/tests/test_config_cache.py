@@ -27,6 +27,7 @@ import errno
 import fcntl
 import gzip
 import json
+import logging
 import os
 import shutil
 import signal
@@ -40,6 +41,7 @@ from django.test import override_settings
 import pytest
 
 from .. import utils as utils_module
+from ..exceptions import AppriseAPIImproperlyConfigured
 from ..utils import (
     AppriseConfigCache,
     AppriseStoreMode,
@@ -48,6 +50,7 @@ from ..utils import (
     SimpleFileExtension,
     _configured_datetime,
     process_space,
+    reminder_file_names,
 )
 
 
@@ -1315,6 +1318,33 @@ def test_read_reminders_rejects_damaged_files(tmpdir):
     assert AppriseConfigCache.read_reminders(str(path)) == [{"id": "a"}]
 
 
+@pytest.mark.parametrize("content", ["not json", '{"events": "not a list"}'])
+def test_a_reminder_file_already_reported_is_read_quietly(tmpdir, caplog, content):
+    """A damaged file is warned about, or only noted at debug level once already reported."""
+    path = tmpdir.join(".key.reminders")
+    path.write(content)
+    with caplog.at_level(logging.DEBUG, logger="django"):
+        assert AppriseConfigCache.read_reminders(str(path)) is None
+        assert AppriseConfigCache.read_reminders(str(path), quiet=True) is None
+
+    levels = [r.levelno for r in caplog.records if str(path) in r.getMessage()]
+    assert levels == [logging.WARNING, logging.DEBUG]
+
+
+def test_an_unlistable_reminder_folder_is_reported(tmpdir, caplog):
+    """A configuration folder that cannot be listed is logged, quietly once already reported."""
+    store = AppriseConfigCache(str(tmpdir), mode=AppriseStoreMode.HASH)
+    with (
+        patch("os.scandir", side_effect=OSError(errno.EACCES, "denied")),
+        caplog.at_level(logging.DEBUG, logger="django"),
+    ):
+        assert store.reminder_files(complete=True) is None
+        assert store.reminder_files(complete=True, quiet=True) is None
+
+    levels = [r.levelno for r in caplog.records if "Could not list reminders" in r.getMessage()]
+    assert levels == [logging.WARNING, logging.DEBUG]
+
+
 def test_write_reminders_failures(tmpdir):
     """A reminder file that cannot be written leaves no temporary file behind."""
     store = AppriseConfigCache(str(tmpdir), mode=AppriseStoreMode.SIMPLE)
@@ -1638,7 +1668,31 @@ def test_unused_reminder_files_dropped(tmpdir):
     assert store.reminder_file_stored(digest) is False
 
 
-def test_move_carries_reminders(tmpdir):
+# Names a reminder edited by hand could hold that no stored file ever has.
+NOT_STORED_NAMES = ["/etc/passwd", "../../secret", "../" + "a" * 61, "A" * 64, "a" * 63, "a" * 65, "", None, 7]
+
+
+@pytest.mark.parametrize("name", NOT_STORED_NAMES)
+def test_a_name_no_stored_file_has_never_becomes_a_path(tmpdir, name):
+    """Only a SHA-256 name is turned into a path, so nothing outside the store is reached."""
+    store = AppriseConfigCache(str(tmpdir.mkdir("cfg")), mode=AppriseStoreMode.SIMPLE)
+    with pytest.raises(AppriseAPIImproperlyConfigured):
+        store.reminder_file_path(name)
+
+    assert store.reminder_file_stored(name) is False
+    # A removal or prune never counts it as one of the reminder's files
+    assert reminder_file_names([{"attach": [{"file": name}]}]) == set()
+
+
+def test_removing_a_reminder_never_deletes_a_file_outside_the_store(tmpdir):
+    """A hand-edited name such as "../outside" is never removed with the reminder."""
+    store = AppriseConfigCache(str(tmpdir.mkdir("cfg")), mode=AppriseStoreMode.SIMPLE)
+    outside = tmpdir.join("outside")
+    outside.write("keep me")
+    with store.reminder_guard():
+        store.drop_unused_reminder_files(["../../outside", str(outside), "../outside"])
+
+    assert outside.read() == "keep me"
     """A moved configuration keeps its reminders and wakes the scheduler."""
     store = AppriseConfigCache(str(tmpdir), mode=AppriseStoreMode.HASH)
     assert store.put("old", "json://localhost", ConfigFormat.TEXT.value)
@@ -1695,9 +1749,9 @@ def test_scheduler_lock_allows_one_holder(tmpdir):
     """Only one scheduler can hold the lock, and it records its process ID."""
     store = AppriseConfigCache(str(tmpdir), mode=AppriseStoreMode.SIMPLE)
     with store.scheduler_lock() as held:
-        assert held is True
+        assert held is not None
         with store.scheduler_lock() as second:
-            assert second is False
+            assert second is None
 
         assert str(os.getpid()) in tmpdir.join(".scheduler.pid").read()
 
@@ -1705,7 +1759,7 @@ def test_scheduler_lock_allows_one_holder(tmpdir):
     assert store.keys() == []
 
     with store.scheduler_lock() as held:
-        assert held is True
+        assert held is not None
 
 
 def test_scheduler_lock_takeover(tmpdir):
@@ -1720,7 +1774,7 @@ def test_scheduler_lock_takeover(tmpdir):
             taken.set()
 
     with store.scheduler_lock() as held:
-        assert held is True
+        assert held is not None
         worker = threading.Thread(target=second)
         worker.start()
         # It waits while the first one runs
@@ -1728,7 +1782,7 @@ def test_scheduler_lock_takeover(tmpdir):
 
     assert taken.wait(5) is True
     worker.join()
-    assert results == [True]
+    assert results[0] is not None
 
 
 def test_scheduler_lock_refused(tmpdir):
@@ -1750,11 +1804,219 @@ def test_scheduler_lock_refused(tmpdir):
 
     for flock in (refused, busy_then_refused):
         with patch.object(utils_module.fcntl, "flock", side_effect=flock), store.scheduler_lock(wait=True) as held:
-            assert held is False
+            assert held is None
 
     # A lock file that cannot be made, such as in a read-only folder
     with patch("os.open", side_effect=PermissionError("read-only")), store.scheduler_lock(wait=True) as held:
-        assert held is False
+        assert held is None
+
+
+def test_scheduler_lock_keeps_a_lock_handed_back(tmpdir):
+    """A lock handed back by the waiter is kept as is, so it is never free in between."""
+    store = AppriseConfigCache(str(tmpdir), mode=AppriseStoreMode.SIMPLE)
+    handed = os.open(str(tmpdir.join(".scheduler.pid")), os.O_CREAT | os.O_RDWR, 0o600)
+    fcntl.flock(handed, fcntl.LOCK_EX)
+    os.set_inheritable(handed, True)
+    # Written when the scheduler first started, before it rested
+    first = {"pid": os.getpid(), "host": socket.gethostname(), "space": process_space(), "started": 123}
+    os.write(handed, json.dumps(first).encode())
+    with store.scheduler_lock(held=handed) as lock:
+        assert lock == handed
+        assert store.scheduler_running() is True
+        # A process the scheduler starts can never keep the lock alive
+        assert os.get_inheritable(lock) is False
+        # Still says when it first started, so late sends are judged correctly
+        assert store.scheduler_status() == (True, 123)
+
+    assert store.scheduler_running() is False
+
+
+@pytest.mark.parametrize("record", ["", "not json", '{"pid": 1, "started": 123}', "[]"])
+def test_a_damaged_record_handed_back_is_written_again(tmpdir, record):
+    """A lock record emptied or changed while resting is written again, so saves can still signal it."""
+    store = AppriseConfigCache(str(tmpdir), mode=AppriseStoreMode.SIMPLE)
+    handed = os.open(str(tmpdir.join(".scheduler.pid")), os.O_CREAT | os.O_RDWR, 0o600)
+    fcntl.flock(handed, fcntl.LOCK_EX)
+    os.write(handed, record.encode())
+    before = int(time.time())
+    with store.scheduler_lock(held=handed) as lock:
+        assert lock == handed
+        saved = json.loads(tmpdir.join(".scheduler.pid").read())
+        assert saved["pid"] == os.getpid()
+        assert saved["started"] >= before
+
+
+def test_a_handed_record_missing_its_host_is_repaired(tmpdir):
+    """A record from this process that lacks what saves need to signal it is written again, start time kept."""
+    store = AppriseConfigCache(str(tmpdir), mode=AppriseStoreMode.SIMPLE)
+    handed = os.open(str(tmpdir.join(".scheduler.pid")), os.O_CREAT | os.O_RDWR, 0o600)
+    fcntl.flock(handed, fcntl.LOCK_EX)
+    os.write(handed, json.dumps({"pid": os.getpid(), "started": 123}).encode())
+    with store.scheduler_lock(held=handed) as lock:
+        assert lock == handed
+        saved = json.loads(tmpdir.join(".scheduler.pid").read())
+        assert saved["host"] == socket.gethostname()
+        assert saved["space"] == process_space()
+        assert saved["started"] == 123
+
+
+def _unreachable_for(path, times, then=None):
+    """Return an ``os.stat`` that cannot look at ``path`` the first ``times`` times.
+
+    - ``then``: run once those tries are used up, such as replacing the file.
+    """
+    real = os.stat
+    tries = []
+
+    def stat(target, *args, **kwargs):
+        if target == path:
+            tries.append(target)
+            if len(tries) <= times:
+                raise PermissionError("folder locked down")
+
+            if len(tries) == times + 1 and then:
+                then()
+
+        return real(target, *args, **kwargs)
+
+    return stat, tries
+
+
+def test_a_handed_lock_is_kept_once_its_folder_can_be_checked_again(tmpdir, caplog):
+    """A lock that cannot be checked is held, unused, until it is known to still be the lock file."""
+    store = AppriseConfigCache(str(tmpdir), mode=AppriseStoreMode.SIMPLE)
+    path = str(tmpdir.join(".scheduler.pid"))
+    handed = os.open(path, os.O_CREAT | os.O_RDWR, 0o600)
+    fcntl.flock(handed, fcntl.LOCK_EX)
+    stat, tries = _unreachable_for(path, 3)
+    with (
+        patch.object(utils_module, "SCHEDULER_LOCK_RETRY", 0.01),
+        patch("os.stat", side_effect=stat),
+        caplog.at_level(logging.WARNING, "django"),
+        store.scheduler_lock(wait=True, held=handed) as lock,
+    ):
+        assert lock == handed
+
+    # Checked again until it could be told, and warned about once
+    assert len(tries) == 4
+    assert sum("Could not check the scheduler lock" in r.getMessage() for r in caplog.records) == 1
+
+
+@pytest.mark.parametrize(
+    "pwrite",
+    [
+        {"side_effect": OSError(errno.ENOSPC, "No space left on device")},
+        # Only part of it written, which raises nothing
+        {"return_value": 3},
+    ],
+)
+def test_a_lock_record_that_cannot_be_written_gives_up_the_lock(tmpdir, caplog, pwrite):
+    """When the lock file cannot be fully written (such as a full disk), the lock is let go like any lock failure."""
+    store = AppriseConfigCache(str(tmpdir), mode=AppriseStoreMode.SIMPLE)
+    with (
+        patch("os.pwrite", **pwrite),
+        caplog.at_level(logging.WARNING, "django"),
+        store.scheduler_lock(wait=True) as lock,
+    ):
+        assert lock is None
+
+    # Let go, so a later try (or another scheduler) can take it
+    assert store.scheduler_running() is False
+    assert "Could not record the scheduler" in caplog.text
+
+
+def test_a_lock_that_cannot_be_checked_is_not_waited_on_unless_asked(tmpdir):
+    """Without ``wait``, a handed lock that cannot be checked gives nothing at once, rather than waiting."""
+    store = AppriseConfigCache(str(tmpdir), mode=AppriseStoreMode.SIMPLE)
+    path = str(tmpdir.join(".scheduler.pid"))
+    handed = os.open(path, os.O_CREAT | os.O_RDWR, 0o600)
+    fcntl.flock(handed, fcntl.LOCK_EX)
+    stat, tries = _unreachable_for(path, 1000)
+    try:
+        with (
+            patch.object(utils_module.time, "sleep") as sleep,
+            patch("os.stat", side_effect=stat),
+            store.scheduler_lock(held=handed) as lock,
+        ):
+            assert lock is None
+
+    finally:
+        os.close(handed)
+
+    # Looked at once, and never waited
+    assert len(tries) == 1
+    sleep.assert_not_called()
+
+
+def test_a_stop_ends_the_wait_for_a_lock_that_cannot_be_checked(tmpdir):
+    """Back from rest with its stop signals blocked, a stop still ends the wait to check the lock."""
+    store = AppriseConfigCache(str(tmpdir), mode=AppriseStoreMode.SIMPLE)
+    path = str(tmpdir.join(".scheduler.pid"))
+    handed = os.open(path, os.O_CREAT | os.O_RDWR, 0o600)
+    fcntl.flock(handed, fcntl.LOCK_EX)
+    stat, _tries = _unreachable_for(path, 1000)
+    mask = signal.pthread_sigmask(signal.SIG_BLOCK, [signal.SIGINT])
+    handler = signal.signal(signal.SIGINT, signal.default_int_handler)
+    try:
+        # A stop that arrived while resting
+        signal.pthread_kill(threading.main_thread().ident, signal.SIGINT)
+        with (
+            patch.object(utils_module, "SCHEDULER_LOCK_RETRY", 0.01),
+            patch("os.stat", side_effect=stat),
+            pytest.raises(KeyboardInterrupt),
+            store.scheduler_lock(wait=True, held=handed),
+        ):
+            pass
+
+    finally:
+        signal.pthread_sigmask(signal.SIG_SETMASK, mask)
+        signal.signal(signal.SIGINT, handler)
+        os.close(handed)
+
+
+def test_a_handed_lock_replaced_while_it_could_not_be_checked_is_not_used(tmpdir):
+    """A lock file replaced while its folder could not be looked in is taken afresh, never the old one."""
+    store = AppriseConfigCache(str(tmpdir), mode=AppriseStoreMode.SIMPLE)
+    path = str(tmpdir.join(".scheduler.pid"))
+    handed = os.open(path, os.O_CREAT | os.O_RDWR, 0o600)
+    fcntl.flock(handed, fcntl.LOCK_EX)
+
+    def replace():
+        os.unlink(path)
+        open(path, "w").close()
+
+    stat, _tries = _unreachable_for(path, 1, then=replace)
+    try:
+        with (
+            patch.object(utils_module, "SCHEDULER_LOCK_RETRY", 0.01),
+            patch("os.stat", side_effect=stat),
+            store.scheduler_lock(wait=True, held=handed) as lock,
+        ):
+            assert lock not in (None, handed)
+            assert os.path.samestat(os.fstat(lock), os.stat(path))
+
+    finally:
+        os.close(handed)
+
+
+def test_scheduler_lock_ignores_a_descriptor_that_is_not_the_lock(tmpdir):
+    """A handed descriptor of some other file is left alone, and the lock is taken as usual."""
+    store = AppriseConfigCache(str(tmpdir), mode=AppriseStoreMode.SIMPLE)
+    other = os.open(str(tmpdir.join("other")), os.O_CREAT | os.O_RDWR, 0o600)
+    try:
+        with store.scheduler_lock(held=other) as lock:
+            assert lock not in (None, other)
+            assert store.scheduler_running() is True
+
+        # Still open, as it was never this lock's to close
+        os.fstat(other)
+
+    finally:
+        os.close(other)
+
+    # One that is not open at all is ignored the same way
+    with store.scheduler_lock(held=9999) as lock:
+        assert lock is not None
 
 
 def test_scheduler_status_and_change_stamp(tmpdir):
@@ -1946,22 +2208,24 @@ def test_prune_reminder_files(tmpdir):
     store = AppriseConfigCache(str(tmpdir), mode=AppriseStoreMode.HASH)
     assert store.prune_reminder_files() == 0
 
-    directory = os.path.dirname(store.reminder_file_path("x"))
+    # Stored files are named by their SHA-256
+    used, unused, fresh = "a" * 64, "b" * 64, "c" * 64
+    directory = os.path.dirname(store.reminder_file_path(used))
     os.makedirs(directory)
-    for name in ("used", "unused", "fresh"):
+    for name in (used, unused, fresh):
         with open(os.path.join(directory, name), "w") as f:
             f.write(name)
-        if name != "fresh":
+        if name != fresh:
             os.utime(os.path.join(directory, name), (1000, 1000))
 
     assert store.put("key", "json://localhost", ConfigFormat.TEXT.value)
     reminder_file = store.reminder_path("key")
-    assert store.write_reminders(reminder_file, [{"id": "a", "attach": [{"file": "used"}, {"url": "http://x"}]}])
+    assert store.write_reminders(reminder_file, [{"id": "a", "attach": [{"file": used}, {"url": "http://x"}]}])
     assert store.prune_reminder_files() == 1
-    assert sorted(os.listdir(directory)) == ["fresh", "used"]
+    assert sorted(os.listdir(directory)) == [used, fresh]
 
     # Nothing is removed while a reminder file cannot be read
-    os.utime(os.path.join(directory, "fresh"), (1000, 1000))
+    os.utime(os.path.join(directory, fresh), (1000, 1000))
     with open(reminder_file, "w") as f:
         f.write("damaged")
     assert store.prune_reminder_files() == 0
@@ -1979,7 +2243,7 @@ def test_prune_reminder_files(tmpdir):
     with patch("os.listdir", side_effect=listdir):
         assert store.prune_reminder_files() == 0
 
-    assert sorted(os.listdir(directory)) == ["fresh", "used"]
+    assert sorted(os.listdir(directory)) == [used, fresh]
 
     # Or the stored files themselves
     blocked = directory
@@ -2000,8 +2264,10 @@ def test_prune_finished_reminders(tmpdir):
 
     now = int(time.time())
     old = now - 8 * 86400
+    # A stored file, named by its SHA-256
+    stored = "f" * 64
     events = [
-        {"id": "sent", "next": None, "updated": old, "last": {"at": old, "ok": True}, "attach": [{"file": "f"}]},
+        {"id": "sent", "next": None, "updated": old, "last": {"at": old, "ok": True}, "attach": [{"file": stored}]},
         {"id": "recent", "next": None, "updated": old, "last": {"at": now, "ok": True}},
         {"id": "ended", "next": None, "updated": old},
         {"id": "paused", "enabled": False, "next": None, "updated": old},
@@ -2010,11 +2276,11 @@ def test_prune_finished_reminders(tmpdir):
     assert store.put("key", "json://localhost", ConfigFormat.TEXT.value)
     reminder_file = store.reminder_path("key")
     assert store.write_reminders(reminder_file, events)
-    directory = os.path.dirname(store.reminder_file_path("f"))
+    directory = os.path.dirname(store.reminder_file_path(stored))
     os.makedirs(directory)
-    with open(os.path.join(directory, "f"), "w") as f:
+    with open(os.path.join(directory, stored), "w") as f:
         f.write("f")
-    os.utime(os.path.join(directory, "f"), (old, old))
+    os.utime(os.path.join(directory, stored), (old, old))
 
     # A reminders file with nothing in it is passed over
     assert store.put("other", "json://localhost", ConfigFormat.TEXT.value)
