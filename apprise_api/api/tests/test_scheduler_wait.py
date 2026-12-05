@@ -26,12 +26,14 @@
 from contextlib import nullcontext
 import fcntl
 from importlib import import_module
+from json import loads
 import os
 import runpy
 import signal
 import subprocess
 import sys
 import threading
+import time
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -42,6 +44,11 @@ from ..utils import AppriseConfigCache, AppriseStoreMode
 
 # The command line main() is given in the tests that do not start a process.
 COMMAND = ["/usr/bin/python3", "manage.py", "scheduler"]
+
+# The longest, in seconds, a test waits on a real process. Slow shared CI
+# runners can take many seconds just to start Python and Django; a passing
+# run returns as soon as the process is done, so it never waits this long.
+_PROCESS_TIMEOUT = 180
 
 
 @pytest.fixture
@@ -299,7 +306,7 @@ def test_the_waiter_hands_the_lock_back_on_a_save(tmpdir):
         assert store.scheduler_running() is True
         # A save signals it
         os.kill(process.pid, signal.SIGUSR1)
-        assert process.wait(10) == 0
+        assert process.wait(_PROCESS_TIMEOUT) == 0
 
     finally:
         process.kill()
@@ -317,7 +324,7 @@ def test_a_wake_signal_during_start_up_is_not_lost(tmpdir):
     try:
         # Sent at once, while Python is still starting
         os.kill(process.pid, signal.SIGUSR1)
-        assert process.wait(10) == 0
+        assert process.wait(_PROCESS_TIMEOUT) == 0
 
     finally:
         process.kill()
@@ -331,7 +338,7 @@ def test_the_waiter_stops_cleanly(tmpdir):
     process, _lock, report = _start(store, tmpdir)
     try:
         os.kill(process.pid, signal.SIGTERM)
-        assert process.wait(10) == 0
+        assert process.wait(_PROCESS_TIMEOUT) == 0
 
     finally:
         process.kill()
@@ -360,7 +367,9 @@ def test_the_waiter_ignores_python_settings_from_the_environment(tmpdir):
 
         _program, argv = execv.call_args.args
         # The stamp is not at the time given, so the waiter starts the command at once
-        result = subprocess.run(argv, env={**os.environ, "PYTHONPATH": str(hooks)}, pass_fds=(lock,), timeout=30)
+        result = subprocess.run(
+            argv, env={**os.environ, "PYTHONPATH": str(hooks)}, pass_fds=(lock,), timeout=_PROCESS_TIMEOUT
+        )
 
     finally:
         os.close(lock)
@@ -379,6 +388,140 @@ def test_the_waiter_loads_nothing_it_does_not_use():
     )
     folder = os.path.dirname(scheduler_wait.__file__)
     output = subprocess.run(
-        [sys.executable, "-I", "-S", "-c", script, folder], capture_output=True, text=True, timeout=30, check=True
+        [sys.executable, "-I", "-S", "-c", script, folder],
+        capture_output=True,
+        text=True,
+        timeout=_PROCESS_TIMEOUT,
+        check=True,
     )
     assert output.stdout.strip() == "[]"
+
+
+# Runs the real scheduler command, as "manage.py scheduler" would, with
+# RECHECK cut to one second so it rests after one idle second, not sixty.
+# The waiter starts this same command line again, so the change lasts.
+SCHEDULER = """
+import sys
+import django
+django.setup()
+from api import scheduler
+from api.management.commands import scheduler as command
+scheduler.RECHECK = command.RECHECK = 1
+from django.core.management import execute_from_command_line
+execute_from_command_line(sys.argv)
+"""
+
+
+def _program(process: subprocess.Popen) -> list[bytes]:
+    """Return the command line a process runs now, as Linux reports it."""
+    with open(f"/proc/{process.pid}/cmdline", "rb") as f:
+        return f.read().split(b"\0")
+
+
+def _until(check, what: str, process: subprocess.Popen, log) -> None:
+    """Wait until ``check()`` is true, failing with the scheduler's log otherwise.
+
+    - Fails at once should the scheduler exit, rather than waiting out the time.
+    """
+    deadline = time.monotonic() + _PROCESS_TIMEOUT
+    while not check():
+        if process.poll() is not None or time.monotonic() > deadline:
+            pytest.fail(f"Gave up waiting for {what} (exit code {process.poll()}):\n{log.read()}")
+
+        time.sleep(0.05)
+
+
+@pytest.mark.skipif(not os.path.isdir("/proc/self"), reason="Reads each process's command line from /proc")
+def test_the_real_scheduler_rests_and_comes_back_as_the_same_process(tmpdir):
+    """The real scheduler command rests when idle, and a save brings it back.
+
+    - It rests in the waiter, keeping the same process ID and the lock.
+    - A save wakes it; the reminder is sent once, and it rests again after.
+    - The lock is never free throughout, and a stop exits cleanly.
+    """
+    store = AppriseConfigCache(str(tmpdir.join("config")), mode=AppriseStoreMode.SIMPLE)
+    log = tmpdir.join("scheduler.log")
+    env = {
+        **os.environ,
+        "DJANGO_SETTINGS_MODULE": "core.settings",
+        "APPRISE_CONFIG_DIR": store.root,
+        "APPRISE_STATEFUL_MODE": "simple",
+        "APPRISE_REMINDER_ENABLED": "yes",
+        "APPRISE_REMINDER_WORKERS": "1",
+        # However slowly it starts, the reminder is still on time, so it is sent rather than skipped as late
+        "APPRISE_REMINDER_GRACE": "3600",
+        "LOG_LEVEL": "DEBUG",
+    }
+    # Never one left over from the process running these tests
+    env.pop(LOCK_ENV, None)
+    waiter = scheduler_wait.__file__.encode()
+    # Set should the lock ever be found free while the scheduler runs
+    freed = threading.Event()
+    done = threading.Event()
+
+    def watch() -> None:
+        while not done.wait(0.05):
+            if not store.scheduler_running():
+                freed.set()
+
+    with open(str(log), "w") as output:
+        process = subprocess.Popen(
+            [sys.executable, "-c", SCHEDULER, "scheduler"],
+            cwd=os.path.dirname(os.path.dirname(scheduler_wait.__file__)),
+            env=env,
+            stdout=output,
+            stderr=subprocess.STDOUT,
+        )
+
+    watcher = threading.Thread(target=watch)
+    try:
+        # It starts, takes the lock, then rests in the waiter once idle
+        _until(store.scheduler_running, "the scheduler to take the lock", process, log)
+        watcher.start()
+        _until(lambda: waiter in _program(process), "the scheduler to rest", process, log)
+        before = loads(store._scheduler_record())
+        assert before["pid"] == process.pid
+
+        # A save wakes it; the waiter starts the scheduler again in the same process
+        reminder_file = store.reminder_path("e2e")
+        event = {
+            "id": "e2e",
+            "when": {"at": "2000-01-01T00:00:00"},
+            "next": int(time.time()),
+            # Nothing listens there, so nothing is really sent anywhere
+            "urls": ["json://127.0.0.1:9/"],
+        }
+        with store.reminder_guard():
+            assert store.write_reminders(reminder_file, [event]) is True
+
+        def sent() -> bool:
+            events = store.read_reminders(reminder_file) or [{}]
+            return events[0].get("runs") == 1 and "last" in events[0]
+
+        _until(sent, "the reminder to be sent", process, log)
+        assert store.read_reminders(reminder_file)[0]["last"].get("reason") != "late"
+        assert process.pid == before["pid"]
+
+        # With nothing left, it rests again, having sent the reminder once
+        _until(lambda: waiter in _program(process), "the scheduler to rest again", process, log)
+        assert store.read_reminders(reminder_file)[0]["runs"] == 1
+        # Still the same scheduler as far as anyone reading its lock can tell
+        assert loads(store._scheduler_record()) == before
+
+        done.set()
+        watcher.join()
+        assert not freed.is_set(), log.read()
+
+        # A stop ends it cleanly, so a process manager leaves it stopped
+        process.terminate()
+        assert process.wait(_PROCESS_TIMEOUT) == 0, log.read()
+
+    finally:
+        done.set()
+        if watcher.is_alive():
+            watcher.join()
+
+        process.kill()
+        process.wait()
+
+    assert store.scheduler_running() is False
