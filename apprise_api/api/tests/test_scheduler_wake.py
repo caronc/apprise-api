@@ -61,9 +61,9 @@ def test_a_wake_signal_before_the_lock_is_held_is_only_noted(store, restore_sign
     def busy(*_args, **_kwargs):
         # Another scheduler runs, so this one gives up; the handler is in place already
         seen.append(signal.getsignal(signal.SIGUSR1))
-        return iter([False])
+        return iter([None])
 
-    with patch.object(store, "scheduler_lock", side_effect=lambda wait: _yielding(busy())):
+    with patch.object(store, "scheduler_lock", side_effect=lambda wait, held: _yielding(busy())):
         assert scheduler.run() is False
 
     assert seen == [scheduler._on_signal]

@@ -25,8 +25,11 @@ from importlib import metadata
 import json
 from pathlib import Path
 import runpy
+import subprocess
+import sys
 from tempfile import TemporaryDirectory
-from unittest.mock import patch
+import threading
+from unittest.mock import MagicMock, patch
 import warnings
 
 from django.test import SimpleTestCase
@@ -35,6 +38,7 @@ from apprise_api.runserver import (
     apprise_is_vcs_installed,
     install_apprise_branch,
     install_apprise_pypi,
+    keep_scheduler,
     main,
     parse_args,
 )
@@ -175,6 +179,130 @@ class RunserverTests(SimpleTestCase):
         assert mock_popen.call_args.args[0][-2:] == ["manage.py", "scheduler"]
         mock_popen.return_value.terminate.assert_called_once_with()
         mock_popen.return_value.wait.assert_called_once_with()
+
+    def test_a_scheduler_that_fails_to_start_is_started_again(self):
+        """A scheduler whose Python starts but then fails is started again, so reminders resume."""
+        with TemporaryDirectory() as tmp:
+            started = Path(tmp) / "started"
+            # Such as the waiter script being gone after Python has already started
+            failed = subprocess.Popen([sys.executable, "-I", "-S", str(Path(tmp) / "missing.py")])
+            with (
+                patch("apprise_api.runserver.SCHEDULER_RESTART_DELAY", 0.01),
+                patch(
+                    "apprise_api.runserver.SCHEDULER_COMMAND",
+                    [sys.executable, "-c", f"open({str(started)!r}, 'w').close()"],
+                ),
+            ):
+                keep_scheduler([failed], threading.Event(), threading.Lock())
+
+            assert failed.returncode != 0
+            assert started.exists()
+
+    def test_a_scheduler_that_cannot_be_launched_is_tried_again(self):
+        """A relaunch that fails outright (such as Python missing mid-upgrade) is tried again."""
+        failed = MagicMock()
+        failed.wait.return_value = 1
+        started = MagicMock()
+        started.wait.return_value = 0
+        running = [failed]
+        with (
+            patch("apprise_api.runserver.SCHEDULER_RESTART_DELAY", 0.01),
+            patch("subprocess.Popen", side_effect=[FileNotFoundError("no python"), OSError("busy"), started]) as popen,
+            patch("sys.stderr") as stderr,
+        ):
+            keep_scheduler(running, threading.Event(), threading.Lock())
+
+        # Tried until it launched, and left running
+        assert popen.call_count == 3
+        assert running == [started]
+        # Reported once, not on every try
+        assert stderr.write.call_count == 1
+
+    def test_a_missing_output_never_stops_the_relaunches(self):
+        """Started with no standard error at all, the launcher still tries again."""
+        failed = MagicMock()
+        failed.wait.return_value = 1
+        started = MagicMock()
+        started.wait.return_value = 0
+        running = [failed]
+        with (
+            patch("apprise_api.runserver.SCHEDULER_RESTART_DELAY", 0.01),
+            patch("subprocess.Popen", side_effect=[FileNotFoundError("no python"), started]) as popen,
+            # What Python gives when it starts with no standard error
+            patch("sys.stderr", None),
+        ):
+            keep_scheduler(running, threading.Event(), threading.Lock())
+
+        assert popen.call_count == 2
+        assert running == [started]
+
+    def test_the_server_stops_cleanly_while_no_scheduler_is_running(self):
+        """Stopping while a relaunch is still failing leaves nothing to stop and nothing started."""
+        failed = MagicMock()
+        failed.wait.return_value = 1
+        stop = threading.Event()
+        running = [failed]
+
+        def popen(_command):
+            # The server stops while the relaunch keeps failing
+            stop.set()
+            raise FileNotFoundError("no python")
+
+        with (
+            patch("apprise_api.runserver.SCHEDULER_RESTART_DELAY", 0.01),
+            patch("subprocess.Popen", side_effect=popen),
+            patch("sys.stderr"),
+        ):
+            keep_scheduler(running, stop, threading.Lock())
+
+        assert running == [None]
+
+        # And main() skips stopping a scheduler that is not running
+        emptied = threading.Event()
+
+        def keeper(running, *_args):
+            running[0] = None
+            emptied.set()
+
+        with (
+            patch("apprise_api.runserver.apprise_is_vcs_installed", return_value=False),
+            patch("apprise_api.runserver.compile_all_translations"),
+            patch("apprise_api.runserver.keep_scheduler", side_effect=keeper),
+            patch("subprocess.Popen") as mock_popen,
+            # The server runs until the scheduler is gone
+            patch("subprocess.call", side_effect=lambda *_args: 0 if emptied.wait(10) else 1),
+        ):
+            assert main([]) == 0
+
+        mock_popen.return_value.terminate.assert_not_called()
+
+    def test_a_scheduler_turned_off_is_left_stopped(self):
+        """A clean exit means reminders are turned off, so it is not started again."""
+        stopped = subprocess.Popen([sys.executable, "-c", "pass"])
+        with patch("subprocess.Popen") as mock_popen:
+            keep_scheduler([stopped], threading.Event(), threading.Lock())
+
+        mock_popen.assert_not_called()
+
+    def test_no_scheduler_starts_once_the_server_stops(self):
+        """Once the server has stopped, a failed scheduler is not started again."""
+        failed = MagicMock()
+        failed.wait.return_value = 1
+        stop = threading.Event()
+        stop.set()
+        with patch("subprocess.Popen") as mock_popen:
+            keep_scheduler([failed], stop, threading.Lock())
+
+        mock_popen.assert_not_called()
+
+        # Nor when the stop lands just as the restart delay ends
+        stop = MagicMock()
+        stop.wait.return_value = False
+        stop.is_set.return_value = True
+        with patch("subprocess.Popen") as mock_popen:
+            keep_scheduler([failed], stop, threading.Lock())
+
+        mock_popen.assert_not_called()
 
     def test_module_entrypoint(self):
         with warnings.catch_warnings():

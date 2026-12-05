@@ -26,6 +26,7 @@ import re
 from unittest import mock
 
 from apprise.manager_plugins import NotificationManager
+from django.conf import settings
 from django.test import SimpleTestCase, override_settings
 
 from .. import utils
@@ -369,3 +370,15 @@ class DetailTests(SimpleTestCase):
 
         self.assertEqual(len(logs.output), 1)
         self.assertIn("APPRISE_ALLOW_SERVICES lists 'nosuch'", logs.output[0])
+
+    def test_the_built_in_deny_list_never_warns(self):
+        """The default deny list may name services this Apprise lacks; that is not reported."""
+        with (
+            mock.patch.object(utils, "_REPORTED_SERVICE_NAMES", set()),
+            mock.patch.object(utils, "N_MGR", {}),
+            self.assertNoLogs("django", level="WARNING"),
+        ):
+            names = utils._service_names(",".join(settings.DEFAULT_DENY_SERVICES), "APPRISE_DENY_SERVICES")
+
+        # Each is still turned off, should Apprise know it
+        self.assertEqual(names, list(settings.DEFAULT_DENY_SERVICES))
