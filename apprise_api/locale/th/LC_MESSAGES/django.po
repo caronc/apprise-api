@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Apprise API\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-22 06:08+0000\n"
+"POT-Creation-Date: 2026-12-06 16:42+0000\n"
 "PO-Revision-Date: 2026-09-24\n"
 "Last-Translator: Apprise API Contributors\n"
 "Language-Team: th\n"
@@ -58,46 +58,46 @@ msgid "AS-IS"
 msgstr "ตามเดิม"
 
 #: apprise_api/api/forms.py:73 apprise_api/api/templates/auth.html:42
-#: apprise_api/api/templates/auth.html:341
-#: apprise_api/api/templates/auth.html:401
-#: apprise_api/api/templates/components/config_auth_status.html:8
+#: apprise_api/api/templates/auth.html:358
+#: apprise_api/api/templates/auth.html:424
+#: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "User"
 msgstr "ผู้ใช้"
 
-#: apprise_api/api/forms.py:74 apprise_api/api/templates/auth.html:337
-#: apprise_api/api/templates/auth.html:402
-#: apprise_api/api/templates/components/config_auth_status.html:8
+#: apprise_api/api/forms.py:74 apprise_api/api/templates/auth.html:354
+#: apprise_api/api/templates/auth.html:425
+#: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "Locked"
 msgstr "ถูกล็อก"
 
-#: apprise_api/api/forms.py:75 apprise_api/api/templates/auth.html:333
-#: apprise_api/api/templates/auth.html:403
-#: apprise_api/api/templates/components/config_auth_status.html:8
+#: apprise_api/api/forms.py:75 apprise_api/api/templates/auth.html:350
+#: apprise_api/api/templates/auth.html:426
+#: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "Public"
 msgstr "สาธารณะ"
 
-#: apprise_api/api/forms.py:76 apprise_api/api/templates/auth.html:345
-#: apprise_api/api/templates/auth.html:404
-#: apprise_api/api/templates/components/config_auth_status.html:8
+#: apprise_api/api/forms.py:76 apprise_api/api/templates/auth.html:362
+#: apprise_api/api/templates/auth.html:427
+#: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "Disabled"
 msgstr "ปิดใช้งาน"
 
 #: apprise_api/api/forms.py:84 apprise_api/api/forms.py:134
-#: apprise_api/api/templates/auth.html:156
+#: apprise_api/api/templates/auth.html:163
 #: apprise_api/api/templates/config_list.html:35
 msgid "Username"
 msgstr "ชื่อผู้ใช้"
 
 #: apprise_api/api/forms.py:90 apprise_api/api/forms.py:149
-#: apprise_api/api/templates/auth.html:160
+#: apprise_api/api/templates/auth.html:167
 msgid "Password"
 msgstr "รหัสผ่าน"
 
-#: apprise_api/api/forms.py:97 apprise_api/api/templates/base.html:1673
+#: apprise_api/api/forms.py:97 apprise_api/api/templates/base.html:1892
 #: apprise_api/api/templates/components/config_id_selector.html:14
 #: apprise_api/api/templates/components/config_id_selector.html:28
 #: apprise_api/api/templates/config_list.html:39
-#: apprise_api/api/templates/reminder_list.html:84
+#: apprise_api/api/templates/reminder_list.html:82
 msgid "Config ID"
 msgstr "ID การกำหนดค่า"
 
@@ -125,7 +125,7 @@ msgstr "รหัสผ่านใหม่"
 msgid "Confirm New Password"
 msgstr "ยืนยันรหัสผ่านใหม่"
 
-#: apprise_api/api/forms.py:219 apprise_api/api/views.py:3016
+#: apprise_api/api/forms.py:219 apprise_api/api/views.py:3131
 msgid "The username cannot be changed by a configuration user"
 msgstr "ชื่อผู้ใช้ไม่สามารถเปลี่ยนแปลงได้โดยผู้ใช้ที่กำหนดค่า"
 
@@ -150,7 +150,7 @@ msgid "Set a password when changing the username"
 msgstr "ตั้งรหัสผ่านเมื่อเปลี่ยนชื่อผู้ใช้"
 
 #: apprise_api/api/forms.py:263 apprise_api/api/forms.py:464
-#: apprise_api/api/templates/components/config_reminders_script.html:1823
+#: apprise_api/api/templates/components/config_reminders_script.html:1939
 msgid "URLs"
 msgstr "URLs"
 
@@ -161,7 +161,7 @@ msgstr "จัดรูปแบบ"
 #: apprise_api/api/forms.py:283 apprise_api/api/templates/config.html:7
 #: apprise_api/api/templates/config.html:34
 #: apprise_api/api/templates/config.html:41
-#: apprise_api/api/templates/config.html:321
+#: apprise_api/api/templates/config.html:322
 msgid "Configuration"
 msgstr "การกำหนดค่า"
 
@@ -169,7 +169,7 @@ msgstr "การกำหนดค่า"
 msgid "From"
 msgstr "จาก"
 
-#: apprise_api/api/forms.py:310 apprise_api/api/templates/config_list.html:203
+#: apprise_api/api/forms.py:310 apprise_api/api/templates/config_list.html:205
 msgid "Current Configuration ID"
 msgstr "รหัสการตั้งค่าปัจจุบัน"
 
@@ -177,7 +177,7 @@ msgstr "รหัสการตั้งค่าปัจจุบัน"
 msgid "To"
 msgstr "ถึง"
 
-#: apprise_api/api/forms.py:327 apprise_api/api/templates/config_list.html:218
+#: apprise_api/api/forms.py:327 apprise_api/api/templates/config_list.html:220
 msgid "New Configuration ID"
 msgstr "รหัสการกำหนดค่าใหม่"
 
@@ -218,7 +218,7 @@ msgid "Attachment"
 msgstr "ไฟล์แนบ"
 
 #: apprise_api/api/forms.py:407 apprise_api/api/forms.py:416
-#: apprise_api/api/templates/components/config_reminders_script.html:1819
+#: apprise_api/api/templates/components/config_reminders_script.html:1935
 msgid "Tags"
 msgstr "แท็ก"
 
@@ -230,81 +230,82 @@ msgstr "Optional_Tag1, Optional_Tag2, ..."
 msgid "One or more template values are invalid"
 msgstr "หนึ่งหรือมากกว่าของค่าต้นแบบไม่ถูกต้อง"
 
-#: apprise_api/api/responses.py:90 apprise_api/api/views.py:5764
+#: apprise_api/api/responses.py:90 apprise_api/api/views.py:6082
 msgid "JSON Payload provided is too large"
 msgstr "JSON ข้อมูลที่ส่งมามีขนาดใหญ่เกินไป"
 
-#: apprise_api/api/responses.py:103 apprise_api/api/views.py:5769
+#: apprise_api/api/responses.py:104 apprise_api/api/views.py:3685
+#: apprise_api/api/views.py:6091
+msgid "The message body could not be read"
+msgstr "ไม่สามารถอ่านเนื้อหาข้อความได้"
+
+#: apprise_api/api/responses.py:117 apprise_api/api/views.py:6099
 msgid "Invalid JSON Payload provided"
 msgstr "ไม่ถูกต้อง JSON ข้อมูลที่ส่งมา"
 
-#: apprise_api/api/responses.py:118 apprise_api/api/views.py:5775
+#: apprise_api/api/responses.py:132 apprise_api/api/views.py:6105
 msgid "The JSON payload must be an object"
 msgstr "ข้อมูล JSON ต้องเป็นวัตถุ"
 
-#: apprise_api/api/scheduler.py:838
+#: apprise_api/api/scheduler.py:1023
 #, python-brace-format
 msgid "Reminders for this configuration were paused because it was not used for {} days"
 msgstr "การเตือนความจำของการตั้งค่านี้ถูกหยุดชั่วคราว เพราะไม่ได้ใช้งานมา {} วัน"
 
 #: apprise_api/api/templates/auth.html:5
-#: apprise_api/api/templates/auth.html:629
-#: apprise_api/api/templates/auth.html:630
-#: apprise_api/api/templates/auth.html:631
-#: apprise_api/api/templates/auth.html:840
-#: apprise_api/api/templates/auth.html:841
-#: apprise_api/api/templates/auth.html:842
-#: apprise_api/api/templates/auth.html:859
-#: apprise_api/api/templates/auth.html:860
-#: apprise_api/api/templates/auth.html:861
-#: apprise_api/api/templates/base.html:1690
-#: apprise_api/api/templates/base.html:1691
-#: apprise_api/api/templates/base.html:1692
+#: apprise_api/api/templates/auth.html:672
+#: apprise_api/api/templates/auth.html:673
+#: apprise_api/api/templates/auth.html:674
+#: apprise_api/api/templates/auth.html:893
+#: apprise_api/api/templates/auth.html:894
+#: apprise_api/api/templates/auth.html:895
+#: apprise_api/api/templates/auth.html:912
+#: apprise_api/api/templates/auth.html:913
+#: apprise_api/api/templates/auth.html:914
+#: apprise_api/api/templates/base.html:1390
+#: apprise_api/api/templates/base.html:1392
+#: apprise_api/api/templates/base.html:1909
+#: apprise_api/api/templates/base.html:1910
+#: apprise_api/api/templates/base.html:1911
 #: apprise_api/api/templates/components/config_id_selector.html:34
 #: apprise_api/api/templates/components/config_id_selector.html:35
 #: apprise_api/api/templates/components/config_id_selector.html:36
-#: apprise_api/api/templates/config.html:4037
-#: apprise_api/api/templates/config.html:4038
-#: apprise_api/api/templates/config.html:4053
 #: apprise_api/api/templates/config_list.html:76
 #: apprise_api/api/templates/config_list.html:77
 #: apprise_api/api/templates/config_list.html:78
-#: apprise_api/api/templates/config_list.html:209
-#: apprise_api/api/templates/config_list.html:210
 #: apprise_api/api/templates/config_list.html:211
-#: apprise_api/api/templates/config_list.html:224
-#: apprise_api/api/templates/config_list.html:225
+#: apprise_api/api/templates/config_list.html:212
+#: apprise_api/api/templates/config_list.html:213
 #: apprise_api/api/templates/config_list.html:226
+#: apprise_api/api/templates/config_list.html:227
+#: apprise_api/api/templates/config_list.html:228
 #: apprise_api/api/templates/login.html:66
-#: apprise_api/api/templates/reminder_list.html:81
-#: apprise_api/api/templates/reminder_list.html:91
 msgid "Show Config ID"
 msgstr "แสดงรหัสการตั้งค่า"
 
 #: apprise_api/api/templates/auth.html:6
-#: apprise_api/api/templates/auth.html:632
-#: apprise_api/api/templates/auth.html:843
-#: apprise_api/api/templates/auth.html:862
-#: apprise_api/api/templates/base.html:1693
+#: apprise_api/api/templates/auth.html:675
+#: apprise_api/api/templates/auth.html:896
+#: apprise_api/api/templates/auth.html:915
+#: apprise_api/api/templates/base.html:1393
+#: apprise_api/api/templates/base.html:1912
 #: apprise_api/api/templates/components/config_id_selector.html:37
-#: apprise_api/api/templates/config.html:4053
 #: apprise_api/api/templates/config_list.html:79
-#: apprise_api/api/templates/config_list.html:212
-#: apprise_api/api/templates/config_list.html:227
+#: apprise_api/api/templates/config_list.html:214
+#: apprise_api/api/templates/config_list.html:229
 #: apprise_api/api/templates/login.html:67
-#: apprise_api/api/templates/reminder_list.html:92
 msgid "Hide Config ID"
 msgstr "ซ่อนรหัสการตั้งค่า"
 
 #: apprise_api/api/templates/auth.html:8
-#: apprise_api/api/templates/auth.html:558
-#: apprise_api/api/templates/base.html:302
+#: apprise_api/api/templates/auth.html:600
+#: apprise_api/api/templates/base.html:362
 msgid "Authentication"
 msgstr "การยืนยันตัวตน"
 
 #: apprise_api/api/templates/auth.html:8
 #: apprise_api/api/templates/auth_disabled.html:6
-#: apprise_api/api/templates/base.html:60
+#: apprise_api/api/templates/base.html:75
 #: apprise_api/api/templates/components/legal_footer.html:7
 #: apprise_api/api/templates/login.html:8
 msgid "Apprise API"
@@ -355,143 +356,148 @@ msgstr "ตั้งค่าการเข้าสู่ระบบและ
 msgid "Explain Configuration Access Modes"
 msgstr "อธิบายโหมดการเข้าถึงการตั้งค่า"
 
-#: apprise_api/api/templates/auth.html:108
+#: apprise_api/api/templates/auth.html:115
 #, python-format
 msgid "Saved %(saved)s access is currently enforced as locked by the global configuration lock. It will return if the global lock is removed."
 msgstr "บันทึกแล้ว %(saved)s การเข้าถึงถูกบังคับให้ล็อกโดยการล็อกการตั้งค่าระดับโลกในปัจจุบัน จะกลับมาอีกเมื่อล็อกระดับโลกถูกนำออก"
 
-#: apprise_api/api/templates/auth.html:143
+#: apprise_api/api/templates/auth.html:150
 msgid "Generate New Credentials"
 msgstr "สร้างข้อมูลรับรองใหม่"
 
-#: apprise_api/api/templates/auth.html:147
+#: apprise_api/api/templates/auth.html:154
 #, python-format
 msgid "Choose what to generate, then press %(dice)s."
 msgstr "เลือกสิ่งที่จะสร้าง แล้วกด %(dice)s"
 
-#: apprise_api/api/templates/auth.html:152
+#: apprise_api/api/templates/auth.html:159
 msgid "Fields to Randomize"
 msgstr "ฟิลด์ที่จะสุ่ม"
 
-#: apprise_api/api/templates/auth.html:165
-#: apprise_api/api/templates/auth.html:166
+#: apprise_api/api/templates/auth.html:172
+#: apprise_api/api/templates/auth.html:173
 msgid "Randomize the Selected Fields"
 msgstr "สุ่มฟิลด์ที่เลือก"
 
-#: apprise_api/api/templates/auth.html:176
-#: apprise_api/api/templates/config.html:2875
-#: apprise_api/api/templates/config.html:2882
-#: apprise_api/api/templates/config.html:2889
+#: apprise_api/api/templates/auth.html:183
+#: apprise_api/api/templates/config.html:2887
+#: apprise_api/api/templates/config.html:2894
+#: apprise_api/api/templates/config.html:2901
 msgid "Save"
 msgstr "บันทึก"
 
-#: apprise_api/api/templates/auth.html:189
+#: apprise_api/api/templates/auth.html:196
 msgid "Reset Access"
 msgstr "รีเซ็ตการเข้าถึง"
 
-#: apprise_api/api/templates/auth.html:202
-#: apprise_api/api/templates/auth.html:901
+#: apprise_api/api/templates/auth.html:209
+#: apprise_api/api/templates/auth.html:953
 msgid "Move Configuration"
 msgstr "ย้ายการกำหนดค่า"
 
-#: apprise_api/api/templates/auth.html:203
+#: apprise_api/api/templates/auth.html:210
 msgid "Transfer this configuration to a different Config ID."
 msgstr "โอนการกำหนดค่านี้ไปยัง Config ID อื่น"
 
-#: apprise_api/api/templates/auth.html:231
-#: apprise_api/api/templates/auth.html:232
+#: apprise_api/api/templates/auth.html:238
+#: apprise_api/api/templates/auth.html:239
 msgid "Randomize Destination Config ID"
 msgstr "สุ่ม Config ID ปลายทาง"
 
-#: apprise_api/api/templates/auth.html:241
-#: apprise_api/api/templates/auth.html:870
-#: apprise_api/api/templates/config_list.html:233
+#: apprise_api/api/templates/auth.html:248
+#: apprise_api/api/templates/auth.html:923
+#: apprise_api/api/templates/config_list.html:235
 msgid "Move"
 msgstr "ย้าย"
 
-#: apprise_api/api/templates/auth.html:260
+#: apprise_api/api/templates/auth.html:267
 msgid "Reminder Limits"
 msgstr "ขีดจำกัดการเตือนความจำ"
 
-#: apprise_api/api/templates/auth.html:261
+#: apprise_api/api/templates/auth.html:268
 msgid "How much this Config ID's user may save as reminders."
 msgstr "ปริมาณที่ผู้ใช้ของรหัสการตั้งค่านี้สามารถบันทึกเป็นการเตือนความจำได้"
 
-#: apprise_api/api/templates/auth.html:266
-#: apprise_api/api/templates/components/config_reminders_tab.html:16
+#: apprise_api/api/templates/auth.html:273
+#: apprise_api/api/templates/components/config_reminders_tab.html:17
 msgid "Reminders used"
 msgstr "การเตือนความจำที่ใช้แล้ว"
 
-#: apprise_api/api/templates/auth.html:267
-#: apprise_api/api/templates/components/config_reminders_tab.html:22
+#: apprise_api/api/templates/auth.html:274
+#: apprise_api/api/templates/components/config_reminders_tab.html:23
 msgid "Attachment space used"
 msgstr "พื้นที่ไฟล์แนบที่ใช้แล้ว"
 
-#: apprise_api/api/templates/auth.html:273
+#: apprise_api/api/templates/auth.html:280
 msgid "Most reminders"
 msgstr "จำนวนการเตือนความจำสูงสุด"
 
-#: apprise_api/api/templates/auth.html:277
+#: apprise_api/api/templates/auth.html:284
 msgid "Attachment space (MB)"
 msgstr "พื้นที่ไฟล์แนบ (MB)"
 
-#: apprise_api/api/templates/auth.html:281
+#: apprise_api/api/templates/auth.html:288
 msgid "Leave a field blank to use the server default. An attachment space of 0 turns uploads off."
 msgstr "เว้นช่องว่างไว้เพื่อใช้ค่าเริ่มต้นของเซิร์ฟเวอร์ พื้นที่ไฟล์แนบเป็น 0 จะปิดการอัปโหลด"
 
-#: apprise_api/api/templates/auth.html:285
+#: apprise_api/api/templates/auth.html:292
 msgid "Save Limits"
 msgstr "บันทึกขีดจำกัด"
 
-#: apprise_api/api/templates/auth.html:329
-#: apprise_api/api/templates/components/config_auth_status.html:8
+#: apprise_api/api/templates/auth.html:305
+#: apprise_api/api/templates/auth.html:1074
+msgid "Reset Limits"
+msgstr "รีเซ็ตขีดจำกัด"
+
+#: apprise_api/api/templates/auth.html:346
+#: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "Admin Only"
 msgstr "เฉพาะผู้ดูแลระบบ"
 
-#: apprise_api/api/templates/auth.html:330
-#: apprise_api/api/templates/components/config_auth_status.html:7
+#: apprise_api/api/templates/auth.html:347
+#: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "Admin only: no configuration login is assigned."
 msgstr "เฉพาะผู้ดูแลระบบ: ไม่มีการเข้าสู่ระบบการกำหนดค่าถูกกำหนด"
 
-#: apprise_api/api/templates/auth.html:334
-#: apprise_api/api/templates/components/config_auth_status.html:7
+#: apprise_api/api/templates/auth.html:351
+#: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "Public: tagged notifications do not require a login."
 msgstr "สาธารณะ: การแจ้งเตือนที่ติดแท็กไม่จำเป็นต้องเข้าสู่ระบบ"
 
-#: apprise_api/api/templates/auth.html:338
-#: apprise_api/api/templates/components/config_auth_status.html:7
+#: apprise_api/api/templates/auth.html:355
+#: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "Locked: configuration content is restricted."
 msgstr "ถูกล็อก: เนื้อหาการกำหนดค่าถูกจำกัด"
 
-#: apprise_api/api/templates/auth.html:342
-#: apprise_api/api/templates/components/config_auth_status.html:7
+#: apprise_api/api/templates/auth.html:359
+#: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "User: the configuration has its own login."
 msgstr "ผู้ใช้: การกำหนดค่ามีการเข้าสู่ระบบของตัวเอง"
 
-#: apprise_api/api/templates/auth.html:346
-#: apprise_api/api/templates/components/config_auth_status.html:7
+#: apprise_api/api/templates/auth.html:363
+#: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "Disabled: only an administrator may use this configuration."
 msgstr "ปิดใช้งาน: มีเพียงผู้ดูแลระบบเท่านั้นที่สามารถใช้การกำหนดค่านี้ได้"
 
-#: apprise_api/api/templates/auth.html:349
-#: apprise_api/api/templates/components/config_auth_status.html:8
+#: apprise_api/api/templates/auth.html:366
+#: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "No Authorization"
 msgstr "ไม่มีสิทธิ์"
 
-#: apprise_api/api/templates/auth.html:350
-#: apprise_api/api/templates/components/config_auth_status.html:7
+#: apprise_api/api/templates/auth.html:367
+#: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "No authorization is required."
 msgstr "ไม่จำเป็นต้องมีสิทธิ์"
 
-#: apprise_api/api/templates/auth.html:395
+#: apprise_api/api/templates/auth.html:418
 msgid "Configuration Access Modes"
 msgstr "โหมดการเข้าถึงการกำหนดค่า"
 
-#: apprise_api/api/templates/auth.html:399
+#: apprise_api/api/templates/auth.html:422
 msgid "Mode"
 msgstr "โหมด"
 
-#: apprise_api/api/templates/auth.html:399
+#: apprise_api/api/templates/auth.html:422
 #: apprise_api/api/templates/welcome.html:43
 #: apprise_api/api/templates/welcome.html:59
 #: apprise_api/api/templates/welcome.html:290
@@ -501,55 +507,56 @@ msgstr "โหมด"
 msgid "Description"
 msgstr "คำอธิบาย"
 
-#: apprise_api/api/templates/auth.html:401
+#: apprise_api/api/templates/auth.html:424
 msgid "Uses its own login to send notifications and to view and edit the configuration."
 msgstr "ใช้การเข้าสู่ระบบของตนเองเพื่อส่งการแจ้งเตือน และดูและแก้ไขการกำหนดค่า"
 
-#: apprise_api/api/templates/auth.html:401
+#: apprise_api/api/templates/auth.html:424
 msgid "Its user also manages the reminders."
 msgstr "ผู้ใช้ของการกำหนดค่านี้จัดการการเตือนความจำด้วย"
 
-#: apprise_api/api/templates/auth.html:402
+#: apprise_api/api/templates/auth.html:425
 msgid "Uses its own login to send tagged notifications and change its password. The configuration stays hidden."
 msgstr "ใช้การเข้าสู่ระบบของตนเองเพื่อส่งการแจ้งเตือนที่ติดแท็กและเปลี่ยนรหัสผ่าน การกำหนดค่ายังคงถูกซ่อน"
 
-#: apprise_api/api/templates/auth.html:402
-#: apprise_api/api/templates/auth.html:403
+#: apprise_api/api/templates/auth.html:425
+#: apprise_api/api/templates/auth.html:426
 msgid "Only an administrator manages reminders, and they still run."
 msgstr "มีเพียงผู้ดูแลระบบที่จัดการการเตือนความจำ และการเตือนความจำยังคงถูกส่ง"
 
-#: apprise_api/api/templates/auth.html:403
+#: apprise_api/api/templates/auth.html:426
 msgid "Anyone may send tagged notifications without a login. The configuration and stateless notifications stay protected."
 msgstr "ทุกคนส่งการแจ้งเตือนที่ติดแท็กได้โดยไม่ต้องเข้าสู่ระบบ การกำหนดค่าและการแจ้งเตือนแบบไม่มีสถานะยังคงได้รับการปกป้อง"
 
-#: apprise_api/api/templates/auth.html:404
+#: apprise_api/api/templates/auth.html:427
 msgid "Only an administrator may use it. The configuration and login are kept."
 msgstr "มีเพียงผู้ดูแลระบบที่ใช้ได้ การกำหนดค่าและการเข้าสู่ระบบยังคงถูกเก็บไว้"
 
-#: apprise_api/api/templates/auth.html:404
+#: apprise_api/api/templates/auth.html:427
 msgid "Its reminders are kept, but none run or can be changed."
 msgstr "การเตือนความจำยังคงถูกเก็บไว้ แต่จะไม่ทำงานและแก้ไขไม่ได้"
 
-#: apprise_api/api/templates/auth.html:406
+#: apprise_api/api/templates/auth.html:429
+#: apprise_api/api/templates/base.html:271
 #: apprise_api/api/templates/components/mobile_app_dialog.html:21
-#: apprise_api/api/templates/components/reminder_shared_script.html:447
+#: apprise_api/api/templates/components/reminder_shared_script.html:514
 msgid "Close"
 msgstr "ปิด"
 
-#: apprise_api/api/templates/auth.html:502
+#: apprise_api/api/templates/auth.html:540
 msgid "The passwords do not match."
 msgstr "รหัสผ่านไม่ตรงกัน"
 
-#: apprise_api/api/templates/auth.html:529
-#: apprise_api/api/templates/auth.html:605
+#: apprise_api/api/templates/auth.html:566
+#: apprise_api/api/templates/auth.html:648
 msgid "Authentication could not be saved."
 msgstr "การตรวจสอบสิทธิ์ไม่สามารถบันทึกได้"
 
-#: apprise_api/api/templates/auth.html:554
+#: apprise_api/api/templates/auth.html:596
 msgid "Copy Username, Password, and Config ID to Clipboard"
 msgstr "คัดลอกชื่อผู้ใช้ รหัสผ่าน และรหัสการกำหนดค่าไปที่คลิปบอร์ด"
 
-#: apprise_api/api/templates/auth.html:555
+#: apprise_api/api/templates/auth.html:597
 #: apprise_api/api/templates/components/config_id_selector.html:68
 #: apprise_api/api/templates/components/config_id_selector.html:69
 #: apprise_api/api/templates/config_list.html:92
@@ -557,192 +564,190 @@ msgstr "คัดลอกชื่อผู้ใช้ รหัสผ่า�
 msgid "Show Apprise Mobile Quick Config"
 msgstr "แสดง Apprise Mobile การกำหนดค่าอย่างรวดเร็ว"
 
-#: apprise_api/api/templates/auth.html:560
+#: apprise_api/api/templates/auth.html:602
 msgid "Configuration access saved."
 msgstr "การเข้าถึงการกำหนดค่าถูกบันทึกแล้ว"
 
-#: apprise_api/api/templates/auth.html:571
+#: apprise_api/api/templates/auth.html:613
 msgid "Username, password, and Config ID copied to clipboard"
 msgstr "ชื่อผู้ใช้ รหัสผ่าน และรหัสการกำหนดค่าถูกคัดลอกไปที่คลิปบอร์ด"
 
-#: apprise_api/api/templates/auth.html:585
-#: apprise_api/api/templates/base.html:1297
+#: apprise_api/api/templates/auth.html:627
+#: apprise_api/api/templates/base.html:1515
 msgid "Scan with Apprise Mobile"
 msgstr "สแกนด้วย Apprise Mobile"
 
-#: apprise_api/api/templates/auth.html:588
+#: apprise_api/api/templates/auth.html:630
 msgid "This QR code contains the new password. Save it or share it securely now; the password cannot be shown again."
 msgstr "รหัส QR นี้มีรหัสผ่านใหม่ บันทึกหรือแชร์อย่างปลอดภัยตอนนี้ รหัสผ่านจะไม่สามารถแสดงได้อีก"
 
-#: apprise_api/api/templates/auth.html:592
-#: apprise_api/api/templates/base.html:1308
+#: apprise_api/api/templates/auth.html:634
+#: apprise_api/api/templates/base.html:1526
+#: apprise_api/api/templates/config.html:3207
+#: apprise_api/api/templates/details.html:206
+msgid "Apprise URL"
+msgstr "URL ของ Apprise"
+
+#: apprise_api/api/templates/auth.html:635
+#: apprise_api/api/templates/base.html:1527
 #: apprise_api/api/tests/test_localization.py:441
 msgid "Show Complete URL"
 msgstr "แสดงทั้งหมด URL"
 
-#: apprise_api/api/templates/auth.html:593
-#: apprise_api/api/templates/base.html:1309
+#: apprise_api/api/templates/auth.html:636
+#: apprise_api/api/templates/base.html:1528
 msgid "Hide Complete URL"
 msgstr "ซ่อนทั้งหมด URL"
 
-#: apprise_api/api/templates/auth.html:594
-#: apprise_api/api/templates/base.html:1310
-#: apprise_api/api/templates/config.html:2510
+#: apprise_api/api/templates/auth.html:637
+#: apprise_api/api/templates/base.html:1529
 msgid "Copy URL to Clipboard"
 msgstr "คัดลอก URL ไปที่คลิปบอร์ด"
 
-#: apprise_api/api/templates/config.html:2515
-msgid "Copy Full URL (Includes Credentials)"
-msgstr "คัดลอก URL แบบเต็ม (รวมข้อมูลรับรอง)"
-
-#: apprise_api/api/templates/auth.html:595
-#: apprise_api/api/templates/base.html:1311
+#: apprise_api/api/templates/auth.html:638
+#: apprise_api/api/templates/base.html:1530
 msgid "Apprise Mobile URL copied to clipboard"
 msgstr "Apprise Mobile URL ถูกคัดลอกไปที่คลิปบอร์ด"
 
-#: apprise_api/api/templates/auth.html:596
-#: apprise_api/api/templates/base.html:1312
+#: apprise_api/api/templates/auth.html:639
+#: apprise_api/api/templates/base.html:1531
 msgid "This URL is too long to encode as a QR code. Use the copy button above instead."
 msgstr "URL นี้ยาวเกินไปที่จะเข้ารหัสเป็นรหัส QR ใช้ปุ่มคัดลอกด้านบนแทน"
 
-#: apprise_api/api/templates/auth.html:617
+#: apprise_api/api/templates/auth.html:660
 msgid "Reset Access or Configuration?"
 msgstr "รีเซ็ตการเข้าถึงหรือการกำหนดค่า?"
 
-#: apprise_api/api/templates/auth.html:623
+#: apprise_api/api/templates/auth.html:666
 msgid "Configuration ID"
 msgstr "รหัสการตั้งค่า"
 
-#: apprise_api/api/templates/auth.html:646
+#: apprise_api/api/templates/auth.html:689
 msgid "Reset Configuration"
 msgstr "รีเซ็ตการตั้งค่า"
 
-#: apprise_api/api/templates/auth.html:647
+#: apprise_api/api/templates/auth.html:690
 msgid "Also permanently remove its saved notification configuration."
 msgstr "นอกจากนี้ยังลบการตั้งค่าการแจ้งเตือนที่บันทึกไว้ถาวร"
 
-#: apprise_api/api/templates/auth.html:661
+#: apprise_api/api/templates/auth.html:704
 msgid "Keep Reminders"
 msgstr "เก็บการเตือนความจำไว้"
 
-#: apprise_api/api/templates/auth.html:662
+#: apprise_api/api/templates/auth.html:705
 msgid "Hand the reminders this user added to the administrator instead of removing them."
 msgstr "มอบการเตือนความจำที่ผู้ใช้นี้เพิ่มไว้ให้ผู้ดูแลระบบแทนการลบทิ้ง"
 
-#: apprise_api/api/templates/auth.html:670
-#: apprise_api/api/templates/auth.html:687
+#: apprise_api/api/templates/auth.html:713
+#: apprise_api/api/templates/auth.html:732
 msgid "Reset Access and Configuration"
 msgstr "รีเซ็ตการเข้าถึงและการตั้งค่า"
 
-#: apprise_api/api/templates/auth.html:671
-#: apprise_api/api/templates/auth.html:871
-#: apprise_api/api/templates/base.html:1380
-#: apprise_api/api/templates/components/reminder_shared_script.html:523
-#: apprise_api/api/templates/config.html:529
+#: apprise_api/api/templates/auth.html:714
+#: apprise_api/api/templates/auth.html:924
+#: apprise_api/api/templates/auth.html:1075
+#: apprise_api/api/templates/base.html:1599
+#: apprise_api/api/templates/components/reminder_shared_script.html:590
+#: apprise_api/api/templates/config.html:543
 #: apprise_api/api/templates/config_list.html:160
-#: apprise_api/api/templates/config_list.html:234
+#: apprise_api/api/templates/config_list.html:236
 msgid "Cancel"
 msgstr "ยกเลิก"
 
-#: apprise_api/api/templates/auth.html:684
+#: apprise_api/api/templates/auth.html:729
 msgid "This will reset the user access and permanently remove the saved configuration of:"
 msgstr "การดำเนินการนี้จะรีเซ็ตการเข้าถึงของผู้ใช้และลบการกำหนดค่าที่บันทึกไว้อย่างถาวรของ:"
 
-#: apprise_api/api/templates/auth.html:685
+#: apprise_api/api/templates/auth.html:730
 msgid "This will reset only the user access currently associated with this configuration:"
 msgstr "นี่จะรีเซ็ตเฉพาะการเข้าถึงผู้ใช้ที่เชื่อมโยงกับการตั้งค่านี้เท่านั้น:"
 
-#: apprise_api/api/templates/auth.html:688
+#: apprise_api/api/templates/auth.html:733
 msgid "Reset User Access"
 msgstr "รีเซ็ตการเข้าถึงผู้ใช้"
 
-#: apprise_api/api/templates/auth.html:737
+#: apprise_api/api/templates/auth.html:782
 msgid "The access and configuration could not be reset."
 msgstr "ไม่สามารถรีเซ็ตการเข้าถึงและการตั้งค่าได้"
 
-#: apprise_api/api/templates/auth.html:738
-#: apprise_api/api/templates/auth.html:775
+#: apprise_api/api/templates/auth.html:783
+#: apprise_api/api/templates/auth.html:821
 msgid "Configuration access could not be reset."
 msgstr "ไม่สามารถรีเซ็ตการเข้าถึงการตั้งค่าได้"
 
-#: apprise_api/api/templates/auth.html:766
+#: apprise_api/api/templates/auth.html:812
 msgid "Configuration Reset"
 msgstr "รีเซ็ตการตั้งค่า"
 
-#: apprise_api/api/templates/auth.html:767
+#: apprise_api/api/templates/auth.html:813
 msgid "Authentication Reset"
 msgstr "รีเซ็ตการรับรองความถูกต้อง"
 
-#: apprise_api/api/templates/auth.html:769
+#: apprise_api/api/templates/auth.html:815
 msgid "The user access and saved configuration were removed."
 msgstr "การเข้าถึงผู้ใช้และการตั้งค่าที่บันทึกไว้ถูกลบแล้ว"
 
-#: apprise_api/api/templates/auth.html:770
+#: apprise_api/api/templates/auth.html:816
 msgid "The user access was removed. The saved configuration was kept."
 msgstr "การเข้าถึงผู้ใช้ถูกลบแล้ว การตั้งค่าที่บันทึกไว้ยังคงอยู่"
 
-#: apprise_api/api/templates/auth.html:821
-#: apprise_api/api/templates/config_list.html:255
+#: apprise_api/api/templates/auth.html:874
+#: apprise_api/api/templates/config_list.html:257
 msgid "A destination configuration ID is required."
 msgstr "ต้องมีรหัสการตั้งค่าปลายทาง"
 
-#: apprise_api/api/templates/auth.html:828
+#: apprise_api/api/templates/auth.html:881
 msgid "Move Configuration?"
 msgstr "ย้ายการตั้งค่า?"
 
-#: apprise_api/api/templates/auth.html:831
+#: apprise_api/api/templates/auth.html:884
 msgid "Confirm that you want to move this configuration:"
 msgstr "ยืนยันว่าคุณต้องการย้ายการตั้งค่านี้:"
 
-#: apprise_api/api/templates/auth.html:834
+#: apprise_api/api/templates/auth.html:887
 msgid "From Config ID"
 msgstr "จาก Config ID"
 
-#: apprise_api/api/templates/auth.html:849
+#: apprise_api/api/templates/auth.html:902
 msgid "Move To"
 msgstr "ย้ายไปยัง"
 
-#: apprise_api/api/templates/auth.html:853
+#: apprise_api/api/templates/auth.html:906
 msgid "To Config ID"
 msgstr "ไปยัง Config ID"
 
-#: apprise_api/api/templates/auth.html:893
-#: apprise_api/api/templates/auth.html:914
-#: apprise_api/api/templates/config_list.html:268
-#: apprise_api/api/templates/config_list.html:274
+#: apprise_api/api/templates/auth.html:945
+#: apprise_api/api/templates/auth.html:966
+#: apprise_api/api/templates/config_list.html:270
+#: apprise_api/api/templates/config_list.html:276
 msgid "The configuration could not be moved."
 msgstr "การกำหนดค่านี้ไม่สามารถย้ายได้"
 
-#: apprise_api/api/templates/auth.html:902
+#: apprise_api/api/templates/auth.html:954
 msgid "Configuration moved successfully."
 msgstr "การกำหนดค่าย้ายเรียบร้อยแล้ว"
 
-#: apprise_api/api/templates/auth.html:979
-#: apprise_api/api/templates/auth.html:986 apprise_api/api/views.py:7237
-msgid "The limits could not be saved"
-msgstr "ไม่สามารถบันทึกขีดจำกัดได้"
-
-#: apprise_api/api/templates/auth.html:983
+#: apprise_api/api/templates/auth.html:1064
 msgid "Limits saved."
 msgstr "บันทึกขีดจำกัดแล้ว"
 
-#: apprise_api/api/templates/auth.html:305
-msgid "Reset Limits"
-msgstr "รีเซ็ตขีดจำกัด"
+#: apprise_api/api/templates/auth.html:1064 apprise_api/api/views.py:7584
+msgid "The limits could not be saved"
+msgstr "ไม่สามารถบันทึกขีดจำกัดได้"
 
-#: apprise_api/api/templates/auth.html:1064
+#: apprise_api/api/templates/auth.html:1070
 msgid "Reset Limits?"
 msgstr "รีเซ็ตขีดจำกัดหรือไม่"
 
-#: apprise_api/api/templates/auth.html:1065
+#: apprise_api/api/templates/auth.html:1071
 msgid "The reminder limits for this Config ID go back to the server defaults."
 msgstr "ขีดจำกัดการแจ้งเตือนของรหัสการตั้งค่า (Config ID) นี้จะกลับไปใช้ค่าเริ่มต้นของเซิร์ฟเวอร์"
 
-#: apprise_api/api/templates/auth.html:1075
+#: apprise_api/api/templates/auth.html:1081
 msgid "Limits reset."
 msgstr "รีเซ็ตขีดจำกัดแล้ว"
 
-#: apprise_api/api/templates/auth.html:1076
+#: apprise_api/api/templates/auth.html:1082
 msgid "The limits could not be reset."
 msgstr "ไม่สามารถรีเซ็ตขีดจำกัดได้"
 
@@ -755,369 +760,364 @@ msgstr "ไม่ต้องการการตรวจสอบสิทธ
 msgid "No authentication is required for this hosted version of Apprise."
 msgstr "ไม่จำเป็นต้องมีการตรวจสอบสิทธิ์สำหรับเวอร์ชันโฮสต์นี้ของ Apprise"
 
-#: apprise_api/api/templates/base.html:67
+#: apprise_api/api/templates/base.html:82
 msgid "Administrator Credentials"
 msgstr "ข้อมูลรับรองผู้ดูแลระบบ"
 
-#: apprise_api/api/templates/base.html:68
+#: apprise_api/api/templates/base.html:83
 msgid "This configuration has no assigned user. As a result, the QR code will use the administrator account."
 msgstr "การกำหนดค่านี้ยังไม่มีผู้ใช้ที่กำหนด ดังนั้น รหัส QR จะใช้บัญชีผู้ดูแลระบบ"
 
-#: apprise_api/api/templates/base.html:92
+#: apprise_api/api/templates/base.html:107
 msgid "APPRISE LIBRARY"
 msgstr "APPRISE LIBRARY"
 
-#: apprise_api/api/templates/base.html:100
-#: apprise_api/api/templates/base.html:104
-#: apprise_api/api/templates/base.html:105
+#: apprise_api/api/templates/base.html:115
+#: apprise_api/api/templates/base.html:119
+#: apprise_api/api/templates/base.html:120
 #: apprise_api/api/tests/test_localization.py:376
 msgid "Language"
 msgstr "ภาษา"
 
-#: apprise_api/api/templates/base.html:116
+#: apprise_api/api/templates/base.html:131
 msgid "Apply"
 msgstr "ใช้"
 
-#: apprise_api/api/templates/base.html:122
+#: apprise_api/api/templates/base.html:137
 msgid "API HEALTH"
 msgstr "API HEALTH"
 
-#: apprise_api/api/templates/base.html:151
+#: apprise_api/api/templates/base.html:166
 msgid "GitHub"
 msgstr "GitHub"
 
-#: apprise_api/api/templates/base.html:161
+#: apprise_api/api/templates/base.html:176
 msgid "Discord"
 msgstr "Discord"
 
-#: apprise_api/api/templates/base.html:171
+#: apprise_api/api/templates/base.html:186
 msgid "Reddit"
 msgstr "Reddit"
 
-#: apprise_api/api/templates/base.html:180
+#: apprise_api/api/templates/base.html:195
 msgid "Open Apprise Mobile app information"
 msgstr "เปิดข้อมูลแอป Apprise Mobile"
 
-#: apprise_api/api/templates/base.html:182
+#: apprise_api/api/templates/base.html:197
 msgid "Apprise Mobile"
 msgstr "Apprise Mobile"
 
-#: apprise_api/api/templates/base.html:193
-msgid "Toggle light / dark theme"
-msgstr "สลับธีมสว่าง / มืด"
-
-#: apprise_api/api/templates/base.html:206
+#: apprise_api/api/templates/base.html:204
 msgid "Privacy Mode: On"
 msgstr "โหมดความเป็นส่วนตัว: เปิด"
 
-#: apprise_api/api/templates/base.html:207
+#: apprise_api/api/templates/base.html:205
 msgid "Privacy Mode: Off"
 msgstr "โหมดความเป็นส่วนตัว: ปิด"
 
-#: apprise_api/api/templates/base.html:869
-msgid "Privacy Mode is off. Config IDs and other hidden values are now shown in this browser."
-msgstr "โหมดความเป็นส่วนตัวปิดอยู่ รหัสการตั้งค่า (Config ID) และค่าที่ซ่อนอื่น ๆ จะแสดงในเบราว์เซอร์นี้แล้ว"
+#: apprise_api/api/templates/base.html:223
+msgid "Toggle light / dark theme"
+msgstr "สลับธีมสว่าง / มืด"
 
-#: apprise_api/api/templates/base.html:870
-msgid "Privacy Mode is on. Config IDs and other values stay hidden until you show them."
-msgstr "โหมดความเป็นส่วนตัวเปิดอยู่ รหัสการตั้งค่า (Config ID) และค่าอื่น ๆ จะถูกซ่อนจนกว่าคุณจะแสดง"
-
-#: apprise_api/api/templates/base.html:205
+#: apprise_api/api/templates/base.html:236
 msgid "Open Authentication Settings"
 msgstr "เปิดการตั้งค่าการตรวจสอบ"
 
-#: apprise_api/api/templates/base.html:215
-#: apprise_api/api/templates/base.html:217
+#: apprise_api/api/templates/base.html:246
+#: apprise_api/api/templates/base.html:248
 msgid "Logout"
 msgstr "ออกจากระบบ"
 
-#: apprise_api/api/templates/base.html:238
-msgid "If Apprise has been useful to you, please consider supporting its development."
-msgstr "หาก Apprise มีประโยชน์สำหรับคุณ โปรดพิจารณาสนับสนุนการพัฒนาของมัน"
-
-#: apprise_api/api/templates/base.html:304
-msgid "Manage your Apprise configuration and reminders on this server, and send notifications with attachments, from your phone or tablet with the Apprise Mobile companion app."
-msgstr "จัดการการกำหนดค่าและการเตือนของ Apprise บนเซิร์ฟเวอร์นี้ และส่งการแจ้งเตือนพร้อมไฟล์แนบ จากโทรศัพท์หรือแท็บเล็ตด้วยแอปคู่หู Apprise Mobile"
-
-#: apprise_api/api/templates/base.html:306
-msgid "Check it out"
-msgstr "ดูเลย"
-
-#: apprise_api/api/templates/base.html:242
-msgid "GitHub Sponsors"
-msgstr "GitHub ผู้สนับสนุน"
-
-#: apprise_api/api/templates/base.html:246
-msgid "PayPal"
-msgstr "PayPal"
-
-#: apprise_api/api/templates/base.html:250
-msgid "Dismiss"
-msgstr "ปิด"
-
-#: apprise_api/api/templates/base.html:260
-#: apprise_api/api/templates/base.html:261
+#: apprise_api/api/templates/base.html:270
 msgid "Open Navigation Menu"
 msgstr "เปิดเมนูการนำทาง"
 
-#: apprise_api/api/templates/base.html:275
-msgid "Navigation"
-msgstr "การนำทาง"
+#: apprise_api/api/templates/base.html:297
+msgid "If Apprise has been useful to you, please consider supporting its development."
+msgstr "หาก Apprise มีประโยชน์สำหรับคุณ โปรดพิจารณาสนับสนุนการพัฒนาของมัน"
 
-#: apprise_api/api/templates/base.html:278
+#: apprise_api/api/templates/base.html:301
+msgid "GitHub Sponsors"
+msgstr "GitHub ผู้สนับสนุน"
+
+#: apprise_api/api/templates/base.html:305
+msgid "PayPal"
+msgstr "PayPal"
+
+#: apprise_api/api/templates/base.html:309
+#: apprise_api/api/templates/base.html:327
+msgid "Dismiss"
+msgstr "ปิด"
+
+#: apprise_api/api/templates/base.html:323
+msgid "Manage your Apprise configuration and reminders on this server, and send notifications with attachments, from your phone or tablet with the Apprise Mobile companion app."
+msgstr "จัดการการกำหนดค่าและการเตือนของ Apprise บนเซิร์ฟเวอร์นี้ และส่งการแจ้งเตือนพร้อมไฟล์แนบ จากโทรศัพท์หรือแท็บเล็ตด้วยแอปคู่หู Apprise Mobile"
+
+#: apprise_api/api/templates/base.html:325
+msgid "Check it out"
+msgstr "ดูเลย"
+
+#: apprise_api/api/templates/base.html:338
 msgid "Site Controls"
 msgstr "การควบคุมไซต์"
 
-#: apprise_api/api/templates/base.html:285
+#: apprise_api/api/templates/base.html:345
 msgid "Configuration Manager"
 msgstr "ตัวจัดการการกำหนดค่า"
 
-#: apprise_api/api/templates/base.html:292
-#: apprise_api/api/templates/base.html:1668
+#: apprise_api/api/templates/base.html:352
+#: apprise_api/api/templates/base.html:1887
 msgid "New Configuration"
 msgstr "การกำหนดค่าใหม่"
 
-#: apprise_api/api/templates/base.html:310
+#: apprise_api/api/templates/base.html:370
 #: apprise_api/api/templates/config_list.html:8
 #: apprise_api/api/templates/reminder_list.html:47
 msgid "Configuration List"
 msgstr "รายการการกำหนดค่า"
 
-#: apprise_api/api/templates/base.html:320
+#: apprise_api/api/templates/base.html:380
 #: apprise_api/api/templates/reminder_list.html:10
 msgid "Reminder List"
 msgstr "รายการการเตือนความจำ"
 
-#: apprise_api/api/templates/base.html:328
+#: apprise_api/api/templates/base.html:388
 #: apprise_api/api/templates/details.html:24
 msgid "Available Services"
 msgstr "บริการที่มีอยู่"
 
-#: apprise_api/api/templates/base.html:332
+#: apprise_api/api/templates/base.html:392
 msgid "Docs & Tools"
 msgstr "เอกสาร & เครื่องมือ"
 
-#: apprise_api/api/templates/base.html:341
+#: apprise_api/api/templates/base.html:401
 msgid "Notification Services"
 msgstr "บริการแจ้งเตือน"
 
-#: apprise_api/api/templates/base.html:350
+#: apprise_api/api/templates/base.html:410
 msgid "Configuration Help"
 msgstr "ความช่วยเหลือการกำหนดค่า"
 
-#: apprise_api/api/templates/base.html:359
+#: apprise_api/api/templates/base.html:419
 msgid "Documentation"
 msgstr "เอกสาร"
 
-#: apprise_api/api/templates/base.html:368
+#: apprise_api/api/templates/base.html:428
 #: apprise_api/api/templates/config.html:8
-#: apprise_api/api/templates/config.html:371
-#: apprise_api/api/templates/config.html:373
+#: apprise_api/api/templates/config.html:372
+#: apprise_api/api/templates/config.html:374
 #: apprise_api/api/templates/details.html:169
 msgid "Apprise URL Builder"
 msgstr "Apprise URL ผู้สร้าง"
 
-#: apprise_api/api/templates/base.html:374
+#: apprise_api/api/templates/base.html:434
+msgid "Manage your Apprise configuration on this server from your phone or tablet"
+msgstr "จัดการการกำหนดค่า Apprise ของคุณบนเซิร์ฟเวอร์นี้จากโทรศัพท์หรือแท็บเล็ต"
+
+#: apprise_api/api/templates/base.html:438
 #: apprise_api/api/templates/components/mobile_app_dialog.html:15
 #: apprise_api/api/templates/login.html:88
 msgid "Get Apprise Mobile"
 msgstr "รับ Apprise Mobile"
 
-#: apprise_api/api/templates/base.html:415
-msgid "Manage your Apprise configuration on this server from your phone or tablet"
-msgstr "จัดการการกำหนดค่า Apprise ของคุณบนเซิร์ฟเวอร์นี้จากโทรศัพท์หรือแท็บเล็ต"
-
-#: apprise_api/api/templates/base.html:377
+#: apprise_api/api/templates/base.html:441
 msgid "Support Development"
 msgstr "สนับสนุนการพัฒนา"
 
-#: apprise_api/api/templates/base.html:386
+#: apprise_api/api/templates/base.html:450
 msgid "Buy Developer A Coffee"
 msgstr "ซื้อกาแฟให้ผู้พัฒนา A"
 
-#: apprise_api/api/templates/base.html:395
+#: apprise_api/api/templates/base.html:459
 msgid "Sponsor Apprise Development"
 msgstr "สปอนเซอร์ Apprise การพัฒนา"
 
-#: apprise_api/api/templates/base.html:406
+#: apprise_api/api/templates/base.html:474
 msgid "Apprise Health Check Failed"
 msgstr "Apprise การตรวจสอบสุขภาพล้มเหลว"
 
-#: apprise_api/api/templates/base.html:407
+#: apprise_api/api/templates/base.html:475
 msgid "The following issues have been detected with your Apprise instance:"
 msgstr "พบปัญหาต่อไปนี้กับอินสแตนซ์ Apprise ของคุณ:"
 
-#: apprise_api/api/templates/base.html:414
+#: apprise_api/api/templates/base.html:482
 msgid "Notification Delivery Disabled"
 msgstr "การส่งการแจ้งเตือนถูกปิดใช้งาน"
 
-#: apprise_api/api/templates/base.html:417
+#: apprise_api/api/templates/base.html:485
 msgid "Both stateless notifications and persistent storage are disabled. An administrator must enable at least one mode before this server can deliver notifications."
 msgstr "การแจ้งเตือนแบบไม่มีสถานะและการเก็บข้อมูลแบบถาวรถูกปิดการใช้งาน ผู้ดูแลระบบต้องเปิดใช้งานอย่างน้อยหนึ่งโหมดก่อนที่เซิร์ฟเวอร์นี้จะสามารถส่งการแจ้งเตือนได้"
 
-#: apprise_api/api/templates/base.html:425
+#: apprise_api/api/templates/base.html:493
 msgid "Configuration Write Failure"
 msgstr "การเขียนการตั้งค่าไม่สำเร็จ"
 
-#: apprise_api/api/templates/base.html:427
+#: apprise_api/api/templates/base.html:495
 msgid "Apprise can not write new configuration information to the directory:"
 msgstr "Apprise ไม่สามารถเขียนข้อมูลการตั้งค่าใหม่ไปยังไดเรกทอรีได้:"
 
-#: apprise_api/api/templates/base.html:429
-#: apprise_api/api/templates/base.html:453
+#: apprise_api/api/templates/base.html:497
+#: apprise_api/api/templates/base.html:521
 msgid "Path copied to clipboard"
 msgstr "คัดลอกเส้นทางไปยังคลิปบอร์ดแล้ว"
 
-#: apprise_api/api/templates/base.html:434
-#: apprise_api/api/templates/base.html:458
+#: apprise_api/api/templates/base.html:502
+#: apprise_api/api/templates/base.html:526
 msgid "<em>Note:</em> If this is the expected behavior, pre-set the environment variable shown below and reload your Apprise instance."
 msgstr "<em>หมายเหตุ:</em> หากนี่คือพฤติกรรมที่คาดไว้ ให้ตั้งค่าตัวแปรสภาพแวดล้อมที่แสดงด้านล่างและโหลดตัวอย่าง Apprise ของคุณใหม่"
 
-#: apprise_api/api/templates/base.html:437
-#: apprise_api/api/templates/base.html:461
+#: apprise_api/api/templates/base.html:505
+#: apprise_api/api/templates/base.html:529
 msgid "Environment variable copied to clipboard"
 msgstr "คัดลอกตัวแปรสภาพแวดล้อมไปยังคลิปบอร์ดเรียบร้อยแล้ว"
 
-#: apprise_api/api/templates/base.html:447
+#: apprise_api/api/templates/base.html:515
 msgid "Attachment Temporary Storage Write Failure"
 msgstr "การเขียนไฟล์แนบชั่วคราวล้มเหลว"
 
-#: apprise_api/api/templates/base.html:450
+#: apprise_api/api/templates/base.html:518
 msgid "Apprise can not circulate attachments (if provided) due to not having write access to the directory:"
 msgstr "Apprise ไม่สามารถหมุนเวียนไฟล์แนบ (ถ้ามี) ได้เนื่องจากไม่มีสิทธิ์เขียนไปยังไดเรกทอรี:"
 
-#: apprise_api/api/templates/base.html:468
-#: apprise_api/api/templates/config.html:3399
+#: apprise_api/api/templates/base.html:536
+#: apprise_api/api/templates/config.html:3411
 msgid "More Details"
 msgstr "รายละเอียดเพิ่มเติม"
 
-#: apprise_api/api/templates/base.html:471
+#: apprise_api/api/templates/base.html:539
 msgid "Under most circumstances, the issue(s) identified here are usually related to permission issues. Make sure you set the correct <code>PUID</code> and <code>GUID</code> to reflect the permissions you wish Apprise to utilize when it is reading and writing its files. In addition to this, you may need to make sure the permissions are set correctly on the directories you mapped them too."
 msgstr "ภายใต้สถานการณ์ส่วนใหญ่ ปัญหาที่ระบุที่นี่มักเกี่ยวข้องกับปัญหาเรื่องสิทธิ์ ตรวจสอบให้แน่ใจว่าคุณตั้งค่า <code>PUID</code> และ <code>GUID</code> ให้สะท้อนถึงสิทธิ์ที่คุณต้องการให้ Apprise ใช้เมื่อมันกำลังอ่านและเขียนไฟล์ของมัน นอกจากนี้ คุณอาจจำเป็นต้องตรวจสอบให้แน่ใจว่าสิทธิ์ถูกตั้งค่าอย่างถูกต้องบนไดเร็กทอรีที่คุณแมปไว้ด้วย"
 
-#: apprise_api/api/templates/base.html:474
+#: apprise_api/api/templates/base.html:542
 msgid "The issue(s) identified here can also be associated with SELinux. You may wish to rule out SELinux by temporarily disabling it with:"
 msgstr "ปัญหาที่ระบุที่นี่ก็สามารถเกี่ยวข้องกับ SELinux คุณอาจต้องการตัดออก SELinux โดยการปิดใช้งานชั่วคราวด้วย:"
 
-#: apprise_api/api/templates/base.html:477
-#: apprise_api/api/templates/base.html:483
-#: apprise_api/api/templates/config.html:3958
+#: apprise_api/api/templates/base.html:545
+#: apprise_api/api/templates/base.html:551
+#: apprise_api/api/templates/config.html:3970
 msgid "Command copied to clipboard"
 msgstr "คำสั่งถูกคัดลอกไปยังคลิปบอร์ด"
 
-#: apprise_api/api/templates/base.html:481
+#: apprise_api/api/templates/base.html:549
 msgid "You can always re-enable it with:"
 msgstr "คุณสามารถเปิดใช้งานมันอีกครั้งได้เสมอด้วย:"
 
-#: apprise_api/api/templates/base.html:781
+#: apprise_api/api/templates/base.html:878
+msgid "Privacy Mode is off. Config IDs and other hidden values are now shown in this browser."
+msgstr "โหมดความเป็นส่วนตัวปิดอยู่ รหัสการตั้งค่า (Config ID) และค่าที่ซ่อนอื่น ๆ จะแสดงในเบราว์เซอร์นี้แล้ว"
+
+#: apprise_api/api/templates/base.html:879
+msgid "Privacy Mode is on. Config IDs and other values stay hidden until you show them."
+msgstr "โหมดความเป็นส่วนตัวเปิดอยู่ รหัสการตั้งค่า (Config ID) และค่าอื่น ๆ จะถูกซ่อนจนกว่าคุณจะแสดง"
+
+#: apprise_api/api/templates/base.html:893
 msgid "Log Out?"
 msgstr "ต้องการออกจากระบบหรือไม่?"
 
-#: apprise_api/api/templates/base.html:782
+#: apprise_api/api/templates/base.html:894
 msgid "Are you sure you wish to log out?"
 msgstr "คุณแน่ใจหรือว่าต้องการออกจากระบบ?"
 
-#: apprise_api/api/templates/base.html:784
-#: apprise_api/api/templates/base.html:1711
+#: apprise_api/api/templates/base.html:896
+#: apprise_api/api/templates/base.html:1930
 msgid "Yes"
 msgstr "ใช่"
 
-#: apprise_api/api/templates/base.html:785
-#: apprise_api/api/templates/base.html:1712
+#: apprise_api/api/templates/base.html:897
+#: apprise_api/api/templates/base.html:1931
 msgid "No"
 msgstr "ไม่ใช่"
 
-#: apprise_api/api/templates/base.html:1040
+#: apprise_api/api/templates/base.html:1203
 msgid "Abort Current Task?"
 msgstr "ยกเลิกงานปัจจุบัน?"
 
-#: apprise_api/api/templates/base.html:1041
+#: apprise_api/api/templates/base.html:1204
 msgid "Are you sure you wish to abort the current task?"
 msgstr "คุณแน่ใจหรือว่าต้องการยกเลิกงานปัจจุบัน?"
 
-#: apprise_api/api/templates/base.html:1044
+#: apprise_api/api/templates/base.html:1207
 msgid "Abort Task"
 msgstr "ยกเลิกงาน"
 
-#: apprise_api/api/templates/base.html:1045
+#: apprise_api/api/templates/base.html:1208
 msgid "Keep Running"
 msgstr "ดำเนินการต่อ"
 
-#: apprise_api/api/templates/base.html:1179
-#: apprise_api/api/templates/base.html:1180
-#: apprise_api/api/templates/base.html:1181
+#: apprise_api/api/templates/base.html:1345
+#: apprise_api/api/templates/base.html:1346
+#: apprise_api/api/templates/base.html:1347
 msgid "Show Value"
 msgstr "แสดงค่า"
 
-#: apprise_api/api/templates/base.html:1182
+#: apprise_api/api/templates/base.html:1348
 msgid "Hide Value"
 msgstr "ซ่อนค่า"
 
-#: apprise_api/api/templates/base.html:1202
-#: apprise_api/api/templates/config.html:4024
-#: apprise_api/api/templates/config.html:4047
+#: apprise_api/api/templates/base.html:1376
+#: apprise_api/api/templates/config.html:4040
 #: apprise_api/api/templates/config_list.html:68
-#: apprise_api/api/templates/reminder_list.html:88
+#: apprise_api/api/templates/reminder_list.html:86
 msgid "Config ID hidden"
 msgstr "รหัสการตั้งค่า (Config ID) ถูกซ่อน"
 
-#: apprise_api/api/templates/base.html:1264
+#: apprise_api/api/templates/base.html:1482
 msgid "Config ID copied to clipboard"
 msgstr "รหัสการตั้งค่า (Config ID) ถูกคัดลอกไปยังคลิปบอร์ดแล้ว"
 
-#: apprise_api/api/templates/base.html:1289
-#: apprise_api/api/templates/base.html:1317
+#: apprise_api/api/templates/base.html:1507
+#: apprise_api/api/templates/base.html:1536
 msgid "The Apprise Mobile QR code could not be generated."
 msgstr "ไม่สามารถสร้างรหัส QR ของ Apprise Mobile ได้"
 
-#: apprise_api/api/templates/base.html:1316
+#: apprise_api/api/templates/base.html:1535
 msgid "Apprise Mobile Quick Config"
 msgstr "Apprise Mobile การตั้งค่าอย่างรวดเร็ว"
 
-#: apprise_api/api/templates/base.html:1364
-#: apprise_api/api/templates/base.html:1733
+#: apprise_api/api/templates/base.html:1583
+#: apprise_api/api/templates/base.html:1952
 msgid "Enter a valid Config ID before continuing."
 msgstr "ใส่ Config ID ที่ถูกต้องก่อนดำเนินการต่อ"
 
-#: apprise_api/api/templates/base.html:1375
+#: apprise_api/api/templates/base.html:1594
 msgid "Open Configuration"
 msgstr "เปิดการตั้งค่า"
 
-#: apprise_api/api/templates/base.html:1376
+#: apprise_api/api/templates/base.html:1595
 msgid "This opens a different Config ID. Any unsaved changes on this page will be lost."
 msgstr "นี่จะเปิด Config ID ที่แตกต่างออกไป การเปลี่ยนแปลงที่ยังไม่ได้บันทึกในหน้านี้จะสูญหาย"
 
-#: apprise_api/api/templates/base.html:1379
+#: apprise_api/api/templates/base.html:1598
 msgid "Continue"
 msgstr "ดำเนินการต่อ"
 
-#: apprise_api/api/templates/base.html:1606
-#: apprise_api/api/templates/base.html:1626
+#: apprise_api/api/templates/base.html:1825
+#: apprise_api/api/templates/base.html:1845
 msgid "Unable to reach the Apprise API status endpoint."
 msgstr "ไม่สามารถเข้าถึงจุดสิ้นสุดสถานะของ Apprise API ได้"
 
-#: apprise_api/api/templates/base.html:1612
+#: apprise_api/api/templates/base.html:1831
 msgid "Notification delivery is disabled. Enable stateless notifications or persistent storage to resume service."
 msgstr "การจัดส่งการแจ้งเตือนถูกปิดอยู่ เปิดการแจ้งเตือนแบบไม่มีรัฐหรือการจัดเก็บแบบถาวรเพื่อกลับมาบริการใหม่"
 
-#: apprise_api/api/templates/base.html:1671
+#: apprise_api/api/templates/base.html:1890
 msgid "Choose a new Config ID. You can edit it or generate another before continuing."
 msgstr "เลือก ID การตั้งค่าใหม่ คุณสามารถแก้ไขหรือตัวสร้างใหม่ก่อนดำเนินการต่อ"
 
-#: apprise_api/api/templates/base.html:1684
+#: apprise_api/api/templates/base.html:1903
 msgid "New Config ID"
 msgstr "ID การตั้งค่าใหม่"
 
-#: apprise_api/api/templates/base.html:1700
-#: apprise_api/api/templates/base.html:1701
+#: apprise_api/api/templates/base.html:1919
+#: apprise_api/api/templates/base.html:1920
 msgid "Generate Another Config ID"
 msgstr "สร้าง ID การตั้งค่าใหม่อีกครั้ง"
 
-#: apprise_api/api/templates/base.html:1706
+#: apprise_api/api/templates/base.html:1925
 msgid "Do you wish to open this configuration?"
 msgstr "คุณต้องการเปิดการตั้งค่านี้หรือไม่?"
 
-#: apprise_api/api/templates/base.html:1776
+#: apprise_api/api/templates/base.html:1995
 #: apprise_api/api/templates/welcome.html:1051
 msgid "Copied to clipboard"
 msgstr "คัดลอกไปที่คลิปบอร์ด"
@@ -1169,14 +1169,14 @@ msgid "Copy Config ID to Clipboard"
 msgstr "คัดลอก ID การตั้งค่าไปที่คลิปบอร์ด"
 
 #: apprise_api/api/templates/components/config_reminders.html:15
-#: apprise_api/api/templates/components/config_reminders_script.html:2342
-#: apprise_api/api/views.py:5353
+#: apprise_api/api/templates/components/config_reminders_script.html:2589
+#: apprise_api/api/views.py:5556
 msgid "Reminder"
 msgstr "การเตือนความจำ"
 
 #: apprise_api/api/templates/components/config_reminders.html:30
-#: apprise_api/api/templates/config.html:1186
-#: apprise_api/api/templates/details.html:753
+#: apprise_api/api/templates/config.html:1213
+#: apprise_api/api/templates/details.html:783
 msgid "Name"
 msgstr "ชื่อ"
 
@@ -1193,7 +1193,7 @@ msgid "A holiday"
 msgstr "วันหยุด"
 
 #: apprise_api/api/templates/components/config_reminders.html:46
-#: apprise_api/api/templates/config.html:343
+#: apprise_api/api/templates/config.html:344
 msgid "Timezone"
 msgstr "เขตเวลา"
 
@@ -1255,7 +1255,7 @@ msgstr "ทุก"
 
 #: apprise_api/api/templates/components/config_reminders.html:193
 #: apprise_api/api/templates/components/config_reminders.html:222
-#: apprise_api/api/templates/components/config_reminders_script.html:1046
+#: apprise_api/api/templates/components/config_reminders_script.html:1106
 msgid "Seconds"
 msgstr "วินาที"
 
@@ -1290,13 +1290,9 @@ msgid "Years"
 msgstr "ปี"
 
 #: apprise_api/api/templates/components/config_reminders.html:200
-#: apprise_api/api/templates/components/reminder_shared_script.html:20
+#: apprise_api/api/templates/components/reminder_shared_script.html:22
 msgid "Custom (crontab)"
 msgstr "กำหนดเอง (crontab)"
-
-#: apprise_api/api/templates/components/reminder_shared_script.html:24
-msgid "Shown in {}"
-msgstr "แสดงตาม {}"
 
 #: apprise_api/api/templates/components/config_reminders.html:208
 #: apprise_api/api/templates/components/config_reminders.html:217
@@ -1315,196 +1311,198 @@ msgstr "ห้าช่อง: นาที ชั่วโมง วันท�
 msgid "Upcoming"
 msgstr "กำลังจะมาถึง"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:333
-#: apprise_api/api/views.py:5075
+#: apprise_api/api/templates/components/config_reminders_script.html:365
+#: apprise_api/api/views.py:5274
 msgid "The end date is before the start"
 msgstr "วันที่สิ้นสุดอยู่ก่อนวันที่เริ่ม"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:401
+#: apprise_api/api/templates/components/config_reminders_script.html:433
 msgid "All regions"
 msgstr "ทุกภูมิภาค"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:573
+#: apprise_api/api/templates/components/config_reminders_script.html:605
 msgid "No more times after this"
 msgstr "ไม่มีเวลาอื่นหลังจากนี้"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:644
-#: apprise_api/api/views.py:5488
+#: apprise_api/api/templates/components/config_reminders_script.html:686
+#: apprise_api/api/views.py:5691
 msgid "This reminder would never be sent"
 msgstr "การเตือนความจำนี้จะไม่ถูกส่งเลย"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:648
+#: apprise_api/api/templates/components/config_reminders_script.html:690
 msgid "The end date has already passed, so this reminder will not be sent."
 msgstr "วันที่สิ้นสุดผ่านไปแล้ว จึงจะไม่ส่งการเตือนความจำนี้"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:649
+#: apprise_api/api/templates/components/config_reminders_script.html:691
 msgid "This time has already passed, so the reminder will not be sent."
 msgstr "เวลานี้ผ่านไปแล้ว จึงจะไม่ส่งการเตือนความจำ"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:857
-#: apprise_api/api/templates/components/config_reminders_script.html:872
+#: apprise_api/api/templates/components/config_reminders_script.html:917
+#: apprise_api/api/templates/components/config_reminders_script.html:932
 msgid "Today"
 msgstr "วันนี้"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:858
-#: apprise_api/api/templates/components/config_reminders_script.html:1043
+#: apprise_api/api/templates/components/config_reminders_script.html:918
+#: apprise_api/api/templates/components/config_reminders_script.html:1103
 #: apprise_api/api/templates/components/list_search.html:17
 #: apprise_api/api/templates/components/list_search.html:18
 msgid "Clear"
 msgstr "ล้าง"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:873
+#: apprise_api/api/templates/components/config_reminders_script.html:933
 msgid "Tomorrow"
 msgstr "พรุ่งนี้"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:874
+#: apprise_api/api/templates/components/config_reminders_script.html:934
 msgid "This Weekend"
 msgstr "สุดสัปดาห์นี้"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:877
+#: apprise_api/api/templates/components/config_reminders_script.html:937
 msgid "Later This Week"
 msgstr "ช่วงหลังของสัปดาห์นี้"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:878
+#: apprise_api/api/templates/components/config_reminders_script.html:938
 msgid "Next Week"
 msgstr "สัปดาห์หน้า"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:881
+#: apprise_api/api/templates/components/config_reminders_script.html:941
 msgid "Next Weekend"
 msgstr "สุดสัปดาห์หน้า"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:884
-#: apprise_api/api/templates/components/config_reminders_script.html:901
+#: apprise_api/api/templates/components/config_reminders_script.html:944
+#: apprise_api/api/templates/components/config_reminders_script.html:961
 msgid "End of Month"
 msgstr "สิ้นเดือน"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:887
+#: apprise_api/api/templates/components/config_reminders_script.html:947
 msgid "In a Month"
 msgstr "อีกหนึ่งเดือน"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:898
+#: apprise_api/api/templates/components/config_reminders_script.html:958
 msgid "Start Date"
 msgstr "วันที่เริ่ม"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:899
+#: apprise_api/api/templates/components/config_reminders_script.html:959
 msgid "A Day Later"
 msgstr "หนึ่งวันถัดไป"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:900
+#: apprise_api/api/templates/components/config_reminders_script.html:960
 msgid "A Week Later"
 msgstr "หนึ่งสัปดาห์ถัดไป"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:904
+#: apprise_api/api/templates/components/config_reminders_script.html:964
 msgid "A Month Later"
 msgstr "หนึ่งเดือนถัดไป"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:905
+#: apprise_api/api/templates/components/config_reminders_script.html:965
 msgid "A Year Later"
 msgstr "หนึ่งปีถัดไป"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1042
+#: apprise_api/api/templates/components/config_reminders_script.html:1102
 msgid "Quick Select"
 msgstr "เลือกด่วน"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1044
+#: apprise_api/api/templates/components/config_reminders_script.html:1104
 msgid "Confirm"
 msgstr "ยืนยัน"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1046
+#: apprise_api/api/templates/components/config_reminders_script.html:1106
 msgid "Hour"
 msgstr "ชั่วโมง"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1046
+#: apprise_api/api/templates/components/config_reminders_script.html:1106
 msgid "Minute"
 msgstr "นาที"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1297
+#: apprise_api/api/templates/components/config_reminders_script.html:1359
 msgid "Choose at least one."
 msgstr "เลือกอย่างน้อยหนึ่งรายการ"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1540
+#: apprise_api/api/templates/components/config_reminders_script.html:1614
 msgid "Copied into a new reminder. Change what you like, then choose Add Reminder."
 msgstr "คัดลอกไปยังการเตือนความจำใหม่แล้ว เปลี่ยนสิ่งที่ต้องการ แล้วเลือกเพิ่มการเตือนความจำ"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1612
-#: apprise_api/api/templates/components/config_reminders_script.html:1628
-#: apprise_api/api/templates/components/reminder_shared_script.html:221
-#: apprise_api/api/templates/components/reminder_shared_script.html:228
-#: apprise_api/api/views.py:6083
+#: apprise_api/api/templates/components/config_reminders_script.html:1688
+#: apprise_api/api/templates/components/config_reminders_script.html:1704
+#: apprise_api/api/templates/components/reminder_shared_script.html:233
+#: apprise_api/api/templates/components/reminder_shared_script.html:240
+#: apprise_api/api/views.py:6412
 msgid "The reminders could not be saved"
 msgstr "ไม่สามารถบันทึกการเตือนความจำได้"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1623
-#: apprise_api/api/templates/components/config_reminders_script.html:1858
-#: apprise_api/api/templates/components/reminder_shared_script.html:352
-#: apprise_api/api/templates/components/reminder_shared_script.html:528
+#: apprise_api/api/templates/components/config_reminders_script.html:1699
+#: apprise_api/api/templates/components/config_reminders_script.html:1976
+#: apprise_api/api/templates/components/reminder_shared_script.html:419
+#: apprise_api/api/templates/components/reminder_shared_script.html:595
 msgid "Reminder saved."
 msgstr "บันทึกการเตือนความจำแล้ว"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1663
+#: apprise_api/api/templates/components/config_reminders_script.html:1744
 msgid "No reminders have been added yet."
 msgstr "ยังไม่มีการเพิ่มการเตือนความจำ"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1793
+#: apprise_api/api/templates/components/config_reminders_script.html:1909
 msgid "Edit this time"
 msgstr "แก้ไขครั้งนี้"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1794
+#: apprise_api/api/templates/components/config_reminders_script.html:1910
 msgid "Edit the series"
 msgstr "แก้ไขทั้งชุด"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1819
+#: apprise_api/api/templates/components/config_reminders_script.html:1935
 msgid "None (untagged services only)"
 msgstr "ไม่มี (เฉพาะบริการที่ไม่มีแท็ก)"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1832
-#: apprise_api/api/templates/reminder_list.html:118
+#: apprise_api/api/templates/components/config_reminders_script.html:1954
+#: apprise_api/api/templates/reminder_list.html:112
 msgid "Series"
 msgstr "ชุด"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1841
-#: apprise_api/api/templates/components/reminder_shared_script.html:558
+#: apprise_api/api/templates/components/config_reminders_script.html:1963
+#: apprise_api/api/templates/components/reminder_shared_script.html:378
+#: apprise_api/api/templates/components/reminder_shared_script.html:627
 msgid "Paused"
 msgstr "หยุดชั่วคราว"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:376
-msgid "Skipped"
-msgstr "ข้ามแล้ว"
+#: apprise_api/api/templates/components/config_reminders_script.html:1965
+#: apprise_api/api/templates/components/reminder_shared_script.html:627
+msgid "Active"
+msgstr "ใช้งานอยู่"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1857
+#: apprise_api/api/templates/components/config_reminders_script.html:1975
 msgid "Clear this result"
 msgstr "ล้างผลลัพธ์นี้"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1870
-#: apprise_api/api/templates/components/reminder_shared_script.html:605
+#: apprise_api/api/templates/components/config_reminders_script.html:1996
+#: apprise_api/api/templates/components/reminder_shared_script.html:682
 msgid "Edit"
 msgstr "แก้ไข"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1873
-#: apprise_api/api/templates/components/reminder_shared_script.html:607
+#: apprise_api/api/templates/components/config_reminders_script.html:2005
+#: apprise_api/api/templates/components/reminder_shared_script.html:684
 msgid "Clone"
 msgstr "โคลน"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1878
-#: apprise_api/api/templates/components/reminder_shared_script.html:522
-#: apprise_api/api/templates/components/reminder_shared_script.html:613
-#: apprise_api/api/templates/config.html:2908
-#: apprise_api/api/templates/config.html:2915
+#: apprise_api/api/templates/components/config_reminders_script.html:2011
+#: apprise_api/api/templates/components/reminder_shared_script.html:589
+#: apprise_api/api/templates/components/reminder_shared_script.html:690
+#: apprise_api/api/templates/config.html:2920
+#: apprise_api/api/templates/config.html:2927
 #: apprise_api/api/templates/config_list.html:159
 msgid "Delete"
 msgstr "ลบ"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:2058
-#: apprise_api/api/templates/components/config_reminders_script.html:2118
+#: apprise_api/api/templates/components/config_reminders_script.html:2228
+#: apprise_api/api/templates/components/config_reminders_script.html:2313
 msgid "No reminders have been defined for this timeframe."
 msgstr "ยังไม่มีการกำหนดการเตือนความจำสำหรับช่วงเวลานี้"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:2109
+#: apprise_api/api/templates/components/config_reminders_script.html:2304
 msgid "All"
 msgstr "ทั้งหมด"
 
 #: apprise_api/api/templates/components/config_reminders_tab.html:8
-#: apprise_api/api/templates/components/mobile_app_dialog.html:66
+#: apprise_api/api/templates/components/mobile_app_dialog.html:63
 #: apprise_api/api/templates/config.html:63
 #: apprise_api/api/templates/config.html:64
 msgid "Reminders"
@@ -1514,37 +1512,49 @@ msgstr "การเตือนความจำ"
 msgid "All pre-saved notifications set to be sent at a later time are listed here."
 msgstr "การแจ้งเตือนทั้งหมดที่บันทึกไว้เพื่อส่งภายหลังจะแสดงอยู่ที่นี่"
 
-#: apprise_api/api/templates/components/config_reminders_tab.html:36
+#: apprise_api/api/templates/components/config_reminders_tab.html:35
+#: apprise_api/api/templates/components/config_reminders_tab.html:112
+#: apprise_api/api/templates/config.html:700
+#: apprise_api/api/templates/config.html:702
+msgid "Add Reminder"
+msgstr "เพิ่มการเตือนความจำ"
+
+#: apprise_api/api/templates/components/config_reminders_tab.html:45
 msgid "The scheduler is not running, so reminders are saved but not sent."
 msgstr "ตัวจัดตารางเวลาไม่ได้ทำงาน การเตือนความจำจึงถูกบันทึกไว้แต่ไม่ถูกส่ง"
 
-#: apprise_api/api/templates/components/config_reminders_tab.html:39
+#: apprise_api/api/templates/components/config_reminders_tab.html:48
 msgid "Start it beside the web server with:"
 msgstr "เริ่มทำงานควบคู่กับเว็บเซิร์ฟเวอร์ด้วยคำสั่ง:"
 
-#: apprise_api/api/templates/components/config_reminders_tab.html:35
-#: apprise_api/api/templates/reminder_list.html:44
-msgid "No Reminders Yet"
-msgstr "ยังไม่มีการเตือนความจำ"
-
-#: apprise_api/api/templates/components/config_reminders_tab.html:41
+#: apprise_api/api/templates/components/config_reminders_tab.html:59
 msgid "Show times in"
 msgstr "แสดงเวลาตาม"
 
-#: apprise_api/api/templates/components/config_reminders_tab.html:62
-#: apprise_api/api/templates/components/config_reminders_tab.html:63
+#: apprise_api/api/templates/components/config_reminders_tab.html:80
+#: apprise_api/api/templates/components/config_reminders_tab.html:81
 msgid "Use my detected timezone"
 msgstr "ใช้เขตเวลาที่ตรวจพบของฉัน"
 
-#: apprise_api/api/templates/components/config_reminders_tab.html:90
+#: apprise_api/api/templates/components/config_reminders_tab.html:88
+#: apprise_api/api/templates/components/config_reminders_tab.html:89
 msgid "Use the configuration timezone"
 msgstr "ใช้เขตเวลาของการกำหนดค่า"
 
-#: apprise_api/api/templates/components/config_reminders_tab.html:77
-#: apprise_api/api/templates/config.html:686
-#: apprise_api/api/templates/config.html:688
-msgid "Add Reminder"
-msgstr "เพิ่มการเตือนความจำ"
+#: apprise_api/api/templates/components/config_reminders_tab.html:97
+#: apprise_api/api/templates/reminder_list.html:30
+msgid "Search Reminders"
+msgstr "ค้นหาการเตือนความจำ"
+
+#: apprise_api/api/templates/components/config_reminders_tab.html:98
+#: apprise_api/api/templates/reminder_list.html:31
+msgid "No Matching Reminders"
+msgstr "ไม่มีการเตือนความจำที่ตรงกัน"
+
+#: apprise_api/api/templates/components/config_reminders_tab.html:99
+#: apprise_api/api/templates/reminder_list.html:32
+msgid "No reminders match your search."
+msgstr "ไม่มีการเตือนความจำที่ตรงกับการค้นหา"
 
 #: apprise_api/api/templates/components/legal_footer.html:11
 #, python-format
@@ -1564,69 +1574,68 @@ msgstr "แสดงเพิ่มเติม"
 msgid "Android / iOS App"
 msgstr "แอป Android / iOS"
 
-#: apprise_api/api/templates/components/mobile_app_dialog.html:31
+#: apprise_api/api/templates/components/mobile_app_dialog.html:28
 msgid "Apprise Mobile connects your Android or iOS device to this server. Send a message, a photo you just took, or any file to one destination, a group, or everything you have configured."
 msgstr "Apprise Mobile เชื่อมต่ออุปกรณ์ Android / iOS ของคุณกับเซิร์ฟเวอร์นี้ ส่งข้อความ, รูปถ่ายที่คุณเพิ่งถ่าย, หรือไฟล์ใด ๆ ไปยังปลายทางเดียว, กลุ่ม, หรือทุกสิ่งที่คุณตั้งค่าไว้"
 
-#: apprise_api/api/templates/components/mobile_app_dialog.html:35
+#: apprise_api/api/templates/components/mobile_app_dialog.html:32
 msgid "Send notifications and attachments from your phone or tablet."
 msgstr "ส่งการแจ้งเตือนและไฟล์แนบจากโทรศัพท์หรือแท็บเล็ตของคุณ"
 
-#: apprise_api/api/templates/components/mobile_app_dialog.html:36
+#: apprise_api/api/templates/components/mobile_app_dialog.html:33
 msgid "Scan the Apprise Mobile Quick Setup QR code to add this server and load a configuration."
 msgstr "สแกนรหัส QR การตั้งค่าอย่างรวดเร็ว Apprise Mobile เพื่อเพิ่มเซิร์ฟเวอร์นี้และโหลดการตั้งค่า"
 
-#: apprise_api/api/templates/components/mobile_app_dialog.html:37
+#: apprise_api/api/templates/components/mobile_app_dialog.html:34
 msgid "Review your remote configurations and follow every delivery report."
 msgstr "ตรวจสอบการตั้งค่าจากระยะไกลของคุณและติดตามรายงานการจัดส่งทุกครั้ง"
 
-#: apprise_api/api/templates/components/mobile_app_dialog.html:45
+#: apprise_api/api/templates/components/mobile_app_dialog.html:42
 msgid "Learn More"
 msgstr "เรียนรู้เพิ่มเติม"
 
-#: apprise_api/api/templates/components/mobile_app_dialog.html:50
+#: apprise_api/api/templates/components/mobile_app_dialog.html:47
 msgid "Preview the App"
 msgstr "ดูตัวอย่างแอป"
 
-#: apprise_api/api/templates/components/mobile_app_dialog.html:54
+#: apprise_api/api/templates/components/mobile_app_dialog.html:51
 msgid "Apprise Mobile dashboard"
 msgstr "แดชบอร์ด Apprise Mobile"
 
-#: apprise_api/api/templates/components/mobile_app_dialog.html:58
+#: apprise_api/api/templates/components/mobile_app_dialog.html:55
 msgid "Dashboard"
 msgstr "แดชบอร์ด"
 
-#: apprise_api/api/templates/components/mobile_app_dialog.html:62
+#: apprise_api/api/templates/components/mobile_app_dialog.html:59
 msgid "Apprise Mobile reminders"
 msgstr "Apprise Mobile การเตือนความจำ"
 
-#: apprise_api/api/templates/components/mobile_app_dialog.html:70
+#: apprise_api/api/templates/components/mobile_app_dialog.html:67
 msgid "Apprise Mobile URL Builder"
 msgstr "ตัวสร้าง Apprise Mobile URL"
 
-#: apprise_api/api/templates/components/mobile_app_dialog.html:74
+#: apprise_api/api/templates/components/mobile_app_dialog.html:71
 msgid "URL Builder"
 msgstr "ตัวสร้าง URL"
 
-#: apprise_api/api/templates/components/mobile_app_dialog.html:78
+#: apprise_api/api/templates/components/mobile_app_dialog.html:75
 msgid "Apprise Mobile delivery report"
 msgstr "Apprise Mobile รายงานการจัดส่ง"
 
-#: apprise_api/api/templates/components/mobile_app_dialog.html:82
+#: apprise_api/api/templates/components/mobile_app_dialog.html:79
 msgid "Delivery Report"
 msgstr "รายงานการส่ง"
 
 #: apprise_api/api/templates/components/notify_stream_script.html:10
-#: apprise_api/api/templates/config.html:1087
-#: apprise_api/api/templates/config.html:2597
-#: apprise_api/api/templates/config.html:2616
-#: apprise_api/api/templates/config.html:3791
-#: apprise_api/api/templates/config.html:3813
+#: apprise_api/api/templates/config.html:1110
+#: apprise_api/api/templates/config.html:2611
+#: apprise_api/api/templates/config.html:3803
+#: apprise_api/api/templates/config.html:3825
 msgid "Notification"
 msgstr "การแจ้งเตือน"
 
 #: apprise_api/api/templates/components/notify_stream_script.html:11
-#: apprise_api/api/templates/config.html:1088
+#: apprise_api/api/templates/config.html:1111
 msgid "Delivery Response"
 msgstr "การตอบกลับการจัดส่ง"
 
@@ -1714,203 +1723,210 @@ msgstr "ไม่เลือกเลย"
 msgid "Invert selection"
 msgstr "สลับการเลือก"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:18
+#: apprise_api/api/templates/components/reminder_shared_script.html:20
 msgid "Once"
 msgstr "ครั้งเดียว"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:19
+#: apprise_api/api/templates/components/reminder_shared_script.html:21
 msgid "On a holiday"
 msgstr "ในวันหยุดนักขัตฤกษ์"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:25
+#: apprise_api/api/templates/components/reminder_shared_script.html:26
+#, python-brace-format
+msgid "Shown in {}"
+msgstr "แสดงตาม {}"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:30
 msgid "Every second"
 msgstr "ทุกวินาที"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:25
+#: apprise_api/api/templates/components/reminder_shared_script.html:30
 #, python-brace-format
 msgid "Every {} seconds"
 msgstr "ทุก {} วินาที"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:26
+#: apprise_api/api/templates/components/reminder_shared_script.html:31
 msgid "Every minute"
 msgstr "ทุกนาที"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:26
+#: apprise_api/api/templates/components/reminder_shared_script.html:31
 #, python-brace-format
 msgid "Every {} minutes"
 msgstr "ทุก {} นาที"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:27
+#: apprise_api/api/templates/components/reminder_shared_script.html:32
 msgid "Every hour"
 msgstr "ทุกชั่วโมง"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:27
+#: apprise_api/api/templates/components/reminder_shared_script.html:32
 #, python-brace-format
 msgid "Every {} hours"
 msgstr "ทุก {} ชั่วโมง"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:28
+#: apprise_api/api/templates/components/reminder_shared_script.html:33
 msgid "Every day"
 msgstr "ทุกวัน"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:28
+#: apprise_api/api/templates/components/reminder_shared_script.html:33
 #, python-brace-format
 msgid "Every {} days"
 msgstr "ทุก {} วัน"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:29
+#: apprise_api/api/templates/components/reminder_shared_script.html:34
 msgid "Every week"
 msgstr "ทุกสัปดาห์"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:29
+#: apprise_api/api/templates/components/reminder_shared_script.html:34
 #, python-brace-format
 msgid "Every {} weeks"
 msgstr "ทุก {} สัปดาห์"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:30
+#: apprise_api/api/templates/components/reminder_shared_script.html:35
 msgid "Every month"
 msgstr "ทุกเดือน"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:30
+#: apprise_api/api/templates/components/reminder_shared_script.html:35
 #, python-brace-format
 msgid "Every {} months"
 msgstr "ทุก {} เดือน"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:31
+#: apprise_api/api/templates/components/reminder_shared_script.html:36
 msgid "Every year"
 msgstr "ทุกปี"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:31
+#: apprise_api/api/templates/components/reminder_shared_script.html:36
 #, python-brace-format
 msgid "Every {} years"
 msgstr "ทุก {} ปี"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:42
+#: apprise_api/api/templates/components/reminder_shared_script.html:47
 msgid "Skipped: it was too late to send"
 msgstr "ข้ามไป: สายเกินไปที่จะส่ง"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:43
+#: apprise_api/api/templates/components/reminder_shared_script.html:48
 msgid "Paused: this configuration was not used for a while"
 msgstr "หยุดชั่วคราว: การตั้งค่านี้ไม่ได้ใช้งานมาระยะหนึ่ง"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:44
+#: apprise_api/api/templates/components/reminder_shared_script.html:49
 msgid "Failed: this server no longer allows URLs in reminders"
 msgstr "ล้มเหลว: เซิร์ฟเวอร์นี้ไม่อนุญาตให้ใช้ URL ในการเตือนความจำอีกต่อไป"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:45
+#: apprise_api/api/templates/components/reminder_shared_script.html:50
 msgid "Failed: no configuration was found"
 msgstr "ล้มเหลว: ไม่พบการตั้งค่า"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:46
+#: apprise_api/api/templates/components/reminder_shared_script.html:51
 msgid "Failed: its attachments could not be used"
 msgstr "ล้มเหลว: ไม่สามารถใช้ไฟล์แนบได้"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:47
+#: apprise_api/api/templates/components/reminder_shared_script.html:52
 msgid "Failed: an error stopped the send"
 msgstr "ล้มเหลว: เกิดข้อผิดพลาดที่ทำให้การส่งหยุดลง"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:204
-#: apprise_api/api/templates/components/reminder_shared_script.html:211
-#: apprise_api/api/views.py:6078
+#: apprise_api/api/templates/components/reminder_shared_script.html:216
+#: apprise_api/api/templates/components/reminder_shared_script.html:223
+#: apprise_api/api/views.py:6407
 msgid "The reminders could not be read"
 msgstr "ไม่สามารถอ่านการเตือนความจำได้"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:334
+#: apprise_api/api/templates/components/reminder_shared_script.html:365
+#: apprise_api/api/templates/components/reminder_shared_script.html:374
 msgid "Sent"
 msgstr "ส่งแล้ว"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:334
+#: apprise_api/api/templates/components/reminder_shared_script.html:365
+#: apprise_api/api/templates/components/reminder_shared_script.html:379
 msgid "Failed"
 msgstr "ล้มเหลว"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:341
+#: apprise_api/api/templates/components/reminder_shared_script.html:376
+msgid "Skipped"
+msgstr "ข้ามแล้ว"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:408
 msgid "Resume"
 msgstr "ทำต่อ"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:341
+#: apprise_api/api/templates/components/reminder_shared_script.html:408
 msgid "Pause"
 msgstr "หยุดชั่วคราว"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:343
+#: apprise_api/api/templates/components/reminder_shared_script.html:410
 msgid "Resume Series"
 msgstr "ทำต่อทั้งชุด"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:343
+#: apprise_api/api/templates/components/reminder_shared_script.html:410
 msgid "Pause Series"
 msgstr "หยุดทั้งชุดชั่วคราว"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:361
+#: apprise_api/api/templates/components/reminder_shared_script.html:428
 msgid "Send Now"
 msgstr "ส่งเดี๋ยวนี้"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:380
-#: apprise_api/api/templates/components/reminder_shared_script.html:388
+#: apprise_api/api/templates/components/reminder_shared_script.html:447
+#: apprise_api/api/templates/components/reminder_shared_script.html:455
 msgid "The diagnostics could not be read"
 msgstr "ไม่สามารถอ่านข้อมูลการวินิจฉัยได้"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:393
+#: apprise_api/api/templates/components/reminder_shared_script.html:460
 msgid "Paste this into a support ticket to help trace this reminder. Its message is left out, and passwords in its URLs are hidden. Redacted also hides its name, tags and URLs."
 msgstr "วางข้อมูลนี้ลงในตั๋วขอความช่วยเหลือเพื่อช่วยติดตามการเตือนความจำนี้ ข้อความจะไม่ถูกรวมไว้ และรหัสผ่านใน URL จะถูกซ่อน “ซ่อนข้อมูล” จะซ่อนชื่อ แท็ก และ URL ด้วย"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:400
+#: apprise_api/api/templates/components/reminder_shared_script.html:467
 msgid "How to read these diagnostics"
 msgstr "วิธีอ่านข้อมูลการวินิจฉัยนี้"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:407
+#: apprise_api/api/templates/components/reminder_shared_script.html:474
 msgid "Redacted"
 msgstr "ซ่อนข้อมูล"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:430
-#: apprise_api/api/templates/components/reminder_shared_script.html:457
+#: apprise_api/api/templates/components/reminder_shared_script.html:497
+#: apprise_api/api/templates/components/reminder_shared_script.html:524
 msgid "Diagnostics"
 msgstr "การวินิจฉัย"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:446
+#: apprise_api/api/templates/components/reminder_shared_script.html:513
 msgid "Copy"
 msgstr "คัดลอก"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:507
+#: apprise_api/api/templates/components/reminder_shared_script.html:574
 msgid "Delete Entry removes only this time. Delete Series removes the reminder and every time."
 msgstr "ลบรายการนี้จะลบเฉพาะครั้งนี้ ลบทั้งชุดจะลบการเตือนความจำและทุกครั้ง"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:513
+#: apprise_api/api/templates/components/reminder_shared_script.html:580
 msgid "Delete this reminder?"
 msgstr "ลบการเตือนความจำนี้หรือไม่?"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:521
+#: apprise_api/api/templates/components/reminder_shared_script.html:588
 msgid "Delete Entry"
 msgstr "ลบรายการนี้"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:522
+#: apprise_api/api/templates/components/reminder_shared_script.html:589
 msgid "Delete Series"
 msgstr "ลบทั้งชุด"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:533
+#: apprise_api/api/templates/components/reminder_shared_script.html:600
 msgid "Reminder removed."
 msgstr "ลบการเตือนความจำแล้ว"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:558
+#: apprise_api/api/templates/components/reminder_shared_script.html:627
 msgid "Finished"
 msgstr "เสร็จสิ้น"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:558
-msgid "Active"
-msgstr "ใช้งานอยู่"
-
-#: apprise_api/api/templates/components/reminder_shared_script.html:563
+#: apprise_api/api/templates/components/reminder_shared_script.html:632
 msgid "Repeat"
 msgstr "ทำซ้ำ"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:570
+#: apprise_api/api/templates/components/reminder_shared_script.html:637
 msgid "Next"
 msgstr "ครั้งถัดไป"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:572
+#: apprise_api/api/templates/components/reminder_shared_script.html:646
 msgid "Last"
 msgstr "ครั้งล่าสุด"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:575
-#: apprise_api/api/templates/config.html:649
+#: apprise_api/api/templates/components/reminder_shared_script.html:650
+#: apprise_api/api/templates/config.html:663
 msgid "Attachments"
 msgstr "ไฟล์แนบ"
 
@@ -1931,7 +1947,7 @@ msgstr "ตรวจสอบ"
 #: apprise_api/api/templates/config.html:10
 #: apprise_api/api/templates/config.html:54
 #: apprise_api/api/templates/config.html:55
-#: apprise_api/api/templates/config.html:484
+#: apprise_api/api/templates/config.html:498
 msgid "Notifications"
 msgstr "การแจ้งเตือน"
 
@@ -2038,31 +2054,31 @@ msgstr "Apprise Mobile การตั้งค่าอย่างรวดเ
 msgid "Reveal and scan this code to easily load this configuration into your %(mobile_app_link)s."
 msgstr "เปิดเผยและสแกนรหัสนี้เพื่อโหลดการตั้งค่านี้เข้าสู่ %(mobile_app_link)s ของคุณอย่างง่ายดาย"
 
-#: apprise_api/api/templates/config.html:172
 #: apprise_api/api/templates/config.html:173
-#: apprise_api/api/templates/config.html:773
+#: apprise_api/api/templates/config.html:174
+#: apprise_api/api/templates/config.html:770
 msgid "Reveal QR Code"
 msgstr "เปิดเผยรหัส QR"
 
-#: apprise_api/api/templates/config.html:182
+#: apprise_api/api/templates/config.html:183
 msgid "Click here to reveal QR Code"
 msgstr "คลิกที่นี่เพื่อเปิดเผยรหัส QR"
 
-#: apprise_api/api/templates/config.html:187
-#: apprise_api/api/templates/config.html:748
+#: apprise_api/api/templates/config.html:188
+#: apprise_api/api/templates/config.html:789
 msgid "The QR code could not be loaded."
 msgstr "ไม่สามารถโหลดรหัส QR ได้"
 
-#: apprise_api/api/templates/config.html:205
+#: apprise_api/api/templates/config.html:206
 #, python-format
 msgid "Need the app? Get %(mobile_app_link)s for Android or iOS."
 msgstr "ต้องการแอปหรือไม่? ดาวน์โหลด %(mobile_app_link)s สำหรับ Android / iOS"
 
-#: apprise_api/api/templates/config.html:213
+#: apprise_api/api/templates/config.html:214
 msgid "Apprise Configuration is Locked"
 msgstr "Apprise การตั้งค่าถูกล็อก"
 
-#: apprise_api/api/templates/config.html:216
+#: apprise_api/api/templates/config.html:217
 msgid ""
 "At this time, the administrator of this server has locked down all configuration. This means\n"
 "          That pre-created configuration is securely hidden for the purpose of notification transmission only.\n"
@@ -2071,153 +2087,153 @@ msgid ""
 "          "
 msgstr "ในขณะนี้ ผู้ดูแลระบบของเซิร์ฟเวอร์นี้ได้ล็อกการกำหนดค่าทั้งหมดแล้ว ซึ่งหมายความว่าการกำหนดค่าที่สร้างไว้ล่วงหน้าได้รับการซ่อนอย่างปลอดภัยเพื่อวัตถุประสงค์ในการส่งการแจ้งเตือนเท่านั้น ไม่สามารถตั้งค่าการกำหนดค่าใหม่ได้ และไม่สามารถแก้ไขหรือดูการกำหนดค่าที่มีอยู่ได้"
 
-#: apprise_api/api/templates/config.html:227
+#: apprise_api/api/templates/config.html:228
 msgid "Working Remotely With Your Configuration"
 msgstr "การทำงานระยะไกลกับการกำหนดค่าของคุณ"
 
-#: apprise_api/api/templates/config.html:229
+#: apprise_api/api/templates/config.html:230
 msgid "Using The Apprise CLI"
 msgstr "การใช้ Apprise CLI"
 
-#: apprise_api/api/templates/config.html:231
+#: apprise_api/api/templates/config.html:232
 msgid "The following command would cause apprise to directly notify all of your services:"
 msgstr "คำสั่งต่อไปนี้จะทำให้ apprise แจ้งเตือนโดยตรงไปยังบริการทั้งหมดของคุณ:"
 
-#: apprise_api/api/templates/config.html:238
+#: apprise_api/api/templates/config.html:239
 msgid "Send one or more attachments like this:"
 msgstr "ส่งเอกสารแนบหนึ่งหรือหลายรายการดังนี้:"
 
-#: apprise_api/api/templates/config.html:249
+#: apprise_api/api/templates/config.html:250
 msgid ""
 "The following command would cause apprise to retrieve the configuration loaded and\n"
 "          send a test notification to all of your added services:"
 msgstr "คำสั่งต่อไปนี้จะทำให้ apprise ดึงการกำหนดค่าที่โหลดไว้และส่งการแจ้งเตือนทดสอบไปยังบริการทั้งหมดที่คุณเพิ่ม:"
 
-#: apprise_api/api/templates/config.html:257
+#: apprise_api/api/templates/config.html:258
 msgid "You may also create an <a href=\"https://appriseit.com/cli/usage/#default-configuration-locations\" target=\"_blank\" rel=\"nofollow noopener noreferrer\">Apprise configuration file</a> that contains this line somewhere in it:"
 msgstr "คุณยังสามารถสร้างไฟล์การกำหนดค่า <a href=\"https://appriseit.com/cli/usage/#default-configuration-locations\" target=\"_blank\" rel=\"nofollow noopener noreferrer\">Apprise</a> ที่มีบรรทัดนี้อยู่ในไฟล์:"
 
-#: apprise_api/api/templates/config.html:259
+#: apprise_api/api/templates/config.html:260
 msgid "Apprise configuration 'include' entry copied to clipboard"
 msgstr "Apprise การกำหนดค่า 'รวม' ถูกคัดลอกไปยังคลิปบอร์ดแล้ว"
 
-#: apprise_api/api/templates/config.html:265
+#: apprise_api/api/templates/config.html:266
 msgid "By leveraging the <em>include</em> directive, it will automatically be referenced for future calls to the <code>apprise</code> tool. All future calls using Apprise now simplify to:"
 msgstr "การใช้คำสั่ง <em>include</em> จะทำให้มีการอ้างอิงโดยอัตโนมัติในการเรียกใช้เครื่องมือ <code>apprise</code> ในอนาคต การเรียกใช้ Apprise ในอนาคตจึงทำได้ง่ายดังนี้:"
 
-#: apprise_api/api/templates/config.html:271
+#: apprise_api/api/templates/config.html:272
 msgid "Using CURL"
 msgstr "โดยใช้ CURL"
 
-#: apprise_api/api/templates/config.html:273
+#: apprise_api/api/templates/config.html:274
 msgid "The following command would cause the Apprise API to notify all of your services:"
 msgstr "คำสั่งต่อไปนี้จะทำให้ Apprise API แจ้งให้บริการทั้งหมดของคุณทราบ:"
 
-#: apprise_api/api/templates/config.html:283
+#: apprise_api/api/templates/config.html:284
 msgid "When sending attachments, <code>curl</code> requires all local files be prefixed with <code>@</code>. You can an add attachment like this:"
 msgstr "เมื่อส่งไฟล์แนบ <code>curl</code> ต้องการให้ไฟล์ท้องถิ่นทั้งหมดมีคำนำหน้าด้วย <code>@</code> คุณสามารถเพิ่มไฟล์แนบได้ดังนี้:"
 
-#: apprise_api/api/templates/config.html:293
+#: apprise_api/api/templates/config.html:294
 msgid "When sending more than one attachment, you must uniquely assign each attachment to a new ID.  The example below leverages <code>attach1</code> and <code>attach2</code>:"
 msgstr "เมื่อส่งไฟล์แนบมากกว่าหนึ่งไฟล์ คุณต้องกำหนด ID ใหม่ที่ไม่ซ้ำกันให้กับไฟล์แต่ละไฟล์ ตัวอย่างด้านล่างใช้ <code>attach1</code> และ <code>attach2</code>:"
 
-#: apprise_api/api/templates/config.html:304
+#: apprise_api/api/templates/config.html:305
 msgid "Sends a notification to our endpoints with an attachment and no body specified:"
 msgstr "ส่งการแจ้งเตือนไปยังจุดปลายทางของเราพร้อมไฟล์แนบโดยไม่ระบุเนื้อหา:"
 
-#: apprise_api/api/templates/config.html:322
+#: apprise_api/api/templates/config.html:323
 msgid "Define your configuration below:"
 msgstr "กำหนดค่าของคุณด้านล่าง:"
 
-#: apprise_api/api/templates/config.html:326
+#: apprise_api/api/templates/config.html:327
 msgid "Configuration file times"
 msgstr "ไฟล์กำหนดค่า เวลา"
 
-#: apprise_api/api/templates/config.html:329
+#: apprise_api/api/templates/config.html:330
 msgid "Created"
 msgstr "สร้าง"
 
-#: apprise_api/api/templates/config.html:336
+#: apprise_api/api/templates/config.html:337
 msgid "Modified"
 msgstr "แก้ไข"
 
-#: apprise_api/api/templates/config.html:388
+#: apprise_api/api/templates/config.html:391
 msgid "Save Configuration"
 msgstr "บันทึกการกำหนดค่า"
 
-#: apprise_api/api/templates/config.html:398
-#: apprise_api/api/templates/config.html:473
+#: apprise_api/api/templates/config.html:401
+#: apprise_api/api/templates/config.html:487
 msgid "Your Configuration Is Locked"
 msgstr "การกำหนดค่าของคุณถูกล็อก"
 
-#: apprise_api/api/templates/config.html:399
-#: apprise_api/api/templates/config.html:474
+#: apprise_api/api/templates/config.html:402
+#: apprise_api/api/templates/config.html:488
 msgid "Access to your configuration has been disabled by your administrator."
 msgstr "การเข้าถึงการตั้งค่าของคุณถูกปิดโดยผู้ดูแลระบบของคุณ"
 
-#: apprise_api/api/templates/config.html:413
+#: apprise_api/api/templates/config.html:416
 #, python-format
 msgid "Once you have successfully loaded <i>at least one Apprise URL</i> on the %(config_chip)s section, your loaded entries will display here."
 msgstr "เมื่อคุณโหลด <i> อย่างน้อยหนึ่ง Apprise URL</i> ในส่วน %(config_chip)s การเข้าระบบของคุณที่โหลดจะปรากฏที่นี่"
 
-#: apprise_api/api/templates/config.html:421
+#: apprise_api/api/templates/config.html:426
 msgid "Loaded Configuration"
 msgstr "การตั้งค่าที่โหลด"
 
-#: apprise_api/api/templates/config.html:424
 #: apprise_api/api/templates/config.html:427
-msgid "Show only selected notification services"
-msgstr "แสดงเฉพาะบริการการแจ้งเตือนที่เลือก"
+msgid "Review the parsed destinations below before sending."
+msgstr "ตรวจสอบปลายทางที่วิเคราะห์ด้านล่างก่อนส่ง"
 
-#: apprise_api/api/templates/config.html:425
+#: apprise_api/api/templates/config.html:431
 msgid "Selected for sending"
 msgstr "เลือกไว้สำหรับส่ง"
 
-#: apprise_api/api/templates/config.html:431
+#: apprise_api/api/templates/config.html:437
 msgid "Show only selected"
 msgstr "แสดงเฉพาะที่เลือก"
 
-#: apprise_api/api/templates/config.html:446
+#: apprise_api/api/templates/config.html:440
+#: apprise_api/api/templates/config.html:443
+msgid "Show only selected notification services"
+msgstr "แสดงเฉพาะบริการการแจ้งเตือนที่เลือก"
+
+#: apprise_api/api/templates/config.html:461
 msgid "Unsaved Configuration Changes"
 msgstr "การเปลี่ยนแปลงการตั้งค่าที่ยังไม่ได้บันทึก"
 
-#: apprise_api/api/templates/config.html:448
+#: apprise_api/api/templates/config.html:463
 #, python-format
 msgid "The entries below were parsed from the configuration that was last saved, so they may not reflect your recent edits. Save them in the %(config_chip)s section to see the result here."
 msgstr "รายการด้านล่างถูกแยกออกจากการตั้งค่าที่บันทึกล่าสุด ดังนั้นอาจไม่สะท้อนการแก้ไขล่าสุดของคุณ บันทึกพวกเขาในส่วน %(config_chip)s เพื่อดูผลลัพธ์ที่นี่"
 
-#: apprise_api/api/templates/config.html:424
-msgid "Review the parsed destinations below before sending."
-msgstr "ตรวจสอบปลายทางที่วิเคราะห์ด้านล่างก่อนส่ง"
-
-#: apprise_api/api/templates/config.html:454
+#: apprise_api/api/templates/config.html:468
 #, python-format
 msgid "Select a tag (🏷️) on any entry to include it in %(notify_chip)s."
 msgstr "เลือกแท็ก (🏷️) ในรายการใดก็ได้เพื่อรวมไว้ใน %(notify_chip)s"
 
-#: apprise_api/api/templates/config.html:457
+#: apprise_api/api/templates/config.html:471
 #, python-format
 msgid "Use %(send_icon)s to run a quick test and inspect the full debug output for that entry."
 msgstr "ใช้ %(send_icon)s เพื่อรันการทดสอบอย่างรวดเร็วและตรวจสอบเอาต์พุตดีบักทั้งหมดสำหรับรายการนั้น"
 
-#: apprise_api/api/templates/config.html:460
+#: apprise_api/api/templates/config.html:474
 #, python-format
 msgid "Need more destinations? Add or update them in %(config_chip)s."
 msgstr "ต้องการปลายทางเพิ่มเติมหรือไม่? เพิ่มหรืออัปเดตใน %(config_chip)s"
 
-#: apprise_api/api/templates/config.html:485
+#: apprise_api/api/templates/config.html:499
 msgid "You can send a notification using the loaded configuration:"
 msgstr "คุณสามารถส่งการแจ้งเตือนโดยใช้การกำหนดค่าที่โหลดแล้ว:"
 
-#: apprise_api/api/templates/config.html:495
+#: apprise_api/api/templates/config.html:509
 msgid "No Notification Targets Selected"
 msgstr "ยังไม่มีการเลือกเป้าหมายการแจ้งเตือน"
 
-#: apprise_api/api/templates/config.html:498
+#: apprise_api/api/templates/config.html:512
 msgid "Choose at least one tag. The saved destinations stay hidden while configuration locking is enabled."
 msgstr "เลือกอย่างน้อยหนึ่งแท็ก ปลายทางที่บันทึกจะถูกซ่อนในขณะที่เปิดใช้งานการล็อกการกำหนดค่า"
 
-#: apprise_api/api/templates/config.html:500
+#: apprise_api/api/templates/config.html:514
 #, python-format
 msgid ""
 "\n"
@@ -2227,330 +2243,328 @@ msgstr ""
 "\n"
 "เลือกหนึ่งแท็กหรือมากกว่า จากเมนูแบบเลื่อนลงของแท็ก <strong class=\"notify-target-keyword\">Tags</strong> เลือกรายการเป้าหมายจากส่วน %(review_chip)s หรือเพิ่มรายการเพิ่มเติมในส่วน %(config_chip)s."
 
-#: apprise_api/api/templates/config.html:521
-#: apprise_api/api/templates/config.html:522
+#: apprise_api/api/templates/config.html:535
+#: apprise_api/api/templates/config.html:536
 msgid "Editing reminder"
 msgstr "กำลังแก้ไขการเตือนความจำ"
 
-#: apprise_api/api/templates/config.html:522
+#: apprise_api/api/templates/config.html:536
 msgid "Editing one time of"
 msgstr "กำลังแก้ไขหนึ่งครั้งของ"
 
-#: apprise_api/api/templates/config.html:539
+#: apprise_api/api/templates/config.html:553
 msgid "Delivery Options"
 msgstr "ตัวเลือกการจัดส่ง"
 
-#: apprise_api/api/templates/config.html:570
+#: apprise_api/api/templates/config.html:584
 msgid "Apprise URLs"
 msgstr "URL ของ Apprise"
 
-#: apprise_api/api/templates/config.html:572
+#: apprise_api/api/templates/config.html:586
 msgid "Optionally specify Apprise URLs directly to notify. <a href=\"https://appriseit.com/url-builder/\" target=\"_blank\" rel=\"nofollow noopener noreferrer\">Click here</a> to get help constructing your URLs from the Apprise URL Builder."
 msgstr "ระบุ URL ของ Apprise ที่จะแจ้งเตือนโดยตรงได้ตามต้องการ <a href=\"https://appriseit.com/url-builder/\" target=\"_blank\" rel=\"nofollow noopener noreferrer\">คลิกที่นี่</a> เพื่อรับความช่วยเหลือในการสร้าง URL จาก Apprise URL Builder"
 
-#: apprise_api/api/templates/config.html:580
-#: apprise_api/api/templates/config.html:659
+#: apprise_api/api/templates/config.html:594
+#: apprise_api/api/templates/config.html:673
 msgid "Add URL"
 msgstr "เพิ่ม URL"
 
-#: apprise_api/api/templates/config.html:594
+#: apprise_api/api/templates/config.html:608
 msgid "Also send to untagged services"
 msgstr "ส่งไปยังบริการที่ไม่มีแท็กด้วย"
 
-#: apprise_api/api/templates/config.html:605
-#: apprise_api/api/templates/config.html:1005
+#: apprise_api/api/templates/config.html:619
+#: apprise_api/api/templates/config.html:1026
 msgid "Template Values"
 msgstr "ค่าตัวอย่างเทมเพลต"
 
-#: apprise_api/api/templates/config.html:606
+#: apprise_api/api/templates/config.html:620
 msgid "Rows with a value are sent; blank values use the server fallback (if defined)."
 msgstr "แถวที่มีค่า سيتمส่ง; ค่าว่างจะใช้ค่ากลับสำรองของเซิร์ฟเวอร์ (ถ้ามีการกำหนด)"
 
-#: apprise_api/api/templates/config.html:613
-#: apprise_api/api/templates/details.html:801
+#: apprise_api/api/templates/config.html:627
+#: apprise_api/api/templates/details.html:831
 msgid "Add Value"
 msgstr "เพิ่มค่า"
 
-#: apprise_api/api/templates/config.html:625
+#: apprise_api/api/templates/config.html:639
 msgid "Message"
 msgstr "ข้อความ"
 
-#: apprise_api/api/templates/config.html:650
+#: apprise_api/api/templates/config.html:664
 msgid "Upload files, or add web addresses that are downloaded each time the message is sent."
 msgstr "อัปโหลดไฟล์ หรือเพิ่มที่อยู่เว็บที่จะดาวน์โหลดทุกครั้งที่ส่งข้อความ"
 
-#: apprise_api/api/templates/config.html:678
+#: apprise_api/api/templates/config.html:692
 msgid "Clear Form"
 msgstr "ล้างแบบฟอร์ม"
 
-#: apprise_api/api/templates/config.html:687
+#: apprise_api/api/templates/config.html:701
 msgid "Save Reminder"
 msgstr "บันทึกการเตือนความจำ"
 
-#: apprise_api/api/templates/config.html:693
+#: apprise_api/api/templates/config.html:709
 msgid "Send Notification"
 msgstr "ส่งการแจ้งเตือน"
 
-#: apprise_api/api/templates/config.html:707
+#: apprise_api/api/templates/config.html:723
 #: apprise_api/api/templates/welcome.html:272
 #: apprise_api/api/templates/welcome.html:778
 msgid "Persistent Store Endpoints"
 msgstr "จุดสิ้นสุดของการจัดเก็บแบบถาวร"
 
-#: apprise_api/api/templates/config.html:709
+#: apprise_api/api/templates/config.html:725
 #: apprise_api/api/templates/welcome.html:780
 msgid "The administrator of this system has disabled persistent storage."
 msgstr "ผู้ดูแลระบบของระบบนี้ได้ปิดการจัดเก็บแบบถาวร"
 
-#: apprise_api/api/templates/config.html:773
+#: apprise_api/api/templates/config.html:770
 msgid "Hide QR Code"
 msgstr "ซ่อนรหัส QR"
 
-#: apprise_api/api/templates/config.html:802
+#: apprise_api/api/templates/config.html:824
 msgid "Escalation group"
 msgstr "กลุ่มการยกระดับ"
 
-#: apprise_api/api/templates/config.html:810
+#: apprise_api/api/templates/config.html:832
 msgid "Maximum number of retries attempted if the service fails before giving up"
 msgstr "จำนวนครั้งสูงสุดของการลองซ้ำหากบริการล้มเหลวก่อนที่จะยอมแพ้"
 
-#: apprise_api/api/templates/config.html:821
+#: apprise_api/api/templates/config.html:843
 msgid "Unknown Plugin"
 msgstr "ปลั๊กอินไม่ทราบ"
 
-#: apprise_api/api/templates/config.html:865
-#: apprise_api/api/templates/config.html:2444
-#: apprise_api/api/templates/config.html:2449
+#: apprise_api/api/templates/config.html:887
+#: apprise_api/api/templates/config.html:2458
+#: apprise_api/api/templates/config.html:2463
 msgid "Template Variable"
 msgstr "ตัวแปรเทมเพลต"
 
-#: apprise_api/api/templates/config.html:925
+#: apprise_api/api/templates/config.html:946
 msgid "Provide the required template values before sending."
 msgstr "โปรดระบุค่าตัวแบบที่ต้องใช้ก่อนส่ง"
 
-#: apprise_api/api/templates/config.html:931
+#: apprise_api/api/templates/config.html:952
 msgid "Provide the values needed by the selected notification entries."
 msgstr "โปรดระบุค่าที่จำเป็นสำหรับรายการแจ้งเตือนที่เลือก"
 
-#: apprise_api/api/templates/config.html:959
+#: apprise_api/api/templates/config.html:980
 msgid "default used if blank"
 msgstr "ใช้ค่าเริ่มต้นถ้าว่าง"
 
-#: apprise_api/api/templates/config.html:973
+#: apprise_api/api/templates/config.html:994
 msgid "A value is required."
 msgstr "จำเป็นต้องมีค่า"
 
-#: apprise_api/api/templates/config.html:1008
+#: apprise_api/api/templates/config.html:1029
 msgid "Send"
 msgstr "ส่ง"
 
-#: apprise_api/api/templates/config.html:1058
+#: apprise_api/api/templates/config.html:1079
 msgid "Apprise API Test"
 msgstr "Apprise API ทดสอบ"
 
-#: apprise_api/api/templates/config.html:1059
+#: apprise_api/api/templates/config.html:1080
 msgid "Message Body"
 msgstr "เนื้อหาข้อความ"
 
-#: apprise_api/api/templates/config.html:1089
+#: apprise_api/api/templates/config.html:1112
 msgid "Sending test notification…"
 msgstr "กำลังส่งการแจ้งเตือนทดสอบ…"
 
-#: apprise_api/api/templates/config.html:1090
+#: apprise_api/api/templates/config.html:1113
 msgid "Test notification sent."
 msgstr "การแจ้งเตือนทดสอบถูกส่งแล้ว"
 
-#: apprise_api/api/templates/config.html:1091
+#: apprise_api/api/templates/config.html:1114
 msgid "One or more test notifications were not sent."
 msgstr "การแจ้งเตือนทดสอบหนึ่งรายการหรือมากกว่านั้นไม่ได้ถูกส่ง"
 
-#: apprise_api/api/templates/config.html:1092
-#: apprise_api/api/templates/config.html:2617
+#: apprise_api/api/templates/config.html:1115
 msgid "Failed to send test notification."
 msgstr "ไม่สามารถส่งการแจ้งเตือนทดสอบได้"
 
-#: apprise_api/api/templates/config.html:1129
+#: apprise_api/api/templates/config.html:1156
 msgid "No template values are currently defined."
 msgstr "ยังไม่ได้กำหนดค่าเทมเพลตใด ๆ"
 
-#: apprise_api/api/templates/config.html:1205
-#: apprise_api/api/templates/details.html:753
+#: apprise_api/api/templates/config.html:1232
+#: apprise_api/api/templates/details.html:783
 msgid "Value"
 msgstr "ค่า"
 
-#: apprise_api/api/templates/config.html:1224
-#: apprise_api/api/templates/config.html:1225
+#: apprise_api/api/templates/config.html:1251
+#: apprise_api/api/templates/config.html:1252
 msgid "Remove Template Value"
 msgstr "ลบค่าของเทมเพลต"
 
-#: apprise_api/api/templates/config.html:2192
-#: apprise_api/api/templates/config.html:2293
+#: apprise_api/api/templates/config.html:2219
+#: apprise_api/api/templates/config.html:2307
 msgid "Optional Tag(s)"
 msgstr "แท็ก (ตัวเลือก)"
 
-#: apprise_api/api/templates/config.html:2253
+#: apprise_api/api/templates/config.html:2280
 msgid "💣 An error occurred retrieving the list of loaded Apprise URL(s)"
 msgstr "💣 เกิดข้อผิดพลาดขณะดึงรายการ Apprise URL ที่โหลดอยู่"
 
-#: apprise_api/api/templates/config.html:2294
+#: apprise_api/api/templates/config.html:2308
 msgid "Add another?"
 msgstr "เพิ่มอีกอัน?"
 
-#: apprise_api/api/templates/config.html:2390
+#: apprise_api/api/templates/config.html:2404
 msgid "Required Tag"
 msgstr "แท็กที่จำเป็น"
 
-#: apprise_api/api/templates/config.html:2391
+#: apprise_api/api/templates/config.html:2405
 msgid "Another Tag"
 msgstr "แท็กอีกอัน"
 
-#: apprise_api/api/templates/config.html:2430
+#: apprise_api/api/templates/config.html:2444
 msgid "This Apprise API instance has disabled support for"
 msgstr "อินสแตนซ์ Apprise API นี้ได้ปิดการสนับสนุนสำหรับ"
 
-#: apprise_api/api/templates/config.html:2464
+#: apprise_api/api/templates/config.html:2478
 msgid "Optional Service"
 msgstr "บริการตัวเลือก"
 
-#: apprise_api/api/templates/config.html:2465
+#: apprise_api/api/templates/config.html:2479
 msgid "Optional Service: failures are ignored when determining notification success"
 msgstr "บริการเสริม: จะไม่สนใจความล้มเหลวเมื่อกำหนดความสำเร็จของการแจ้งเตือน"
 
-#: apprise_api/api/templates/config.html:2518
-#: apprise_api/api/templates/config.html:3971
-#: apprise_api/api/templates/details.html:964
+#: apprise_api/api/templates/config.html:2524
+msgid "Copy Full URL (Includes Credentials)"
+msgstr "คัดลอก URL แบบเต็ม (รวมข้อมูลรับรอง)"
+
+#: apprise_api/api/templates/config.html:2533
+#: apprise_api/api/templates/config.html:3983
+#: apprise_api/api/templates/details.html:1048
 msgid "URL copied to clipboard"
 msgstr "URL ถูกคัดลอกไปยังคลิปบอร์ด"
 
-#: apprise_api/api/templates/config.html:2583
+#: apprise_api/api/templates/config.html:2597
 msgid "Send Test Notification"
 msgstr "ส่งการแจ้งเตือนทดสอบ"
 
-#: apprise_api/api/templates/config.html:2598
+#: apprise_api/api/templates/config.html:2612
 msgid "This notification service is disabled in this Apprise API instance."
 msgstr "บริการแจ้งเตือนนี้ถูกปิดใช้งานในตัวอย่าง Apprise API นี้"
 
-#: apprise_api/api/templates/config.html:2674
+#: apprise_api/api/templates/config.html:2684
 msgid "no-tag"
 msgstr "ไม่มีแท็ก"
 
-#: apprise_api/api/templates/config.html:2773
+#: apprise_api/api/templates/config.html:2783
 msgid "There are no Apprise URL(s) loaded."
 msgstr "ไม่มี Apprise URL ถูกโหลด"
 
-#: apprise_api/api/templates/config.html:2876
+#: apprise_api/api/templates/config.html:2888
 msgid "Successfully saved the configuration."
 msgstr "บันทึกการตั้งค่าเรียบร้อยแล้ว"
 
-#: apprise_api/api/templates/config.html:2883
+#: apprise_api/api/templates/config.html:2895
 msgid "There was an issue writing the configuration to disk. Check your file permissions and try again."
 msgstr "เกิดปัญหาในการบันทึกการตั้งค่าลงดิสก์ ตรวจสอบสิทธิ์ของไฟล์ของคุณแล้วลองอีกครั้ง"
 
-#: apprise_api/api/templates/config.html:2890
+#: apprise_api/api/templates/config.html:2902
 msgid "Failed to save the specified URL(s). Check your syntax and try again."
 msgstr "ล้มเหลวในการบันทึก URL (s) ที่ระบุ ตรวจสอบไวยากรณ์ของคุณแล้วลองอีกครั้ง"
 
-#: apprise_api/api/templates/config.html:2909
+#: apprise_api/api/templates/config.html:2921
 msgid "Successfully removed configuration."
 msgstr "ลบการตั้งค่าเรียบร้อยแล้ว"
 
-#: apprise_api/api/templates/config.html:2916
+#: apprise_api/api/templates/config.html:2928
 msgid "There was an issue removing the configuration."
 msgstr "เกิดปัญหาในการลบการตั้งค่า"
 
-#: apprise_api/api/templates/config.html:3000 apprise_api/api/views.py:3800
-#: apprise_api/api/views.py:5974
+#: apprise_api/api/templates/config.html:3012 apprise_api/api/views.py:3967
+#: apprise_api/api/views.py:6303
 msgid "Bad Attachment"
 msgstr "ไฟล์แนบไม่ถูกต้อง"
 
-#: apprise_api/api/templates/config.html:3023
+#: apprise_api/api/templates/config.html:3035
 msgid "Attachment URL"
 msgstr "URL ไฟล์แนบ"
 
-#: apprise_api/api/templates/config.html:3062
-#: apprise_api/api/templates/config.html:3358
+#: apprise_api/api/templates/config.html:3074
+#: apprise_api/api/templates/config.html:3370
 msgid "Preview"
 msgstr "แสดงตัวอย่าง"
 
-#: apprise_api/api/templates/config.html:3070
+#: apprise_api/api/templates/config.html:3082
 msgid "Remove Attachment"
 msgstr "นำไฟล์แนบออก"
 
-#: apprise_api/api/templates/config.html:3195
-#: apprise_api/api/templates/details.html:206
-msgid "Apprise URL"
-msgstr "URL ของ Apprise"
-
-#: apprise_api/api/templates/config.html:3229
+#: apprise_api/api/templates/config.html:3241
 msgid "Remove URL"
 msgstr "ลบ URL"
 
-#: apprise_api/api/templates/config.html:3286
+#: apprise_api/api/templates/config.html:3298
 msgid "Local network access is turned off"
 msgstr "การเข้าถึงเครือข่ายภายในถูกปิดอยู่"
 
-#: apprise_api/api/templates/config.html:3287
+#: apprise_api/api/templates/config.html:3299
 msgid "The administrator of this Apprise API has turned off downloads from the local network, so this address cannot be previewed."
 msgstr "ผู้ดูแลระบบของ Apprise API นี้ปิดการดาวน์โหลดจากเครือข่ายภายใน จึงไม่สามารถแสดงตัวอย่างที่อยู่นี้ได้"
 
-#: apprise_api/api/templates/config.html:3290
+#: apprise_api/api/templates/config.html:3302
 msgid "This address is blocked"
 msgstr "ที่อยู่นี้ถูกบล็อก"
 
-#: apprise_api/api/templates/config.html:3291
+#: apprise_api/api/templates/config.html:3303
 msgid "The attachment rules of this Apprise API do not allow downloads from this address."
 msgstr "กฎไฟล์แนบของ Apprise API นี้ไม่อนุญาตให้ดาวน์โหลดจากที่อยู่นี้"
 
-#: apprise_api/api/templates/config.html:3316
+#: apprise_api/api/templates/config.html:3328
 msgid "The administrator can change this with:"
 msgstr "ผู้ดูแลระบบสามารถเปลี่ยนได้ด้วย:"
 
-#: apprise_api/api/templates/config.html:3329
+#: apprise_api/api/templates/config.html:3341
 msgid "Learn more"
 msgstr "เรียนรู้เพิ่มเติม"
 
-#: apprise_api/api/templates/config.html:3353
+#: apprise_api/api/templates/config.html:3365
 msgid "Loading…"
 msgstr "กำลังโหลด…"
 
-#: apprise_api/api/templates/config.html:3387
-#: apprise_api/api/templates/config.html:3468
+#: apprise_api/api/templates/config.html:3399
+#: apprise_api/api/templates/config.html:3480
 msgid "The attachment could not be downloaded"
 msgstr "ไม่สามารถดาวน์โหลดไฟล์แนบได้"
 
-#: apprise_api/api/templates/config.html:3451
+#: apprise_api/api/templates/config.html:3463
 msgid "This file cannot be shown here."
 msgstr "ไม่สามารถแสดงไฟล์นี้ที่นี่ได้"
 
-#: apprise_api/api/templates/config.html:3464
+#: apprise_api/api/templates/config.html:3476
 msgid "Download"
 msgstr "ดาวน์โหลด"
 
-#: apprise_api/api/templates/config.html:3478
+#: apprise_api/api/templates/config.html:3490
 msgid "Please provide at least a message body or one attachment before sending."
 msgstr "โปรดระบุอย่างน้อยเนื้อหาข้อความหรือไฟล์แนบหนึ่งไฟล์ก่อนส่ง"
 
-#: apprise_api/api/templates/config.html:3550
+#: apprise_api/api/templates/config.html:3562
 msgid "Stored with the reminder"
 msgstr "บันทึกไว้กับการเตือนความจำ"
 
-#: apprise_api/api/templates/config.html:3613
+#: apprise_api/api/templates/config.html:3625
 msgid "Browse"
 msgstr "เรียกดู"
 
-#: apprise_api/api/templates/config.html:3792
+#: apprise_api/api/templates/config.html:3804
 msgid "Choose at least one tag before sending."
 msgstr "เลือกอย่างน้อยหนึ่งแท็กก่อนส่ง"
 
-#: apprise_api/api/templates/config.html:3792 apprise_api/api/views.py:4410
+#: apprise_api/api/templates/config.html:3804 apprise_api/api/views.py:4587
 msgid "No notification targets are selected. Add configuration endpoints or choose one or more matching tags before sending."
 msgstr "ยังไม่ได้เลือกเป้าหมายการแจ้งเตือน เพิ่มจุดสิ้นสุดการกำหนดค่าหรือเลือกหนึ่งแท็กขึ้นไปที่ตรงกันก่อนส่ง"
 
-#: apprise_api/api/templates/config.html:3963
+#: apprise_api/api/templates/config.html:3975
 msgid "Copy command to Clipboard"
 msgstr "คัดลอกคำสั่งไปยังคลิปบอร์ด"
 
-#: apprise_api/api/templates/config.html:3990
+#: apprise_api/api/templates/config.html:4002
 #: apprise_api/api/templates/welcome.html:1067
 msgid "Replace **** with your password before using this example."
 msgstr "แทนที่ **** ด้วยรหัสผ่านของคุณก่อนใช้ตัวอย่างนี้"
@@ -2609,20 +2623,20 @@ msgstr "ต้องการลบรหัสการตั้งค่าไ
 msgid "This permanently removes this configuration and any login assigned to it."
 msgstr "การลบนี้จะลบการตั้งค่านี้และการเข้าสู่ระบบใด ๆ ที่กำหนดให้ด้วยอย่างถาวร"
 
-#: apprise_api/api/templates/config_list.html:172
-#: apprise_api/api/templates/config_list.html:186
+#: apprise_api/api/templates/config_list.html:174
+#: apprise_api/api/templates/config_list.html:188
 msgid "The configuration could not be removed."
 msgstr "ไม่สามารถลบการตั้งค่าได้"
 
-#: apprise_api/api/templates/config_list.html:175
+#: apprise_api/api/templates/config_list.html:177
 msgid "Configuration deleted."
 msgstr "ลบการตั้งค่าเรียบร้อยแล้ว"
 
-#: apprise_api/api/templates/config_list.html:199
+#: apprise_api/api/templates/config_list.html:201
 msgid "Move Configuration ID"
 msgstr "ย้ายรหัสการตั้งค่า"
 
-#: apprise_api/api/templates/config_list.html:283
+#: apprise_api/api/templates/config_list.html:285
 msgid "Configuration moved."
 msgstr "การตั้งค่าได้ถูกย้ายแล้ว"
 
@@ -2731,53 +2745,53 @@ msgstr "กรอกรายละเอียดด้านบนเพื่
 msgid "Copy URL"
 msgstr "คัดลอก URL"
 
-#: apprise_api/api/templates/details.html:231
+#: apprise_api/api/templates/details.html:232
 #, python-format
 msgid "Using this from your own program? See the <a href=\"%(BASE_URL)s/#url-endpoints\">API endpoints</a>."
 msgstr "ใช้งานจากโปรแกรมของคุณเองใช่ไหม ดู<a href=\"%(BASE_URL)s/#url-endpoints\">เอนด์พอยต์ API</a>"
 
-#: apprise_api/api/templates/details.html:289
-#: apprise_api/api/templates/details.html:294 apprise_api/api/views.py:4629
+#: apprise_api/api/templates/details.html:296
+#: apprise_api/api/templates/details.html:301 apprise_api/api/views.py:4806
 msgid "This URL could not be loaded"
 msgstr "ไม่สามารถโหลด URL นี้ได้"
 
-#: apprise_api/api/templates/details.html:490
+#: apprise_api/api/templates/details.html:508
 msgid "Required"
 msgstr "จำเป็น"
 
-#: apprise_api/api/templates/details.html:580
+#: apprise_api/api/templates/details.html:598
 msgid "Separate entries with commas"
 msgstr "คั่นแต่ละรายการด้วยเครื่องหมายจุลภาค"
 
-#: apprise_api/api/templates/details.html:623
+#: apprise_api/api/templates/details.html:641
 msgid "This value is not in the form this service expects."
 msgstr "ค่านี้ไม่อยู่ในรูปแบบที่บริการนี้ต้องการ"
 
-#: apprise_api/api/templates/details.html:657
-#, python-brace-format
-msgid "Still needed: {}."
-msgstr "ยังต้องระบุ: {}"
-
-#: apprise_api/api/templates/details.html:637
+#: apprise_api/api/templates/details.html:655
 #, python-brace-format
 msgid "Mark each entry with its kind: {}."
 msgstr "ระบุชนิดของแต่ละรายการ: {}"
 
-#: apprise_api/api/templates/details.html:638
+#: apprise_api/api/templates/details.html:656
 #, python-brace-format
 msgid "{} for {}"
 msgstr "{} สำหรับ {}"
 
-#: apprise_api/api/templates/details.html:688
+#: apprise_api/api/templates/details.html:674
+#, python-brace-format
+msgid "Still needed: {}."
+msgstr "ยังต้องระบุ: {}"
+
+#: apprise_api/api/templates/details.html:718
 #, python-brace-format
 msgid "{} was read as a {}."
 msgstr "{} ถูกอ่านเป็น {}"
 
-#: apprise_api/api/templates/details.html:769
+#: apprise_api/api/templates/details.html:799
 msgid "Remove Value"
 msgstr "ลบค่า"
 
-#: apprise_api/api/templates/details.html:902
+#: apprise_api/api/templates/details.html:956
 msgid "This URL could not be loaded. Check the highlighted fields."
 msgstr "ไม่สามารถโหลด URL นี้ได้ ตรวจสอบฟิลด์ที่ไฮไลต์ไว้"
 
@@ -2807,17 +2821,9 @@ msgstr "จัดการเซิร์ฟเวอร์นี้จากอ
 msgid "Every reminder saved on this server, soonest first."
 msgstr "การเตือนความจำทั้งหมดที่บันทึกในเซิร์ฟเวอร์นี้ เรียงจากใกล้ที่สุด"
 
-#: apprise_api/api/templates/reminder_list.html:30
-msgid "Search Reminders"
-msgstr "ค้นหาการเตือนความจำ"
-
-#: apprise_api/api/templates/reminder_list.html:31
-msgid "No Matching Reminders"
-msgstr "ไม่มีการเตือนความจำที่ตรงกัน"
-
-#: apprise_api/api/templates/reminder_list.html:32
-msgid "No reminders match your search."
-msgstr "ไม่มีการเตือนความจำที่ตรงกับการค้นหา"
+#: apprise_api/api/templates/reminder_list.html:44
+msgid "No Reminders Yet"
+msgstr "ยังไม่มีการเตือนความจำ"
 
 #: apprise_api/api/templates/reminder_list.html:48
 #, python-format
@@ -3337,356 +3343,353 @@ msgstr "App Store"
 msgid "Get It on Google Play"
 msgstr "รับได้ที่ Google Play"
 
-#: apprise_api/api/views.py:1244
+#: apprise_api/api/views.py:1284
 msgid "This configuration has been disabled by an administrator"
 msgstr "การตั้งค่านี้ถูกปิดใช้งานโดยผู้ดูแลระบบ"
 
-#: apprise_api/api/views.py:1255 apprise_api/core/middleware/auth.py:114
+#: apprise_api/api/views.py:1295 apprise_api/core/middleware/auth.py:114
 #: apprise_api/core/middleware/auth.py:230 apprise_api/error/views.py:43
 msgid "Access Denied"
 msgstr "การเข้าถึงถูกปฏิเสธ"
 
-#: apprise_api/api/views.py:1271
+#: apprise_api/api/views.py:1311
 msgid "Authentication mode is disabled (set APPRISE_AUTH_REQUIRED to enable it)"
 msgstr "โหมดการยืนยันตัวตนถูกปิดใช้งาน (ตั้งค่า APPRISE_AUTH_REQUIRED เพื่อเปิดใช้งาน)"
 
-#: apprise_api/api/views.py:1280
+#: apprise_api/api/views.py:1320
 msgid "Persistent configuration storage is disabled"
 msgstr "การเก็บการตั้งค่าแบบถาวรถูกปิดใช้งาน"
 
-#: apprise_api/api/views.py:1289
+#: apprise_api/api/views.py:1329
 msgid "A configuration ID is required (URL path or X-Apprise-Config-ID header)"
 msgstr "จำเป็นต้องมี ID การตั้งค่า (เส้นทาง URL หรือหัวข้อ X-Apprise-Config-ID)"
 
-#: apprise_api/api/views.py:1302
+#: apprise_api/api/views.py:1342
 msgid "The X-Apprise-Config-ID header provided is invalid"
 msgstr "หัวข้อ X-Apprise-Config-ID ที่ให้มาไม่ถูกต้อง"
 
-#: apprise_api/api/views.py:1372 apprise_api/api/views.py:2032
-#: apprise_api/api/views.py:2220 apprise_api/api/views.py:2568
-#: apprise_api/api/views.py:2738 apprise_api/api/views.py:4083
-#: apprise_api/api/views.py:4221 apprise_api/api/views.py:4520
-#: apprise_api/api/views.py:6514
+#: apprise_api/api/views.py:1412 apprise_api/api/views.py:2074
+#: apprise_api/api/views.py:2335 apprise_api/api/views.py:2683
+#: apprise_api/api/views.py:2853 apprise_api/api/views.py:4251
+#: apprise_api/api/views.py:4389 apprise_api/api/views.py:4697
+#: apprise_api/api/views.py:6883
 msgid "The site has been configured to deny this request"
 msgstr "เว็บไซต์ถูกตั้งค่าเพื่อปฏิเสธคำขอนี้"
 
-#: apprise_api/api/views.py:1406 apprise_api/api/views.py:4000
-#: apprise_api/api/views.py:4374 apprise_api/api/views.py:6163
+#: apprise_api/api/views.py:1446 apprise_api/api/views.py:4167
+#: apprise_api/api/views.py:4551 apprise_api/api/views.py:6492
 msgid "An error occurred accessing configuration"
 msgstr "เกิดข้อผิดพลาดในการเข้าถึงการตั้งค่า"
 
-#: apprise_api/api/views.py:1570
+#: apprise_api/api/views.py:1610
 msgid "The login form is only available to the web interface"
 msgstr "แบบฟอร์มการเข้าสู่ระบบสามารถใช้ได้เฉพาะกับส่วนต่อประสานเว็บ"
 
-#: apprise_api/api/views.py:1628
+#: apprise_api/api/views.py:1668
 msgid "The username, password, or Config ID was not accepted."
 msgstr "ชื่อผู้ใช้ รหัสผ่าน หรือ ID การกำหนดค่าไม่ถูกต้อง"
 
-#: apprise_api/api/views.py:2249 apprise_api/api/views.py:3597
-#: apprise_api/api/views.py:5131
+#: apprise_api/api/views.py:2364 apprise_api/api/views.py:3764
+#: apprise_api/api/views.py:5330
 msgid "The urls field must be a string or list of strings"
 msgstr "ฟิลด์ urls ต้องเป็นสตริงหรือรายการของสตริง"
 
-#: apprise_api/api/views.py:2257
+#: apprise_api/api/views.py:2372
 msgid "The config field must be a string"
 msgstr "ฟิลด์ config ต้องเป็นสตริง"
 
-#: apprise_api/api/views.py:2265
+#: apprise_api/api/views.py:2380
 msgid "The format field must be a string"
 msgstr "ฟิลด์ format ต้องเป็นสตริง"
 
-#: apprise_api/api/views.py:2278
+#: apprise_api/api/views.py:2393
 msgid "Invalid payload structure provided"
 msgstr "โครงสร้างข้อมูลที่ส่งมาไม่ถูกต้อง"
 
-#: apprise_api/api/views.py:2306
+#: apprise_api/api/views.py:2421
 msgid "No valid URLs defined"
 msgstr "ไม่มี URL ที่ถูกต้องถูกกำหนด"
 
-#: apprise_api/api/views.py:2331
+#: apprise_api/api/views.py:2443
 msgid "The configuration could not be saved"
 msgstr "ไม่สามารถบันทึกการกำหนดค่าได้"
 
-#: apprise_api/api/views.py:2355
+#: apprise_api/api/views.py:2467
 msgid "The configuration payload is too large"
 msgstr "ข้อมูลการกำหนดค่ามีขนาดใหญ่เกินไป"
 
-#: apprise_api/api/views.py:2379
+#: apprise_api/api/views.py:2491
 msgid "Invalid configuration format specified"
 msgstr "กำหนดรูปแบบการกำหนดค่าไม่ถูกต้อง"
 
-#: apprise_api/api/views.py:2411
+#: apprise_api/api/views.py:2523
 msgid "The configuration format could not be auto-detected"
 msgstr "ไม่สามารถตรวจจับรูปแบบการกำหนดค่าโดยอัตโนมัติได้"
 
-#: apprise_api/api/views.py:2444
+#: apprise_api/api/views.py:2556
 msgid "The configuration could not be parsed"
 msgstr "ไม่สามารถแยกวิเคราะห์การกำหนดค่าได้"
 
-#: apprise_api/api/views.py:2463
+#: apprise_api/api/views.py:2576
 msgid "An error occurred saving configuration"
 msgstr "เกิดข้อผิดพลาดในการบันทึกการกำหนดค่า"
 
-#: apprise_api/api/views.py:2480
+#: apprise_api/api/views.py:2593
 msgid "No configuration provided"
 msgstr "ไม่มีการกำหนดค่าที่ถูกส่งมา"
 
-#: apprise_api/api/views.py:2509
+#: apprise_api/api/views.py:2622
 msgid "Successfully saved configuration"
 msgstr "บันทึกการตั้งค่าเรียบร้อยแล้ว"
 
-#: apprise_api/api/views.py:2606
+#: apprise_api/api/views.py:2721
 msgid "The configuration store is not currently writable"
 msgstr "สตอร์การตั้งค่าไม่สามารถเขียนได้ในขณะนี้"
 
-#: apprise_api/api/views.py:2620
+#: apprise_api/api/views.py:2735
 msgid "A valid destination (to), different from the source, is required"
 msgstr "จำเป็นต้องมีปลายทางที่ถูกต้อง (ไปยัง) ซึ่งแตกต่างจากต้นทาง"
 
-#: apprise_api/api/views.py:2647
+#: apprise_api/api/views.py:2762
 msgid "There was no configuration to move"
 msgstr "ไม่มีการตั้งค่าให้ย้าย"
 
-#: apprise_api/api/views.py:2658
+#: apprise_api/api/views.py:2773
 msgid "A configuration already exists at the destination"
 msgstr "มีการตั้งค่าที่ปลายทางอยู่แล้ว"
 
-#: apprise_api/api/views.py:2669
+#: apprise_api/api/views.py:2784
 msgid "The configuration could not be moved"
 msgstr "ไม่สามารถย้ายการตั้งค่าได้"
 
-#: apprise_api/api/views.py:2679
+#: apprise_api/api/views.py:2794
 msgid "Successfully moved configuration"
 msgstr "ย้ายการตั้งค่าเรียบร้อยแล้ว"
 
-#: apprise_api/api/views.py:2756
+#: apprise_api/api/views.py:2871
 msgid "The configuration could not be removed"
 msgstr "ไม่สามารถลบการตั้งค่าได้"
 
-#: apprise_api/api/views.py:2779
+#: apprise_api/api/views.py:2894
 msgid "The configuration was removed, but its authentication could not be removed"
 msgstr "การตั้งค่าถูกลบแล้ว แต่การตรวจสอบสิทธิ์ของมันไม่สามารถลบได้"
 
-#: apprise_api/api/views.py:2947 apprise_api/api/views.py:4355
+#: apprise_api/api/views.py:3062 apprise_api/api/views.py:4532
 msgid "Content-Type must be application/json"
 msgstr "ประเภทเนื้อหาต้องเป็น application/json"
 
-#: apprise_api/api/views.py:2985
+#: apprise_api/api/views.py:3100
 msgid "Only an administrator may set configuration access"
 msgstr "เฉพาะผู้ดูแลระบบเท่านั้นที่สามารถกำหนดการเข้าถึงการตั้งค่าได้"
 
-#: apprise_api/api/views.py:3007
+#: apprise_api/api/views.py:3122
 msgid "Valid username and password fields are required"
 msgstr "ต้องมีช่องชื่อผู้ใช้และรหัสผ่านที่ถูกต้อง"
 
-#: apprise_api/api/views.py:3054
+#: apprise_api/api/views.py:3169
 msgid "The current password was not accepted"
 msgstr "รหัสผ่านปัจจุบันไม่ถูกยอมรับ"
 
-#: apprise_api/api/views.py:3062
+#: apprise_api/api/views.py:3177
 msgid "The new password must differ from the current password"
 msgstr "รหัสผ่านใหม่ต้องแตกต่างจากรหัสผ่านปัจจุบัน"
 
-#: apprise_api/api/views.py:3080
+#: apprise_api/api/views.py:3195
 msgid "The authentication could not be saved"
 msgstr "ไม่สามารถบันทึกการตรวจสอบสิทธิ์ได้"
 
-#: apprise_api/api/views.py:3090
+#: apprise_api/api/views.py:3205
 msgid "Successfully set authentication"
 msgstr "การตั้งค่าการตรวจสอบสิทธิ์สำเร็จ"
 
-#: apprise_api/api/views.py:3133
+#: apprise_api/api/views.py:3248
 msgid "Global administrator credentials are required to remove authentication"
 msgstr "จำเป็นต้องใช้ข้อมูลประจำตัวของผู้ดูแลระบบทั่วโลกเพื่อยกเลิกการตรวจสอบสิทธิ์"
 
-#: apprise_api/api/views.py:3154 apprise_api/api/views.py:3197
+#: apprise_api/api/views.py:3269 apprise_api/api/views.py:3312
 msgid "The authentication could not be removed"
 msgstr "ไม่สามารถยกเลิกการตรวจสอบสิทธิ์ได้"
 
-#: apprise_api/api/views.py:3208
+#: apprise_api/api/views.py:3323
 msgid "Successfully removed authentication"
 msgstr "ยกเลิกการตรวจสอบสิทธิ์สำเร็จ"
 
-#: apprise_api/api/views.py:3359
+#: apprise_api/api/views.py:3477
 msgid "The server is temporarily unable to start a new live notification stream"
 msgstr "เซิร์ฟเวอร์ไม่สามารถเริ่มสตรีมการแจ้งเตือนสดใหม่ได้ชั่วคราว"
 
-#: apprise_api/api/views.py:3384
+#: apprise_api/api/views.py:3515
 msgid "An error occurred delivering the notification"
 msgstr "เกิดข้อผิดพลาดในการส่งการแจ้งเตือน"
 
-#: apprise_api/api/views.py:3393 apprise_api/api/views.py:6930
+#: apprise_api/api/views.py:3524 apprise_api/api/views.py:7319
 msgid "One or more notification could not be sent"
 msgstr "การแจ้งเตือนหนึ่งรายการหรือมากกว่าไม่สามารถส่งได้"
 
-#: apprise_api/api/views.py:3450
+#: apprise_api/api/views.py:3612
 msgid "The selected notification entry is invalid"
 msgstr "รายการแจ้งเตือนที่เลือกไม่ถูกต้อง"
 
-#: apprise_api/api/views.py:3464
+#: apprise_api/api/views.py:3631
 msgid "The selected notification entry is no longer available"
 msgstr "รายการการแจ้งเตือนที่เลือกไม่พร้อมใช้งานอีกต่อไป"
 
-#: apprise_api/api/views.py:3501
+#: apprise_api/api/views.py:3668
 msgid "The message body provided is too large"
 msgstr "เนื้อหาข้อความที่ให้มามีขนาดใหญ่เกินไป"
 
-#: apprise_api/api/views.py:3518
-msgid "The message body could not be read"
-msgstr "ไม่สามารถอ่านเนื้อหาข้อความได้"
-
-#: apprise_api/api/views.py:3536
+#: apprise_api/api/views.py:3703
 msgid "The message body could not be decoded"
 msgstr "ไม่สามารถถอดรหัสเนื้อหาข้อความได้"
 
-#: apprise_api/api/views.py:3556
+#: apprise_api/api/views.py:3723
 #, python-brace-format
 msgid "Payload field mapping failed using KEY: {}"
 msgstr "การแมปฟิลด์เพย์โหลดล้มเหลวโดยใช้ KEY: {}"
 
-#: apprise_api/api/views.py:3558
+#: apprise_api/api/views.py:3725
 msgid "Payload field mapping failed"
 msgstr "การแมปฟิลด์เพย์โหลดล้มเหลว"
 
-#: apprise_api/api/views.py:3571 apprise_api/api/views.py:5340
+#: apprise_api/api/views.py:3738 apprise_api/api/views.py:5543
 #, python-brace-format
 msgid "The {} field must be a string"
 msgstr "ฟิลด์ {} ต้องเป็นสตริง"
 
-#: apprise_api/api/views.py:3583
+#: apprise_api/api/views.py:3750
 msgid "The format field must be a string or null"
 msgstr "ฟิลด์รูปแบบต้องเป็นสตริงหรือเป็นค่าว่าง"
 
-#: apprise_api/api/views.py:3634
+#: apprise_api/api/views.py:3801
 msgid "Bad FORM Payload provided"
 msgstr "การเพย์โหลด FORM ที่ให้มาไม่ถูกต้อง"
 
-#: apprise_api/api/views.py:3654 apprise_api/api/views.py:5405
+#: apprise_api/api/views.py:3821 apprise_api/api/views.py:5608
+#: apprise_api/api/views.py:6001
 msgid "The template field must be an object of name/value pairs"
 msgstr "ฟิลด์เทมเพลตต้องเป็นออบเจ็กต์ที่มีคู่ชื่อ/ค่า"
 
-#: apprise_api/api/views.py:3712
+#: apprise_api/api/views.py:3879
 msgid "The X-Apprise-Template header is invalid"
 msgstr "ส่วนหัว X-Apprise-Template ไม่ถูกต้อง"
 
-#: apprise_api/api/views.py:3742 apprise_api/api/views.py:3761
+#: apprise_api/api/views.py:3909 apprise_api/api/views.py:3928
 msgid "A specific tag other than 'all' is required for this configuration"
 msgstr "ต้องมีแท็กเฉพาะที่ไม่ใช่ 'all' สำหรับการกำหนดค่านี้"
 
-#: apprise_api/api/views.py:3754 apprise_api/api/views.py:5380
-#: apprise_api/api/views.py:5392
+#: apprise_api/api/views.py:3921 apprise_api/api/views.py:5583
+#: apprise_api/api/views.py:5595
 msgid "Unsupported characters found in tag definition"
 msgstr "พบอักขระที่ไม่รองรับในคำจำกัดความแท็ก"
 
-#: apprise_api/api/views.py:3832 apprise_api/api/views.py:5369
+#: apprise_api/api/views.py:3999 apprise_api/api/views.py:5572
 msgid "An invalid body input format was specified"
 msgstr "ระบุรูปแบบอินพุตเนื้อหาที่ไม่ถูกต้อง"
 
-#: apprise_api/api/views.py:3855
+#: apprise_api/api/views.py:4022
 msgid "The recursion limit has been reached"
 msgstr "ถึงขีดจำกัดการเรียกซ้ำ"
 
-#: apprise_api/api/views.py:3867
+#: apprise_api/api/views.py:4034
 msgid "An invalid recursion value was specified"
 msgstr "ระบุค่าการเรียกซ้ำที่ไม่ถูกต้อง"
 
-#: apprise_api/api/views.py:3882
+#: apprise_api/api/views.py:4049
 msgid "An error occurred preparing the notification"
 msgstr "เกิดข้อผิดพลาดระหว่างการจัดเตรียมการแจ้งเตือน"
 
-#: apprise_api/api/views.py:3954 apprise_api/api/views.py:4138
-#: apprise_api/api/views.py:5346 apprise_api/api/views.py:6436
+#: apprise_api/api/views.py:4121 apprise_api/api/views.py:4306
+#: apprise_api/api/views.py:5549 apprise_api/api/views.py:6794
 msgid "Payload lacks minimum requirements"
 msgstr "ข้อมูล Payload ขาดข้อกำหนดขั้นต่ำ"
 
-#: apprise_api/api/views.py:3989 apprise_api/api/views.py:4269
-#: apprise_api/api/views.py:4372
+#: apprise_api/api/views.py:4156 apprise_api/api/views.py:4437
+#: apprise_api/api/views.py:4549
 msgid "There was no configuration found"
 msgstr "ไม่พบการตั้งค่า"
 
-#: apprise_api/api/views.py:4178
+#: apprise_api/api/views.py:4346
 msgid "There was no valid URLs provided to notify"
 msgstr "ไม่มี URL ที่ถูกต้องสำหรับการแจ้งเตือน"
 
-#: apprise_api/api/views.py:4437
+#: apprise_api/api/views.py:4614
 msgid "This configuration does not permit stateless notifications"
 msgstr "การตั้งค่านี้ไม่อนุญาตให้มีการแจ้งเตือนแบบไม่มีสถานะ"
 
-#: apprise_api/api/views.py:4601 apprise_api/api/views.py:4848
-#: apprise_api/api/views.py:6319 apprise_api/api/views.py:6325
-#: apprise_api/api/views.py:6993 apprise_api/api/views.py:7003
-#: apprise_api/api/views.py:7048 apprise_api/api/views.py:7088
-#: apprise_api/api/views.py:7117 apprise_api/api/views.py:7220
+#: apprise_api/api/views.py:4778 apprise_api/api/views.py:5036
+#: apprise_api/api/views.py:6656 apprise_api/api/views.py:6662
+#: apprise_api/api/views.py:6696 apprise_api/api/views.py:7394
+#: apprise_api/api/views.py:7434 apprise_api/api/views.py:7463
+#: apprise_api/api/views.py:7567
 #, python-brace-format
 msgid "The {} field is invalid"
 msgstr "ฟิลด์ {} ไม่ถูกต้อง"
 
-#: apprise_api/api/views.py:7170
-msgid "A newer result has been saved since this one was shown"
-msgstr "มีการบันทึกผลลัพธ์ที่ใหม่กว่าหลังจากแสดงผลลัพธ์นี้"
-
-#: apprise_api/api/views.py:4608 apprise_api/api/views.py:4858
-#: apprise_api/api/views.py:5397
+#: apprise_api/api/views.py:4785 apprise_api/api/views.py:5046
+#: apprise_api/api/views.py:5600
 #, python-brace-format
 msgid "The {} field is too long"
 msgstr "ฟิลด์ {} ยาวเกินไป"
 
-#: apprise_api/api/views.py:5154
+#: apprise_api/api/views.py:5353
 #, python-brace-format
 msgid "A reminder can hold at most {} URLs"
 msgstr "การแจ้งเตือนหนึ่งรายการมี URL ได้ไม่เกิน {} รายการ"
 
-#: apprise_api/api/views.py:5483
+#: apprise_api/api/views.py:5686
 msgid "Nothing would be sent before the end date"
 msgstr "จะไม่มีการส่งใดๆ ก่อนวันสิ้นสุด"
 
-#: apprise_api/api/views.py:5564
+#: apprise_api/api/views.py:5767
 #, python-brace-format
 msgid "A reminder cannot repeat more often than every {} seconds"
 msgstr "การเตือนความจำไม่สามารถทำซ้ำบ่อยกว่าทุก {} วินาทีได้"
 
-#: apprise_api/api/views.py:5593
+#: apprise_api/api/views.py:5796
 msgid "Only an administrator may manage reminders for this configuration"
 msgstr "เฉพาะผู้ดูแลระบบเท่านั้นที่จัดการการเตือนความจำของการตั้งค่านี้ได้"
 
-#: apprise_api/api/views.py:5596
+#: apprise_api/api/views.py:5799
 msgid "Reminders are turned off while this configuration is disabled"
 msgstr "การเตือนความจำปิดอยู่ขณะที่การกำหนดค่านี้ถูกปิดใช้งาน"
 
-#: apprise_api/api/views.py:5687
+#: apprise_api/api/views.py:5890
 msgid "This server does not save URLs with reminders"
 msgstr "เซิร์ฟเวอร์นี้ไม่บันทึก URL ไว้กับการแจ้งเตือน"
 
-#: apprise_api/api/views.py:5949
+#: apprise_api/api/views.py:6278
 msgid "There is not enough attachment space left on this server"
 msgstr "พื้นที่สำหรับไฟล์แนบบนเซิร์ฟเวอร์นี้ไม่เพียงพอ"
 
-#: apprise_api/api/views.py:6006
+#: apprise_api/api/views.py:6335
 msgid "The reminder is too large to save"
 msgstr "การเตือนความจำมีขนาดใหญ่เกินกว่าจะบันทึกได้"
 
-#: apprise_api/api/views.py:6020
+#: apprise_api/api/views.py:6349
 msgid "This configuration already has the most reminders allowed"
 msgstr "การตั้งค่านี้มีการเตือนความจำครบจำนวนสูงสุดที่อนุญาตแล้ว"
 
-#: apprise_api/api/views.py:6031
+#: apprise_api/api/views.py:6360
 msgid "Attachments are turned off for this configuration's reminders"
 msgstr "ปิดไฟล์แนบสำหรับการเตือนความจำของการกำหนดค่านี้แล้ว"
 
-#: apprise_api/api/views.py:6088
+#: apprise_api/api/views.py:6417
 msgid "The reminder was not found"
 msgstr "ไม่พบการเตือนความจำ"
 
-#: apprise_api/api/views.py:6170
+#: apprise_api/api/views.py:6499
 msgid "There is not enough attachment space left for this configuration"
 msgstr "พื้นที่สำหรับไฟล์แนบของการตั้งค่านี้เหลือไม่พอ"
 
-#: apprise_api/api/views.py:6283
+#: apprise_api/api/views.py:6620
 msgid "Successfully saved reminder"
 msgstr "บันทึกการเตือนความจำเรียบร้อยแล้ว"
 
-#: apprise_api/api/views.py:7207
+#: apprise_api/api/views.py:7188
+msgid "A newer result has been saved since this one was shown"
+msgstr "มีการบันทึกผลลัพธ์ที่ใหม่กว่าหลังจากแสดงผลลัพธ์นี้"
+
+#: apprise_api/api/views.py:7554
 msgid "Only an administrator may change the limits of this configuration"
 msgstr "เฉพาะผู้ดูแลระบบเท่านั้นที่เปลี่ยนขีดจำกัดของการตั้งค่านี้ได้"
 

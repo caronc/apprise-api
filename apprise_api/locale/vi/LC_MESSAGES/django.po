@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Apprise API\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-22 06:08+0000\n"
+"POT-Creation-Date: 2026-12-06 16:42+0000\n"
 "PO-Revision-Date: 2026-09-24\n"
 "Last-Translator: Apprise API Contributors\n"
 "Language-Team: vi\n"
@@ -58,46 +58,46 @@ msgid "AS-IS"
 msgstr "THEO NGUYÊN TRẠNG"
 
 #: apprise_api/api/forms.py:73 apprise_api/api/templates/auth.html:42
-#: apprise_api/api/templates/auth.html:341
-#: apprise_api/api/templates/auth.html:401
-#: apprise_api/api/templates/components/config_auth_status.html:8
+#: apprise_api/api/templates/auth.html:358
+#: apprise_api/api/templates/auth.html:424
+#: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "User"
 msgstr "Người dùng"
 
-#: apprise_api/api/forms.py:74 apprise_api/api/templates/auth.html:337
-#: apprise_api/api/templates/auth.html:402
-#: apprise_api/api/templates/components/config_auth_status.html:8
+#: apprise_api/api/forms.py:74 apprise_api/api/templates/auth.html:354
+#: apprise_api/api/templates/auth.html:425
+#: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "Locked"
 msgstr "Bị khóa"
 
-#: apprise_api/api/forms.py:75 apprise_api/api/templates/auth.html:333
-#: apprise_api/api/templates/auth.html:403
-#: apprise_api/api/templates/components/config_auth_status.html:8
+#: apprise_api/api/forms.py:75 apprise_api/api/templates/auth.html:350
+#: apprise_api/api/templates/auth.html:426
+#: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "Public"
 msgstr "Công khai"
 
-#: apprise_api/api/forms.py:76 apprise_api/api/templates/auth.html:345
-#: apprise_api/api/templates/auth.html:404
-#: apprise_api/api/templates/components/config_auth_status.html:8
+#: apprise_api/api/forms.py:76 apprise_api/api/templates/auth.html:362
+#: apprise_api/api/templates/auth.html:427
+#: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "Disabled"
 msgstr "Đã tắt"
 
 #: apprise_api/api/forms.py:84 apprise_api/api/forms.py:134
-#: apprise_api/api/templates/auth.html:156
+#: apprise_api/api/templates/auth.html:163
 #: apprise_api/api/templates/config_list.html:35
 msgid "Username"
 msgstr "Tên đăng nhập"
 
 #: apprise_api/api/forms.py:90 apprise_api/api/forms.py:149
-#: apprise_api/api/templates/auth.html:160
+#: apprise_api/api/templates/auth.html:167
 msgid "Password"
 msgstr "Mật khẩu"
 
-#: apprise_api/api/forms.py:97 apprise_api/api/templates/base.html:1673
+#: apprise_api/api/forms.py:97 apprise_api/api/templates/base.html:1892
 #: apprise_api/api/templates/components/config_id_selector.html:14
 #: apprise_api/api/templates/components/config_id_selector.html:28
 #: apprise_api/api/templates/config_list.html:39
-#: apprise_api/api/templates/reminder_list.html:84
+#: apprise_api/api/templates/reminder_list.html:82
 msgid "Config ID"
 msgstr "ID Cấu hình"
 
@@ -125,7 +125,7 @@ msgstr "Mật khẩu mới"
 msgid "Confirm New Password"
 msgstr "Xác nhận mật khẩu mới"
 
-#: apprise_api/api/forms.py:219 apprise_api/api/views.py:3016
+#: apprise_api/api/forms.py:219 apprise_api/api/views.py:3131
 msgid "The username cannot be changed by a configuration user"
 msgstr "Tên người dùng không thể bị thay đổi bởi người dùng cấu hình"
 
@@ -150,7 +150,7 @@ msgid "Set a password when changing the username"
 msgstr "Đặt mật khẩu khi thay đổi tên người dùng"
 
 #: apprise_api/api/forms.py:263 apprise_api/api/forms.py:464
-#: apprise_api/api/templates/components/config_reminders_script.html:1823
+#: apprise_api/api/templates/components/config_reminders_script.html:1939
 msgid "URLs"
 msgstr "URL"
 
@@ -161,7 +161,7 @@ msgstr "Định dạng"
 #: apprise_api/api/forms.py:283 apprise_api/api/templates/config.html:7
 #: apprise_api/api/templates/config.html:34
 #: apprise_api/api/templates/config.html:41
-#: apprise_api/api/templates/config.html:321
+#: apprise_api/api/templates/config.html:322
 msgid "Configuration"
 msgstr "Cấu hình"
 
@@ -169,7 +169,7 @@ msgstr "Cấu hình"
 msgid "From"
 msgstr "Từ"
 
-#: apprise_api/api/forms.py:310 apprise_api/api/templates/config_list.html:203
+#: apprise_api/api/forms.py:310 apprise_api/api/templates/config_list.html:205
 msgid "Current Configuration ID"
 msgstr "Mã cấu hình hiện tại"
 
@@ -177,7 +177,7 @@ msgstr "Mã cấu hình hiện tại"
 msgid "To"
 msgstr "Đến"
 
-#: apprise_api/api/forms.py:327 apprise_api/api/templates/config_list.html:218
+#: apprise_api/api/forms.py:327 apprise_api/api/templates/config_list.html:220
 msgid "New Configuration ID"
 msgstr "ID cấu hình mới"
 
@@ -218,7 +218,7 @@ msgid "Attachment"
 msgstr "Tệp đính kèm"
 
 #: apprise_api/api/forms.py:407 apprise_api/api/forms.py:416
-#: apprise_api/api/templates/components/config_reminders_script.html:1819
+#: apprise_api/api/templates/components/config_reminders_script.html:1935
 msgid "Tags"
 msgstr "Thẻ"
 
@@ -230,81 +230,82 @@ msgstr "Thẻ tùy chọn1, Thẻ tùy chọn2, ..."
 msgid "One or more template values are invalid"
 msgstr "Một hoặc nhiều giá trị mẫu không hợp lệ"
 
-#: apprise_api/api/responses.py:90 apprise_api/api/views.py:5764
+#: apprise_api/api/responses.py:90 apprise_api/api/views.py:6082
 msgid "JSON Payload provided is too large"
 msgstr "JSON Dữ liệu gửi lên quá lớn"
 
-#: apprise_api/api/responses.py:103 apprise_api/api/views.py:5769
+#: apprise_api/api/responses.py:104 apprise_api/api/views.py:3685
+#: apprise_api/api/views.py:6091
+msgid "The message body could not be read"
+msgstr "Không thể đọc nội dung tin nhắn"
+
+#: apprise_api/api/responses.py:117 apprise_api/api/views.py:6099
 msgid "Invalid JSON Payload provided"
 msgstr "Không hợp lệ JSON Dữ liệu gửi lên"
 
-#: apprise_api/api/responses.py:118 apprise_api/api/views.py:5775
+#: apprise_api/api/responses.py:132 apprise_api/api/views.py:6105
 msgid "The JSON payload must be an object"
 msgstr "Dữ liệu JSON phải là một đối tượng"
 
-#: apprise_api/api/scheduler.py:838
+#: apprise_api/api/scheduler.py:1023
 #, python-brace-format
 msgid "Reminders for this configuration were paused because it was not used for {} days"
 msgstr "Các lời nhắc của cấu hình này đã bị tạm dừng vì cấu hình không được dùng trong {} ngày"
 
 #: apprise_api/api/templates/auth.html:5
-#: apprise_api/api/templates/auth.html:629
-#: apprise_api/api/templates/auth.html:630
-#: apprise_api/api/templates/auth.html:631
-#: apprise_api/api/templates/auth.html:840
-#: apprise_api/api/templates/auth.html:841
-#: apprise_api/api/templates/auth.html:842
-#: apprise_api/api/templates/auth.html:859
-#: apprise_api/api/templates/auth.html:860
-#: apprise_api/api/templates/auth.html:861
-#: apprise_api/api/templates/base.html:1690
-#: apprise_api/api/templates/base.html:1691
-#: apprise_api/api/templates/base.html:1692
+#: apprise_api/api/templates/auth.html:672
+#: apprise_api/api/templates/auth.html:673
+#: apprise_api/api/templates/auth.html:674
+#: apprise_api/api/templates/auth.html:893
+#: apprise_api/api/templates/auth.html:894
+#: apprise_api/api/templates/auth.html:895
+#: apprise_api/api/templates/auth.html:912
+#: apprise_api/api/templates/auth.html:913
+#: apprise_api/api/templates/auth.html:914
+#: apprise_api/api/templates/base.html:1390
+#: apprise_api/api/templates/base.html:1392
+#: apprise_api/api/templates/base.html:1909
+#: apprise_api/api/templates/base.html:1910
+#: apprise_api/api/templates/base.html:1911
 #: apprise_api/api/templates/components/config_id_selector.html:34
 #: apprise_api/api/templates/components/config_id_selector.html:35
 #: apprise_api/api/templates/components/config_id_selector.html:36
-#: apprise_api/api/templates/config.html:4037
-#: apprise_api/api/templates/config.html:4038
-#: apprise_api/api/templates/config.html:4053
 #: apprise_api/api/templates/config_list.html:76
 #: apprise_api/api/templates/config_list.html:77
 #: apprise_api/api/templates/config_list.html:78
-#: apprise_api/api/templates/config_list.html:209
-#: apprise_api/api/templates/config_list.html:210
 #: apprise_api/api/templates/config_list.html:211
-#: apprise_api/api/templates/config_list.html:224
-#: apprise_api/api/templates/config_list.html:225
+#: apprise_api/api/templates/config_list.html:212
+#: apprise_api/api/templates/config_list.html:213
 #: apprise_api/api/templates/config_list.html:226
+#: apprise_api/api/templates/config_list.html:227
+#: apprise_api/api/templates/config_list.html:228
 #: apprise_api/api/templates/login.html:66
-#: apprise_api/api/templates/reminder_list.html:81
-#: apprise_api/api/templates/reminder_list.html:91
 msgid "Show Config ID"
 msgstr "Hiển Thị ID Cấu Hình"
 
 #: apprise_api/api/templates/auth.html:6
-#: apprise_api/api/templates/auth.html:632
-#: apprise_api/api/templates/auth.html:843
-#: apprise_api/api/templates/auth.html:862
-#: apprise_api/api/templates/base.html:1693
+#: apprise_api/api/templates/auth.html:675
+#: apprise_api/api/templates/auth.html:896
+#: apprise_api/api/templates/auth.html:915
+#: apprise_api/api/templates/base.html:1393
+#: apprise_api/api/templates/base.html:1912
 #: apprise_api/api/templates/components/config_id_selector.html:37
-#: apprise_api/api/templates/config.html:4053
 #: apprise_api/api/templates/config_list.html:79
-#: apprise_api/api/templates/config_list.html:212
-#: apprise_api/api/templates/config_list.html:227
+#: apprise_api/api/templates/config_list.html:214
+#: apprise_api/api/templates/config_list.html:229
 #: apprise_api/api/templates/login.html:67
-#: apprise_api/api/templates/reminder_list.html:92
 msgid "Hide Config ID"
 msgstr "Ẩn ID Cấu Hình"
 
 #: apprise_api/api/templates/auth.html:8
-#: apprise_api/api/templates/auth.html:558
-#: apprise_api/api/templates/base.html:302
+#: apprise_api/api/templates/auth.html:600
+#: apprise_api/api/templates/base.html:362
 msgid "Authentication"
 msgstr "Xác thực"
 
 #: apprise_api/api/templates/auth.html:8
 #: apprise_api/api/templates/auth_disabled.html:6
-#: apprise_api/api/templates/base.html:60
+#: apprise_api/api/templates/base.html:75
 #: apprise_api/api/templates/components/legal_footer.html:7
 #: apprise_api/api/templates/login.html:8
 msgid "Apprise API"
@@ -355,143 +356,148 @@ msgstr "Đặt đăng nhập và quyền cho ID Cấu Hình này."
 msgid "Explain Configuration Access Modes"
 msgstr "Giải Thích Các Chế Độ Truy Cập Cấu Hình"
 
-#: apprise_api/api/templates/auth.html:108
+#: apprise_api/api/templates/auth.html:115
 #, python-format
 msgid "Saved %(saved)s access is currently enforced as locked by the global configuration lock. It will return if the global lock is removed."
 msgstr "Đã Lưu %(saved)s quyền truy cập hiện đang bị khóa theo khóa cấu hình toàn cục. Nó sẽ trở lại nếu khóa toàn cục được gỡ bỏ."
 
-#: apprise_api/api/templates/auth.html:143
+#: apprise_api/api/templates/auth.html:150
 msgid "Generate New Credentials"
 msgstr "Tạo Thông Tin Đăng Nhập Mới"
 
-#: apprise_api/api/templates/auth.html:147
+#: apprise_api/api/templates/auth.html:154
 #, python-format
 msgid "Choose what to generate, then press %(dice)s."
 msgstr "Chọn mục cần tạo, rồi nhấn %(dice)s."
 
-#: apprise_api/api/templates/auth.html:152
+#: apprise_api/api/templates/auth.html:159
 msgid "Fields to Randomize"
 msgstr "Các Trường Cần Ngẫu Nhiên Hóa"
 
-#: apprise_api/api/templates/auth.html:165
-#: apprise_api/api/templates/auth.html:166
+#: apprise_api/api/templates/auth.html:172
+#: apprise_api/api/templates/auth.html:173
 msgid "Randomize the Selected Fields"
 msgstr "Ngẫu Nhiên Hóa Các Trường Được Chọn"
 
-#: apprise_api/api/templates/auth.html:176
-#: apprise_api/api/templates/config.html:2875
-#: apprise_api/api/templates/config.html:2882
-#: apprise_api/api/templates/config.html:2889
+#: apprise_api/api/templates/auth.html:183
+#: apprise_api/api/templates/config.html:2887
+#: apprise_api/api/templates/config.html:2894
+#: apprise_api/api/templates/config.html:2901
 msgid "Save"
 msgstr "Lưu"
 
-#: apprise_api/api/templates/auth.html:189
+#: apprise_api/api/templates/auth.html:196
 msgid "Reset Access"
 msgstr "Đặt Lại Quyền Truy Cập"
 
-#: apprise_api/api/templates/auth.html:202
-#: apprise_api/api/templates/auth.html:901
+#: apprise_api/api/templates/auth.html:209
+#: apprise_api/api/templates/auth.html:953
 msgid "Move Configuration"
 msgstr "Chuyển Cấu Hình"
 
-#: apprise_api/api/templates/auth.html:203
+#: apprise_api/api/templates/auth.html:210
 msgid "Transfer this configuration to a different Config ID."
 msgstr "Chuyển cấu hình này sang một ID Cấu hình khác."
 
-#: apprise_api/api/templates/auth.html:231
-#: apprise_api/api/templates/auth.html:232
+#: apprise_api/api/templates/auth.html:238
+#: apprise_api/api/templates/auth.html:239
 msgid "Randomize Destination Config ID"
 msgstr "Ngẫu Nhiên Hóa ID Cấu Hình Đích"
 
-#: apprise_api/api/templates/auth.html:241
-#: apprise_api/api/templates/auth.html:870
-#: apprise_api/api/templates/config_list.html:233
+#: apprise_api/api/templates/auth.html:248
+#: apprise_api/api/templates/auth.html:923
+#: apprise_api/api/templates/config_list.html:235
 msgid "Move"
 msgstr "Chuyển"
 
-#: apprise_api/api/templates/auth.html:260
+#: apprise_api/api/templates/auth.html:267
 msgid "Reminder Limits"
 msgstr "Giới hạn lời nhắc"
 
-#: apprise_api/api/templates/auth.html:261
+#: apprise_api/api/templates/auth.html:268
 msgid "How much this Config ID's user may save as reminders."
 msgstr "Người dùng của ID Cấu Hình này có thể lưu bao nhiêu lời nhắc."
 
-#: apprise_api/api/templates/auth.html:266
-#: apprise_api/api/templates/components/config_reminders_tab.html:16
+#: apprise_api/api/templates/auth.html:273
+#: apprise_api/api/templates/components/config_reminders_tab.html:17
 msgid "Reminders used"
 msgstr "Số lời nhắc đã dùng"
 
-#: apprise_api/api/templates/auth.html:267
-#: apprise_api/api/templates/components/config_reminders_tab.html:22
+#: apprise_api/api/templates/auth.html:274
+#: apprise_api/api/templates/components/config_reminders_tab.html:23
 msgid "Attachment space used"
 msgstr "Dung lượng đính kèm đã dùng"
 
-#: apprise_api/api/templates/auth.html:273
+#: apprise_api/api/templates/auth.html:280
 msgid "Most reminders"
 msgstr "Số lời nhắc tối đa"
 
-#: apprise_api/api/templates/auth.html:277
+#: apprise_api/api/templates/auth.html:284
 msgid "Attachment space (MB)"
 msgstr "Dung lượng đính kèm (MB)"
 
-#: apprise_api/api/templates/auth.html:281
+#: apprise_api/api/templates/auth.html:288
 msgid "Leave a field blank to use the server default. An attachment space of 0 turns uploads off."
 msgstr "Để trống một trường để dùng giá trị mặc định của máy chủ. Dung lượng đính kèm bằng 0 sẽ tắt tải tệp lên."
 
-#: apprise_api/api/templates/auth.html:285
+#: apprise_api/api/templates/auth.html:292
 msgid "Save Limits"
 msgstr "Lưu giới hạn"
 
-#: apprise_api/api/templates/auth.html:329
-#: apprise_api/api/templates/components/config_auth_status.html:8
+#: apprise_api/api/templates/auth.html:305
+#: apprise_api/api/templates/auth.html:1074
+msgid "Reset Limits"
+msgstr "Đặt lại giới hạn"
+
+#: apprise_api/api/templates/auth.html:346
+#: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "Admin Only"
 msgstr "Chỉ Quản Trị Viên"
 
-#: apprise_api/api/templates/auth.html:330
-#: apprise_api/api/templates/components/config_auth_status.html:7
+#: apprise_api/api/templates/auth.html:347
+#: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "Admin only: no configuration login is assigned."
 msgstr "Chỉ quản trị viên: không có đăng nhập cấu hình nào được gán."
 
-#: apprise_api/api/templates/auth.html:334
-#: apprise_api/api/templates/components/config_auth_status.html:7
+#: apprise_api/api/templates/auth.html:351
+#: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "Public: tagged notifications do not require a login."
 msgstr "Công Khai: thông báo được gắn thẻ không yêu cầu đăng nhập."
 
-#: apprise_api/api/templates/auth.html:338
-#: apprise_api/api/templates/components/config_auth_status.html:7
+#: apprise_api/api/templates/auth.html:355
+#: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "Locked: configuration content is restricted."
 msgstr "Bị Khóa: nội dung cấu hình bị hạn chế."
 
-#: apprise_api/api/templates/auth.html:342
-#: apprise_api/api/templates/components/config_auth_status.html:7
+#: apprise_api/api/templates/auth.html:359
+#: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "User: the configuration has its own login."
 msgstr "Người Dùng: cấu hình có đăng nhập riêng."
 
-#: apprise_api/api/templates/auth.html:346
-#: apprise_api/api/templates/components/config_auth_status.html:7
+#: apprise_api/api/templates/auth.html:363
+#: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "Disabled: only an administrator may use this configuration."
 msgstr "Vô Hiệu: chỉ có quản trị viên mới có thể sử dụng cấu hình này."
 
-#: apprise_api/api/templates/auth.html:349
-#: apprise_api/api/templates/components/config_auth_status.html:8
+#: apprise_api/api/templates/auth.html:366
+#: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "No Authorization"
 msgstr "Không có Ủy quyền"
 
-#: apprise_api/api/templates/auth.html:350
-#: apprise_api/api/templates/components/config_auth_status.html:7
+#: apprise_api/api/templates/auth.html:367
+#: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "No authorization is required."
 msgstr "Không cần ủy quyền."
 
-#: apprise_api/api/templates/auth.html:395
+#: apprise_api/api/templates/auth.html:418
 msgid "Configuration Access Modes"
 msgstr "Chế độ Truy cập Cấu hình"
 
-#: apprise_api/api/templates/auth.html:399
+#: apprise_api/api/templates/auth.html:422
 msgid "Mode"
 msgstr "Chế độ"
 
-#: apprise_api/api/templates/auth.html:399
+#: apprise_api/api/templates/auth.html:422
 #: apprise_api/api/templates/welcome.html:43
 #: apprise_api/api/templates/welcome.html:59
 #: apprise_api/api/templates/welcome.html:290
@@ -501,55 +507,56 @@ msgstr "Chế độ"
 msgid "Description"
 msgstr "Mô tả"
 
-#: apprise_api/api/templates/auth.html:401
+#: apprise_api/api/templates/auth.html:424
 msgid "Uses its own login to send notifications and to view and edit the configuration."
 msgstr "Dùng thông tin đăng nhập riêng để gửi thông báo và để xem, chỉnh sửa cấu hình."
 
-#: apprise_api/api/templates/auth.html:401
+#: apprise_api/api/templates/auth.html:424
 msgid "Its user also manages the reminders."
 msgstr "Người dùng của nó cũng quản lý các lời nhắc."
 
-#: apprise_api/api/templates/auth.html:402
+#: apprise_api/api/templates/auth.html:425
 msgid "Uses its own login to send tagged notifications and change its password. The configuration stays hidden."
 msgstr "Dùng thông tin đăng nhập riêng để gửi thông báo có gắn nhãn và đổi mật khẩu. Cấu hình vẫn được ẩn."
 
-#: apprise_api/api/templates/auth.html:402
-#: apprise_api/api/templates/auth.html:403
+#: apprise_api/api/templates/auth.html:425
+#: apprise_api/api/templates/auth.html:426
 msgid "Only an administrator manages reminders, and they still run."
 msgstr "Chỉ quản trị viên quản lý lời nhắc, và chúng vẫn được gửi."
 
-#: apprise_api/api/templates/auth.html:403
+#: apprise_api/api/templates/auth.html:426
 msgid "Anyone may send tagged notifications without a login. The configuration and stateless notifications stay protected."
 msgstr "Ai cũng có thể gửi thông báo có gắn nhãn mà không cần đăng nhập. Cấu hình và thông báo không trạng thái vẫn được bảo vệ."
 
-#: apprise_api/api/templates/auth.html:404
+#: apprise_api/api/templates/auth.html:427
 msgid "Only an administrator may use it. The configuration and login are kept."
 msgstr "Chỉ quản trị viên mới dùng được. Cấu hình và thông tin đăng nhập được giữ lại."
 
-#: apprise_api/api/templates/auth.html:404
+#: apprise_api/api/templates/auth.html:427
 msgid "Its reminders are kept, but none run or can be changed."
 msgstr "Các lời nhắc của nó được giữ lại, nhưng không lời nhắc nào chạy hoặc có thể thay đổi."
 
-#: apprise_api/api/templates/auth.html:406
+#: apprise_api/api/templates/auth.html:429
+#: apprise_api/api/templates/base.html:271
 #: apprise_api/api/templates/components/mobile_app_dialog.html:21
-#: apprise_api/api/templates/components/reminder_shared_script.html:447
+#: apprise_api/api/templates/components/reminder_shared_script.html:514
 msgid "Close"
 msgstr "Đóng"
 
-#: apprise_api/api/templates/auth.html:502
+#: apprise_api/api/templates/auth.html:540
 msgid "The passwords do not match."
 msgstr "Mật khẩu không khớp."
 
-#: apprise_api/api/templates/auth.html:529
-#: apprise_api/api/templates/auth.html:605
+#: apprise_api/api/templates/auth.html:566
+#: apprise_api/api/templates/auth.html:648
 msgid "Authentication could not be saved."
 msgstr "Không thể lưu xác thực."
 
-#: apprise_api/api/templates/auth.html:554
+#: apprise_api/api/templates/auth.html:596
 msgid "Copy Username, Password, and Config ID to Clipboard"
 msgstr "Sao chép Tên đăng nhập, Mật khẩu và ID Cấu hình vào Bộ nhớ tạm"
 
-#: apprise_api/api/templates/auth.html:555
+#: apprise_api/api/templates/auth.html:597
 #: apprise_api/api/templates/components/config_id_selector.html:68
 #: apprise_api/api/templates/components/config_id_selector.html:69
 #: apprise_api/api/templates/config_list.html:92
@@ -557,192 +564,190 @@ msgstr "Sao chép Tên đăng nhập, Mật khẩu và ID Cấu hình vào Bộ 
 msgid "Show Apprise Mobile Quick Config"
 msgstr "Hiển thị Apprise Mobile Cấu hình Nhanh"
 
-#: apprise_api/api/templates/auth.html:560
+#: apprise_api/api/templates/auth.html:602
 msgid "Configuration access saved."
 msgstr "Truy cập cấu hình đã được lưu."
 
-#: apprise_api/api/templates/auth.html:571
+#: apprise_api/api/templates/auth.html:613
 msgid "Username, password, and Config ID copied to clipboard"
 msgstr "Tên đăng nhập, mật khẩu và ID Cấu hình đã được sao chép vào bộ nhớ tạm"
 
-#: apprise_api/api/templates/auth.html:585
-#: apprise_api/api/templates/base.html:1297
+#: apprise_api/api/templates/auth.html:627
+#: apprise_api/api/templates/base.html:1515
 msgid "Scan with Apprise Mobile"
 msgstr "Quét bằng Apprise Mobile"
 
-#: apprise_api/api/templates/auth.html:588
+#: apprise_api/api/templates/auth.html:630
 msgid "This QR code contains the new password. Save it or share it securely now; the password cannot be shown again."
 msgstr "Mã QR này chứa mật khẩu mới. Hãy lưu hoặc chia sẻ mã một cách an toàn ngay bây giờ; mật khẩu sẽ không thể hiển thị lại."
 
-#: apprise_api/api/templates/auth.html:592
-#: apprise_api/api/templates/base.html:1308
+#: apprise_api/api/templates/auth.html:634
+#: apprise_api/api/templates/base.html:1526
+#: apprise_api/api/templates/config.html:3207
+#: apprise_api/api/templates/details.html:206
+msgid "Apprise URL"
+msgstr "URL Apprise"
+
+#: apprise_api/api/templates/auth.html:635
+#: apprise_api/api/templates/base.html:1527
 #: apprise_api/api/tests/test_localization.py:441
 msgid "Show Complete URL"
 msgstr "Hiển thị Toàn bộ URL"
 
-#: apprise_api/api/templates/auth.html:593
-#: apprise_api/api/templates/base.html:1309
+#: apprise_api/api/templates/auth.html:636
+#: apprise_api/api/templates/base.html:1528
 msgid "Hide Complete URL"
 msgstr "Ẩn Toàn bộ URL"
 
-#: apprise_api/api/templates/auth.html:594
-#: apprise_api/api/templates/base.html:1310
-#: apprise_api/api/templates/config.html:2510
+#: apprise_api/api/templates/auth.html:637
+#: apprise_api/api/templates/base.html:1529
 msgid "Copy URL to Clipboard"
 msgstr "Sao chép URL vào Bộ nhớ tạm"
 
-#: apprise_api/api/templates/config.html:2515
-msgid "Copy Full URL (Includes Credentials)"
-msgstr "Sao chép URL đầy đủ (bao gồm thông tin xác thực)"
-
-#: apprise_api/api/templates/auth.html:595
-#: apprise_api/api/templates/base.html:1311
+#: apprise_api/api/templates/auth.html:638
+#: apprise_api/api/templates/base.html:1530
 msgid "Apprise Mobile URL copied to clipboard"
 msgstr "Apprise Mobile URL đã được sao chép vào bộ nhớ tạm"
 
-#: apprise_api/api/templates/auth.html:596
-#: apprise_api/api/templates/base.html:1312
+#: apprise_api/api/templates/auth.html:639
+#: apprise_api/api/templates/base.html:1531
 msgid "This URL is too long to encode as a QR code. Use the copy button above instead."
 msgstr "URL này quá dài để mã hóa thành mã QR. Hãy sử dụng nút sao chép phía trên thay vì."
 
-#: apprise_api/api/templates/auth.html:617
+#: apprise_api/api/templates/auth.html:660
 msgid "Reset Access or Configuration?"
 msgstr "Đặt lại Truy cập hoặc Cấu hình?"
 
-#: apprise_api/api/templates/auth.html:623
+#: apprise_api/api/templates/auth.html:666
 msgid "Configuration ID"
 msgstr "Mã cấu hình"
 
-#: apprise_api/api/templates/auth.html:646
+#: apprise_api/api/templates/auth.html:689
 msgid "Reset Configuration"
 msgstr "Đặt lại cấu hình"
 
-#: apprise_api/api/templates/auth.html:647
+#: apprise_api/api/templates/auth.html:690
 msgid "Also permanently remove its saved notification configuration."
 msgstr "Xóa vĩnh viễn cấu hình thông báo đã lưu."
 
-#: apprise_api/api/templates/auth.html:661
+#: apprise_api/api/templates/auth.html:704
 msgid "Keep Reminders"
 msgstr "Giữ lời nhắc"
 
-#: apprise_api/api/templates/auth.html:662
+#: apprise_api/api/templates/auth.html:705
 msgid "Hand the reminders this user added to the administrator instead of removing them."
 msgstr "Giao các lời nhắc do người dùng này thêm cho quản trị viên thay vì xóa chúng."
 
-#: apprise_api/api/templates/auth.html:670
-#: apprise_api/api/templates/auth.html:687
+#: apprise_api/api/templates/auth.html:713
+#: apprise_api/api/templates/auth.html:732
 msgid "Reset Access and Configuration"
 msgstr "Đặt lại quyền truy cập và cấu hình"
 
-#: apprise_api/api/templates/auth.html:671
-#: apprise_api/api/templates/auth.html:871
-#: apprise_api/api/templates/base.html:1380
-#: apprise_api/api/templates/components/reminder_shared_script.html:523
-#: apprise_api/api/templates/config.html:529
+#: apprise_api/api/templates/auth.html:714
+#: apprise_api/api/templates/auth.html:924
+#: apprise_api/api/templates/auth.html:1075
+#: apprise_api/api/templates/base.html:1599
+#: apprise_api/api/templates/components/reminder_shared_script.html:590
+#: apprise_api/api/templates/config.html:543
 #: apprise_api/api/templates/config_list.html:160
-#: apprise_api/api/templates/config_list.html:234
+#: apprise_api/api/templates/config_list.html:236
 msgid "Cancel"
 msgstr "Hủy"
 
-#: apprise_api/api/templates/auth.html:684
+#: apprise_api/api/templates/auth.html:729
 msgid "This will reset the user access and permanently remove the saved configuration of:"
 msgstr "Thao tác này sẽ đặt lại quyền truy cập người dùng và xóa vĩnh viễn cấu hình đã lưu của:"
 
-#: apprise_api/api/templates/auth.html:685
+#: apprise_api/api/templates/auth.html:730
 msgid "This will reset only the user access currently associated with this configuration:"
 msgstr "Điều này chỉ sẽ đặt lại quyền truy cập của người dùng hiện đang liên kết với cấu hình này:"
 
-#: apprise_api/api/templates/auth.html:688
+#: apprise_api/api/templates/auth.html:733
 msgid "Reset User Access"
 msgstr "Đặt lại quyền truy cập người dùng"
 
-#: apprise_api/api/templates/auth.html:737
+#: apprise_api/api/templates/auth.html:782
 msgid "The access and configuration could not be reset."
 msgstr "Không thể đặt lại quyền truy cập và cấu hình."
 
-#: apprise_api/api/templates/auth.html:738
-#: apprise_api/api/templates/auth.html:775
+#: apprise_api/api/templates/auth.html:783
+#: apprise_api/api/templates/auth.html:821
 msgid "Configuration access could not be reset."
 msgstr "Không thể đặt lại quyền truy cập cấu hình."
 
-#: apprise_api/api/templates/auth.html:766
+#: apprise_api/api/templates/auth.html:812
 msgid "Configuration Reset"
 msgstr "Đặt lại cấu hình"
 
-#: apprise_api/api/templates/auth.html:767
+#: apprise_api/api/templates/auth.html:813
 msgid "Authentication Reset"
 msgstr "Đặt lại xác thực"
 
-#: apprise_api/api/templates/auth.html:769
+#: apprise_api/api/templates/auth.html:815
 msgid "The user access and saved configuration were removed."
 msgstr "Quyền truy cập của người dùng và cấu hình đã lưu đã bị xóa."
 
-#: apprise_api/api/templates/auth.html:770
+#: apprise_api/api/templates/auth.html:816
 msgid "The user access was removed. The saved configuration was kept."
 msgstr "Quyền truy cập của người dùng đã bị xóa. Cấu hình đã lưu được giữ lại."
 
-#: apprise_api/api/templates/auth.html:821
-#: apprise_api/api/templates/config_list.html:255
+#: apprise_api/api/templates/auth.html:874
+#: apprise_api/api/templates/config_list.html:257
 msgid "A destination configuration ID is required."
 msgstr "Cần có một ID cấu hình đích."
 
-#: apprise_api/api/templates/auth.html:828
+#: apprise_api/api/templates/auth.html:881
 msgid "Move Configuration?"
 msgstr "Chuyển cấu hình?"
 
-#: apprise_api/api/templates/auth.html:831
+#: apprise_api/api/templates/auth.html:884
 msgid "Confirm that you want to move this configuration:"
 msgstr "Xác nhận rằng bạn muốn chuyển cấu hình này:"
 
-#: apprise_api/api/templates/auth.html:834
+#: apprise_api/api/templates/auth.html:887
 msgid "From Config ID"
 msgstr "Từ ID Cấu Hình"
 
-#: apprise_api/api/templates/auth.html:849
+#: apprise_api/api/templates/auth.html:902
 msgid "Move To"
 msgstr "Chuyển Đến"
 
-#: apprise_api/api/templates/auth.html:853
+#: apprise_api/api/templates/auth.html:906
 msgid "To Config ID"
 msgstr "Đến ID Cấu Hình"
 
-#: apprise_api/api/templates/auth.html:893
-#: apprise_api/api/templates/auth.html:914
-#: apprise_api/api/templates/config_list.html:268
-#: apprise_api/api/templates/config_list.html:274
+#: apprise_api/api/templates/auth.html:945
+#: apprise_api/api/templates/auth.html:966
+#: apprise_api/api/templates/config_list.html:270
+#: apprise_api/api/templates/config_list.html:276
 msgid "The configuration could not be moved."
 msgstr "Không thể di chuyển cấu hình."
 
-#: apprise_api/api/templates/auth.html:902
+#: apprise_api/api/templates/auth.html:954
 msgid "Configuration moved successfully."
 msgstr "Cấu hình đã được di chuyển thành công."
 
-#: apprise_api/api/templates/auth.html:979
-#: apprise_api/api/templates/auth.html:986 apprise_api/api/views.py:7237
-msgid "The limits could not be saved"
-msgstr "Không thể lưu các giới hạn"
-
-#: apprise_api/api/templates/auth.html:983
+#: apprise_api/api/templates/auth.html:1064
 msgid "Limits saved."
 msgstr "Đã lưu giới hạn."
 
-#: apprise_api/api/templates/auth.html:305
-msgid "Reset Limits"
-msgstr "Đặt lại giới hạn"
+#: apprise_api/api/templates/auth.html:1064 apprise_api/api/views.py:7584
+msgid "The limits could not be saved"
+msgstr "Không thể lưu các giới hạn"
 
-#: apprise_api/api/templates/auth.html:1064
+#: apprise_api/api/templates/auth.html:1070
 msgid "Reset Limits?"
 msgstr "Đặt lại giới hạn?"
 
-#: apprise_api/api/templates/auth.html:1065
+#: apprise_api/api/templates/auth.html:1071
 msgid "The reminder limits for this Config ID go back to the server defaults."
 msgstr "Giới hạn nhắc nhở của ID cấu hình này trở về giá trị mặc định của máy chủ."
 
-#: apprise_api/api/templates/auth.html:1075
+#: apprise_api/api/templates/auth.html:1081
 msgid "Limits reset."
 msgstr "Đã đặt lại giới hạn."
 
-#: apprise_api/api/templates/auth.html:1076
+#: apprise_api/api/templates/auth.html:1082
 msgid "The limits could not be reset."
 msgstr "Không thể đặt lại giới hạn."
 
@@ -755,369 +760,364 @@ msgstr "Không Yêu Cầu Xác Thực"
 msgid "No authentication is required for this hosted version of Apprise."
 msgstr "Không yêu cầu xác thực cho phiên bản lưu trữ này của Apprise."
 
-#: apprise_api/api/templates/base.html:67
+#: apprise_api/api/templates/base.html:82
 msgid "Administrator Credentials"
 msgstr "Thông Tin Đăng Nhập Quản Trị"
 
-#: apprise_api/api/templates/base.html:68
+#: apprise_api/api/templates/base.html:83
 msgid "This configuration has no assigned user. As a result, the QR code will use the administrator account."
 msgstr "Cấu hình này không có người dùng được chỉ định. Do đó, mã QR sẽ sử dụng tài khoản quản trị."
 
-#: apprise_api/api/templates/base.html:92
+#: apprise_api/api/templates/base.html:107
 msgid "APPRISE LIBRARY"
 msgstr "APPRISE LIBRARY"
 
-#: apprise_api/api/templates/base.html:100
-#: apprise_api/api/templates/base.html:104
-#: apprise_api/api/templates/base.html:105
+#: apprise_api/api/templates/base.html:115
+#: apprise_api/api/templates/base.html:119
+#: apprise_api/api/templates/base.html:120
 #: apprise_api/api/tests/test_localization.py:376
 msgid "Language"
 msgstr "Ngôn ngữ"
 
-#: apprise_api/api/templates/base.html:116
+#: apprise_api/api/templates/base.html:131
 msgid "Apply"
 msgstr "Áp dụng"
 
-#: apprise_api/api/templates/base.html:122
+#: apprise_api/api/templates/base.html:137
 msgid "API HEALTH"
 msgstr "API HEALTH"
 
-#: apprise_api/api/templates/base.html:151
+#: apprise_api/api/templates/base.html:166
 msgid "GitHub"
 msgstr "GitHub"
 
-#: apprise_api/api/templates/base.html:161
+#: apprise_api/api/templates/base.html:176
 msgid "Discord"
 msgstr "Discord"
 
-#: apprise_api/api/templates/base.html:171
+#: apprise_api/api/templates/base.html:186
 msgid "Reddit"
 msgstr "Reddit"
 
-#: apprise_api/api/templates/base.html:180
+#: apprise_api/api/templates/base.html:195
 msgid "Open Apprise Mobile app information"
 msgstr "Mở thông tin ứng dụng Apprise Mobile"
 
-#: apprise_api/api/templates/base.html:182
+#: apprise_api/api/templates/base.html:197
 msgid "Apprise Mobile"
 msgstr "Apprise Mobile"
 
-#: apprise_api/api/templates/base.html:193
-msgid "Toggle light / dark theme"
-msgstr "Chuyển đổi giao diện sáng / tối"
-
-#: apprise_api/api/templates/base.html:206
+#: apprise_api/api/templates/base.html:204
 msgid "Privacy Mode: On"
 msgstr "Chế độ riêng tư: Bật"
 
-#: apprise_api/api/templates/base.html:207
+#: apprise_api/api/templates/base.html:205
 msgid "Privacy Mode: Off"
 msgstr "Chế độ riêng tư: Tắt"
 
-#: apprise_api/api/templates/base.html:869
-msgid "Privacy Mode is off. Config IDs and other hidden values are now shown in this browser."
-msgstr "Chế độ riêng tư đang tắt. ID cấu hình và các giá trị ẩn khác giờ được hiển thị trong trình duyệt này."
+#: apprise_api/api/templates/base.html:223
+msgid "Toggle light / dark theme"
+msgstr "Chuyển đổi giao diện sáng / tối"
 
-#: apprise_api/api/templates/base.html:870
-msgid "Privacy Mode is on. Config IDs and other values stay hidden until you show them."
-msgstr "Chế độ riêng tư đang bật. ID cấu hình và các giá trị khác vẫn được ẩn cho đến khi bạn hiển thị chúng."
-
-#: apprise_api/api/templates/base.html:205
+#: apprise_api/api/templates/base.html:236
 msgid "Open Authentication Settings"
 msgstr "Mở Cài đặt Xác thực"
 
-#: apprise_api/api/templates/base.html:215
-#: apprise_api/api/templates/base.html:217
+#: apprise_api/api/templates/base.html:246
+#: apprise_api/api/templates/base.html:248
 msgid "Logout"
 msgstr "Đăng xuất"
 
-#: apprise_api/api/templates/base.html:238
-msgid "If Apprise has been useful to you, please consider supporting its development."
-msgstr "Nếu Apprise hữu ích cho bạn, vui lòng xem xét hỗ trợ phát triển của nó."
-
-#: apprise_api/api/templates/base.html:304
-msgid "Manage your Apprise configuration and reminders on this server, and send notifications with attachments, from your phone or tablet with the Apprise Mobile companion app."
-msgstr "Quản lý cấu hình và lời nhắc Apprise trên máy chủ này, và gửi thông báo kèm tệp đính kèm, từ điện thoại hoặc máy tính bảng bằng ứng dụng đồng hành Apprise Mobile."
-
-#: apprise_api/api/templates/base.html:306
-msgid "Check it out"
-msgstr "Xem ngay"
-
-#: apprise_api/api/templates/base.html:242
-msgid "GitHub Sponsors"
-msgstr "GitHub Nhà tài trợ"
-
-#: apprise_api/api/templates/base.html:246
-msgid "PayPal"
-msgstr "PayPal"
-
-#: apprise_api/api/templates/base.html:250
-msgid "Dismiss"
-msgstr "Đóng"
-
-#: apprise_api/api/templates/base.html:260
-#: apprise_api/api/templates/base.html:261
+#: apprise_api/api/templates/base.html:270
 msgid "Open Navigation Menu"
 msgstr "Mở Menu Điều hướng"
 
-#: apprise_api/api/templates/base.html:275
-msgid "Navigation"
-msgstr "Điều hướng"
+#: apprise_api/api/templates/base.html:297
+msgid "If Apprise has been useful to you, please consider supporting its development."
+msgstr "Nếu Apprise hữu ích cho bạn, vui lòng xem xét hỗ trợ phát triển của nó."
 
-#: apprise_api/api/templates/base.html:278
+#: apprise_api/api/templates/base.html:301
+msgid "GitHub Sponsors"
+msgstr "GitHub Nhà tài trợ"
+
+#: apprise_api/api/templates/base.html:305
+msgid "PayPal"
+msgstr "PayPal"
+
+#: apprise_api/api/templates/base.html:309
+#: apprise_api/api/templates/base.html:327
+msgid "Dismiss"
+msgstr "Đóng"
+
+#: apprise_api/api/templates/base.html:323
+msgid "Manage your Apprise configuration and reminders on this server, and send notifications with attachments, from your phone or tablet with the Apprise Mobile companion app."
+msgstr "Quản lý cấu hình và lời nhắc Apprise trên máy chủ này, và gửi thông báo kèm tệp đính kèm, từ điện thoại hoặc máy tính bảng bằng ứng dụng đồng hành Apprise Mobile."
+
+#: apprise_api/api/templates/base.html:325
+msgid "Check it out"
+msgstr "Xem ngay"
+
+#: apprise_api/api/templates/base.html:338
 msgid "Site Controls"
 msgstr "Điều khiển Trang"
 
-#: apprise_api/api/templates/base.html:285
+#: apprise_api/api/templates/base.html:345
 msgid "Configuration Manager"
 msgstr "Trình quản lý Cấu hình"
 
-#: apprise_api/api/templates/base.html:292
-#: apprise_api/api/templates/base.html:1668
+#: apprise_api/api/templates/base.html:352
+#: apprise_api/api/templates/base.html:1887
 msgid "New Configuration"
 msgstr "Cấu hình Mới"
 
-#: apprise_api/api/templates/base.html:310
+#: apprise_api/api/templates/base.html:370
 #: apprise_api/api/templates/config_list.html:8
 #: apprise_api/api/templates/reminder_list.html:47
 msgid "Configuration List"
 msgstr "Danh sách Cấu hình"
 
-#: apprise_api/api/templates/base.html:320
+#: apprise_api/api/templates/base.html:380
 #: apprise_api/api/templates/reminder_list.html:10
 msgid "Reminder List"
 msgstr "Danh sách lời nhắc"
 
-#: apprise_api/api/templates/base.html:328
+#: apprise_api/api/templates/base.html:388
 #: apprise_api/api/templates/details.html:24
 msgid "Available Services"
 msgstr "Dịch vụ có sẵn"
 
-#: apprise_api/api/templates/base.html:332
+#: apprise_api/api/templates/base.html:392
 msgid "Docs & Tools"
 msgstr "Tài liệu & Công cụ"
 
-#: apprise_api/api/templates/base.html:341
+#: apprise_api/api/templates/base.html:401
 msgid "Notification Services"
 msgstr "Dịch vụ Thông báo"
 
-#: apprise_api/api/templates/base.html:350
+#: apprise_api/api/templates/base.html:410
 msgid "Configuration Help"
 msgstr "Trợ giúp Cấu hình"
 
-#: apprise_api/api/templates/base.html:359
+#: apprise_api/api/templates/base.html:419
 msgid "Documentation"
 msgstr "Tài liệu"
 
-#: apprise_api/api/templates/base.html:368
+#: apprise_api/api/templates/base.html:428
 #: apprise_api/api/templates/config.html:8
-#: apprise_api/api/templates/config.html:371
-#: apprise_api/api/templates/config.html:373
+#: apprise_api/api/templates/config.html:372
+#: apprise_api/api/templates/config.html:374
 #: apprise_api/api/templates/details.html:169
 msgid "Apprise URL Builder"
 msgstr "Apprise URL Trình Tạo"
 
-#: apprise_api/api/templates/base.html:374
+#: apprise_api/api/templates/base.html:434
+msgid "Manage your Apprise configuration on this server from your phone or tablet"
+msgstr "Quản lý cấu hình Apprise của bạn trên máy chủ này từ điện thoại hoặc máy tính bảng"
+
+#: apprise_api/api/templates/base.html:438
 #: apprise_api/api/templates/components/mobile_app_dialog.html:15
 #: apprise_api/api/templates/login.html:88
 msgid "Get Apprise Mobile"
 msgstr "Lấy Apprise Mobile"
 
-#: apprise_api/api/templates/base.html:415
-msgid "Manage your Apprise configuration on this server from your phone or tablet"
-msgstr "Quản lý cấu hình Apprise của bạn trên máy chủ này từ điện thoại hoặc máy tính bảng"
-
-#: apprise_api/api/templates/base.html:377
+#: apprise_api/api/templates/base.html:441
 msgid "Support Development"
 msgstr "Hỗ trợ Phát triển"
 
-#: apprise_api/api/templates/base.html:386
+#: apprise_api/api/templates/base.html:450
 msgid "Buy Developer A Coffee"
 msgstr "Mua một ly cà phê cho Nhà phát triển"
 
-#: apprise_api/api/templates/base.html:395
+#: apprise_api/api/templates/base.html:459
 msgid "Sponsor Apprise Development"
 msgstr "Tài trợ cho Apprise Phát triển"
 
-#: apprise_api/api/templates/base.html:406
+#: apprise_api/api/templates/base.html:474
 msgid "Apprise Health Check Failed"
 msgstr "Apprise Kiểm tra Sức khỏe Thất bại"
 
-#: apprise_api/api/templates/base.html:407
+#: apprise_api/api/templates/base.html:475
 msgid "The following issues have been detected with your Apprise instance:"
 msgstr "Các vấn đề sau đã được phát hiện với phiên bản Apprise của bạn:"
 
-#: apprise_api/api/templates/base.html:414
+#: apprise_api/api/templates/base.html:482
 msgid "Notification Delivery Disabled"
 msgstr "Giao tiếp Thông báo Bị Vô hiệu hóa"
 
-#: apprise_api/api/templates/base.html:417
+#: apprise_api/api/templates/base.html:485
 msgid "Both stateless notifications and persistent storage are disabled. An administrator must enable at least one mode before this server can deliver notifications."
 msgstr "Cả thông báo vô trạng thái và lưu trữ lâu dài đều bị vô hiệu hóa. Một quản trị viên phải bật ít nhất một chế độ trước khi máy chủ này có thể gửi thông báo."
 
-#: apprise_api/api/templates/base.html:425
+#: apprise_api/api/templates/base.html:493
 msgid "Configuration Write Failure"
 msgstr "Lỗi Ghi Cấu hình"
 
-#: apprise_api/api/templates/base.html:427
+#: apprise_api/api/templates/base.html:495
 msgid "Apprise can not write new configuration information to the directory:"
 msgstr "Apprise không thể ghi thông tin cấu hình mới vào thư mục:"
 
-#: apprise_api/api/templates/base.html:429
-#: apprise_api/api/templates/base.html:453
+#: apprise_api/api/templates/base.html:497
+#: apprise_api/api/templates/base.html:521
 msgid "Path copied to clipboard"
 msgstr "Đã sao chép đường dẫn vào khay nhớ tạm"
 
-#: apprise_api/api/templates/base.html:434
-#: apprise_api/api/templates/base.html:458
+#: apprise_api/api/templates/base.html:502
+#: apprise_api/api/templates/base.html:526
 msgid "<em>Note:</em> If this is the expected behavior, pre-set the environment variable shown below and reload your Apprise instance."
 msgstr "<em>Lưu ý:</em> Nếu đây là hành vi mong đợi, hãy thiết lập biến môi trường được hiển thị bên dưới và tải lại phiên bản Apprise của bạn."
 
-#: apprise_api/api/templates/base.html:437
-#: apprise_api/api/templates/base.html:461
+#: apprise_api/api/templates/base.html:505
+#: apprise_api/api/templates/base.html:529
 msgid "Environment variable copied to clipboard"
 msgstr "Biến môi trường đã được sao chép vào clipboard"
 
-#: apprise_api/api/templates/base.html:447
+#: apprise_api/api/templates/base.html:515
 msgid "Attachment Temporary Storage Write Failure"
 msgstr "Lỗi Ghi Bộ Nhớ Tạm Thời Đính Kèm"
 
-#: apprise_api/api/templates/base.html:450
+#: apprise_api/api/templates/base.html:518
 msgid "Apprise can not circulate attachments (if provided) due to not having write access to the directory:"
 msgstr "Apprise không thể lưu chuyển các tệp đính kèm (nếu có) do không có quyền ghi vào thư mục:"
 
-#: apprise_api/api/templates/base.html:468
-#: apprise_api/api/templates/config.html:3399
+#: apprise_api/api/templates/base.html:536
+#: apprise_api/api/templates/config.html:3411
 msgid "More Details"
 msgstr "Thêm Chi Tiết"
 
-#: apprise_api/api/templates/base.html:471
+#: apprise_api/api/templates/base.html:539
 msgid "Under most circumstances, the issue(s) identified here are usually related to permission issues. Make sure you set the correct <code>PUID</code> and <code>GUID</code> to reflect the permissions you wish Apprise to utilize when it is reading and writing its files. In addition to this, you may need to make sure the permissions are set correctly on the directories you mapped them too."
 msgstr "Trong hầu hết các trường hợp, vấn đề được xác định ở đây thường liên quan đến các vấn đề về quyền. Hãy chắc chắn rằng bạn đã đặt <code>PUID</code> và <code>GUID</code> đúng để phản ánh các quyền mà bạn muốn Apprise sử dụng khi nó đọc và ghi các tập tin của mình. Ngoài ra, bạn có thể cần đảm bảo các quyền được thiết lập đúng trên các thư mục mà bạn đã ánh xạ tới."
 
-#: apprise_api/api/templates/base.html:474
+#: apprise_api/api/templates/base.html:542
 msgid "The issue(s) identified here can also be associated with SELinux. You may wish to rule out SELinux by temporarily disabling it with:"
 msgstr "Các vấn đề được xác định ở đây cũng có thể liên quan đến SELinux. Bạn có thể muốn loại trừ SELinux bằng cách tạm thời vô hiệu hóa nó với:"
 
-#: apprise_api/api/templates/base.html:477
-#: apprise_api/api/templates/base.html:483
-#: apprise_api/api/templates/config.html:3958
+#: apprise_api/api/templates/base.html:545
+#: apprise_api/api/templates/base.html:551
+#: apprise_api/api/templates/config.html:3970
 msgid "Command copied to clipboard"
 msgstr "Lệnh đã được sao chép vào khay nhớ tạm"
 
-#: apprise_api/api/templates/base.html:481
+#: apprise_api/api/templates/base.html:549
 msgid "You can always re-enable it with:"
 msgstr "Bạn luôn có thể kích hoạt lại nó với:"
 
-#: apprise_api/api/templates/base.html:781
+#: apprise_api/api/templates/base.html:878
+msgid "Privacy Mode is off. Config IDs and other hidden values are now shown in this browser."
+msgstr "Chế độ riêng tư đang tắt. ID cấu hình và các giá trị ẩn khác giờ được hiển thị trong trình duyệt này."
+
+#: apprise_api/api/templates/base.html:879
+msgid "Privacy Mode is on. Config IDs and other values stay hidden until you show them."
+msgstr "Chế độ riêng tư đang bật. ID cấu hình và các giá trị khác vẫn được ẩn cho đến khi bạn hiển thị chúng."
+
+#: apprise_api/api/templates/base.html:893
 msgid "Log Out?"
 msgstr "Đăng xuất?"
 
-#: apprise_api/api/templates/base.html:782
+#: apprise_api/api/templates/base.html:894
 msgid "Are you sure you wish to log out?"
 msgstr "Bạn có chắc muốn đăng xuất không?"
 
-#: apprise_api/api/templates/base.html:784
-#: apprise_api/api/templates/base.html:1711
+#: apprise_api/api/templates/base.html:896
+#: apprise_api/api/templates/base.html:1930
 msgid "Yes"
 msgstr "Có"
 
-#: apprise_api/api/templates/base.html:785
-#: apprise_api/api/templates/base.html:1712
+#: apprise_api/api/templates/base.html:897
+#: apprise_api/api/templates/base.html:1931
 msgid "No"
 msgstr "Không"
 
-#: apprise_api/api/templates/base.html:1040
+#: apprise_api/api/templates/base.html:1203
 msgid "Abort Current Task?"
 msgstr "Hủy tác vụ hiện tại?"
 
-#: apprise_api/api/templates/base.html:1041
+#: apprise_api/api/templates/base.html:1204
 msgid "Are you sure you wish to abort the current task?"
 msgstr "Bạn có chắc muốn hủy tác vụ hiện tại không?"
 
-#: apprise_api/api/templates/base.html:1044
+#: apprise_api/api/templates/base.html:1207
 msgid "Abort Task"
 msgstr "Hủy tác vụ"
 
-#: apprise_api/api/templates/base.html:1045
+#: apprise_api/api/templates/base.html:1208
 msgid "Keep Running"
 msgstr "Tiếp tục chạy"
 
-#: apprise_api/api/templates/base.html:1179
-#: apprise_api/api/templates/base.html:1180
-#: apprise_api/api/templates/base.html:1181
+#: apprise_api/api/templates/base.html:1345
+#: apprise_api/api/templates/base.html:1346
+#: apprise_api/api/templates/base.html:1347
 msgid "Show Value"
 msgstr "Hiện Giá trị"
 
-#: apprise_api/api/templates/base.html:1182
+#: apprise_api/api/templates/base.html:1348
 msgid "Hide Value"
 msgstr "Ẩn Giá trị"
 
-#: apprise_api/api/templates/base.html:1202
-#: apprise_api/api/templates/config.html:4024
-#: apprise_api/api/templates/config.html:4047
+#: apprise_api/api/templates/base.html:1376
+#: apprise_api/api/templates/config.html:4040
 #: apprise_api/api/templates/config_list.html:68
-#: apprise_api/api/templates/reminder_list.html:88
+#: apprise_api/api/templates/reminder_list.html:86
 msgid "Config ID hidden"
 msgstr "ID cấu hình bị ẩn"
 
-#: apprise_api/api/templates/base.html:1264
+#: apprise_api/api/templates/base.html:1482
 msgid "Config ID copied to clipboard"
 msgstr "ID cấu hình đã được sao chép vào bàn phím"
 
-#: apprise_api/api/templates/base.html:1289
-#: apprise_api/api/templates/base.html:1317
+#: apprise_api/api/templates/base.html:1507
+#: apprise_api/api/templates/base.html:1536
 msgid "The Apprise Mobile QR code could not be generated."
 msgstr "Mã QR Apprise Mobile không thể được tạo."
 
-#: apprise_api/api/templates/base.html:1316
+#: apprise_api/api/templates/base.html:1535
 msgid "Apprise Mobile Quick Config"
 msgstr "Apprise Mobile Cấu hình Nhanh"
 
-#: apprise_api/api/templates/base.html:1364
-#: apprise_api/api/templates/base.html:1733
+#: apprise_api/api/templates/base.html:1583
+#: apprise_api/api/templates/base.html:1952
 msgid "Enter a valid Config ID before continuing."
 msgstr "Nhập một ID cấu hình hợp lệ trước khi tiếp tục."
 
-#: apprise_api/api/templates/base.html:1375
+#: apprise_api/api/templates/base.html:1594
 msgid "Open Configuration"
 msgstr "Mở Cấu hình"
 
-#: apprise_api/api/templates/base.html:1376
+#: apprise_api/api/templates/base.html:1595
 msgid "This opens a different Config ID. Any unsaved changes on this page will be lost."
 msgstr "Điều này mở một ID cấu hình khác. Bất kỳ thay đổi nào chưa lưu trên trang này sẽ bị mất."
 
-#: apprise_api/api/templates/base.html:1379
+#: apprise_api/api/templates/base.html:1598
 msgid "Continue"
 msgstr "Tiếp tục"
 
-#: apprise_api/api/templates/base.html:1606
-#: apprise_api/api/templates/base.html:1626
+#: apprise_api/api/templates/base.html:1825
+#: apprise_api/api/templates/base.html:1845
 msgid "Unable to reach the Apprise API status endpoint."
 msgstr "Không thể kết nối với điểm cuối trạng thái Apprise API."
 
-#: apprise_api/api/templates/base.html:1612
+#: apprise_api/api/templates/base.html:1831
 msgid "Notification delivery is disabled. Enable stateless notifications or persistent storage to resume service."
 msgstr "Việc gửi thông báo đã bị tắt. Bật thông báo không trạng thái hoặc lưu trữ dữ liệu liên tục để tiếp tục dịch vụ."
 
-#: apprise_api/api/templates/base.html:1671
+#: apprise_api/api/templates/base.html:1890
 msgid "Choose a new Config ID. You can edit it or generate another before continuing."
 msgstr "Chọn một ID Cấu hình mới. Bạn có thể chỉnh sửa nó hoặc tạo cái khác trước khi tiếp tục."
 
-#: apprise_api/api/templates/base.html:1684
+#: apprise_api/api/templates/base.html:1903
 msgid "New Config ID"
 msgstr "ID Cấu hình mới"
 
-#: apprise_api/api/templates/base.html:1700
-#: apprise_api/api/templates/base.html:1701
+#: apprise_api/api/templates/base.html:1919
+#: apprise_api/api/templates/base.html:1920
 msgid "Generate Another Config ID"
 msgstr "Tạo ID Cấu hình khác"
 
-#: apprise_api/api/templates/base.html:1706
+#: apprise_api/api/templates/base.html:1925
 msgid "Do you wish to open this configuration?"
 msgstr "Bạn có muốn mở cấu hình này không?"
 
-#: apprise_api/api/templates/base.html:1776
+#: apprise_api/api/templates/base.html:1995
 #: apprise_api/api/templates/welcome.html:1051
 msgid "Copied to clipboard"
 msgstr "Đã sao chép vào clipboard"
@@ -1169,14 +1169,14 @@ msgid "Copy Config ID to Clipboard"
 msgstr "Sao chép ID Cấu hình vào Clipboard"
 
 #: apprise_api/api/templates/components/config_reminders.html:15
-#: apprise_api/api/templates/components/config_reminders_script.html:2342
-#: apprise_api/api/views.py:5353
+#: apprise_api/api/templates/components/config_reminders_script.html:2589
+#: apprise_api/api/views.py:5556
 msgid "Reminder"
 msgstr "Lời nhắc"
 
 #: apprise_api/api/templates/components/config_reminders.html:30
-#: apprise_api/api/templates/config.html:1186
-#: apprise_api/api/templates/details.html:753
+#: apprise_api/api/templates/config.html:1213
+#: apprise_api/api/templates/details.html:783
 msgid "Name"
 msgstr "Tên"
 
@@ -1193,7 +1193,7 @@ msgid "A holiday"
 msgstr "Một ngày lễ"
 
 #: apprise_api/api/templates/components/config_reminders.html:46
-#: apprise_api/api/templates/config.html:343
+#: apprise_api/api/templates/config.html:344
 msgid "Timezone"
 msgstr "Múi giờ"
 
@@ -1255,7 +1255,7 @@ msgstr "Mỗi"
 
 #: apprise_api/api/templates/components/config_reminders.html:193
 #: apprise_api/api/templates/components/config_reminders.html:222
-#: apprise_api/api/templates/components/config_reminders_script.html:1046
+#: apprise_api/api/templates/components/config_reminders_script.html:1106
 msgid "Seconds"
 msgstr "Giây"
 
@@ -1290,13 +1290,9 @@ msgid "Years"
 msgstr "Năm"
 
 #: apprise_api/api/templates/components/config_reminders.html:200
-#: apprise_api/api/templates/components/reminder_shared_script.html:20
+#: apprise_api/api/templates/components/reminder_shared_script.html:22
 msgid "Custom (crontab)"
 msgstr "Tùy chỉnh (crontab)"
-
-#: apprise_api/api/templates/components/reminder_shared_script.html:24
-msgid "Shown in {}"
-msgstr "Hiển thị theo {}"
 
 #: apprise_api/api/templates/components/config_reminders.html:208
 #: apprise_api/api/templates/components/config_reminders.html:217
@@ -1315,196 +1311,198 @@ msgstr "Năm trường: phút, giờ, ngày trong tháng, tháng và ngày trong
 msgid "Upcoming"
 msgstr "Sắp tới"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:333
-#: apprise_api/api/views.py:5075
+#: apprise_api/api/templates/components/config_reminders_script.html:365
+#: apprise_api/api/views.py:5274
 msgid "The end date is before the start"
 msgstr "Ngày kết thúc trước thời điểm bắt đầu"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:401
+#: apprise_api/api/templates/components/config_reminders_script.html:433
 msgid "All regions"
 msgstr "Tất cả các vùng"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:573
+#: apprise_api/api/templates/components/config_reminders_script.html:605
 msgid "No more times after this"
 msgstr "Không còn lần nào sau lần này"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:644
-#: apprise_api/api/views.py:5488
+#: apprise_api/api/templates/components/config_reminders_script.html:686
+#: apprise_api/api/views.py:5691
 msgid "This reminder would never be sent"
 msgstr "Lời nhắc này sẽ không bao giờ được gửi"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:648
+#: apprise_api/api/templates/components/config_reminders_script.html:690
 msgid "The end date has already passed, so this reminder will not be sent."
 msgstr "Ngày kết thúc đã qua, nên lời nhắc này sẽ không được gửi."
 
-#: apprise_api/api/templates/components/config_reminders_script.html:649
+#: apprise_api/api/templates/components/config_reminders_script.html:691
 msgid "This time has already passed, so the reminder will not be sent."
 msgstr "Thời điểm này đã qua, nên lời nhắc sẽ không được gửi."
 
-#: apprise_api/api/templates/components/config_reminders_script.html:857
-#: apprise_api/api/templates/components/config_reminders_script.html:872
+#: apprise_api/api/templates/components/config_reminders_script.html:917
+#: apprise_api/api/templates/components/config_reminders_script.html:932
 msgid "Today"
 msgstr "Hôm nay"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:858
-#: apprise_api/api/templates/components/config_reminders_script.html:1043
+#: apprise_api/api/templates/components/config_reminders_script.html:918
+#: apprise_api/api/templates/components/config_reminders_script.html:1103
 #: apprise_api/api/templates/components/list_search.html:17
 #: apprise_api/api/templates/components/list_search.html:18
 msgid "Clear"
 msgstr "Xóa"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:873
+#: apprise_api/api/templates/components/config_reminders_script.html:933
 msgid "Tomorrow"
 msgstr "Ngày mai"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:874
+#: apprise_api/api/templates/components/config_reminders_script.html:934
 msgid "This Weekend"
 msgstr "Cuối tuần này"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:877
+#: apprise_api/api/templates/components/config_reminders_script.html:937
 msgid "Later This Week"
 msgstr "Cuối tuần làm việc này"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:878
+#: apprise_api/api/templates/components/config_reminders_script.html:938
 msgid "Next Week"
 msgstr "Tuần sau"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:881
+#: apprise_api/api/templates/components/config_reminders_script.html:941
 msgid "Next Weekend"
 msgstr "Cuối tuần sau"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:884
-#: apprise_api/api/templates/components/config_reminders_script.html:901
+#: apprise_api/api/templates/components/config_reminders_script.html:944
+#: apprise_api/api/templates/components/config_reminders_script.html:961
 msgid "End of Month"
 msgstr "Cuối tháng"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:887
+#: apprise_api/api/templates/components/config_reminders_script.html:947
 msgid "In a Month"
 msgstr "Một tháng nữa"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:898
+#: apprise_api/api/templates/components/config_reminders_script.html:958
 msgid "Start Date"
 msgstr "Ngày bắt đầu"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:899
+#: apprise_api/api/templates/components/config_reminders_script.html:959
 msgid "A Day Later"
 msgstr "Một ngày sau"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:900
+#: apprise_api/api/templates/components/config_reminders_script.html:960
 msgid "A Week Later"
 msgstr "Một tuần sau"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:904
+#: apprise_api/api/templates/components/config_reminders_script.html:964
 msgid "A Month Later"
 msgstr "Một tháng sau"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:905
+#: apprise_api/api/templates/components/config_reminders_script.html:965
 msgid "A Year Later"
 msgstr "Một năm sau"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1042
+#: apprise_api/api/templates/components/config_reminders_script.html:1102
 msgid "Quick Select"
 msgstr "Chọn nhanh"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1044
+#: apprise_api/api/templates/components/config_reminders_script.html:1104
 msgid "Confirm"
 msgstr "Xác nhận"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1046
+#: apprise_api/api/templates/components/config_reminders_script.html:1106
 msgid "Hour"
 msgstr "Giờ"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1046
+#: apprise_api/api/templates/components/config_reminders_script.html:1106
 msgid "Minute"
 msgstr "Phút"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1297
+#: apprise_api/api/templates/components/config_reminders_script.html:1359
 msgid "Choose at least one."
 msgstr "Hãy chọn ít nhất một."
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1540
+#: apprise_api/api/templates/components/config_reminders_script.html:1614
 msgid "Copied into a new reminder. Change what you like, then choose Add Reminder."
 msgstr "Đã sao chép thành lời nhắc mới. Thay đổi những gì bạn muốn, rồi chọn Thêm lời nhắc."
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1612
-#: apprise_api/api/templates/components/config_reminders_script.html:1628
-#: apprise_api/api/templates/components/reminder_shared_script.html:221
-#: apprise_api/api/templates/components/reminder_shared_script.html:228
-#: apprise_api/api/views.py:6083
+#: apprise_api/api/templates/components/config_reminders_script.html:1688
+#: apprise_api/api/templates/components/config_reminders_script.html:1704
+#: apprise_api/api/templates/components/reminder_shared_script.html:233
+#: apprise_api/api/templates/components/reminder_shared_script.html:240
+#: apprise_api/api/views.py:6412
 msgid "The reminders could not be saved"
 msgstr "Không thể lưu các lời nhắc"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1623
-#: apprise_api/api/templates/components/config_reminders_script.html:1858
-#: apprise_api/api/templates/components/reminder_shared_script.html:352
-#: apprise_api/api/templates/components/reminder_shared_script.html:528
+#: apprise_api/api/templates/components/config_reminders_script.html:1699
+#: apprise_api/api/templates/components/config_reminders_script.html:1976
+#: apprise_api/api/templates/components/reminder_shared_script.html:419
+#: apprise_api/api/templates/components/reminder_shared_script.html:595
 msgid "Reminder saved."
 msgstr "Đã lưu lời nhắc."
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1663
+#: apprise_api/api/templates/components/config_reminders_script.html:1744
 msgid "No reminders have been added yet."
 msgstr "Chưa có lời nhắc nào được thêm."
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1793
+#: apprise_api/api/templates/components/config_reminders_script.html:1909
 msgid "Edit this time"
 msgstr "Sửa lần này"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1794
+#: apprise_api/api/templates/components/config_reminders_script.html:1910
 msgid "Edit the series"
 msgstr "Sửa cả chuỗi"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1819
+#: apprise_api/api/templates/components/config_reminders_script.html:1935
 msgid "None (untagged services only)"
 msgstr "Không có (chỉ các dịch vụ không có thẻ)"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1832
-#: apprise_api/api/templates/reminder_list.html:118
+#: apprise_api/api/templates/components/config_reminders_script.html:1954
+#: apprise_api/api/templates/reminder_list.html:112
 msgid "Series"
 msgstr "Chuỗi"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1841
-#: apprise_api/api/templates/components/reminder_shared_script.html:558
+#: apprise_api/api/templates/components/config_reminders_script.html:1963
+#: apprise_api/api/templates/components/reminder_shared_script.html:378
+#: apprise_api/api/templates/components/reminder_shared_script.html:627
 msgid "Paused"
 msgstr "Đã tạm dừng"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:376
-msgid "Skipped"
-msgstr "Đã bỏ qua"
+#: apprise_api/api/templates/components/config_reminders_script.html:1965
+#: apprise_api/api/templates/components/reminder_shared_script.html:627
+msgid "Active"
+msgstr "Đang hoạt động"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1857
+#: apprise_api/api/templates/components/config_reminders_script.html:1975
 msgid "Clear this result"
 msgstr "Xóa kết quả này"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1870
-#: apprise_api/api/templates/components/reminder_shared_script.html:605
+#: apprise_api/api/templates/components/config_reminders_script.html:1996
+#: apprise_api/api/templates/components/reminder_shared_script.html:682
 msgid "Edit"
 msgstr "Sửa"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1873
-#: apprise_api/api/templates/components/reminder_shared_script.html:607
+#: apprise_api/api/templates/components/config_reminders_script.html:2005
+#: apprise_api/api/templates/components/reminder_shared_script.html:684
 msgid "Clone"
 msgstr "Nhân bản"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1878
-#: apprise_api/api/templates/components/reminder_shared_script.html:522
-#: apprise_api/api/templates/components/reminder_shared_script.html:613
-#: apprise_api/api/templates/config.html:2908
-#: apprise_api/api/templates/config.html:2915
+#: apprise_api/api/templates/components/config_reminders_script.html:2011
+#: apprise_api/api/templates/components/reminder_shared_script.html:589
+#: apprise_api/api/templates/components/reminder_shared_script.html:690
+#: apprise_api/api/templates/config.html:2920
+#: apprise_api/api/templates/config.html:2927
 #: apprise_api/api/templates/config_list.html:159
 msgid "Delete"
 msgstr "Xóa"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:2058
-#: apprise_api/api/templates/components/config_reminders_script.html:2118
+#: apprise_api/api/templates/components/config_reminders_script.html:2228
+#: apprise_api/api/templates/components/config_reminders_script.html:2313
 msgid "No reminders have been defined for this timeframe."
 msgstr "Chưa có lời nhắc nào được thiết lập cho khoảng thời gian này."
 
-#: apprise_api/api/templates/components/config_reminders_script.html:2109
+#: apprise_api/api/templates/components/config_reminders_script.html:2304
 msgid "All"
 msgstr "Tất cả"
 
 #: apprise_api/api/templates/components/config_reminders_tab.html:8
-#: apprise_api/api/templates/components/mobile_app_dialog.html:66
+#: apprise_api/api/templates/components/mobile_app_dialog.html:63
 #: apprise_api/api/templates/config.html:63
 #: apprise_api/api/templates/config.html:64
 msgid "Reminders"
@@ -1514,37 +1512,49 @@ msgstr "Lời nhắc"
 msgid "All pre-saved notifications set to be sent at a later time are listed here."
 msgstr "Tất cả thông báo đã lưu để gửi sau được liệt kê ở đây."
 
-#: apprise_api/api/templates/components/config_reminders_tab.html:36
+#: apprise_api/api/templates/components/config_reminders_tab.html:35
+#: apprise_api/api/templates/components/config_reminders_tab.html:112
+#: apprise_api/api/templates/config.html:700
+#: apprise_api/api/templates/config.html:702
+msgid "Add Reminder"
+msgstr "Thêm lời nhắc"
+
+#: apprise_api/api/templates/components/config_reminders_tab.html:45
 msgid "The scheduler is not running, so reminders are saved but not sent."
 msgstr "Bộ lập lịch không chạy, nên lời nhắc được lưu nhưng không được gửi."
 
-#: apprise_api/api/templates/components/config_reminders_tab.html:39
+#: apprise_api/api/templates/components/config_reminders_tab.html:48
 msgid "Start it beside the web server with:"
 msgstr "Khởi động nó cùng máy chủ web bằng:"
 
-#: apprise_api/api/templates/components/config_reminders_tab.html:35
-#: apprise_api/api/templates/reminder_list.html:44
-msgid "No Reminders Yet"
-msgstr "Chưa có lời nhắc nào"
-
-#: apprise_api/api/templates/components/config_reminders_tab.html:41
+#: apprise_api/api/templates/components/config_reminders_tab.html:59
 msgid "Show times in"
 msgstr "Hiển thị giờ theo"
 
-#: apprise_api/api/templates/components/config_reminders_tab.html:62
-#: apprise_api/api/templates/components/config_reminders_tab.html:63
+#: apprise_api/api/templates/components/config_reminders_tab.html:80
+#: apprise_api/api/templates/components/config_reminders_tab.html:81
 msgid "Use my detected timezone"
 msgstr "Dùng múi giờ được phát hiện của tôi"
 
-#: apprise_api/api/templates/components/config_reminders_tab.html:90
+#: apprise_api/api/templates/components/config_reminders_tab.html:88
+#: apprise_api/api/templates/components/config_reminders_tab.html:89
 msgid "Use the configuration timezone"
 msgstr "Dùng múi giờ của cấu hình"
 
-#: apprise_api/api/templates/components/config_reminders_tab.html:77
-#: apprise_api/api/templates/config.html:686
-#: apprise_api/api/templates/config.html:688
-msgid "Add Reminder"
-msgstr "Thêm lời nhắc"
+#: apprise_api/api/templates/components/config_reminders_tab.html:97
+#: apprise_api/api/templates/reminder_list.html:30
+msgid "Search Reminders"
+msgstr "Tìm lời nhắc"
+
+#: apprise_api/api/templates/components/config_reminders_tab.html:98
+#: apprise_api/api/templates/reminder_list.html:31
+msgid "No Matching Reminders"
+msgstr "Không có lời nhắc phù hợp"
+
+#: apprise_api/api/templates/components/config_reminders_tab.html:99
+#: apprise_api/api/templates/reminder_list.html:32
+msgid "No reminders match your search."
+msgstr "Không có lời nhắc nào khớp với tìm kiếm của bạn."
 
 #: apprise_api/api/templates/components/legal_footer.html:11
 #, python-format
@@ -1564,69 +1574,68 @@ msgstr "Hiện thêm"
 msgid "Android / iOS App"
 msgstr "Ứng dụng Android / iOS"
 
-#: apprise_api/api/templates/components/mobile_app_dialog.html:31
+#: apprise_api/api/templates/components/mobile_app_dialog.html:28
 msgid "Apprise Mobile connects your Android or iOS device to this server. Send a message, a photo you just took, or any file to one destination, a group, or everything you have configured."
 msgstr "Apprise Mobile kết nối thiết bị Android / iOS của bạn với máy chủ này. Gửi một tin nhắn, một bức ảnh bạn vừa chụp, hoặc bất kỳ tệp nào đến một điểm đến, một nhóm, hoặc tất cả những gì bạn đã cấu hình."
 
-#: apprise_api/api/templates/components/mobile_app_dialog.html:35
+#: apprise_api/api/templates/components/mobile_app_dialog.html:32
 msgid "Send notifications and attachments from your phone or tablet."
 msgstr "Gửi thông báo và tệp đính kèm từ điện thoại hoặc máy tính bảng."
 
-#: apprise_api/api/templates/components/mobile_app_dialog.html:36
+#: apprise_api/api/templates/components/mobile_app_dialog.html:33
 msgid "Scan the Apprise Mobile Quick Setup QR code to add this server and load a configuration."
 msgstr "Quét mã QR Apprise Mobile Thiết lập Nhanh để thêm máy chủ này và tải cấu hình."
 
-#: apprise_api/api/templates/components/mobile_app_dialog.html:37
+#: apprise_api/api/templates/components/mobile_app_dialog.html:34
 msgid "Review your remote configurations and follow every delivery report."
 msgstr "Xem lại các cấu hình từ xa của bạn và theo dõi từng báo cáo giao hàng."
 
-#: apprise_api/api/templates/components/mobile_app_dialog.html:45
+#: apprise_api/api/templates/components/mobile_app_dialog.html:42
 msgid "Learn More"
 msgstr "Tìm hiểu thêm"
 
-#: apprise_api/api/templates/components/mobile_app_dialog.html:50
+#: apprise_api/api/templates/components/mobile_app_dialog.html:47
 msgid "Preview the App"
 msgstr "Xem trước Ứng dụng"
 
-#: apprise_api/api/templates/components/mobile_app_dialog.html:54
+#: apprise_api/api/templates/components/mobile_app_dialog.html:51
 msgid "Apprise Mobile dashboard"
 msgstr "Bảng điều khiển Apprise Mobile"
 
-#: apprise_api/api/templates/components/mobile_app_dialog.html:58
+#: apprise_api/api/templates/components/mobile_app_dialog.html:55
 msgid "Dashboard"
 msgstr "Bảng điều khiển"
 
-#: apprise_api/api/templates/components/mobile_app_dialog.html:62
+#: apprise_api/api/templates/components/mobile_app_dialog.html:59
 msgid "Apprise Mobile reminders"
 msgstr "Apprise Mobile lời nhắc"
 
-#: apprise_api/api/templates/components/mobile_app_dialog.html:70
+#: apprise_api/api/templates/components/mobile_app_dialog.html:67
 msgid "Apprise Mobile URL Builder"
 msgstr "Apprise Mobile URL Builder"
 
-#: apprise_api/api/templates/components/mobile_app_dialog.html:74
+#: apprise_api/api/templates/components/mobile_app_dialog.html:71
 msgid "URL Builder"
 msgstr "Trình tạo URL"
 
-#: apprise_api/api/templates/components/mobile_app_dialog.html:78
+#: apprise_api/api/templates/components/mobile_app_dialog.html:75
 msgid "Apprise Mobile delivery report"
 msgstr "Apprise Mobile báo cáo giao hàng"
 
-#: apprise_api/api/templates/components/mobile_app_dialog.html:82
+#: apprise_api/api/templates/components/mobile_app_dialog.html:79
 msgid "Delivery Report"
 msgstr "Báo cáo gửi"
 
 #: apprise_api/api/templates/components/notify_stream_script.html:10
-#: apprise_api/api/templates/config.html:1087
-#: apprise_api/api/templates/config.html:2597
-#: apprise_api/api/templates/config.html:2616
-#: apprise_api/api/templates/config.html:3791
-#: apprise_api/api/templates/config.html:3813
+#: apprise_api/api/templates/config.html:1110
+#: apprise_api/api/templates/config.html:2611
+#: apprise_api/api/templates/config.html:3803
+#: apprise_api/api/templates/config.html:3825
 msgid "Notification"
 msgstr "Thông báo"
 
 #: apprise_api/api/templates/components/notify_stream_script.html:11
-#: apprise_api/api/templates/config.html:1088
+#: apprise_api/api/templates/config.html:1111
 msgid "Delivery Response"
 msgstr "Phản Hồi Giao Hàng"
 
@@ -1714,203 +1723,210 @@ msgstr "Bỏ chọn tất cả"
 msgid "Invert selection"
 msgstr "Đảo ngược lựa chọn"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:18
+#: apprise_api/api/templates/components/reminder_shared_script.html:20
 msgid "Once"
 msgstr "Một lần"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:19
+#: apprise_api/api/templates/components/reminder_shared_script.html:21
 msgid "On a holiday"
 msgstr "Vào ngày lễ"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:25
+#: apprise_api/api/templates/components/reminder_shared_script.html:26
+#, python-brace-format
+msgid "Shown in {}"
+msgstr "Hiển thị theo {}"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:30
 msgid "Every second"
 msgstr "Mỗi giây"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:25
+#: apprise_api/api/templates/components/reminder_shared_script.html:30
 #, python-brace-format
 msgid "Every {} seconds"
 msgstr "Mỗi {} giây"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:26
+#: apprise_api/api/templates/components/reminder_shared_script.html:31
 msgid "Every minute"
 msgstr "Mỗi phút"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:26
+#: apprise_api/api/templates/components/reminder_shared_script.html:31
 #, python-brace-format
 msgid "Every {} minutes"
 msgstr "Mỗi {} phút"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:27
+#: apprise_api/api/templates/components/reminder_shared_script.html:32
 msgid "Every hour"
 msgstr "Mỗi giờ"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:27
+#: apprise_api/api/templates/components/reminder_shared_script.html:32
 #, python-brace-format
 msgid "Every {} hours"
 msgstr "Mỗi {} giờ"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:28
+#: apprise_api/api/templates/components/reminder_shared_script.html:33
 msgid "Every day"
 msgstr "Mỗi ngày"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:28
+#: apprise_api/api/templates/components/reminder_shared_script.html:33
 #, python-brace-format
 msgid "Every {} days"
 msgstr "Mỗi {} ngày"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:29
+#: apprise_api/api/templates/components/reminder_shared_script.html:34
 msgid "Every week"
 msgstr "Mỗi tuần"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:29
+#: apprise_api/api/templates/components/reminder_shared_script.html:34
 #, python-brace-format
 msgid "Every {} weeks"
 msgstr "Mỗi {} tuần"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:30
+#: apprise_api/api/templates/components/reminder_shared_script.html:35
 msgid "Every month"
 msgstr "Mỗi tháng"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:30
+#: apprise_api/api/templates/components/reminder_shared_script.html:35
 #, python-brace-format
 msgid "Every {} months"
 msgstr "Mỗi {} tháng"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:31
+#: apprise_api/api/templates/components/reminder_shared_script.html:36
 msgid "Every year"
 msgstr "Mỗi năm"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:31
+#: apprise_api/api/templates/components/reminder_shared_script.html:36
 #, python-brace-format
 msgid "Every {} years"
 msgstr "Mỗi {} năm"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:42
+#: apprise_api/api/templates/components/reminder_shared_script.html:47
 msgid "Skipped: it was too late to send"
 msgstr "Đã bỏ qua: đã quá muộn để gửi"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:43
+#: apprise_api/api/templates/components/reminder_shared_script.html:48
 msgid "Paused: this configuration was not used for a while"
 msgstr "Đã tạm dừng: cấu hình này đã lâu không được dùng"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:44
+#: apprise_api/api/templates/components/reminder_shared_script.html:49
 msgid "Failed: this server no longer allows URLs in reminders"
 msgstr "Thất bại: máy chủ này không còn cho phép URL trong lời nhắc"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:45
+#: apprise_api/api/templates/components/reminder_shared_script.html:50
 msgid "Failed: no configuration was found"
 msgstr "Thất bại: không tìm thấy cấu hình nào"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:46
+#: apprise_api/api/templates/components/reminder_shared_script.html:51
 msgid "Failed: its attachments could not be used"
 msgstr "Thất bại: không thể sử dụng các tệp đính kèm"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:47
+#: apprise_api/api/templates/components/reminder_shared_script.html:52
 msgid "Failed: an error stopped the send"
 msgstr "Thất bại: một lỗi đã làm dừng việc gửi"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:204
-#: apprise_api/api/templates/components/reminder_shared_script.html:211
-#: apprise_api/api/views.py:6078
+#: apprise_api/api/templates/components/reminder_shared_script.html:216
+#: apprise_api/api/templates/components/reminder_shared_script.html:223
+#: apprise_api/api/views.py:6407
 msgid "The reminders could not be read"
 msgstr "Không thể đọc các lời nhắc"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:334
+#: apprise_api/api/templates/components/reminder_shared_script.html:365
+#: apprise_api/api/templates/components/reminder_shared_script.html:374
 msgid "Sent"
 msgstr "Đã gửi"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:334
+#: apprise_api/api/templates/components/reminder_shared_script.html:365
+#: apprise_api/api/templates/components/reminder_shared_script.html:379
 msgid "Failed"
 msgstr "Thất bại"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:341
+#: apprise_api/api/templates/components/reminder_shared_script.html:376
+msgid "Skipped"
+msgstr "Đã bỏ qua"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:408
 msgid "Resume"
 msgstr "Tiếp tục"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:341
+#: apprise_api/api/templates/components/reminder_shared_script.html:408
 msgid "Pause"
 msgstr "Tạm dừng"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:343
+#: apprise_api/api/templates/components/reminder_shared_script.html:410
 msgid "Resume Series"
 msgstr "Tiếp tục chuỗi"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:343
+#: apprise_api/api/templates/components/reminder_shared_script.html:410
 msgid "Pause Series"
 msgstr "Tạm dừng chuỗi"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:361
+#: apprise_api/api/templates/components/reminder_shared_script.html:428
 msgid "Send Now"
 msgstr "Gửi ngay"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:380
-#: apprise_api/api/templates/components/reminder_shared_script.html:388
+#: apprise_api/api/templates/components/reminder_shared_script.html:447
+#: apprise_api/api/templates/components/reminder_shared_script.html:455
 msgid "The diagnostics could not be read"
 msgstr "Không thể đọc thông tin chẩn đoán"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:393
+#: apprise_api/api/templates/components/reminder_shared_script.html:460
 msgid "Paste this into a support ticket to help trace this reminder. Its message is left out, and passwords in its URLs are hidden. Redacted also hides its name, tags and URLs."
 msgstr "Dán nội dung này vào phiếu hỗ trợ để giúp truy vết lời nhắc này. Tin nhắn không được bao gồm và mật khẩu trong các URL được ẩn. “Ẩn thông tin” còn ẩn cả tên, thẻ và URL."
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:400
+#: apprise_api/api/templates/components/reminder_shared_script.html:467
 msgid "How to read these diagnostics"
 msgstr "Cách đọc thông tin chẩn đoán này"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:407
+#: apprise_api/api/templates/components/reminder_shared_script.html:474
 msgid "Redacted"
 msgstr "Ẩn thông tin"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:430
-#: apprise_api/api/templates/components/reminder_shared_script.html:457
+#: apprise_api/api/templates/components/reminder_shared_script.html:497
+#: apprise_api/api/templates/components/reminder_shared_script.html:524
 msgid "Diagnostics"
 msgstr "Chẩn đoán"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:446
+#: apprise_api/api/templates/components/reminder_shared_script.html:513
 msgid "Copy"
 msgstr "Sao chép"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:507
+#: apprise_api/api/templates/components/reminder_shared_script.html:574
 msgid "Delete Entry removes only this time. Delete Series removes the reminder and every time."
 msgstr "Xóa mục chỉ xóa lần này. Xóa chuỗi xóa lời nhắc và mọi lần của nó."
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:513
+#: apprise_api/api/templates/components/reminder_shared_script.html:580
 msgid "Delete this reminder?"
 msgstr "Xóa lời nhắc này?"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:521
+#: apprise_api/api/templates/components/reminder_shared_script.html:588
 msgid "Delete Entry"
 msgstr "Xóa mục"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:522
+#: apprise_api/api/templates/components/reminder_shared_script.html:589
 msgid "Delete Series"
 msgstr "Xóa chuỗi"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:533
+#: apprise_api/api/templates/components/reminder_shared_script.html:600
 msgid "Reminder removed."
 msgstr "Đã xóa lời nhắc."
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:558
+#: apprise_api/api/templates/components/reminder_shared_script.html:627
 msgid "Finished"
 msgstr "Đã xong"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:558
-msgid "Active"
-msgstr "Đang hoạt động"
-
-#: apprise_api/api/templates/components/reminder_shared_script.html:563
+#: apprise_api/api/templates/components/reminder_shared_script.html:632
 msgid "Repeat"
 msgstr "Lặp lại"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:570
+#: apprise_api/api/templates/components/reminder_shared_script.html:637
 msgid "Next"
 msgstr "Tiếp theo"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:572
+#: apprise_api/api/templates/components/reminder_shared_script.html:646
 msgid "Last"
 msgstr "Gần nhất"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:575
-#: apprise_api/api/templates/config.html:649
+#: apprise_api/api/templates/components/reminder_shared_script.html:650
+#: apprise_api/api/templates/config.html:663
 msgid "Attachments"
 msgstr "Tệp đính kèm"
 
@@ -1931,7 +1947,7 @@ msgstr "Xem lại"
 #: apprise_api/api/templates/config.html:10
 #: apprise_api/api/templates/config.html:54
 #: apprise_api/api/templates/config.html:55
-#: apprise_api/api/templates/config.html:484
+#: apprise_api/api/templates/config.html:498
 msgid "Notifications"
 msgstr "Thông báo"
 
@@ -2038,31 +2054,31 @@ msgstr "Apprise Mobile Thiết lập nhanh"
 msgid "Reveal and scan this code to easily load this configuration into your %(mobile_app_link)s."
 msgstr "Hiển thị và quét mã này để dễ dàng tải cấu hình này vào %(mobile_app_link)s của bạn."
 
-#: apprise_api/api/templates/config.html:172
 #: apprise_api/api/templates/config.html:173
-#: apprise_api/api/templates/config.html:773
+#: apprise_api/api/templates/config.html:174
+#: apprise_api/api/templates/config.html:770
 msgid "Reveal QR Code"
 msgstr "Hiển thị Mã QR"
 
-#: apprise_api/api/templates/config.html:182
+#: apprise_api/api/templates/config.html:183
 msgid "Click here to reveal QR Code"
 msgstr "Nhấn vào đây để hiển thị Mã QR"
 
-#: apprise_api/api/templates/config.html:187
-#: apprise_api/api/templates/config.html:748
+#: apprise_api/api/templates/config.html:188
+#: apprise_api/api/templates/config.html:789
 msgid "The QR code could not be loaded."
 msgstr "Không thể tải Mã QR."
 
-#: apprise_api/api/templates/config.html:205
+#: apprise_api/api/templates/config.html:206
 #, python-format
 msgid "Need the app? Get %(mobile_app_link)s for Android or iOS."
 msgstr "Cần ứng dụng? Nhận %(mobile_app_link)s cho Android / iOS."
 
-#: apprise_api/api/templates/config.html:213
+#: apprise_api/api/templates/config.html:214
 msgid "Apprise Configuration is Locked"
 msgstr "Apprise Cấu hình đã bị khóa"
 
-#: apprise_api/api/templates/config.html:216
+#: apprise_api/api/templates/config.html:217
 msgid ""
 "At this time, the administrator of this server has locked down all configuration. This means\n"
 "          That pre-created configuration is securely hidden for the purpose of notification transmission only.\n"
@@ -2071,153 +2087,153 @@ msgid ""
 "          "
 msgstr "Vào thời điểm này, quản trị viên của máy chủ này đã khóa tất cả các cấu hình. Điều này có nghĩa là cấu hình đã được tạo sẵn được bảo mật ẩn đi chỉ với mục đích truyền thông báo. Không thể thiết lập cấu hình mới, và cấu hình hiện có không thể được sửa đổi hoặc xem."
 
-#: apprise_api/api/templates/config.html:227
+#: apprise_api/api/templates/config.html:228
 msgid "Working Remotely With Your Configuration"
 msgstr "Làm việc từ xa với cấu hình của bạn"
 
-#: apprise_api/api/templates/config.html:229
+#: apprise_api/api/templates/config.html:230
 msgid "Using The Apprise CLI"
 msgstr "Sử dụng Apprise CLI"
 
-#: apprise_api/api/templates/config.html:231
+#: apprise_api/api/templates/config.html:232
 msgid "The following command would cause apprise to directly notify all of your services:"
 msgstr "Lệnh sau sẽ khiến apprise thông báo trực tiếp đến tất cả các dịch vụ của bạn:"
 
-#: apprise_api/api/templates/config.html:238
+#: apprise_api/api/templates/config.html:239
 msgid "Send one or more attachments like this:"
 msgstr "Gửi một hoặc nhiều tệp đính kèm như sau:"
 
-#: apprise_api/api/templates/config.html:249
+#: apprise_api/api/templates/config.html:250
 msgid ""
 "The following command would cause apprise to retrieve the configuration loaded and\n"
 "          send a test notification to all of your added services:"
 msgstr "Lệnh sau sẽ khiến apprise lấy cấu hình đã tải và gửi một thông báo thử nghiệm đến tất cả các dịch vụ mà bạn đã thêm:"
 
-#: apprise_api/api/templates/config.html:257
+#: apprise_api/api/templates/config.html:258
 msgid "You may also create an <a href=\"https://appriseit.com/cli/usage/#default-configuration-locations\" target=\"_blank\" rel=\"nofollow noopener noreferrer\">Apprise configuration file</a> that contains this line somewhere in it:"
 msgstr "Bạn cũng có thể tạo một tệp cấu hình <a href=\"https://appriseit.com/cli/usage/#default-configuration-locations\" target=\"_blank\" rel=\"nofollow noopener noreferrer\">Apprise</a> chứa dòng này ở đâu đó bên trong:"
 
-#: apprise_api/api/templates/config.html:259
+#: apprise_api/api/templates/config.html:260
 msgid "Apprise configuration 'include' entry copied to clipboard"
 msgstr "Apprise mục 'include' trong cấu hình được sao chép vào clipboard"
 
-#: apprise_api/api/templates/config.html:265
+#: apprise_api/api/templates/config.html:266
 msgid "By leveraging the <em>include</em> directive, it will automatically be referenced for future calls to the <code>apprise</code> tool. All future calls using Apprise now simplify to:"
 msgstr "Bằng cách sử dụng chỉ thị <em>include</em>, nó sẽ được tham chiếu tự động cho các lần gọi trong tương lai đến công cụ <code>apprise</code>. Tất cả các lần gọi trong tương lai sử dụng Apprise bây giờ được đơn giản hóa thành:"
 
-#: apprise_api/api/templates/config.html:271
+#: apprise_api/api/templates/config.html:272
 msgid "Using CURL"
 msgstr "Sử dụng CURL"
 
-#: apprise_api/api/templates/config.html:273
+#: apprise_api/api/templates/config.html:274
 msgid "The following command would cause the Apprise API to notify all of your services:"
 msgstr "Lệnh sau sẽ khiến Apprise API thông báo cho tất cả các dịch vụ của bạn:"
 
-#: apprise_api/api/templates/config.html:283
+#: apprise_api/api/templates/config.html:284
 msgid "When sending attachments, <code>curl</code> requires all local files be prefixed with <code>@</code>. You can an add attachment like this:"
 msgstr "Khi gửi tệp đính kèm, <code>curl</code> yêu cầu tất cả các tệp cục bộ phải có tiền tố <code>@</code>. Bạn có thể thêm tệp đính kèm như sau:"
 
-#: apprise_api/api/templates/config.html:293
+#: apprise_api/api/templates/config.html:294
 msgid "When sending more than one attachment, you must uniquely assign each attachment to a new ID.  The example below leverages <code>attach1</code> and <code>attach2</code>:"
 msgstr "Khi gửi nhiều hơn một tệp đính kèm, bạn phải gán duy nhất từng tệp đính kèm cho một ID mới. Ví dụ dưới đây sử dụng <code>attach1</code> và <code>attach2</code>:"
 
-#: apprise_api/api/templates/config.html:304
+#: apprise_api/api/templates/config.html:305
 msgid "Sends a notification to our endpoints with an attachment and no body specified:"
 msgstr "Gửi thông báo đến các điểm cuối của chúng tôi với một tệp đính kèm nhưng không có nội dung được chỉ định:"
 
-#: apprise_api/api/templates/config.html:322
+#: apprise_api/api/templates/config.html:323
 msgid "Define your configuration below:"
 msgstr "Định nghĩa cấu hình của bạn dưới đây:"
 
-#: apprise_api/api/templates/config.html:326
+#: apprise_api/api/templates/config.html:327
 msgid "Configuration file times"
 msgstr "Tệp cấu hình thời gian"
 
-#: apprise_api/api/templates/config.html:329
+#: apprise_api/api/templates/config.html:330
 msgid "Created"
 msgstr "Được tạo"
 
-#: apprise_api/api/templates/config.html:336
+#: apprise_api/api/templates/config.html:337
 msgid "Modified"
 msgstr "Được sửa đổi"
 
-#: apprise_api/api/templates/config.html:388
+#: apprise_api/api/templates/config.html:391
 msgid "Save Configuration"
 msgstr "Lưu Cấu Hình"
 
-#: apprise_api/api/templates/config.html:398
-#: apprise_api/api/templates/config.html:473
+#: apprise_api/api/templates/config.html:401
+#: apprise_api/api/templates/config.html:487
 msgid "Your Configuration Is Locked"
 msgstr "Cấu hình của bạn đã bị khóa"
 
-#: apprise_api/api/templates/config.html:399
-#: apprise_api/api/templates/config.html:474
+#: apprise_api/api/templates/config.html:402
+#: apprise_api/api/templates/config.html:488
 msgid "Access to your configuration has been disabled by your administrator."
 msgstr "Quyền truy cập vào cấu hình của bạn đã bị quản trị viên vô hiệu hóa."
 
-#: apprise_api/api/templates/config.html:413
+#: apprise_api/api/templates/config.html:416
 #, python-format
 msgid "Once you have successfully loaded <i>at least one Apprise URL</i> on the %(config_chip)s section, your loaded entries will display here."
 msgstr "Khi bạn đã tải thành công <i> ít nhất một Apprise URL</i> trong phần %(config_chip)s, các mục đã tải của bạn sẽ hiển thị ở đây."
 
-#: apprise_api/api/templates/config.html:421
+#: apprise_api/api/templates/config.html:426
 msgid "Loaded Configuration"
 msgstr "Cấu hình đã tải"
 
-#: apprise_api/api/templates/config.html:424
 #: apprise_api/api/templates/config.html:427
-msgid "Show only selected notification services"
-msgstr "Chỉ hiển thị các dịch vụ thông báo đã chọn"
+msgid "Review the parsed destinations below before sending."
+msgstr "Xem lại các điểm đến đã phân tích bên dưới trước khi gửi."
 
-#: apprise_api/api/templates/config.html:425
+#: apprise_api/api/templates/config.html:431
 msgid "Selected for sending"
 msgstr "Đã chọn để gửi"
 
-#: apprise_api/api/templates/config.html:431
+#: apprise_api/api/templates/config.html:437
 msgid "Show only selected"
 msgstr "Chỉ hiện mục đã chọn"
 
-#: apprise_api/api/templates/config.html:446
+#: apprise_api/api/templates/config.html:440
+#: apprise_api/api/templates/config.html:443
+msgid "Show only selected notification services"
+msgstr "Chỉ hiển thị các dịch vụ thông báo đã chọn"
+
+#: apprise_api/api/templates/config.html:461
 msgid "Unsaved Configuration Changes"
 msgstr "Thay đổi Cấu hình Chưa Lưu"
 
-#: apprise_api/api/templates/config.html:448
+#: apprise_api/api/templates/config.html:463
 #, python-format
 msgid "The entries below were parsed from the configuration that was last saved, so they may not reflect your recent edits. Save them in the %(config_chip)s section to see the result here."
 msgstr "Các mục bên dưới được phân tích từ cấu hình đã lưu lần cuối, vì vậy chúng có thể không phản ánh các chỉnh sửa gần đây của bạn. Lưu chúng trong phần %(config_chip)s để xem kết quả ở đây."
 
-#: apprise_api/api/templates/config.html:424
-msgid "Review the parsed destinations below before sending."
-msgstr "Xem lại các điểm đến đã phân tích bên dưới trước khi gửi."
-
-#: apprise_api/api/templates/config.html:454
+#: apprise_api/api/templates/config.html:468
 #, python-format
 msgid "Select a tag (🏷️) on any entry to include it in %(notify_chip)s."
 msgstr "Chọn một thẻ (🏷️) trên bất kỳ mục nào để đưa nó vào %(notify_chip)s."
 
-#: apprise_api/api/templates/config.html:457
+#: apprise_api/api/templates/config.html:471
 #, python-format
 msgid "Use %(send_icon)s to run a quick test and inspect the full debug output for that entry."
 msgstr "Sử dụng %(send_icon)s để chạy một bài kiểm tra nhanh và kiểm tra toàn bộ đầu ra gỡ lỗi cho mục đó."
 
-#: apprise_api/api/templates/config.html:460
+#: apprise_api/api/templates/config.html:474
 #, python-format
 msgid "Need more destinations? Add or update them in %(config_chip)s."
 msgstr "Cần thêm điểm đến? Thêm hoặc cập nhật chúng trong %(config_chip)s."
 
-#: apprise_api/api/templates/config.html:485
+#: apprise_api/api/templates/config.html:499
 msgid "You can send a notification using the loaded configuration:"
 msgstr "Bạn có thể gửi thông báo sử dụng cấu hình đã tải:"
 
-#: apprise_api/api/templates/config.html:495
+#: apprise_api/api/templates/config.html:509
 msgid "No Notification Targets Selected"
 msgstr "Không có mục tiêu thông báo nào được chọn"
 
-#: apprise_api/api/templates/config.html:498
+#: apprise_api/api/templates/config.html:512
 msgid "Choose at least one tag. The saved destinations stay hidden while configuration locking is enabled."
 msgstr "Chọn ít nhất một thẻ. Các điểm đến đã lưu sẽ ẩn khi khóa cấu hình được bật."
 
-#: apprise_api/api/templates/config.html:500
+#: apprise_api/api/templates/config.html:514
 #, python-format
 msgid ""
 "\n"
@@ -2227,330 +2243,328 @@ msgstr ""
 "\n"
 "Chọn một hoặc nhiều thẻ từ menu thả xuống <strong class=\"notify-target-keyword\">Tags</strong>, chọn các mục tiêu từ phần %(review_chip)s, hoặc thêm nhiều mục hơn trong phần %(config_chip)s."
 
-#: apprise_api/api/templates/config.html:521
-#: apprise_api/api/templates/config.html:522
+#: apprise_api/api/templates/config.html:535
+#: apprise_api/api/templates/config.html:536
 msgid "Editing reminder"
 msgstr "Đang sửa lời nhắc"
 
-#: apprise_api/api/templates/config.html:522
+#: apprise_api/api/templates/config.html:536
 msgid "Editing one time of"
 msgstr "Đang sửa một lần của"
 
-#: apprise_api/api/templates/config.html:539
+#: apprise_api/api/templates/config.html:553
 msgid "Delivery Options"
 msgstr "Tùy chọn Giao hàng"
 
-#: apprise_api/api/templates/config.html:570
+#: apprise_api/api/templates/config.html:584
 msgid "Apprise URLs"
 msgstr "URL Apprise"
 
-#: apprise_api/api/templates/config.html:572
+#: apprise_api/api/templates/config.html:586
 msgid "Optionally specify Apprise URLs directly to notify. <a href=\"https://appriseit.com/url-builder/\" target=\"_blank\" rel=\"nofollow noopener noreferrer\">Click here</a> to get help constructing your URLs from the Apprise URL Builder."
 msgstr "Tùy chọn chỉ định trực tiếp các URL Apprise để thông báo. <a href=\"https://appriseit.com/url-builder/\" target=\"_blank\" rel=\"nofollow noopener noreferrer\">Nhấp vào đây</a> để được trợ giúp tạo URL từ Apprise URL Builder."
 
-#: apprise_api/api/templates/config.html:580
-#: apprise_api/api/templates/config.html:659
+#: apprise_api/api/templates/config.html:594
+#: apprise_api/api/templates/config.html:673
 msgid "Add URL"
 msgstr "Thêm URL"
 
-#: apprise_api/api/templates/config.html:594
+#: apprise_api/api/templates/config.html:608
 msgid "Also send to untagged services"
 msgstr "Gửi cả tới các dịch vụ không có thẻ"
 
-#: apprise_api/api/templates/config.html:605
-#: apprise_api/api/templates/config.html:1005
+#: apprise_api/api/templates/config.html:619
+#: apprise_api/api/templates/config.html:1026
 msgid "Template Values"
 msgstr "Giá trị Mẫu"
 
-#: apprise_api/api/templates/config.html:606
+#: apprise_api/api/templates/config.html:620
 msgid "Rows with a value are sent; blank values use the server fallback (if defined)."
 msgstr "Các hàng có giá trị sẽ được gửi; các giá trị trống sử dụng dự phòng của máy chủ (nếu được định nghĩa)."
 
-#: apprise_api/api/templates/config.html:613
-#: apprise_api/api/templates/details.html:801
+#: apprise_api/api/templates/config.html:627
+#: apprise_api/api/templates/details.html:831
 msgid "Add Value"
 msgstr "Thêm Giá trị"
 
-#: apprise_api/api/templates/config.html:625
+#: apprise_api/api/templates/config.html:639
 msgid "Message"
 msgstr "Tin nhắn"
 
-#: apprise_api/api/templates/config.html:650
+#: apprise_api/api/templates/config.html:664
 msgid "Upload files, or add web addresses that are downloaded each time the message is sent."
 msgstr "Tải tệp lên, hoặc thêm địa chỉ web được tải về mỗi khi tin nhắn được gửi."
 
-#: apprise_api/api/templates/config.html:678
+#: apprise_api/api/templates/config.html:692
 msgid "Clear Form"
 msgstr "Xóa biểu mẫu"
 
-#: apprise_api/api/templates/config.html:687
+#: apprise_api/api/templates/config.html:701
 msgid "Save Reminder"
 msgstr "Lưu lời nhắc"
 
-#: apprise_api/api/templates/config.html:693
+#: apprise_api/api/templates/config.html:709
 msgid "Send Notification"
 msgstr "Gửi thông báo"
 
-#: apprise_api/api/templates/config.html:707
+#: apprise_api/api/templates/config.html:723
 #: apprise_api/api/templates/welcome.html:272
 #: apprise_api/api/templates/welcome.html:778
 msgid "Persistent Store Endpoints"
 msgstr "Điểm cuối Lưu trữ Bền"
 
-#: apprise_api/api/templates/config.html:709
+#: apprise_api/api/templates/config.html:725
 #: apprise_api/api/templates/welcome.html:780
 msgid "The administrator of this system has disabled persistent storage."
 msgstr "Quản trị viên của hệ thống này đã tắt lưu trữ bền."
 
-#: apprise_api/api/templates/config.html:773
+#: apprise_api/api/templates/config.html:770
 msgid "Hide QR Code"
 msgstr "Ẩn Mã QR"
 
-#: apprise_api/api/templates/config.html:802
+#: apprise_api/api/templates/config.html:824
 msgid "Escalation group"
 msgstr "Nhóm leo thang"
 
-#: apprise_api/api/templates/config.html:810
+#: apprise_api/api/templates/config.html:832
 msgid "Maximum number of retries attempted if the service fails before giving up"
 msgstr "Số lần thử tối đa nếu dịch vụ thất bại trước khi từ bỏ"
 
-#: apprise_api/api/templates/config.html:821
+#: apprise_api/api/templates/config.html:843
 msgid "Unknown Plugin"
 msgstr "Plugin Không xác định"
 
-#: apprise_api/api/templates/config.html:865
-#: apprise_api/api/templates/config.html:2444
-#: apprise_api/api/templates/config.html:2449
+#: apprise_api/api/templates/config.html:887
+#: apprise_api/api/templates/config.html:2458
+#: apprise_api/api/templates/config.html:2463
 msgid "Template Variable"
 msgstr "Biến Mẫu"
 
-#: apprise_api/api/templates/config.html:925
+#: apprise_api/api/templates/config.html:946
 msgid "Provide the required template values before sending."
 msgstr "Cung cấp các giá trị mẫu cần thiết trước khi gửi."
 
-#: apprise_api/api/templates/config.html:931
+#: apprise_api/api/templates/config.html:952
 msgid "Provide the values needed by the selected notification entries."
 msgstr "Cung cấp các giá trị cần thiết cho các mục thông báo đã chọn."
 
-#: apprise_api/api/templates/config.html:959
+#: apprise_api/api/templates/config.html:980
 msgid "default used if blank"
 msgstr "sử dụng mặc định nếu để trống"
 
-#: apprise_api/api/templates/config.html:973
+#: apprise_api/api/templates/config.html:994
 msgid "A value is required."
 msgstr "Một giá trị là bắt buộc."
 
-#: apprise_api/api/templates/config.html:1008
+#: apprise_api/api/templates/config.html:1029
 msgid "Send"
 msgstr "Gửi"
 
-#: apprise_api/api/templates/config.html:1058
+#: apprise_api/api/templates/config.html:1079
 msgid "Apprise API Test"
 msgstr "Apprise API Kiểm tra"
 
-#: apprise_api/api/templates/config.html:1059
+#: apprise_api/api/templates/config.html:1080
 msgid "Message Body"
 msgstr "Nội Dung Thông Điệp"
 
-#: apprise_api/api/templates/config.html:1089
+#: apprise_api/api/templates/config.html:1112
 msgid "Sending test notification…"
 msgstr "Đang gửi thông báo kiểm tra…"
 
-#: apprise_api/api/templates/config.html:1090
+#: apprise_api/api/templates/config.html:1113
 msgid "Test notification sent."
 msgstr "Thông báo kiểm tra đã được gửi."
 
-#: apprise_api/api/templates/config.html:1091
+#: apprise_api/api/templates/config.html:1114
 msgid "One or more test notifications were not sent."
 msgstr "Một hoặc nhiều thông báo kiểm tra không được gửi."
 
-#: apprise_api/api/templates/config.html:1092
-#: apprise_api/api/templates/config.html:2617
+#: apprise_api/api/templates/config.html:1115
 msgid "Failed to send test notification."
 msgstr "Gửi thông báo kiểm tra thất bại."
 
-#: apprise_api/api/templates/config.html:1129
+#: apprise_api/api/templates/config.html:1156
 msgid "No template values are currently defined."
 msgstr "Chưa có giá trị mẫu nào được đặt."
 
-#: apprise_api/api/templates/config.html:1205
-#: apprise_api/api/templates/details.html:753
+#: apprise_api/api/templates/config.html:1232
+#: apprise_api/api/templates/details.html:783
 msgid "Value"
 msgstr "Giá trị"
 
-#: apprise_api/api/templates/config.html:1224
-#: apprise_api/api/templates/config.html:1225
+#: apprise_api/api/templates/config.html:1251
+#: apprise_api/api/templates/config.html:1252
 msgid "Remove Template Value"
 msgstr "Xóa Giá Trị Mẫu"
 
-#: apprise_api/api/templates/config.html:2192
-#: apprise_api/api/templates/config.html:2293
+#: apprise_api/api/templates/config.html:2219
+#: apprise_api/api/templates/config.html:2307
 msgid "Optional Tag(s)"
 msgstr "Thẻ Tùy Chọn"
 
-#: apprise_api/api/templates/config.html:2253
+#: apprise_api/api/templates/config.html:2280
 msgid "💣 An error occurred retrieving the list of loaded Apprise URL(s)"
 msgstr "💣 Đã xảy ra lỗi khi lấy danh sách Apprise URL đã tải"
 
-#: apprise_api/api/templates/config.html:2294
+#: apprise_api/api/templates/config.html:2308
 msgid "Add another?"
 msgstr "Thêm thẻ khác?"
 
-#: apprise_api/api/templates/config.html:2390
+#: apprise_api/api/templates/config.html:2404
 msgid "Required Tag"
 msgstr "Thẻ Bắt Buộc"
 
-#: apprise_api/api/templates/config.html:2391
+#: apprise_api/api/templates/config.html:2405
 msgid "Another Tag"
 msgstr "Thẻ Khác"
 
-#: apprise_api/api/templates/config.html:2430
+#: apprise_api/api/templates/config.html:2444
 msgid "This Apprise API instance has disabled support for"
 msgstr "Thể hiện Apprise API này đã tắt hỗ trợ cho"
 
-#: apprise_api/api/templates/config.html:2464
+#: apprise_api/api/templates/config.html:2478
 msgid "Optional Service"
 msgstr "Dịch Vụ Tùy Chọn"
 
-#: apprise_api/api/templates/config.html:2465
+#: apprise_api/api/templates/config.html:2479
 msgid "Optional Service: failures are ignored when determining notification success"
 msgstr "Dịch vụ tùy chọn: các lỗi bị bỏ qua khi xác định thành công thông báo"
 
-#: apprise_api/api/templates/config.html:2518
-#: apprise_api/api/templates/config.html:3971
-#: apprise_api/api/templates/details.html:964
+#: apprise_api/api/templates/config.html:2524
+msgid "Copy Full URL (Includes Credentials)"
+msgstr "Sao chép URL đầy đủ (bao gồm thông tin xác thực)"
+
+#: apprise_api/api/templates/config.html:2533
+#: apprise_api/api/templates/config.html:3983
+#: apprise_api/api/templates/details.html:1048
 msgid "URL copied to clipboard"
 msgstr "URL đã được sao chép vào clipboard"
 
-#: apprise_api/api/templates/config.html:2583
+#: apprise_api/api/templates/config.html:2597
 msgid "Send Test Notification"
 msgstr "Gửi thông báo thử nghiệm"
 
-#: apprise_api/api/templates/config.html:2598
+#: apprise_api/api/templates/config.html:2612
 msgid "This notification service is disabled in this Apprise API instance."
 msgstr "Dịch vụ thông báo này bị tắt trong Apprise API phiên bản."
 
-#: apprise_api/api/templates/config.html:2674
+#: apprise_api/api/templates/config.html:2684
 msgid "no-tag"
 msgstr "không có thẻ"
 
-#: apprise_api/api/templates/config.html:2773
+#: apprise_api/api/templates/config.html:2783
 msgid "There are no Apprise URL(s) loaded."
 msgstr "Không có Apprise URL nào được tải."
 
-#: apprise_api/api/templates/config.html:2876
+#: apprise_api/api/templates/config.html:2888
 msgid "Successfully saved the configuration."
 msgstr "Đã lưu cấu hình thành công."
 
-#: apprise_api/api/templates/config.html:2883
+#: apprise_api/api/templates/config.html:2895
 msgid "There was an issue writing the configuration to disk. Check your file permissions and try again."
 msgstr "Có sự cố khi ghi cấu hình vào đĩa. Kiểm tra quyền truy cập tệp của bạn và thử lại."
 
-#: apprise_api/api/templates/config.html:2890
+#: apprise_api/api/templates/config.html:2902
 msgid "Failed to save the specified URL(s). Check your syntax and try again."
 msgstr "Không thể lưu các URL được chỉ định. Kiểm tra cú pháp và thử lại."
 
-#: apprise_api/api/templates/config.html:2909
+#: apprise_api/api/templates/config.html:2921
 msgid "Successfully removed configuration."
 msgstr "Đã xóa cấu hình thành công."
 
-#: apprise_api/api/templates/config.html:2916
+#: apprise_api/api/templates/config.html:2928
 msgid "There was an issue removing the configuration."
 msgstr "Có sự cố khi xóa cấu hình."
 
-#: apprise_api/api/templates/config.html:3000 apprise_api/api/views.py:3800
-#: apprise_api/api/views.py:5974
+#: apprise_api/api/templates/config.html:3012 apprise_api/api/views.py:3967
+#: apprise_api/api/views.py:6303
 msgid "Bad Attachment"
 msgstr "Tệp đính kèm không hợp lệ"
 
-#: apprise_api/api/templates/config.html:3023
+#: apprise_api/api/templates/config.html:3035
 msgid "Attachment URL"
 msgstr "URL tệp đính kèm"
 
-#: apprise_api/api/templates/config.html:3062
-#: apprise_api/api/templates/config.html:3358
+#: apprise_api/api/templates/config.html:3074
+#: apprise_api/api/templates/config.html:3370
 msgid "Preview"
 msgstr "Xem trước"
 
-#: apprise_api/api/templates/config.html:3070
+#: apprise_api/api/templates/config.html:3082
 msgid "Remove Attachment"
 msgstr "Gỡ tệp đính kèm"
 
-#: apprise_api/api/templates/config.html:3195
-#: apprise_api/api/templates/details.html:206
-msgid "Apprise URL"
-msgstr "URL Apprise"
-
-#: apprise_api/api/templates/config.html:3229
+#: apprise_api/api/templates/config.html:3241
 msgid "Remove URL"
 msgstr "Xóa URL"
 
-#: apprise_api/api/templates/config.html:3286
+#: apprise_api/api/templates/config.html:3298
 msgid "Local network access is turned off"
 msgstr "Quyền truy cập mạng cục bộ đang tắt"
 
-#: apprise_api/api/templates/config.html:3287
+#: apprise_api/api/templates/config.html:3299
 msgid "The administrator of this Apprise API has turned off downloads from the local network, so this address cannot be previewed."
 msgstr "Quản trị viên của Apprise API này đã tắt tải xuống từ mạng cục bộ, nên không thể xem trước địa chỉ này."
 
-#: apprise_api/api/templates/config.html:3290
+#: apprise_api/api/templates/config.html:3302
 msgid "This address is blocked"
 msgstr "Địa chỉ này bị chặn"
 
-#: apprise_api/api/templates/config.html:3291
+#: apprise_api/api/templates/config.html:3303
 msgid "The attachment rules of this Apprise API do not allow downloads from this address."
 msgstr "Quy tắc tệp đính kèm của Apprise API này không cho phép tải xuống từ địa chỉ này."
 
-#: apprise_api/api/templates/config.html:3316
+#: apprise_api/api/templates/config.html:3328
 msgid "The administrator can change this with:"
 msgstr "Quản trị viên có thể thay đổi điều này bằng:"
 
-#: apprise_api/api/templates/config.html:3329
+#: apprise_api/api/templates/config.html:3341
 msgid "Learn more"
 msgstr "Tìm hiểu thêm"
 
-#: apprise_api/api/templates/config.html:3353
+#: apprise_api/api/templates/config.html:3365
 msgid "Loading…"
 msgstr "Đang tải…"
 
-#: apprise_api/api/templates/config.html:3387
-#: apprise_api/api/templates/config.html:3468
+#: apprise_api/api/templates/config.html:3399
+#: apprise_api/api/templates/config.html:3480
 msgid "The attachment could not be downloaded"
 msgstr "Không thể tải tệp đính kèm xuống"
 
-#: apprise_api/api/templates/config.html:3451
+#: apprise_api/api/templates/config.html:3463
 msgid "This file cannot be shown here."
 msgstr "Không thể hiển thị tệp này ở đây."
 
-#: apprise_api/api/templates/config.html:3464
+#: apprise_api/api/templates/config.html:3476
 msgid "Download"
 msgstr "Tải xuống"
 
-#: apprise_api/api/templates/config.html:3478
+#: apprise_api/api/templates/config.html:3490
 msgid "Please provide at least a message body or one attachment before sending."
 msgstr "Vui lòng cung cấp ít nhất một nội dung tin nhắn hoặc một tệp đính kèm trước khi gửi."
 
-#: apprise_api/api/templates/config.html:3550
+#: apprise_api/api/templates/config.html:3562
 msgid "Stored with the reminder"
 msgstr "Đã lưu cùng lời nhắc"
 
-#: apprise_api/api/templates/config.html:3613
+#: apprise_api/api/templates/config.html:3625
 msgid "Browse"
 msgstr "Duyệt"
 
-#: apprise_api/api/templates/config.html:3792
+#: apprise_api/api/templates/config.html:3804
 msgid "Choose at least one tag before sending."
 msgstr "Chọn ít nhất một thẻ trước khi gửi."
 
-#: apprise_api/api/templates/config.html:3792 apprise_api/api/views.py:4410
+#: apprise_api/api/templates/config.html:3804 apprise_api/api/views.py:4587
 msgid "No notification targets are selected. Add configuration endpoints or choose one or more matching tags before sending."
 msgstr "Không có đối tượng thông báo nào được chọn. Thêm các điểm cuối cấu hình hoặc chọn một hoặc nhiều thẻ phù hợp trước khi gửi."
 
-#: apprise_api/api/templates/config.html:3963
+#: apprise_api/api/templates/config.html:3975
 msgid "Copy command to Clipboard"
 msgstr "Sao chép lệnh vào Clipboard"
 
-#: apprise_api/api/templates/config.html:3990
+#: apprise_api/api/templates/config.html:4002
 #: apprise_api/api/templates/welcome.html:1067
 msgid "Replace **** with your password before using this example."
 msgstr "Thay **** bằng mật khẩu của bạn trước khi sử dụng ví dụ này."
@@ -2609,20 +2623,20 @@ msgstr "Xóa ID Cấu hình?"
 msgid "This permanently removes this configuration and any login assigned to it."
 msgstr "Điều này sẽ xóa vĩnh viễn cấu hình này và bất kỳ đăng nhập nào được gán cho nó."
 
-#: apprise_api/api/templates/config_list.html:172
-#: apprise_api/api/templates/config_list.html:186
+#: apprise_api/api/templates/config_list.html:174
+#: apprise_api/api/templates/config_list.html:188
 msgid "The configuration could not be removed."
 msgstr "Không thể xóa cấu hình."
 
-#: apprise_api/api/templates/config_list.html:175
+#: apprise_api/api/templates/config_list.html:177
 msgid "Configuration deleted."
 msgstr "Cấu hình đã bị xóa."
 
-#: apprise_api/api/templates/config_list.html:199
+#: apprise_api/api/templates/config_list.html:201
 msgid "Move Configuration ID"
 msgstr "Di chuyển ID Cấu hình"
 
-#: apprise_api/api/templates/config_list.html:283
+#: apprise_api/api/templates/config_list.html:285
 msgid "Configuration moved."
 msgstr "Cấu hình đã được di chuyển."
 
@@ -2731,53 +2745,53 @@ msgstr "Điền thông tin ở trên để tạo URL."
 msgid "Copy URL"
 msgstr "Sao chép URL"
 
-#: apprise_api/api/templates/details.html:231
+#: apprise_api/api/templates/details.html:232
 #, python-format
 msgid "Using this from your own program? See the <a href=\"%(BASE_URL)s/#url-endpoints\">API endpoints</a>."
 msgstr "Dùng từ chương trình của riêng bạn? Xem <a href=\"%(BASE_URL)s/#url-endpoints\">endpoint API</a>."
 
-#: apprise_api/api/templates/details.html:289
-#: apprise_api/api/templates/details.html:294 apprise_api/api/views.py:4629
+#: apprise_api/api/templates/details.html:296
+#: apprise_api/api/templates/details.html:301 apprise_api/api/views.py:4806
 msgid "This URL could not be loaded"
 msgstr "Không thể tải URL này"
 
-#: apprise_api/api/templates/details.html:490
+#: apprise_api/api/templates/details.html:508
 msgid "Required"
 msgstr "Bắt buộc"
 
-#: apprise_api/api/templates/details.html:580
+#: apprise_api/api/templates/details.html:598
 msgid "Separate entries with commas"
 msgstr "Phân tách các mục bằng dấu phẩy"
 
-#: apprise_api/api/templates/details.html:623
+#: apprise_api/api/templates/details.html:641
 msgid "This value is not in the form this service expects."
 msgstr "Giá trị này không đúng dạng mà dịch vụ này yêu cầu."
 
-#: apprise_api/api/templates/details.html:657
-#, python-brace-format
-msgid "Still needed: {}."
-msgstr "Vẫn cần: {}."
-
-#: apprise_api/api/templates/details.html:637
+#: apprise_api/api/templates/details.html:655
 #, python-brace-format
 msgid "Mark each entry with its kind: {}."
 msgstr "Đánh dấu mỗi mục theo loại của nó: {}."
 
-#: apprise_api/api/templates/details.html:638
+#: apprise_api/api/templates/details.html:656
 #, python-brace-format
 msgid "{} for {}"
 msgstr "{} cho {}"
 
-#: apprise_api/api/templates/details.html:688
+#: apprise_api/api/templates/details.html:674
+#, python-brace-format
+msgid "Still needed: {}."
+msgstr "Vẫn cần: {}."
+
+#: apprise_api/api/templates/details.html:718
 #, python-brace-format
 msgid "{} was read as a {}."
 msgstr "{} được đọc là {}."
 
-#: apprise_api/api/templates/details.html:769
+#: apprise_api/api/templates/details.html:799
 msgid "Remove Value"
 msgstr "Xóa giá trị"
 
-#: apprise_api/api/templates/details.html:902
+#: apprise_api/api/templates/details.html:956
 msgid "This URL could not be loaded. Check the highlighted fields."
 msgstr "Không thể tải URL này. Hãy kiểm tra các trường được đánh dấu."
 
@@ -2807,17 +2821,9 @@ msgstr "Quản lý máy chủ này từ thiết bị Android / iOS của bạn."
 msgid "Every reminder saved on this server, soonest first."
 msgstr "Tất cả lời nhắc được lưu trên máy chủ này, gần nhất trước."
 
-#: apprise_api/api/templates/reminder_list.html:30
-msgid "Search Reminders"
-msgstr "Tìm lời nhắc"
-
-#: apprise_api/api/templates/reminder_list.html:31
-msgid "No Matching Reminders"
-msgstr "Không có lời nhắc phù hợp"
-
-#: apprise_api/api/templates/reminder_list.html:32
-msgid "No reminders match your search."
-msgstr "Không có lời nhắc nào khớp với tìm kiếm của bạn."
+#: apprise_api/api/templates/reminder_list.html:44
+msgid "No Reminders Yet"
+msgstr "Chưa có lời nhắc nào"
 
 #: apprise_api/api/templates/reminder_list.html:48
 #, python-format
@@ -3337,356 +3343,353 @@ msgstr "App Store"
 msgid "Get It on Google Play"
 msgstr "Tải về trên Google Play"
 
-#: apprise_api/api/views.py:1244
+#: apprise_api/api/views.py:1284
 msgid "This configuration has been disabled by an administrator"
 msgstr "Cấu hình này đã bị quản trị viên vô hiệu hóa"
 
-#: apprise_api/api/views.py:1255 apprise_api/core/middleware/auth.py:114
+#: apprise_api/api/views.py:1295 apprise_api/core/middleware/auth.py:114
 #: apprise_api/core/middleware/auth.py:230 apprise_api/error/views.py:43
 msgid "Access Denied"
 msgstr "Truy cập bị từ chối"
 
-#: apprise_api/api/views.py:1271
+#: apprise_api/api/views.py:1311
 msgid "Authentication mode is disabled (set APPRISE_AUTH_REQUIRED to enable it)"
 msgstr "Chế độ xác thực bị tắt (cài đặt APPRISE_AUTH_REQUIRED để bật)"
 
-#: apprise_api/api/views.py:1280
+#: apprise_api/api/views.py:1320
 msgid "Persistent configuration storage is disabled"
 msgstr "Lưu trữ cấu hình liên tục bị vô hiệu hóa"
 
-#: apprise_api/api/views.py:1289
+#: apprise_api/api/views.py:1329
 msgid "A configuration ID is required (URL path or X-Apprise-Config-ID header)"
 msgstr "Yêu cầu một ID cấu hình (URL đường dẫn hoặc X-Apprise-Config-ID header)"
 
-#: apprise_api/api/views.py:1302
+#: apprise_api/api/views.py:1342
 msgid "The X-Apprise-Config-ID header provided is invalid"
 msgstr "Header X-Apprise-Config-ID được cung cấp không hợp lệ"
 
-#: apprise_api/api/views.py:1372 apprise_api/api/views.py:2032
-#: apprise_api/api/views.py:2220 apprise_api/api/views.py:2568
-#: apprise_api/api/views.py:2738 apprise_api/api/views.py:4083
-#: apprise_api/api/views.py:4221 apprise_api/api/views.py:4520
-#: apprise_api/api/views.py:6514
+#: apprise_api/api/views.py:1412 apprise_api/api/views.py:2074
+#: apprise_api/api/views.py:2335 apprise_api/api/views.py:2683
+#: apprise_api/api/views.py:2853 apprise_api/api/views.py:4251
+#: apprise_api/api/views.py:4389 apprise_api/api/views.py:4697
+#: apprise_api/api/views.py:6883
 msgid "The site has been configured to deny this request"
 msgstr "Trang web đã được cấu hình để từ chối yêu cầu này"
 
-#: apprise_api/api/views.py:1406 apprise_api/api/views.py:4000
-#: apprise_api/api/views.py:4374 apprise_api/api/views.py:6163
+#: apprise_api/api/views.py:1446 apprise_api/api/views.py:4167
+#: apprise_api/api/views.py:4551 apprise_api/api/views.py:6492
 msgid "An error occurred accessing configuration"
 msgstr "Đã xảy ra lỗi khi truy cập cấu hình"
 
-#: apprise_api/api/views.py:1570
+#: apprise_api/api/views.py:1610
 msgid "The login form is only available to the web interface"
 msgstr "Mẫu đăng nhập chỉ khả dụng cho giao diện web"
 
-#: apprise_api/api/views.py:1628
+#: apprise_api/api/views.py:1668
 msgid "The username, password, or Config ID was not accepted."
 msgstr "Tên người dùng, mật khẩu hoặc ID Cấu hình không được chấp nhận."
 
-#: apprise_api/api/views.py:2249 apprise_api/api/views.py:3597
-#: apprise_api/api/views.py:5131
+#: apprise_api/api/views.py:2364 apprise_api/api/views.py:3764
+#: apprise_api/api/views.py:5330
 msgid "The urls field must be a string or list of strings"
 msgstr "Trường urls phải là một chuỗi hoặc danh sách các chuỗi"
 
-#: apprise_api/api/views.py:2257
+#: apprise_api/api/views.py:2372
 msgid "The config field must be a string"
 msgstr "Trường config phải là một chuỗi"
 
-#: apprise_api/api/views.py:2265
+#: apprise_api/api/views.py:2380
 msgid "The format field must be a string"
 msgstr "Trường format phải là một chuỗi"
 
-#: apprise_api/api/views.py:2278
+#: apprise_api/api/views.py:2393
 msgid "Invalid payload structure provided"
 msgstr "Cấu trúc payload không hợp lệ được cung cấp"
 
-#: apprise_api/api/views.py:2306
+#: apprise_api/api/views.py:2421
 msgid "No valid URLs defined"
 msgstr "Không có URL hợp lệ nào được định nghĩa"
 
-#: apprise_api/api/views.py:2331
+#: apprise_api/api/views.py:2443
 msgid "The configuration could not be saved"
 msgstr "Không thể lưu cấu hình"
 
-#: apprise_api/api/views.py:2355
+#: apprise_api/api/views.py:2467
 msgid "The configuration payload is too large"
 msgstr "Payload cấu hình quá lớn"
 
-#: apprise_api/api/views.py:2379
+#: apprise_api/api/views.py:2491
 msgid "Invalid configuration format specified"
 msgstr "Định dạng cấu hình được chỉ định không hợp lệ"
 
-#: apprise_api/api/views.py:2411
+#: apprise_api/api/views.py:2523
 msgid "The configuration format could not be auto-detected"
 msgstr "Không thể tự động phát hiện định dạng cấu hình"
 
-#: apprise_api/api/views.py:2444
+#: apprise_api/api/views.py:2556
 msgid "The configuration could not be parsed"
 msgstr "Không thể phân tích cấu hình"
 
-#: apprise_api/api/views.py:2463
+#: apprise_api/api/views.py:2576
 msgid "An error occurred saving configuration"
 msgstr "Đã xảy ra lỗi khi lưu cấu hình"
 
-#: apprise_api/api/views.py:2480
+#: apprise_api/api/views.py:2593
 msgid "No configuration provided"
 msgstr "Không có cấu hình nào được cung cấp"
 
-#: apprise_api/api/views.py:2509
+#: apprise_api/api/views.py:2622
 msgid "Successfully saved configuration"
 msgstr "Đã lưu cấu hình thành công"
 
-#: apprise_api/api/views.py:2606
+#: apprise_api/api/views.py:2721
 msgid "The configuration store is not currently writable"
 msgstr "Kho lưu trữ cấu hình hiện không thể ghi được"
 
-#: apprise_api/api/views.py:2620
+#: apprise_api/api/views.py:2735
 msgid "A valid destination (to), different from the source, is required"
 msgstr "Cần một đích đến hợp lệ (to), khác với nguồn"
 
-#: apprise_api/api/views.py:2647
+#: apprise_api/api/views.py:2762
 msgid "There was no configuration to move"
 msgstr "Không có cấu hình nào để di chuyển"
 
-#: apprise_api/api/views.py:2658
+#: apprise_api/api/views.py:2773
 msgid "A configuration already exists at the destination"
 msgstr "Đã có cấu hình tồn tại tại đích đến"
 
-#: apprise_api/api/views.py:2669
+#: apprise_api/api/views.py:2784
 msgid "The configuration could not be moved"
 msgstr "Cấu hình không thể được di chuyển"
 
-#: apprise_api/api/views.py:2679
+#: apprise_api/api/views.py:2794
 msgid "Successfully moved configuration"
 msgstr "Đã di chuyển cấu hình thành công"
 
-#: apprise_api/api/views.py:2756
+#: apprise_api/api/views.py:2871
 msgid "The configuration could not be removed"
 msgstr "Cấu hình không thể bị xóa"
 
-#: apprise_api/api/views.py:2779
+#: apprise_api/api/views.py:2894
 msgid "The configuration was removed, but its authentication could not be removed"
 msgstr "Cấu hình đã bị xóa, nhưng xác thực của nó không thể bị xóa"
 
-#: apprise_api/api/views.py:2947 apprise_api/api/views.py:4355
+#: apprise_api/api/views.py:3062 apprise_api/api/views.py:4532
 msgid "Content-Type must be application/json"
 msgstr "Content-Type phải là application/json"
 
-#: apprise_api/api/views.py:2985
+#: apprise_api/api/views.py:3100
 msgid "Only an administrator may set configuration access"
 msgstr "Chỉ quản trị viên mới có thể đặt quyền truy cập cấu hình"
 
-#: apprise_api/api/views.py:3007
+#: apprise_api/api/views.py:3122
 msgid "Valid username and password fields are required"
 msgstr "Yêu cầu các trường tên người dùng và mật khẩu hợp lệ"
 
-#: apprise_api/api/views.py:3054
+#: apprise_api/api/views.py:3169
 msgid "The current password was not accepted"
 msgstr "Mật khẩu hiện tại không được chấp nhận"
 
-#: apprise_api/api/views.py:3062
+#: apprise_api/api/views.py:3177
 msgid "The new password must differ from the current password"
 msgstr "Mật khẩu mới phải khác với mật khẩu hiện tại"
 
-#: apprise_api/api/views.py:3080
+#: apprise_api/api/views.py:3195
 msgid "The authentication could not be saved"
 msgstr "Không thể lưu xác thực"
 
-#: apprise_api/api/views.py:3090
+#: apprise_api/api/views.py:3205
 msgid "Successfully set authentication"
 msgstr "Xác thực đã được thiết lập thành công"
 
-#: apprise_api/api/views.py:3133
+#: apprise_api/api/views.py:3248
 msgid "Global administrator credentials are required to remove authentication"
 msgstr "Yêu cầu thông tin đăng nhập quản trị viên toàn cầu để gỡ bỏ xác thực"
 
-#: apprise_api/api/views.py:3154 apprise_api/api/views.py:3197
+#: apprise_api/api/views.py:3269 apprise_api/api/views.py:3312
 msgid "The authentication could not be removed"
 msgstr "Không thể gỡ bỏ xác thực"
 
-#: apprise_api/api/views.py:3208
+#: apprise_api/api/views.py:3323
 msgid "Successfully removed authentication"
 msgstr "Xác thực đã được gỡ bỏ thành công"
 
-#: apprise_api/api/views.py:3359
+#: apprise_api/api/views.py:3477
 msgid "The server is temporarily unable to start a new live notification stream"
 msgstr "Máy chủ hiện không thể bắt đầu một luồng thông báo trực tiếp mới"
 
-#: apprise_api/api/views.py:3384
+#: apprise_api/api/views.py:3515
 msgid "An error occurred delivering the notification"
 msgstr "Xảy ra lỗi khi gửi thông báo"
 
-#: apprise_api/api/views.py:3393 apprise_api/api/views.py:6930
+#: apprise_api/api/views.py:3524 apprise_api/api/views.py:7319
 msgid "One or more notification could not be sent"
 msgstr "Một hoặc nhiều thông báo không thể được gửi"
 
-#: apprise_api/api/views.py:3450
+#: apprise_api/api/views.py:3612
 msgid "The selected notification entry is invalid"
 msgstr "Mục thông báo đã chọn không hợp lệ"
 
-#: apprise_api/api/views.py:3464
+#: apprise_api/api/views.py:3631
 msgid "The selected notification entry is no longer available"
 msgstr "Mục thông báo đã chọn không còn khả dụng"
 
-#: apprise_api/api/views.py:3501
+#: apprise_api/api/views.py:3668
 msgid "The message body provided is too large"
 msgstr "Nội dung tin nhắn được cung cấp quá lớn"
 
-#: apprise_api/api/views.py:3518
-msgid "The message body could not be read"
-msgstr "Không thể đọc nội dung tin nhắn"
-
-#: apprise_api/api/views.py:3536
+#: apprise_api/api/views.py:3703
 msgid "The message body could not be decoded"
 msgstr "Không thể giải mã nội dung tin nhắn"
 
-#: apprise_api/api/views.py:3556
+#: apprise_api/api/views.py:3723
 #, python-brace-format
 msgid "Payload field mapping failed using KEY: {}"
 msgstr "Ánh xạ trường dữ liệu tải không thành công bằng KEY: {}"
 
-#: apprise_api/api/views.py:3558
+#: apprise_api/api/views.py:3725
 msgid "Payload field mapping failed"
 msgstr "Ánh xạ trường dữ liệu tải không thành công"
 
-#: apprise_api/api/views.py:3571 apprise_api/api/views.py:5340
+#: apprise_api/api/views.py:3738 apprise_api/api/views.py:5543
 #, python-brace-format
 msgid "The {} field must be a string"
 msgstr "Trường {} phải là chuỗi"
 
-#: apprise_api/api/views.py:3583
+#: apprise_api/api/views.py:3750
 msgid "The format field must be a string or null"
 msgstr "Trường định dạng phải là chuỗi hoặc null"
 
-#: apprise_api/api/views.py:3634
+#: apprise_api/api/views.py:3801
 msgid "Bad FORM Payload provided"
 msgstr "FORM Dữ liệu tải không hợp lệ được cung cấp"
 
-#: apprise_api/api/views.py:3654 apprise_api/api/views.py:5405
+#: apprise_api/api/views.py:3821 apprise_api/api/views.py:5608
+#: apprise_api/api/views.py:6001
 msgid "The template field must be an object of name/value pairs"
 msgstr "Trường mẫu phải là một đối tượng gồm cặp tên/giá trị"
 
-#: apprise_api/api/views.py:3712
+#: apprise_api/api/views.py:3879
 msgid "The X-Apprise-Template header is invalid"
 msgstr "Tiêu đề X-Apprise-Template không hợp lệ"
 
-#: apprise_api/api/views.py:3742 apprise_api/api/views.py:3761
+#: apprise_api/api/views.py:3909 apprise_api/api/views.py:3928
 msgid "A specific tag other than 'all' is required for this configuration"
 msgstr "Cấu hình này yêu cầu một thẻ cụ thể khác với 'all'"
 
-#: apprise_api/api/views.py:3754 apprise_api/api/views.py:5380
-#: apprise_api/api/views.py:5392
+#: apprise_api/api/views.py:3921 apprise_api/api/views.py:5583
+#: apprise_api/api/views.py:5595
 msgid "Unsupported characters found in tag definition"
 msgstr "Đã tìm thấy ký tự không được hỗ trợ trong định nghĩa thẻ"
 
-#: apprise_api/api/views.py:3832 apprise_api/api/views.py:5369
+#: apprise_api/api/views.py:3999 apprise_api/api/views.py:5572
 msgid "An invalid body input format was specified"
 msgstr "Đã chỉ định định dạng nhập thân không hợp lệ"
 
-#: apprise_api/api/views.py:3855
+#: apprise_api/api/views.py:4022
 msgid "The recursion limit has been reached"
 msgstr "Giới hạn đệ quy đã được đạt tới"
 
-#: apprise_api/api/views.py:3867
+#: apprise_api/api/views.py:4034
 msgid "An invalid recursion value was specified"
 msgstr "Đã chỉ định giá trị đệ quy không hợp lệ"
 
-#: apprise_api/api/views.py:3882
+#: apprise_api/api/views.py:4049
 msgid "An error occurred preparing the notification"
 msgstr "Đã xảy ra lỗi khi chuẩn bị thông báo"
 
-#: apprise_api/api/views.py:3954 apprise_api/api/views.py:4138
-#: apprise_api/api/views.py:5346 apprise_api/api/views.py:6436
+#: apprise_api/api/views.py:4121 apprise_api/api/views.py:4306
+#: apprise_api/api/views.py:5549 apprise_api/api/views.py:6794
 msgid "Payload lacks minimum requirements"
 msgstr "Dữ liệu không đủ các yêu cầu tối thiểu"
 
-#: apprise_api/api/views.py:3989 apprise_api/api/views.py:4269
-#: apprise_api/api/views.py:4372
+#: apprise_api/api/views.py:4156 apprise_api/api/views.py:4437
+#: apprise_api/api/views.py:4549
 msgid "There was no configuration found"
 msgstr "Không tìm thấy cấu hình"
 
-#: apprise_api/api/views.py:4178
+#: apprise_api/api/views.py:4346
 msgid "There was no valid URLs provided to notify"
 msgstr "Không có URL hợp lệ nào được cung cấp để thông báo"
 
-#: apprise_api/api/views.py:4437
+#: apprise_api/api/views.py:4614
 msgid "This configuration does not permit stateless notifications"
 msgstr "Cấu hình này không cho phép thông báo không trạng thái"
 
-#: apprise_api/api/views.py:4601 apprise_api/api/views.py:4848
-#: apprise_api/api/views.py:6319 apprise_api/api/views.py:6325
-#: apprise_api/api/views.py:6993 apprise_api/api/views.py:7003
-#: apprise_api/api/views.py:7048 apprise_api/api/views.py:7088
-#: apprise_api/api/views.py:7117 apprise_api/api/views.py:7220
+#: apprise_api/api/views.py:4778 apprise_api/api/views.py:5036
+#: apprise_api/api/views.py:6656 apprise_api/api/views.py:6662
+#: apprise_api/api/views.py:6696 apprise_api/api/views.py:7394
+#: apprise_api/api/views.py:7434 apprise_api/api/views.py:7463
+#: apprise_api/api/views.py:7567
 #, python-brace-format
 msgid "The {} field is invalid"
 msgstr "Trường {} không hợp lệ"
 
-#: apprise_api/api/views.py:7170
-msgid "A newer result has been saved since this one was shown"
-msgstr "Một kết quả mới hơn đã được lưu kể từ khi kết quả này được hiển thị"
-
-#: apprise_api/api/views.py:4608 apprise_api/api/views.py:4858
-#: apprise_api/api/views.py:5397
+#: apprise_api/api/views.py:4785 apprise_api/api/views.py:5046
+#: apprise_api/api/views.py:5600
 #, python-brace-format
 msgid "The {} field is too long"
 msgstr "Trường {} quá dài"
 
-#: apprise_api/api/views.py:5154
+#: apprise_api/api/views.py:5353
 #, python-brace-format
 msgid "A reminder can hold at most {} URLs"
 msgstr "Một lời nhắc có thể chứa tối đa {} URL"
 
-#: apprise_api/api/views.py:5483
+#: apprise_api/api/views.py:5686
 msgid "Nothing would be sent before the end date"
 msgstr "Sẽ không có gì được gửi trước ngày kết thúc"
 
-#: apprise_api/api/views.py:5564
+#: apprise_api/api/views.py:5767
 #, python-brace-format
 msgid "A reminder cannot repeat more often than every {} seconds"
 msgstr "Lời nhắc không thể lặp lại thường xuyên hơn mỗi {} giây"
 
-#: apprise_api/api/views.py:5593
+#: apprise_api/api/views.py:5796
 msgid "Only an administrator may manage reminders for this configuration"
 msgstr "Chỉ quản trị viên mới có thể quản lý lời nhắc của cấu hình này"
 
-#: apprise_api/api/views.py:5596
+#: apprise_api/api/views.py:5799
 msgid "Reminders are turned off while this configuration is disabled"
 msgstr "Lời nhắc bị tắt trong khi cấu hình này bị vô hiệu hóa"
 
-#: apprise_api/api/views.py:5687
+#: apprise_api/api/views.py:5890
 msgid "This server does not save URLs with reminders"
 msgstr "Máy chủ này không lưu URL cùng với lời nhắc"
 
-#: apprise_api/api/views.py:5949
+#: apprise_api/api/views.py:6278
 msgid "There is not enough attachment space left on this server"
 msgstr "Máy chủ này không còn đủ dung lượng cho tệp đính kèm"
 
-#: apprise_api/api/views.py:6006
+#: apprise_api/api/views.py:6335
 msgid "The reminder is too large to save"
 msgstr "Lời nhắc quá lớn để lưu"
 
-#: apprise_api/api/views.py:6020
+#: apprise_api/api/views.py:6349
 msgid "This configuration already has the most reminders allowed"
 msgstr "Cấu hình này đã có số lời nhắc tối đa được phép"
 
-#: apprise_api/api/views.py:6031
+#: apprise_api/api/views.py:6360
 msgid "Attachments are turned off for this configuration's reminders"
 msgstr "Tệp đính kèm đã bị tắt cho các lời nhắc của cấu hình này"
 
-#: apprise_api/api/views.py:6088
+#: apprise_api/api/views.py:6417
 msgid "The reminder was not found"
 msgstr "Không tìm thấy lời nhắc"
 
-#: apprise_api/api/views.py:6170
+#: apprise_api/api/views.py:6499
 msgid "There is not enough attachment space left for this configuration"
 msgstr "Cấu hình này không còn đủ dung lượng cho tệp đính kèm"
 
-#: apprise_api/api/views.py:6283
+#: apprise_api/api/views.py:6620
 msgid "Successfully saved reminder"
 msgstr "Đã lưu lời nhắc thành công"
 
-#: apprise_api/api/views.py:7207
+#: apprise_api/api/views.py:7188
+msgid "A newer result has been saved since this one was shown"
+msgstr "Một kết quả mới hơn đã được lưu kể từ khi kết quả này được hiển thị"
+
+#: apprise_api/api/views.py:7554
 msgid "Only an administrator may change the limits of this configuration"
 msgstr "Chỉ quản trị viên mới có thể thay đổi giới hạn của cấu hình này"
 

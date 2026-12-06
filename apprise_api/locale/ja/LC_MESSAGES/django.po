@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Apprise API\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-22 06:08+0000\n"
+"POT-Creation-Date: 2026-12-06 16:42+0000\n"
 "PO-Revision-Date: 2026-09-24\n"
 "Last-Translator: Apprise API Contributors\n"
 "Language-Team: ja\n"
@@ -58,46 +58,46 @@ msgid "AS-IS"
 msgstr "AS-IS"
 
 #: apprise_api/api/forms.py:73 apprise_api/api/templates/auth.html:42
-#: apprise_api/api/templates/auth.html:341
-#: apprise_api/api/templates/auth.html:401
-#: apprise_api/api/templates/components/config_auth_status.html:8
+#: apprise_api/api/templates/auth.html:358
+#: apprise_api/api/templates/auth.html:424
+#: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "User"
 msgstr "ユーザー"
 
-#: apprise_api/api/forms.py:74 apprise_api/api/templates/auth.html:337
-#: apprise_api/api/templates/auth.html:402
-#: apprise_api/api/templates/components/config_auth_status.html:8
+#: apprise_api/api/forms.py:74 apprise_api/api/templates/auth.html:354
+#: apprise_api/api/templates/auth.html:425
+#: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "Locked"
 msgstr "ロック済み"
 
-#: apprise_api/api/forms.py:75 apprise_api/api/templates/auth.html:333
-#: apprise_api/api/templates/auth.html:403
-#: apprise_api/api/templates/components/config_auth_status.html:8
+#: apprise_api/api/forms.py:75 apprise_api/api/templates/auth.html:350
+#: apprise_api/api/templates/auth.html:426
+#: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "Public"
 msgstr "公開"
 
-#: apprise_api/api/forms.py:76 apprise_api/api/templates/auth.html:345
-#: apprise_api/api/templates/auth.html:404
-#: apprise_api/api/templates/components/config_auth_status.html:8
+#: apprise_api/api/forms.py:76 apprise_api/api/templates/auth.html:362
+#: apprise_api/api/templates/auth.html:427
+#: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "Disabled"
 msgstr "無効"
 
 #: apprise_api/api/forms.py:84 apprise_api/api/forms.py:134
-#: apprise_api/api/templates/auth.html:156
+#: apprise_api/api/templates/auth.html:163
 #: apprise_api/api/templates/config_list.html:35
 msgid "Username"
 msgstr "ユーザー名"
 
 #: apprise_api/api/forms.py:90 apprise_api/api/forms.py:149
-#: apprise_api/api/templates/auth.html:160
+#: apprise_api/api/templates/auth.html:167
 msgid "Password"
 msgstr "パスワード"
 
-#: apprise_api/api/forms.py:97 apprise_api/api/templates/base.html:1673
+#: apprise_api/api/forms.py:97 apprise_api/api/templates/base.html:1892
 #: apprise_api/api/templates/components/config_id_selector.html:14
 #: apprise_api/api/templates/components/config_id_selector.html:28
 #: apprise_api/api/templates/config_list.html:39
-#: apprise_api/api/templates/reminder_list.html:84
+#: apprise_api/api/templates/reminder_list.html:82
 msgid "Config ID"
 msgstr "設定 ID"
 
@@ -125,7 +125,7 @@ msgstr "新しいパスワード"
 msgid "Confirm New Password"
 msgstr "新しいパスワード確認"
 
-#: apprise_api/api/forms.py:219 apprise_api/api/views.py:3016
+#: apprise_api/api/forms.py:219 apprise_api/api/views.py:3131
 msgid "The username cannot be changed by a configuration user"
 msgstr "ユーザー名は設定ユーザーによって変更できません"
 
@@ -150,7 +150,7 @@ msgid "Set a password when changing the username"
 msgstr "ユーザー名を変更する際にパスワードを設定してください"
 
 #: apprise_api/api/forms.py:263 apprise_api/api/forms.py:464
-#: apprise_api/api/templates/components/config_reminders_script.html:1823
+#: apprise_api/api/templates/components/config_reminders_script.html:1939
 msgid "URLs"
 msgstr "URLs"
 
@@ -161,7 +161,7 @@ msgstr "フォーマット"
 #: apprise_api/api/forms.py:283 apprise_api/api/templates/config.html:7
 #: apprise_api/api/templates/config.html:34
 #: apprise_api/api/templates/config.html:41
-#: apprise_api/api/templates/config.html:321
+#: apprise_api/api/templates/config.html:322
 msgid "Configuration"
 msgstr "設定"
 
@@ -169,7 +169,7 @@ msgstr "設定"
 msgid "From"
 msgstr "から"
 
-#: apprise_api/api/forms.py:310 apprise_api/api/templates/config_list.html:203
+#: apprise_api/api/forms.py:310 apprise_api/api/templates/config_list.html:205
 msgid "Current Configuration ID"
 msgstr "現在の設定ID"
 
@@ -177,7 +177,7 @@ msgstr "現在の設定ID"
 msgid "To"
 msgstr "へ"
 
-#: apprise_api/api/forms.py:327 apprise_api/api/templates/config_list.html:218
+#: apprise_api/api/forms.py:327 apprise_api/api/templates/config_list.html:220
 msgid "New Configuration ID"
 msgstr "新しい設定ID"
 
@@ -218,7 +218,7 @@ msgid "Attachment"
 msgstr "添付ファイル"
 
 #: apprise_api/api/forms.py:407 apprise_api/api/forms.py:416
-#: apprise_api/api/templates/components/config_reminders_script.html:1819
+#: apprise_api/api/templates/components/config_reminders_script.html:1935
 msgid "Tags"
 msgstr "タグ"
 
@@ -230,81 +230,82 @@ msgstr "オプション_タグ1, オプション_タグ2, ..."
 msgid "One or more template values are invalid"
 msgstr "1つ以上のテンプレート値が無効です"
 
-#: apprise_api/api/responses.py:90 apprise_api/api/views.py:5764
+#: apprise_api/api/responses.py:90 apprise_api/api/views.py:6082
 msgid "JSON Payload provided is too large"
 msgstr "JSON 提供されたペイロードが大きすぎます"
 
-#: apprise_api/api/responses.py:103 apprise_api/api/views.py:5769
+#: apprise_api/api/responses.py:104 apprise_api/api/views.py:3685
+#: apprise_api/api/views.py:6091
+msgid "The message body could not be read"
+msgstr "メッセージ本文を読み取れませんでした"
+
+#: apprise_api/api/responses.py:117 apprise_api/api/views.py:6099
 msgid "Invalid JSON Payload provided"
 msgstr "無効 JSON 提供されたペイロード"
 
-#: apprise_api/api/responses.py:118 apprise_api/api/views.py:5775
+#: apprise_api/api/responses.py:132 apprise_api/api/views.py:6105
 msgid "The JSON payload must be an object"
 msgstr "JSON ペイロードはオブジェクトでなければなりません"
 
-#: apprise_api/api/scheduler.py:838
+#: apprise_api/api/scheduler.py:1023
 #, python-brace-format
 msgid "Reminders for this configuration were paused because it was not used for {} days"
 msgstr "この構成は {} 日間使用されなかったため、リマインダーを一時停止しました"
 
 #: apprise_api/api/templates/auth.html:5
-#: apprise_api/api/templates/auth.html:629
-#: apprise_api/api/templates/auth.html:630
-#: apprise_api/api/templates/auth.html:631
-#: apprise_api/api/templates/auth.html:840
-#: apprise_api/api/templates/auth.html:841
-#: apprise_api/api/templates/auth.html:842
-#: apprise_api/api/templates/auth.html:859
-#: apprise_api/api/templates/auth.html:860
-#: apprise_api/api/templates/auth.html:861
-#: apprise_api/api/templates/base.html:1690
-#: apprise_api/api/templates/base.html:1691
-#: apprise_api/api/templates/base.html:1692
+#: apprise_api/api/templates/auth.html:672
+#: apprise_api/api/templates/auth.html:673
+#: apprise_api/api/templates/auth.html:674
+#: apprise_api/api/templates/auth.html:893
+#: apprise_api/api/templates/auth.html:894
+#: apprise_api/api/templates/auth.html:895
+#: apprise_api/api/templates/auth.html:912
+#: apprise_api/api/templates/auth.html:913
+#: apprise_api/api/templates/auth.html:914
+#: apprise_api/api/templates/base.html:1390
+#: apprise_api/api/templates/base.html:1392
+#: apprise_api/api/templates/base.html:1909
+#: apprise_api/api/templates/base.html:1910
+#: apprise_api/api/templates/base.html:1911
 #: apprise_api/api/templates/components/config_id_selector.html:34
 #: apprise_api/api/templates/components/config_id_selector.html:35
 #: apprise_api/api/templates/components/config_id_selector.html:36
-#: apprise_api/api/templates/config.html:4037
-#: apprise_api/api/templates/config.html:4038
-#: apprise_api/api/templates/config.html:4053
 #: apprise_api/api/templates/config_list.html:76
 #: apprise_api/api/templates/config_list.html:77
 #: apprise_api/api/templates/config_list.html:78
-#: apprise_api/api/templates/config_list.html:209
-#: apprise_api/api/templates/config_list.html:210
 #: apprise_api/api/templates/config_list.html:211
-#: apprise_api/api/templates/config_list.html:224
-#: apprise_api/api/templates/config_list.html:225
+#: apprise_api/api/templates/config_list.html:212
+#: apprise_api/api/templates/config_list.html:213
 #: apprise_api/api/templates/config_list.html:226
+#: apprise_api/api/templates/config_list.html:227
+#: apprise_api/api/templates/config_list.html:228
 #: apprise_api/api/templates/login.html:66
-#: apprise_api/api/templates/reminder_list.html:81
-#: apprise_api/api/templates/reminder_list.html:91
 msgid "Show Config ID"
 msgstr "構成IDを表示"
 
 #: apprise_api/api/templates/auth.html:6
-#: apprise_api/api/templates/auth.html:632
-#: apprise_api/api/templates/auth.html:843
-#: apprise_api/api/templates/auth.html:862
-#: apprise_api/api/templates/base.html:1693
+#: apprise_api/api/templates/auth.html:675
+#: apprise_api/api/templates/auth.html:896
+#: apprise_api/api/templates/auth.html:915
+#: apprise_api/api/templates/base.html:1393
+#: apprise_api/api/templates/base.html:1912
 #: apprise_api/api/templates/components/config_id_selector.html:37
-#: apprise_api/api/templates/config.html:4053
 #: apprise_api/api/templates/config_list.html:79
-#: apprise_api/api/templates/config_list.html:212
-#: apprise_api/api/templates/config_list.html:227
+#: apprise_api/api/templates/config_list.html:214
+#: apprise_api/api/templates/config_list.html:229
 #: apprise_api/api/templates/login.html:67
-#: apprise_api/api/templates/reminder_list.html:92
 msgid "Hide Config ID"
 msgstr "構成IDを非表示"
 
 #: apprise_api/api/templates/auth.html:8
-#: apprise_api/api/templates/auth.html:558
-#: apprise_api/api/templates/base.html:302
+#: apprise_api/api/templates/auth.html:600
+#: apprise_api/api/templates/base.html:362
 msgid "Authentication"
 msgstr "認証"
 
 #: apprise_api/api/templates/auth.html:8
 #: apprise_api/api/templates/auth_disabled.html:6
-#: apprise_api/api/templates/base.html:60
+#: apprise_api/api/templates/base.html:75
 #: apprise_api/api/templates/components/legal_footer.html:7
 #: apprise_api/api/templates/login.html:8
 msgid "Apprise API"
@@ -355,143 +356,148 @@ msgstr "この構成IDのログインと権限を設定します。"
 msgid "Explain Configuration Access Modes"
 msgstr "構成アクセスモードの説明"
 
-#: apprise_api/api/templates/auth.html:108
+#: apprise_api/api/templates/auth.html:115
 #, python-format
 msgid "Saved %(saved)s access is currently enforced as locked by the global configuration lock. It will return if the global lock is removed."
 msgstr "保存済み %(saved)s アクセスは現在、グローバル構成ロックによってロックとして強制されています。グローバルロックが解除されると戻ります。"
 
-#: apprise_api/api/templates/auth.html:143
+#: apprise_api/api/templates/auth.html:150
 msgid "Generate New Credentials"
 msgstr "新しい認証情報を生成"
 
-#: apprise_api/api/templates/auth.html:147
+#: apprise_api/api/templates/auth.html:154
 #, python-format
 msgid "Choose what to generate, then press %(dice)s."
 msgstr "生成する項目を選び、%(dice)s を押してください。"
 
-#: apprise_api/api/templates/auth.html:152
+#: apprise_api/api/templates/auth.html:159
 msgid "Fields to Randomize"
 msgstr "ランダム化するフィールド"
 
-#: apprise_api/api/templates/auth.html:165
-#: apprise_api/api/templates/auth.html:166
+#: apprise_api/api/templates/auth.html:172
+#: apprise_api/api/templates/auth.html:173
 msgid "Randomize the Selected Fields"
 msgstr "選択したフィールドをランダム化"
 
-#: apprise_api/api/templates/auth.html:176
-#: apprise_api/api/templates/config.html:2875
-#: apprise_api/api/templates/config.html:2882
-#: apprise_api/api/templates/config.html:2889
+#: apprise_api/api/templates/auth.html:183
+#: apprise_api/api/templates/config.html:2887
+#: apprise_api/api/templates/config.html:2894
+#: apprise_api/api/templates/config.html:2901
 msgid "Save"
 msgstr "保存"
 
-#: apprise_api/api/templates/auth.html:189
+#: apprise_api/api/templates/auth.html:196
 msgid "Reset Access"
 msgstr "アクセスをリセット"
 
-#: apprise_api/api/templates/auth.html:202
-#: apprise_api/api/templates/auth.html:901
+#: apprise_api/api/templates/auth.html:209
+#: apprise_api/api/templates/auth.html:953
 msgid "Move Configuration"
 msgstr "設定を移動"
 
-#: apprise_api/api/templates/auth.html:203
+#: apprise_api/api/templates/auth.html:210
 msgid "Transfer this configuration to a different Config ID."
 msgstr "この設定を別のConfig IDに移行します。"
 
-#: apprise_api/api/templates/auth.html:231
-#: apprise_api/api/templates/auth.html:232
+#: apprise_api/api/templates/auth.html:238
+#: apprise_api/api/templates/auth.html:239
 msgid "Randomize Destination Config ID"
 msgstr "目的のConfig IDをランダム化"
 
-#: apprise_api/api/templates/auth.html:241
-#: apprise_api/api/templates/auth.html:870
-#: apprise_api/api/templates/config_list.html:233
+#: apprise_api/api/templates/auth.html:248
+#: apprise_api/api/templates/auth.html:923
+#: apprise_api/api/templates/config_list.html:235
 msgid "Move"
 msgstr "移動"
 
-#: apprise_api/api/templates/auth.html:260
+#: apprise_api/api/templates/auth.html:267
 msgid "Reminder Limits"
 msgstr "リマインダーの上限"
 
-#: apprise_api/api/templates/auth.html:261
+#: apprise_api/api/templates/auth.html:268
 msgid "How much this Config ID's user may save as reminders."
 msgstr "この構成IDのユーザーがリマインダーとして保存できる量。"
 
-#: apprise_api/api/templates/auth.html:266
-#: apprise_api/api/templates/components/config_reminders_tab.html:16
+#: apprise_api/api/templates/auth.html:273
+#: apprise_api/api/templates/components/config_reminders_tab.html:17
 msgid "Reminders used"
 msgstr "使用中のリマインダー"
 
-#: apprise_api/api/templates/auth.html:267
-#: apprise_api/api/templates/components/config_reminders_tab.html:22
+#: apprise_api/api/templates/auth.html:274
+#: apprise_api/api/templates/components/config_reminders_tab.html:23
 msgid "Attachment space used"
 msgstr "使用中の添付ファイル容量"
 
-#: apprise_api/api/templates/auth.html:273
+#: apprise_api/api/templates/auth.html:280
 msgid "Most reminders"
 msgstr "リマインダーの上限"
 
-#: apprise_api/api/templates/auth.html:277
+#: apprise_api/api/templates/auth.html:284
 msgid "Attachment space (MB)"
 msgstr "添付ファイル容量 (MB)"
 
-#: apprise_api/api/templates/auth.html:281
+#: apprise_api/api/templates/auth.html:288
 msgid "Leave a field blank to use the server default. An attachment space of 0 turns uploads off."
 msgstr "空欄にするとサーバーの既定値が使われます。添付ファイル容量を 0 にするとアップロードがオフになります。"
 
-#: apprise_api/api/templates/auth.html:285
+#: apprise_api/api/templates/auth.html:292
 msgid "Save Limits"
 msgstr "制限を保存"
 
-#: apprise_api/api/templates/auth.html:329
-#: apprise_api/api/templates/components/config_auth_status.html:8
+#: apprise_api/api/templates/auth.html:305
+#: apprise_api/api/templates/auth.html:1074
+msgid "Reset Limits"
+msgstr "制限をリセット"
+
+#: apprise_api/api/templates/auth.html:346
+#: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "Admin Only"
 msgstr "管理者のみ"
 
-#: apprise_api/api/templates/auth.html:330
-#: apprise_api/api/templates/components/config_auth_status.html:7
+#: apprise_api/api/templates/auth.html:347
+#: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "Admin only: no configuration login is assigned."
 msgstr "管理者のみ：設定ログインは割り当てられていません。"
 
-#: apprise_api/api/templates/auth.html:334
-#: apprise_api/api/templates/components/config_auth_status.html:7
+#: apprise_api/api/templates/auth.html:351
+#: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "Public: tagged notifications do not require a login."
 msgstr "公開：タグ付き通知にはログインは必要ありません。"
 
-#: apprise_api/api/templates/auth.html:338
-#: apprise_api/api/templates/components/config_auth_status.html:7
+#: apprise_api/api/templates/auth.html:355
+#: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "Locked: configuration content is restricted."
 msgstr "ロック済み：設定内容は制限されています。"
 
-#: apprise_api/api/templates/auth.html:342
-#: apprise_api/api/templates/components/config_auth_status.html:7
+#: apprise_api/api/templates/auth.html:359
+#: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "User: the configuration has its own login."
 msgstr "ユーザー：設定には独自のログインがあります。"
 
-#: apprise_api/api/templates/auth.html:346
-#: apprise_api/api/templates/components/config_auth_status.html:7
+#: apprise_api/api/templates/auth.html:363
+#: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "Disabled: only an administrator may use this configuration."
 msgstr "無効：この設定を使用できるのは管理者のみです。"
 
-#: apprise_api/api/templates/auth.html:349
-#: apprise_api/api/templates/components/config_auth_status.html:8
+#: apprise_api/api/templates/auth.html:366
+#: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "No Authorization"
 msgstr "認証なし"
 
-#: apprise_api/api/templates/auth.html:350
-#: apprise_api/api/templates/components/config_auth_status.html:7
+#: apprise_api/api/templates/auth.html:367
+#: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "No authorization is required."
 msgstr "認証は不要です。"
 
-#: apprise_api/api/templates/auth.html:395
+#: apprise_api/api/templates/auth.html:418
 msgid "Configuration Access Modes"
 msgstr "設定アクセスモード"
 
-#: apprise_api/api/templates/auth.html:399
+#: apprise_api/api/templates/auth.html:422
 msgid "Mode"
 msgstr "モード"
 
-#: apprise_api/api/templates/auth.html:399
+#: apprise_api/api/templates/auth.html:422
 #: apprise_api/api/templates/welcome.html:43
 #: apprise_api/api/templates/welcome.html:59
 #: apprise_api/api/templates/welcome.html:290
@@ -501,55 +507,56 @@ msgstr "モード"
 msgid "Description"
 msgstr "説明"
 
-#: apprise_api/api/templates/auth.html:401
+#: apprise_api/api/templates/auth.html:424
 msgid "Uses its own login to send notifications and to view and edit the configuration."
 msgstr "専用のログインで通知を送信し、設定を表示・編集します。"
 
-#: apprise_api/api/templates/auth.html:401
+#: apprise_api/api/templates/auth.html:424
 msgid "Its user also manages the reminders."
 msgstr "そのユーザーはリマインダーも管理します。"
 
-#: apprise_api/api/templates/auth.html:402
+#: apprise_api/api/templates/auth.html:425
 msgid "Uses its own login to send tagged notifications and change its password. The configuration stays hidden."
 msgstr "専用のログインでタグ付き通知を送信し、パスワードを変更します。設定は非表示のままです。"
 
-#: apprise_api/api/templates/auth.html:402
-#: apprise_api/api/templates/auth.html:403
+#: apprise_api/api/templates/auth.html:425
+#: apprise_api/api/templates/auth.html:426
 msgid "Only an administrator manages reminders, and they still run."
 msgstr "リマインダーを管理できるのは管理者のみで、リマインダーは引き続き送信されます。"
 
-#: apprise_api/api/templates/auth.html:403
+#: apprise_api/api/templates/auth.html:426
 msgid "Anyone may send tagged notifications without a login. The configuration and stateless notifications stay protected."
 msgstr "誰でもログインなしでタグ付き通知を送信できます。設定とステートレス通知は保護されたままです。"
 
-#: apprise_api/api/templates/auth.html:404
+#: apprise_api/api/templates/auth.html:427
 msgid "Only an administrator may use it. The configuration and login are kept."
 msgstr "管理者のみが使用できます。設定とログインは保持されます。"
 
-#: apprise_api/api/templates/auth.html:404
+#: apprise_api/api/templates/auth.html:427
 msgid "Its reminders are kept, but none run or can be changed."
 msgstr "リマインダーは保持されますが、送信も変更もされません。"
 
-#: apprise_api/api/templates/auth.html:406
+#: apprise_api/api/templates/auth.html:429
+#: apprise_api/api/templates/base.html:271
 #: apprise_api/api/templates/components/mobile_app_dialog.html:21
-#: apprise_api/api/templates/components/reminder_shared_script.html:447
+#: apprise_api/api/templates/components/reminder_shared_script.html:514
 msgid "Close"
 msgstr "閉じる"
 
-#: apprise_api/api/templates/auth.html:502
+#: apprise_api/api/templates/auth.html:540
 msgid "The passwords do not match."
 msgstr "パスワードが一致しません。"
 
-#: apprise_api/api/templates/auth.html:529
-#: apprise_api/api/templates/auth.html:605
+#: apprise_api/api/templates/auth.html:566
+#: apprise_api/api/templates/auth.html:648
 msgid "Authentication could not be saved."
 msgstr "認証を保存できませんでした。"
 
-#: apprise_api/api/templates/auth.html:554
+#: apprise_api/api/templates/auth.html:596
 msgid "Copy Username, Password, and Config ID to Clipboard"
 msgstr "ユーザー名、パスワード、設定IDをクリップボードにコピー"
 
-#: apprise_api/api/templates/auth.html:555
+#: apprise_api/api/templates/auth.html:597
 #: apprise_api/api/templates/components/config_id_selector.html:68
 #: apprise_api/api/templates/components/config_id_selector.html:69
 #: apprise_api/api/templates/config_list.html:92
@@ -557,192 +564,190 @@ msgstr "ユーザー名、パスワード、設定IDをクリップボードに�
 msgid "Show Apprise Mobile Quick Config"
 msgstr "表示 Apprise Mobile クイック設定"
 
-#: apprise_api/api/templates/auth.html:560
+#: apprise_api/api/templates/auth.html:602
 msgid "Configuration access saved."
 msgstr "設定アクセスが保存されました。"
 
-#: apprise_api/api/templates/auth.html:571
+#: apprise_api/api/templates/auth.html:613
 msgid "Username, password, and Config ID copied to clipboard"
 msgstr "ユーザー名、パスワード、設定IDがクリップボードにコピーされました"
 
-#: apprise_api/api/templates/auth.html:585
-#: apprise_api/api/templates/base.html:1297
+#: apprise_api/api/templates/auth.html:627
+#: apprise_api/api/templates/base.html:1515
 msgid "Scan with Apprise Mobile"
 msgstr "Apprise Mobile でスキャン"
 
-#: apprise_api/api/templates/auth.html:588
+#: apprise_api/api/templates/auth.html:630
 msgid "This QR code contains the new password. Save it or share it securely now; the password cannot be shown again."
 msgstr "このQRコードには新しいパスワードが含まれています。今すぐ保存するか、安全な方法で共有してください。パスワードは再表示できません。"
 
-#: apprise_api/api/templates/auth.html:592
-#: apprise_api/api/templates/base.html:1308
+#: apprise_api/api/templates/auth.html:634
+#: apprise_api/api/templates/base.html:1526
+#: apprise_api/api/templates/config.html:3207
+#: apprise_api/api/templates/details.html:206
+msgid "Apprise URL"
+msgstr "Apprise URL"
+
+#: apprise_api/api/templates/auth.html:635
+#: apprise_api/api/templates/base.html:1527
 #: apprise_api/api/tests/test_localization.py:441
 msgid "Show Complete URL"
 msgstr "完全表示 URL"
 
-#: apprise_api/api/templates/auth.html:593
-#: apprise_api/api/templates/base.html:1309
+#: apprise_api/api/templates/auth.html:636
+#: apprise_api/api/templates/base.html:1528
 msgid "Hide Complete URL"
 msgstr "完全非表示 URL"
 
-#: apprise_api/api/templates/auth.html:594
-#: apprise_api/api/templates/base.html:1310
-#: apprise_api/api/templates/config.html:2510
+#: apprise_api/api/templates/auth.html:637
+#: apprise_api/api/templates/base.html:1529
 msgid "Copy URL to Clipboard"
 msgstr "URL をクリップボードにコピー"
 
-#: apprise_api/api/templates/config.html:2515
-msgid "Copy Full URL (Includes Credentials)"
-msgstr "完全な URL をコピー (認証情報を含む)"
-
-#: apprise_api/api/templates/auth.html:595
-#: apprise_api/api/templates/base.html:1311
+#: apprise_api/api/templates/auth.html:638
+#: apprise_api/api/templates/base.html:1530
 msgid "Apprise Mobile URL copied to clipboard"
 msgstr "Apprise Mobile URL がクリップボードにコピーされました"
 
-#: apprise_api/api/templates/auth.html:596
-#: apprise_api/api/templates/base.html:1312
+#: apprise_api/api/templates/auth.html:639
+#: apprise_api/api/templates/base.html:1531
 msgid "This URL is too long to encode as a QR code. Use the copy button above instead."
 msgstr "この URL はQRコードとしてエンコードするには長すぎます。代わりに上のコピー ボタンを使用してください。"
 
-#: apprise_api/api/templates/auth.html:617
+#: apprise_api/api/templates/auth.html:660
 msgid "Reset Access or Configuration?"
 msgstr "アクセスまたは設定をリセットしますか？"
 
-#: apprise_api/api/templates/auth.html:623
+#: apprise_api/api/templates/auth.html:666
 msgid "Configuration ID"
 msgstr "設定ID"
 
-#: apprise_api/api/templates/auth.html:646
+#: apprise_api/api/templates/auth.html:689
 msgid "Reset Configuration"
 msgstr "構成をリセット"
 
-#: apprise_api/api/templates/auth.html:647
+#: apprise_api/api/templates/auth.html:690
 msgid "Also permanently remove its saved notification configuration."
 msgstr "保存された通知構成も完全に削除します。"
 
-#: apprise_api/api/templates/auth.html:661
+#: apprise_api/api/templates/auth.html:704
 msgid "Keep Reminders"
 msgstr "リマインダーを保持"
 
-#: apprise_api/api/templates/auth.html:662
+#: apprise_api/api/templates/auth.html:705
 msgid "Hand the reminders this user added to the administrator instead of removing them."
 msgstr "このユーザーが追加したリマインダーを削除せず、管理者に引き継ぎます。"
 
-#: apprise_api/api/templates/auth.html:670
-#: apprise_api/api/templates/auth.html:687
+#: apprise_api/api/templates/auth.html:713
+#: apprise_api/api/templates/auth.html:732
 msgid "Reset Access and Configuration"
 msgstr "アクセスと構成をリセット"
 
-#: apprise_api/api/templates/auth.html:671
-#: apprise_api/api/templates/auth.html:871
-#: apprise_api/api/templates/base.html:1380
-#: apprise_api/api/templates/components/reminder_shared_script.html:523
-#: apprise_api/api/templates/config.html:529
+#: apprise_api/api/templates/auth.html:714
+#: apprise_api/api/templates/auth.html:924
+#: apprise_api/api/templates/auth.html:1075
+#: apprise_api/api/templates/base.html:1599
+#: apprise_api/api/templates/components/reminder_shared_script.html:590
+#: apprise_api/api/templates/config.html:543
 #: apprise_api/api/templates/config_list.html:160
-#: apprise_api/api/templates/config_list.html:234
+#: apprise_api/api/templates/config_list.html:236
 msgid "Cancel"
 msgstr "キャンセル"
 
-#: apprise_api/api/templates/auth.html:684
+#: apprise_api/api/templates/auth.html:729
 msgid "This will reset the user access and permanently remove the saved configuration of:"
 msgstr "これは、ユーザーアクセスをリセットし、次の保存された構成を完全に削除します:"
 
-#: apprise_api/api/templates/auth.html:685
+#: apprise_api/api/templates/auth.html:730
 msgid "This will reset only the user access currently associated with this configuration:"
 msgstr "これは、現在この構成に関連付けられているユーザーアクセスのみをリセットします:"
 
-#: apprise_api/api/templates/auth.html:688
+#: apprise_api/api/templates/auth.html:733
 msgid "Reset User Access"
 msgstr "ユーザーアクセスをリセット"
 
-#: apprise_api/api/templates/auth.html:737
+#: apprise_api/api/templates/auth.html:782
 msgid "The access and configuration could not be reset."
 msgstr "アクセスと構成をリセットできませんでした。"
 
-#: apprise_api/api/templates/auth.html:738
-#: apprise_api/api/templates/auth.html:775
+#: apprise_api/api/templates/auth.html:783
+#: apprise_api/api/templates/auth.html:821
 msgid "Configuration access could not be reset."
 msgstr "構成アクセスをリセットできませんでした。"
 
-#: apprise_api/api/templates/auth.html:766
+#: apprise_api/api/templates/auth.html:812
 msgid "Configuration Reset"
 msgstr "構成リセット"
 
-#: apprise_api/api/templates/auth.html:767
+#: apprise_api/api/templates/auth.html:813
 msgid "Authentication Reset"
 msgstr "認証リセット"
 
-#: apprise_api/api/templates/auth.html:769
+#: apprise_api/api/templates/auth.html:815
 msgid "The user access and saved configuration were removed."
 msgstr "ユーザーアクセスと保存された構成が削除されました。"
 
-#: apprise_api/api/templates/auth.html:770
+#: apprise_api/api/templates/auth.html:816
 msgid "The user access was removed. The saved configuration was kept."
 msgstr "ユーザーアクセスは削除されました。保存された構成は保持されました。"
 
-#: apprise_api/api/templates/auth.html:821
-#: apprise_api/api/templates/config_list.html:255
+#: apprise_api/api/templates/auth.html:874
+#: apprise_api/api/templates/config_list.html:257
 msgid "A destination configuration ID is required."
 msgstr "宛先構成IDが必要です。"
 
-#: apprise_api/api/templates/auth.html:828
+#: apprise_api/api/templates/auth.html:881
 msgid "Move Configuration?"
 msgstr "構成を移動しますか?"
 
-#: apprise_api/api/templates/auth.html:831
+#: apprise_api/api/templates/auth.html:884
 msgid "Confirm that you want to move this configuration:"
 msgstr "この構成を移動することを確認してください:"
 
-#: apprise_api/api/templates/auth.html:834
+#: apprise_api/api/templates/auth.html:887
 msgid "From Config ID"
 msgstr "構成ID"
 
-#: apprise_api/api/templates/auth.html:849
+#: apprise_api/api/templates/auth.html:902
 msgid "Move To"
 msgstr "から"
 
-#: apprise_api/api/templates/auth.html:853
+#: apprise_api/api/templates/auth.html:906
 msgid "To Config ID"
 msgstr "に移動して構成ID へ"
 
-#: apprise_api/api/templates/auth.html:893
-#: apprise_api/api/templates/auth.html:914
-#: apprise_api/api/templates/config_list.html:268
-#: apprise_api/api/templates/config_list.html:274
+#: apprise_api/api/templates/auth.html:945
+#: apprise_api/api/templates/auth.html:966
+#: apprise_api/api/templates/config_list.html:270
+#: apprise_api/api/templates/config_list.html:276
 msgid "The configuration could not be moved."
 msgstr "構成を移動できませんでした。"
 
-#: apprise_api/api/templates/auth.html:902
+#: apprise_api/api/templates/auth.html:954
 msgid "Configuration moved successfully."
 msgstr "構成は正常に移動されました。"
 
-#: apprise_api/api/templates/auth.html:979
-#: apprise_api/api/templates/auth.html:986 apprise_api/api/views.py:7237
-msgid "The limits could not be saved"
-msgstr "制限を保存できませんでした"
-
-#: apprise_api/api/templates/auth.html:983
+#: apprise_api/api/templates/auth.html:1064
 msgid "Limits saved."
 msgstr "制限を保存しました。"
 
-#: apprise_api/api/templates/auth.html:305
-msgid "Reset Limits"
-msgstr "制限をリセット"
+#: apprise_api/api/templates/auth.html:1064 apprise_api/api/views.py:7584
+msgid "The limits could not be saved"
+msgstr "制限を保存できませんでした"
 
-#: apprise_api/api/templates/auth.html:1064
+#: apprise_api/api/templates/auth.html:1070
 msgid "Reset Limits?"
 msgstr "制限をリセットしますか？"
 
-#: apprise_api/api/templates/auth.html:1065
+#: apprise_api/api/templates/auth.html:1071
 msgid "The reminder limits for this Config ID go back to the server defaults."
 msgstr "この設定IDのリマインダー制限は、サーバーの既定値に戻ります。"
 
-#: apprise_api/api/templates/auth.html:1075
+#: apprise_api/api/templates/auth.html:1081
 msgid "Limits reset."
 msgstr "制限をリセットしました。"
 
-#: apprise_api/api/templates/auth.html:1076
+#: apprise_api/api/templates/auth.html:1082
 msgid "The limits could not be reset."
 msgstr "制限をリセットできませんでした。"
 
@@ -755,369 +760,364 @@ msgstr "認証は不要です"
 msgid "No authentication is required for this hosted version of Apprise."
 msgstr "このホスト型バージョンのAppriseでは認証は必要ありません。"
 
-#: apprise_api/api/templates/base.html:67
+#: apprise_api/api/templates/base.html:82
 msgid "Administrator Credentials"
 msgstr "管理者資格情報"
 
-#: apprise_api/api/templates/base.html:68
+#: apprise_api/api/templates/base.html:83
 msgid "This configuration has no assigned user. As a result, the QR code will use the administrator account."
 msgstr "この構成には割り当てられたユーザーがありません。その結果、QRコードは管理者アカウントを使用します。"
 
-#: apprise_api/api/templates/base.html:92
+#: apprise_api/api/templates/base.html:107
 msgid "APPRISE LIBRARY"
 msgstr "APPRISE LIBRARY"
 
-#: apprise_api/api/templates/base.html:100
-#: apprise_api/api/templates/base.html:104
-#: apprise_api/api/templates/base.html:105
+#: apprise_api/api/templates/base.html:115
+#: apprise_api/api/templates/base.html:119
+#: apprise_api/api/templates/base.html:120
 #: apprise_api/api/tests/test_localization.py:376
 msgid "Language"
 msgstr "言語"
 
-#: apprise_api/api/templates/base.html:116
+#: apprise_api/api/templates/base.html:131
 msgid "Apply"
 msgstr "適用"
 
-#: apprise_api/api/templates/base.html:122
+#: apprise_api/api/templates/base.html:137
 msgid "API HEALTH"
 msgstr "API HEALTH"
 
-#: apprise_api/api/templates/base.html:151
+#: apprise_api/api/templates/base.html:166
 msgid "GitHub"
 msgstr "GitHub"
 
-#: apprise_api/api/templates/base.html:161
+#: apprise_api/api/templates/base.html:176
 msgid "Discord"
 msgstr "Discord"
 
-#: apprise_api/api/templates/base.html:171
+#: apprise_api/api/templates/base.html:186
 msgid "Reddit"
 msgstr "Reddit"
 
-#: apprise_api/api/templates/base.html:180
+#: apprise_api/api/templates/base.html:195
 msgid "Open Apprise Mobile app information"
 msgstr "開く Apprise Mobile アプリ情報"
 
-#: apprise_api/api/templates/base.html:182
+#: apprise_api/api/templates/base.html:197
 msgid "Apprise Mobile"
 msgstr "Apprise Mobile"
 
-#: apprise_api/api/templates/base.html:193
-msgid "Toggle light / dark theme"
-msgstr "ライト／ダークテーマを切り替え"
-
-#: apprise_api/api/templates/base.html:206
+#: apprise_api/api/templates/base.html:204
 msgid "Privacy Mode: On"
 msgstr "プライバシーモード: オン"
 
-#: apprise_api/api/templates/base.html:207
+#: apprise_api/api/templates/base.html:205
 msgid "Privacy Mode: Off"
 msgstr "プライバシーモード: オフ"
 
-#: apprise_api/api/templates/base.html:869
-msgid "Privacy Mode is off. Config IDs and other hidden values are now shown in this browser."
-msgstr "プライバシーモードはオフです。設定IDやその他の非表示の値は、このブラウザーで表示されるようになりました。"
+#: apprise_api/api/templates/base.html:223
+msgid "Toggle light / dark theme"
+msgstr "ライト／ダークテーマを切り替え"
 
-#: apprise_api/api/templates/base.html:870
-msgid "Privacy Mode is on. Config IDs and other values stay hidden until you show them."
-msgstr "プライバシーモードはオンです。設定IDやその他の値は、表示するまで非表示のままです。"
-
-#: apprise_api/api/templates/base.html:205
+#: apprise_api/api/templates/base.html:236
 msgid "Open Authentication Settings"
 msgstr "認証設定を開く"
 
-#: apprise_api/api/templates/base.html:215
-#: apprise_api/api/templates/base.html:217
+#: apprise_api/api/templates/base.html:246
+#: apprise_api/api/templates/base.html:248
 msgid "Logout"
 msgstr "ログアウト"
 
-#: apprise_api/api/templates/base.html:238
-msgid "If Apprise has been useful to you, please consider supporting its development."
-msgstr "もしAppriseが役立った場合、その開発支援をご検討ください。"
-
-#: apprise_api/api/templates/base.html:304
-msgid "Manage your Apprise configuration and reminders on this server, and send notifications with attachments, from your phone or tablet with the Apprise Mobile companion app."
-msgstr "コンパニオンアプリ Apprise Mobile で、スマートフォンやタブレットからこのサーバーの Apprise 設定とリマインダーを管理し、添付ファイル付きの通知を送信できます。"
-
-#: apprise_api/api/templates/base.html:306
-msgid "Check it out"
-msgstr "詳しく見る"
-
-#: apprise_api/api/templates/base.html:242
-msgid "GitHub Sponsors"
-msgstr "GitHub スポンサー"
-
-#: apprise_api/api/templates/base.html:246
-msgid "PayPal"
-msgstr "PayPal"
-
-#: apprise_api/api/templates/base.html:250
-msgid "Dismiss"
-msgstr "閉じる"
-
-#: apprise_api/api/templates/base.html:260
-#: apprise_api/api/templates/base.html:261
+#: apprise_api/api/templates/base.html:270
 msgid "Open Navigation Menu"
 msgstr "ナビゲーションメニューを開く"
 
-#: apprise_api/api/templates/base.html:275
-msgid "Navigation"
-msgstr "ナビゲーション"
+#: apprise_api/api/templates/base.html:297
+msgid "If Apprise has been useful to you, please consider supporting its development."
+msgstr "もしAppriseが役立った場合、その開発支援をご検討ください。"
 
-#: apprise_api/api/templates/base.html:278
+#: apprise_api/api/templates/base.html:301
+msgid "GitHub Sponsors"
+msgstr "GitHub スポンサー"
+
+#: apprise_api/api/templates/base.html:305
+msgid "PayPal"
+msgstr "PayPal"
+
+#: apprise_api/api/templates/base.html:309
+#: apprise_api/api/templates/base.html:327
+msgid "Dismiss"
+msgstr "閉じる"
+
+#: apprise_api/api/templates/base.html:323
+msgid "Manage your Apprise configuration and reminders on this server, and send notifications with attachments, from your phone or tablet with the Apprise Mobile companion app."
+msgstr "コンパニオンアプリ Apprise Mobile で、スマートフォンやタブレットからこのサーバーの Apprise 設定とリマインダーを管理し、添付ファイル付きの通知を送信できます。"
+
+#: apprise_api/api/templates/base.html:325
+msgid "Check it out"
+msgstr "詳しく見る"
+
+#: apprise_api/api/templates/base.html:338
 msgid "Site Controls"
 msgstr "サイトコントロール"
 
-#: apprise_api/api/templates/base.html:285
+#: apprise_api/api/templates/base.html:345
 msgid "Configuration Manager"
 msgstr "設定マネージャー"
 
-#: apprise_api/api/templates/base.html:292
-#: apprise_api/api/templates/base.html:1668
+#: apprise_api/api/templates/base.html:352
+#: apprise_api/api/templates/base.html:1887
 msgid "New Configuration"
 msgstr "新しい設定"
 
-#: apprise_api/api/templates/base.html:310
+#: apprise_api/api/templates/base.html:370
 #: apprise_api/api/templates/config_list.html:8
 #: apprise_api/api/templates/reminder_list.html:47
 msgid "Configuration List"
 msgstr "設定一覧"
 
-#: apprise_api/api/templates/base.html:320
+#: apprise_api/api/templates/base.html:380
 #: apprise_api/api/templates/reminder_list.html:10
 msgid "Reminder List"
 msgstr "リマインダー一覧"
 
-#: apprise_api/api/templates/base.html:328
+#: apprise_api/api/templates/base.html:388
 #: apprise_api/api/templates/details.html:24
 msgid "Available Services"
 msgstr "利用可能なサービス"
 
-#: apprise_api/api/templates/base.html:332
+#: apprise_api/api/templates/base.html:392
 msgid "Docs & Tools"
 msgstr "ドキュメント＆ツール"
 
-#: apprise_api/api/templates/base.html:341
+#: apprise_api/api/templates/base.html:401
 msgid "Notification Services"
 msgstr "通知サービス"
 
-#: apprise_api/api/templates/base.html:350
+#: apprise_api/api/templates/base.html:410
 msgid "Configuration Help"
 msgstr "設定ヘルプ"
 
-#: apprise_api/api/templates/base.html:359
+#: apprise_api/api/templates/base.html:419
 msgid "Documentation"
 msgstr "ドキュメント"
 
-#: apprise_api/api/templates/base.html:368
+#: apprise_api/api/templates/base.html:428
 #: apprise_api/api/templates/config.html:8
-#: apprise_api/api/templates/config.html:371
-#: apprise_api/api/templates/config.html:373
+#: apprise_api/api/templates/config.html:372
+#: apprise_api/api/templates/config.html:374
 #: apprise_api/api/templates/details.html:169
 msgid "Apprise URL Builder"
 msgstr "Apprise URL ビルダー"
 
-#: apprise_api/api/templates/base.html:374
+#: apprise_api/api/templates/base.html:434
+msgid "Manage your Apprise configuration on this server from your phone or tablet"
+msgstr "スマートフォンやタブレットから、このサーバーの Apprise 設定を管理"
+
+#: apprise_api/api/templates/base.html:438
 #: apprise_api/api/templates/components/mobile_app_dialog.html:15
 #: apprise_api/api/templates/login.html:88
 msgid "Get Apprise Mobile"
 msgstr "Apprise Mobile を入手する"
 
-#: apprise_api/api/templates/base.html:415
-msgid "Manage your Apprise configuration on this server from your phone or tablet"
-msgstr "スマートフォンやタブレットから、このサーバーの Apprise 設定を管理"
-
-#: apprise_api/api/templates/base.html:377
+#: apprise_api/api/templates/base.html:441
 msgid "Support Development"
 msgstr "開発をサポートする"
 
-#: apprise_api/api/templates/base.html:386
+#: apprise_api/api/templates/base.html:450
 msgid "Buy Developer A Coffee"
 msgstr "開発者にコーヒーをおごる"
 
-#: apprise_api/api/templates/base.html:395
+#: apprise_api/api/templates/base.html:459
 msgid "Sponsor Apprise Development"
 msgstr "スポンサー Apprise 開発"
 
-#: apprise_api/api/templates/base.html:406
+#: apprise_api/api/templates/base.html:474
 msgid "Apprise Health Check Failed"
 msgstr "Apprise ヘルスチェックに失敗しました"
 
-#: apprise_api/api/templates/base.html:407
+#: apprise_api/api/templates/base.html:475
 msgid "The following issues have been detected with your Apprise instance:"
 msgstr "以下の問題があなたの Apprise インスタンスで検出されました:"
 
-#: apprise_api/api/templates/base.html:414
+#: apprise_api/api/templates/base.html:482
 msgid "Notification Delivery Disabled"
 msgstr "通知配信が無効です"
 
-#: apprise_api/api/templates/base.html:417
+#: apprise_api/api/templates/base.html:485
 msgid "Both stateless notifications and persistent storage are disabled. An administrator must enable at least one mode before this server can deliver notifications."
 msgstr "無状態通知と永続ストレージの両方が無効です。このサーバーが通知を配信するためには、管理者が少なくとも1つのモードを有効にする必要があります。"
 
-#: apprise_api/api/templates/base.html:425
+#: apprise_api/api/templates/base.html:493
 msgid "Configuration Write Failure"
 msgstr "設定書き込み失敗"
 
-#: apprise_api/api/templates/base.html:427
+#: apprise_api/api/templates/base.html:495
 msgid "Apprise can not write new configuration information to the directory:"
 msgstr "Apprise はディレクトリに新しい設定情報を書き込むことができません:"
 
-#: apprise_api/api/templates/base.html:429
-#: apprise_api/api/templates/base.html:453
+#: apprise_api/api/templates/base.html:497
+#: apprise_api/api/templates/base.html:521
 msgid "Path copied to clipboard"
 msgstr "クリップボードにパスがコピーされました"
 
-#: apprise_api/api/templates/base.html:434
-#: apprise_api/api/templates/base.html:458
+#: apprise_api/api/templates/base.html:502
+#: apprise_api/api/templates/base.html:526
 msgid "<em>Note:</em> If this is the expected behavior, pre-set the environment variable shown below and reload your Apprise instance."
 msgstr "<em>注意:</em> これが予期された動作である場合、以下に示す環境変数を事前に設定し、Apprise インスタンスを再読み込みしてください。"
 
-#: apprise_api/api/templates/base.html:437
-#: apprise_api/api/templates/base.html:461
+#: apprise_api/api/templates/base.html:505
+#: apprise_api/api/templates/base.html:529
 msgid "Environment variable copied to clipboard"
 msgstr "環境変数がクリップボードにコピーされました"
 
-#: apprise_api/api/templates/base.html:447
+#: apprise_api/api/templates/base.html:515
 msgid "Attachment Temporary Storage Write Failure"
 msgstr "添付ファイル一時保存書き込み失敗"
 
-#: apprise_api/api/templates/base.html:450
+#: apprise_api/api/templates/base.html:518
 msgid "Apprise can not circulate attachments (if provided) due to not having write access to the directory:"
 msgstr "Apprise ディレクトリへの書き込み権限がないため、添付ファイル（提供されている場合）を回覧できません:"
 
-#: apprise_api/api/templates/base.html:468
-#: apprise_api/api/templates/config.html:3399
+#: apprise_api/api/templates/base.html:536
+#: apprise_api/api/templates/config.html:3411
 msgid "More Details"
 msgstr "詳細"
 
-#: apprise_api/api/templates/base.html:471
+#: apprise_api/api/templates/base.html:539
 msgid "Under most circumstances, the issue(s) identified here are usually related to permission issues. Make sure you set the correct <code>PUID</code> and <code>GUID</code> to reflect the permissions you wish Apprise to utilize when it is reading and writing its files. In addition to this, you may need to make sure the permissions are set correctly on the directories you mapped them too."
 msgstr "ほとんどの場合、ここで特定された問題は通常、権限の問題に関連しています。<code>PUID</code> および <code>GUID</code> を正しく設定し、Apprise がファイルを読み書きするときに使用する権限を反映させてください。これに加えて、それらをマッピングしたディレクトリで権限が正しく設定されていることを確認する必要がある場合があります。"
 
-#: apprise_api/api/templates/base.html:474
+#: apprise_api/api/templates/base.html:542
 msgid "The issue(s) identified here can also be associated with SELinux. You may wish to rule out SELinux by temporarily disabling it with:"
 msgstr "ここで特定された問題は、SELinux にも関連している可能性があります。SELinux を一時的に無効化して確認することを検討するかもしれません:"
 
-#: apprise_api/api/templates/base.html:477
-#: apprise_api/api/templates/base.html:483
-#: apprise_api/api/templates/config.html:3958
+#: apprise_api/api/templates/base.html:545
+#: apprise_api/api/templates/base.html:551
+#: apprise_api/api/templates/config.html:3970
 msgid "Command copied to clipboard"
 msgstr "コマンドはクリップボードにコピーされました"
 
-#: apprise_api/api/templates/base.html:481
+#: apprise_api/api/templates/base.html:549
 msgid "You can always re-enable it with:"
 msgstr "いつでも再度有効化できます:"
 
-#: apprise_api/api/templates/base.html:781
+#: apprise_api/api/templates/base.html:878
+msgid "Privacy Mode is off. Config IDs and other hidden values are now shown in this browser."
+msgstr "プライバシーモードはオフです。設定IDやその他の非表示の値は、このブラウザーで表示されるようになりました。"
+
+#: apprise_api/api/templates/base.html:879
+msgid "Privacy Mode is on. Config IDs and other values stay hidden until you show them."
+msgstr "プライバシーモードはオンです。設定IDやその他の値は、表示するまで非表示のままです。"
+
+#: apprise_api/api/templates/base.html:893
 msgid "Log Out?"
 msgstr "ログアウトしますか？"
 
-#: apprise_api/api/templates/base.html:782
+#: apprise_api/api/templates/base.html:894
 msgid "Are you sure you wish to log out?"
 msgstr "ログアウトしてもよろしいですか？"
 
-#: apprise_api/api/templates/base.html:784
-#: apprise_api/api/templates/base.html:1711
+#: apprise_api/api/templates/base.html:896
+#: apprise_api/api/templates/base.html:1930
 msgid "Yes"
 msgstr "はい"
 
-#: apprise_api/api/templates/base.html:785
-#: apprise_api/api/templates/base.html:1712
+#: apprise_api/api/templates/base.html:897
+#: apprise_api/api/templates/base.html:1931
 msgid "No"
 msgstr "いいえ"
 
-#: apprise_api/api/templates/base.html:1040
+#: apprise_api/api/templates/base.html:1203
 msgid "Abort Current Task?"
 msgstr "現在のタスクを中止しますか？"
 
-#: apprise_api/api/templates/base.html:1041
+#: apprise_api/api/templates/base.html:1204
 msgid "Are you sure you wish to abort the current task?"
 msgstr "本当に現在のタスクを中止してもよろしいですか？"
 
-#: apprise_api/api/templates/base.html:1044
+#: apprise_api/api/templates/base.html:1207
 msgid "Abort Task"
 msgstr "タスクの中止"
 
-#: apprise_api/api/templates/base.html:1045
+#: apprise_api/api/templates/base.html:1208
 msgid "Keep Running"
 msgstr "続行"
 
-#: apprise_api/api/templates/base.html:1179
-#: apprise_api/api/templates/base.html:1180
-#: apprise_api/api/templates/base.html:1181
+#: apprise_api/api/templates/base.html:1345
+#: apprise_api/api/templates/base.html:1346
+#: apprise_api/api/templates/base.html:1347
 msgid "Show Value"
 msgstr "値を表示"
 
-#: apprise_api/api/templates/base.html:1182
+#: apprise_api/api/templates/base.html:1348
 msgid "Hide Value"
 msgstr "値を非表示"
 
-#: apprise_api/api/templates/base.html:1202
-#: apprise_api/api/templates/config.html:4024
-#: apprise_api/api/templates/config.html:4047
+#: apprise_api/api/templates/base.html:1376
+#: apprise_api/api/templates/config.html:4040
 #: apprise_api/api/templates/config_list.html:68
-#: apprise_api/api/templates/reminder_list.html:88
+#: apprise_api/api/templates/reminder_list.html:86
 msgid "Config ID hidden"
 msgstr "設定IDが非表示"
 
-#: apprise_api/api/templates/base.html:1264
+#: apprise_api/api/templates/base.html:1482
 msgid "Config ID copied to clipboard"
 msgstr "設定IDがクリップボードにコピーされました"
 
-#: apprise_api/api/templates/base.html:1289
-#: apprise_api/api/templates/base.html:1317
+#: apprise_api/api/templates/base.html:1507
+#: apprise_api/api/templates/base.html:1536
 msgid "The Apprise Mobile QR code could not be generated."
 msgstr "Apprise Mobile QRコードを生成できませんでした。"
 
-#: apprise_api/api/templates/base.html:1316
+#: apprise_api/api/templates/base.html:1535
 msgid "Apprise Mobile Quick Config"
 msgstr "Apprise Mobile クイック設定"
 
-#: apprise_api/api/templates/base.html:1364
-#: apprise_api/api/templates/base.html:1733
+#: apprise_api/api/templates/base.html:1583
+#: apprise_api/api/templates/base.html:1952
 msgid "Enter a valid Config ID before continuing."
 msgstr "続行する前に有効な設定IDを入力してください。"
 
-#: apprise_api/api/templates/base.html:1375
+#: apprise_api/api/templates/base.html:1594
 msgid "Open Configuration"
 msgstr "設定を開く"
 
-#: apprise_api/api/templates/base.html:1376
+#: apprise_api/api/templates/base.html:1595
 msgid "This opens a different Config ID. Any unsaved changes on this page will be lost."
 msgstr "これは別の設定IDを開きます。このページで保存されていない変更は失われます。"
 
-#: apprise_api/api/templates/base.html:1379
+#: apprise_api/api/templates/base.html:1598
 msgid "Continue"
 msgstr "続ける"
 
-#: apprise_api/api/templates/base.html:1606
-#: apprise_api/api/templates/base.html:1626
+#: apprise_api/api/templates/base.html:1825
+#: apprise_api/api/templates/base.html:1845
 msgid "Unable to reach the Apprise API status endpoint."
 msgstr "Apprise API のステータスエンドポイントに接続できません。"
 
-#: apprise_api/api/templates/base.html:1612
+#: apprise_api/api/templates/base.html:1831
 msgid "Notification delivery is disabled. Enable stateless notifications or persistent storage to resume service."
 msgstr "通知の配信は無効になっています。サービスを再開するには、ステートレス通知または永続的なストレージを有効にしてください。"
 
-#: apprise_api/api/templates/base.html:1671
+#: apprise_api/api/templates/base.html:1890
 msgid "Choose a new Config ID. You can edit it or generate another before continuing."
 msgstr "新しい構成IDを選択してください。続行する前に編集するか、別のものを生成できます。"
 
-#: apprise_api/api/templates/base.html:1684
+#: apprise_api/api/templates/base.html:1903
 msgid "New Config ID"
 msgstr "新しい構成ID"
 
-#: apprise_api/api/templates/base.html:1700
-#: apprise_api/api/templates/base.html:1701
+#: apprise_api/api/templates/base.html:1919
+#: apprise_api/api/templates/base.html:1920
 msgid "Generate Another Config ID"
 msgstr "もう一つの構成IDを生成"
 
-#: apprise_api/api/templates/base.html:1706
+#: apprise_api/api/templates/base.html:1925
 msgid "Do you wish to open this configuration?"
 msgstr "この構成を開きますか？"
 
-#: apprise_api/api/templates/base.html:1776
+#: apprise_api/api/templates/base.html:1995
 #: apprise_api/api/templates/welcome.html:1051
 msgid "Copied to clipboard"
 msgstr "クリップボードにコピーされました"
@@ -1169,14 +1169,14 @@ msgid "Copy Config ID to Clipboard"
 msgstr "構成IDをクリップボードにコピー"
 
 #: apprise_api/api/templates/components/config_reminders.html:15
-#: apprise_api/api/templates/components/config_reminders_script.html:2342
-#: apprise_api/api/views.py:5353
+#: apprise_api/api/templates/components/config_reminders_script.html:2589
+#: apprise_api/api/views.py:5556
 msgid "Reminder"
 msgstr "リマインダー"
 
 #: apprise_api/api/templates/components/config_reminders.html:30
-#: apprise_api/api/templates/config.html:1186
-#: apprise_api/api/templates/details.html:753
+#: apprise_api/api/templates/config.html:1213
+#: apprise_api/api/templates/details.html:783
 msgid "Name"
 msgstr "名前"
 
@@ -1193,7 +1193,7 @@ msgid "A holiday"
 msgstr "祝日"
 
 #: apprise_api/api/templates/components/config_reminders.html:46
-#: apprise_api/api/templates/config.html:343
+#: apprise_api/api/templates/config.html:344
 msgid "Timezone"
 msgstr "タイムゾーン"
 
@@ -1255,7 +1255,7 @@ msgstr "間隔"
 
 #: apprise_api/api/templates/components/config_reminders.html:193
 #: apprise_api/api/templates/components/config_reminders.html:222
-#: apprise_api/api/templates/components/config_reminders_script.html:1046
+#: apprise_api/api/templates/components/config_reminders_script.html:1106
 msgid "Seconds"
 msgstr "秒"
 
@@ -1290,13 +1290,9 @@ msgid "Years"
 msgstr "年"
 
 #: apprise_api/api/templates/components/config_reminders.html:200
-#: apprise_api/api/templates/components/reminder_shared_script.html:20
+#: apprise_api/api/templates/components/reminder_shared_script.html:22
 msgid "Custom (crontab)"
 msgstr "カスタム (crontab)"
-
-#: apprise_api/api/templates/components/reminder_shared_script.html:24
-msgid "Shown in {}"
-msgstr "{} で表示"
 
 #: apprise_api/api/templates/components/config_reminders.html:208
 #: apprise_api/api/templates/components/config_reminders.html:217
@@ -1315,196 +1311,198 @@ msgstr "5つのフィールド: 分、時、日、月、曜日。"
 msgid "Upcoming"
 msgstr "今後の予定"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:333
-#: apprise_api/api/views.py:5075
+#: apprise_api/api/templates/components/config_reminders_script.html:365
+#: apprise_api/api/views.py:5274
 msgid "The end date is before the start"
 msgstr "終了日が開始より前です"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:401
+#: apprise_api/api/templates/components/config_reminders_script.html:433
 msgid "All regions"
 msgstr "すべての地域"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:573
+#: apprise_api/api/templates/components/config_reminders_script.html:605
 msgid "No more times after this"
 msgstr "これ以降の予定はありません"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:644
-#: apprise_api/api/views.py:5488
+#: apprise_api/api/templates/components/config_reminders_script.html:686
+#: apprise_api/api/views.py:5691
 msgid "This reminder would never be sent"
 msgstr "このリマインダーは送信されることがありません"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:648
+#: apprise_api/api/templates/components/config_reminders_script.html:690
 msgid "The end date has already passed, so this reminder will not be sent."
 msgstr "終了日がすでに過ぎているため、このリマインダーは送信されません。"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:649
+#: apprise_api/api/templates/components/config_reminders_script.html:691
 msgid "This time has already passed, so the reminder will not be sent."
 msgstr "この時刻はすでに過ぎているため、リマインダーは送信されません。"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:857
-#: apprise_api/api/templates/components/config_reminders_script.html:872
+#: apprise_api/api/templates/components/config_reminders_script.html:917
+#: apprise_api/api/templates/components/config_reminders_script.html:932
 msgid "Today"
 msgstr "今日"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:858
-#: apprise_api/api/templates/components/config_reminders_script.html:1043
+#: apprise_api/api/templates/components/config_reminders_script.html:918
+#: apprise_api/api/templates/components/config_reminders_script.html:1103
 #: apprise_api/api/templates/components/list_search.html:17
 #: apprise_api/api/templates/components/list_search.html:18
 msgid "Clear"
 msgstr "クリア"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:873
+#: apprise_api/api/templates/components/config_reminders_script.html:933
 msgid "Tomorrow"
 msgstr "明日"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:874
+#: apprise_api/api/templates/components/config_reminders_script.html:934
 msgid "This Weekend"
 msgstr "今週末"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:877
+#: apprise_api/api/templates/components/config_reminders_script.html:937
 msgid "Later This Week"
 msgstr "今週後半"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:878
+#: apprise_api/api/templates/components/config_reminders_script.html:938
 msgid "Next Week"
 msgstr "来週"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:881
+#: apprise_api/api/templates/components/config_reminders_script.html:941
 msgid "Next Weekend"
 msgstr "来週末"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:884
-#: apprise_api/api/templates/components/config_reminders_script.html:901
+#: apprise_api/api/templates/components/config_reminders_script.html:944
+#: apprise_api/api/templates/components/config_reminders_script.html:961
 msgid "End of Month"
 msgstr "月末"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:887
+#: apprise_api/api/templates/components/config_reminders_script.html:947
 msgid "In a Month"
 msgstr "1か月後"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:898
+#: apprise_api/api/templates/components/config_reminders_script.html:958
 msgid "Start Date"
 msgstr "開始日"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:899
+#: apprise_api/api/templates/components/config_reminders_script.html:959
 msgid "A Day Later"
 msgstr "1日後"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:900
+#: apprise_api/api/templates/components/config_reminders_script.html:960
 msgid "A Week Later"
 msgstr "1週間後"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:904
+#: apprise_api/api/templates/components/config_reminders_script.html:964
 msgid "A Month Later"
 msgstr "1か月後"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:905
+#: apprise_api/api/templates/components/config_reminders_script.html:965
 msgid "A Year Later"
 msgstr "1年後"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1042
+#: apprise_api/api/templates/components/config_reminders_script.html:1102
 msgid "Quick Select"
 msgstr "クイック選択"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1044
+#: apprise_api/api/templates/components/config_reminders_script.html:1104
 msgid "Confirm"
 msgstr "確定"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1046
+#: apprise_api/api/templates/components/config_reminders_script.html:1106
 msgid "Hour"
 msgstr "時"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1046
+#: apprise_api/api/templates/components/config_reminders_script.html:1106
 msgid "Minute"
 msgstr "分"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1297
+#: apprise_api/api/templates/components/config_reminders_script.html:1359
 msgid "Choose at least one."
 msgstr "少なくとも1つ選んでください。"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1540
+#: apprise_api/api/templates/components/config_reminders_script.html:1614
 msgid "Copied into a new reminder. Change what you like, then choose Add Reminder."
 msgstr "新しいリマインダーにコピーしました。必要な箇所を変更してから、リマインダーを追加を選んでください。"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1612
-#: apprise_api/api/templates/components/config_reminders_script.html:1628
-#: apprise_api/api/templates/components/reminder_shared_script.html:221
-#: apprise_api/api/templates/components/reminder_shared_script.html:228
-#: apprise_api/api/views.py:6083
+#: apprise_api/api/templates/components/config_reminders_script.html:1688
+#: apprise_api/api/templates/components/config_reminders_script.html:1704
+#: apprise_api/api/templates/components/reminder_shared_script.html:233
+#: apprise_api/api/templates/components/reminder_shared_script.html:240
+#: apprise_api/api/views.py:6412
 msgid "The reminders could not be saved"
 msgstr "リマインダーを保存できませんでした"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1623
-#: apprise_api/api/templates/components/config_reminders_script.html:1858
-#: apprise_api/api/templates/components/reminder_shared_script.html:352
-#: apprise_api/api/templates/components/reminder_shared_script.html:528
+#: apprise_api/api/templates/components/config_reminders_script.html:1699
+#: apprise_api/api/templates/components/config_reminders_script.html:1976
+#: apprise_api/api/templates/components/reminder_shared_script.html:419
+#: apprise_api/api/templates/components/reminder_shared_script.html:595
 msgid "Reminder saved."
 msgstr "リマインダーを保存しました。"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1663
+#: apprise_api/api/templates/components/config_reminders_script.html:1744
 msgid "No reminders have been added yet."
 msgstr "リマインダーはまだ追加されていません。"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1793
+#: apprise_api/api/templates/components/config_reminders_script.html:1909
 msgid "Edit this time"
 msgstr "この回を編集"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1794
+#: apprise_api/api/templates/components/config_reminders_script.html:1910
 msgid "Edit the series"
 msgstr "シリーズを編集"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1819
+#: apprise_api/api/templates/components/config_reminders_script.html:1935
 msgid "None (untagged services only)"
 msgstr "なし（タグのないサービスのみ）"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1832
-#: apprise_api/api/templates/reminder_list.html:118
+#: apprise_api/api/templates/components/config_reminders_script.html:1954
+#: apprise_api/api/templates/reminder_list.html:112
 msgid "Series"
 msgstr "シリーズ"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1841
-#: apprise_api/api/templates/components/reminder_shared_script.html:558
+#: apprise_api/api/templates/components/config_reminders_script.html:1963
+#: apprise_api/api/templates/components/reminder_shared_script.html:378
+#: apprise_api/api/templates/components/reminder_shared_script.html:627
 msgid "Paused"
 msgstr "一時停止中"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:376
-msgid "Skipped"
-msgstr "スキップ"
+#: apprise_api/api/templates/components/config_reminders_script.html:1965
+#: apprise_api/api/templates/components/reminder_shared_script.html:627
+msgid "Active"
+msgstr "有効"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1857
+#: apprise_api/api/templates/components/config_reminders_script.html:1975
 msgid "Clear this result"
 msgstr "この結果を消去"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1870
-#: apprise_api/api/templates/components/reminder_shared_script.html:605
+#: apprise_api/api/templates/components/config_reminders_script.html:1996
+#: apprise_api/api/templates/components/reminder_shared_script.html:682
 msgid "Edit"
 msgstr "編集"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1873
-#: apprise_api/api/templates/components/reminder_shared_script.html:607
+#: apprise_api/api/templates/components/config_reminders_script.html:2005
+#: apprise_api/api/templates/components/reminder_shared_script.html:684
 msgid "Clone"
 msgstr "複製"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1878
-#: apprise_api/api/templates/components/reminder_shared_script.html:522
-#: apprise_api/api/templates/components/reminder_shared_script.html:613
-#: apprise_api/api/templates/config.html:2908
-#: apprise_api/api/templates/config.html:2915
+#: apprise_api/api/templates/components/config_reminders_script.html:2011
+#: apprise_api/api/templates/components/reminder_shared_script.html:589
+#: apprise_api/api/templates/components/reminder_shared_script.html:690
+#: apprise_api/api/templates/config.html:2920
+#: apprise_api/api/templates/config.html:2927
 #: apprise_api/api/templates/config_list.html:159
 msgid "Delete"
 msgstr "削除"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:2058
-#: apprise_api/api/templates/components/config_reminders_script.html:2118
+#: apprise_api/api/templates/components/config_reminders_script.html:2228
+#: apprise_api/api/templates/components/config_reminders_script.html:2313
 msgid "No reminders have been defined for this timeframe."
 msgstr "この期間に設定されたリマインダーはありません。"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:2109
+#: apprise_api/api/templates/components/config_reminders_script.html:2304
 msgid "All"
 msgstr "すべて"
 
 #: apprise_api/api/templates/components/config_reminders_tab.html:8
-#: apprise_api/api/templates/components/mobile_app_dialog.html:66
+#: apprise_api/api/templates/components/mobile_app_dialog.html:63
 #: apprise_api/api/templates/config.html:63
 #: apprise_api/api/templates/config.html:64
 msgid "Reminders"
@@ -1514,37 +1512,49 @@ msgstr "リマインダー"
 msgid "All pre-saved notifications set to be sent at a later time are listed here."
 msgstr "後で送信するように保存されたすべての通知がここに表示されます。"
 
-#: apprise_api/api/templates/components/config_reminders_tab.html:36
+#: apprise_api/api/templates/components/config_reminders_tab.html:35
+#: apprise_api/api/templates/components/config_reminders_tab.html:112
+#: apprise_api/api/templates/config.html:700
+#: apprise_api/api/templates/config.html:702
+msgid "Add Reminder"
+msgstr "リマインダーを追加"
+
+#: apprise_api/api/templates/components/config_reminders_tab.html:45
 msgid "The scheduler is not running, so reminders are saved but not sent."
 msgstr "スケジューラーが動作していないため、リマインダーは保存されますが送信されません。"
 
-#: apprise_api/api/templates/components/config_reminders_tab.html:39
+#: apprise_api/api/templates/components/config_reminders_tab.html:48
 msgid "Start it beside the web server with:"
 msgstr "Web サーバーと並べて次のコマンドで起動します:"
 
-#: apprise_api/api/templates/components/config_reminders_tab.html:35
-#: apprise_api/api/templates/reminder_list.html:44
-msgid "No Reminders Yet"
-msgstr "リマインダーはまだありません"
-
-#: apprise_api/api/templates/components/config_reminders_tab.html:41
+#: apprise_api/api/templates/components/config_reminders_tab.html:59
 msgid "Show times in"
 msgstr "時刻の表示タイムゾーン"
 
-#: apprise_api/api/templates/components/config_reminders_tab.html:62
-#: apprise_api/api/templates/components/config_reminders_tab.html:63
+#: apprise_api/api/templates/components/config_reminders_tab.html:80
+#: apprise_api/api/templates/components/config_reminders_tab.html:81
 msgid "Use my detected timezone"
 msgstr "検出されたタイムゾーンを使用"
 
-#: apprise_api/api/templates/components/config_reminders_tab.html:90
+#: apprise_api/api/templates/components/config_reminders_tab.html:88
+#: apprise_api/api/templates/components/config_reminders_tab.html:89
 msgid "Use the configuration timezone"
 msgstr "設定のタイムゾーンを使用"
 
-#: apprise_api/api/templates/components/config_reminders_tab.html:77
-#: apprise_api/api/templates/config.html:686
-#: apprise_api/api/templates/config.html:688
-msgid "Add Reminder"
-msgstr "リマインダーを追加"
+#: apprise_api/api/templates/components/config_reminders_tab.html:97
+#: apprise_api/api/templates/reminder_list.html:30
+msgid "Search Reminders"
+msgstr "リマインダーを検索"
+
+#: apprise_api/api/templates/components/config_reminders_tab.html:98
+#: apprise_api/api/templates/reminder_list.html:31
+msgid "No Matching Reminders"
+msgstr "一致するリマインダーなし"
+
+#: apprise_api/api/templates/components/config_reminders_tab.html:99
+#: apprise_api/api/templates/reminder_list.html:32
+msgid "No reminders match your search."
+msgstr "検索に一致するリマインダーはありません。"
 
 #: apprise_api/api/templates/components/legal_footer.html:11
 #, python-format
@@ -1564,69 +1574,68 @@ msgstr "さらに表示"
 msgid "Android / iOS App"
 msgstr "Android / iOS アプリ"
 
-#: apprise_api/api/templates/components/mobile_app_dialog.html:31
+#: apprise_api/api/templates/components/mobile_app_dialog.html:28
 msgid "Apprise Mobile connects your Android or iOS device to this server. Send a message, a photo you just took, or any file to one destination, a group, or everything you have configured."
 msgstr "Apprise Mobile は、あなたの Android / iOS デバイスをこのサーバーに接続します。メッセージ、撮ったばかりの写真、または任意のファイルを1つの宛先、グループ、または設定したすべての場所に送信できます。"
 
-#: apprise_api/api/templates/components/mobile_app_dialog.html:35
+#: apprise_api/api/templates/components/mobile_app_dialog.html:32
 msgid "Send notifications and attachments from your phone or tablet."
 msgstr "スマートフォンやタブレットから通知と添付ファイルを送信できます。"
 
-#: apprise_api/api/templates/components/mobile_app_dialog.html:36
+#: apprise_api/api/templates/components/mobile_app_dialog.html:33
 msgid "Scan the Apprise Mobile Quick Setup QR code to add this server and load a configuration."
 msgstr "Apprise Mobile クイックセットアップ QR コードをスキャンしてこのサーバーを追加し、設定を読み込みます。"
 
-#: apprise_api/api/templates/components/mobile_app_dialog.html:37
+#: apprise_api/api/templates/components/mobile_app_dialog.html:34
 msgid "Review your remote configurations and follow every delivery report."
 msgstr "リモート設定を確認し、すべての配信レポートを確認します。"
 
-#: apprise_api/api/templates/components/mobile_app_dialog.html:45
+#: apprise_api/api/templates/components/mobile_app_dialog.html:42
 msgid "Learn More"
 msgstr "詳細はこちら"
 
-#: apprise_api/api/templates/components/mobile_app_dialog.html:50
+#: apprise_api/api/templates/components/mobile_app_dialog.html:47
 msgid "Preview the App"
 msgstr "アプリをプレビュー"
 
-#: apprise_api/api/templates/components/mobile_app_dialog.html:54
+#: apprise_api/api/templates/components/mobile_app_dialog.html:51
 msgid "Apprise Mobile dashboard"
 msgstr "Apprise Mobile ダッシュボード"
 
-#: apprise_api/api/templates/components/mobile_app_dialog.html:58
+#: apprise_api/api/templates/components/mobile_app_dialog.html:55
 msgid "Dashboard"
 msgstr "ダッシュボード"
 
-#: apprise_api/api/templates/components/mobile_app_dialog.html:62
+#: apprise_api/api/templates/components/mobile_app_dialog.html:59
 msgid "Apprise Mobile reminders"
 msgstr "Apprise Mobile リマインダー"
 
-#: apprise_api/api/templates/components/mobile_app_dialog.html:70
+#: apprise_api/api/templates/components/mobile_app_dialog.html:67
 msgid "Apprise Mobile URL Builder"
 msgstr "Apprise Mobile URL ビルダー"
 
-#: apprise_api/api/templates/components/mobile_app_dialog.html:74
+#: apprise_api/api/templates/components/mobile_app_dialog.html:71
 msgid "URL Builder"
 msgstr "URLビルダー"
 
-#: apprise_api/api/templates/components/mobile_app_dialog.html:78
+#: apprise_api/api/templates/components/mobile_app_dialog.html:75
 msgid "Apprise Mobile delivery report"
 msgstr "Apprise Mobile 配信レポート"
 
-#: apprise_api/api/templates/components/mobile_app_dialog.html:82
+#: apprise_api/api/templates/components/mobile_app_dialog.html:79
 msgid "Delivery Report"
 msgstr "配信レポート"
 
 #: apprise_api/api/templates/components/notify_stream_script.html:10
-#: apprise_api/api/templates/config.html:1087
-#: apprise_api/api/templates/config.html:2597
-#: apprise_api/api/templates/config.html:2616
-#: apprise_api/api/templates/config.html:3791
-#: apprise_api/api/templates/config.html:3813
+#: apprise_api/api/templates/config.html:1110
+#: apprise_api/api/templates/config.html:2611
+#: apprise_api/api/templates/config.html:3803
+#: apprise_api/api/templates/config.html:3825
 msgid "Notification"
 msgstr "通知"
 
 #: apprise_api/api/templates/components/notify_stream_script.html:11
-#: apprise_api/api/templates/config.html:1088
+#: apprise_api/api/templates/config.html:1111
 msgid "Delivery Response"
 msgstr "配信応答"
 
@@ -1714,203 +1723,210 @@ msgstr "選択を解除"
 msgid "Invert selection"
 msgstr "選択を反転"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:18
+#: apprise_api/api/templates/components/reminder_shared_script.html:20
 msgid "Once"
 msgstr "1回"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:19
+#: apprise_api/api/templates/components/reminder_shared_script.html:21
 msgid "On a holiday"
 msgstr "祝日に"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:25
+#: apprise_api/api/templates/components/reminder_shared_script.html:26
+#, python-brace-format
+msgid "Shown in {}"
+msgstr "{} で表示"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:30
 msgid "Every second"
 msgstr "毎秒"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:25
+#: apprise_api/api/templates/components/reminder_shared_script.html:30
 #, python-brace-format
 msgid "Every {} seconds"
 msgstr "{} 秒ごと"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:26
+#: apprise_api/api/templates/components/reminder_shared_script.html:31
 msgid "Every minute"
 msgstr "毎分"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:26
+#: apprise_api/api/templates/components/reminder_shared_script.html:31
 #, python-brace-format
 msgid "Every {} minutes"
 msgstr "{} 分ごと"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:27
+#: apprise_api/api/templates/components/reminder_shared_script.html:32
 msgid "Every hour"
 msgstr "毎時"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:27
+#: apprise_api/api/templates/components/reminder_shared_script.html:32
 #, python-brace-format
 msgid "Every {} hours"
 msgstr "{} 時間ごと"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:28
+#: apprise_api/api/templates/components/reminder_shared_script.html:33
 msgid "Every day"
 msgstr "毎日"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:28
+#: apprise_api/api/templates/components/reminder_shared_script.html:33
 #, python-brace-format
 msgid "Every {} days"
 msgstr "{} 日ごと"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:29
+#: apprise_api/api/templates/components/reminder_shared_script.html:34
 msgid "Every week"
 msgstr "毎週"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:29
+#: apprise_api/api/templates/components/reminder_shared_script.html:34
 #, python-brace-format
 msgid "Every {} weeks"
 msgstr "{} 週間ごと"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:30
+#: apprise_api/api/templates/components/reminder_shared_script.html:35
 msgid "Every month"
 msgstr "毎月"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:30
+#: apprise_api/api/templates/components/reminder_shared_script.html:35
 #, python-brace-format
 msgid "Every {} months"
 msgstr "{} か月ごと"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:31
+#: apprise_api/api/templates/components/reminder_shared_script.html:36
 msgid "Every year"
 msgstr "毎年"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:31
+#: apprise_api/api/templates/components/reminder_shared_script.html:36
 #, python-brace-format
 msgid "Every {} years"
 msgstr "{} 年ごと"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:42
+#: apprise_api/api/templates/components/reminder_shared_script.html:47
 msgid "Skipped: it was too late to send"
 msgstr "スキップ: 送信するには遅すぎました"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:43
+#: apprise_api/api/templates/components/reminder_shared_script.html:48
 msgid "Paused: this configuration was not used for a while"
 msgstr "一時停止: この構成がしばらく使用されていません"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:44
+#: apprise_api/api/templates/components/reminder_shared_script.html:49
 msgid "Failed: this server no longer allows URLs in reminders"
 msgstr "失敗: このサーバーではリマインダーにURLを使えなくなりました"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:45
+#: apprise_api/api/templates/components/reminder_shared_script.html:50
 msgid "Failed: no configuration was found"
 msgstr "失敗: 構成が見つかりませんでした"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:46
+#: apprise_api/api/templates/components/reminder_shared_script.html:51
 msgid "Failed: its attachments could not be used"
 msgstr "失敗: 添付ファイルを使用できませんでした"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:47
+#: apprise_api/api/templates/components/reminder_shared_script.html:52
 msgid "Failed: an error stopped the send"
 msgstr "失敗: エラーにより送信が止まりました"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:204
-#: apprise_api/api/templates/components/reminder_shared_script.html:211
-#: apprise_api/api/views.py:6078
+#: apprise_api/api/templates/components/reminder_shared_script.html:216
+#: apprise_api/api/templates/components/reminder_shared_script.html:223
+#: apprise_api/api/views.py:6407
 msgid "The reminders could not be read"
 msgstr "リマインダーを読み込めませんでした"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:334
+#: apprise_api/api/templates/components/reminder_shared_script.html:365
+#: apprise_api/api/templates/components/reminder_shared_script.html:374
 msgid "Sent"
 msgstr "送信済み"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:334
+#: apprise_api/api/templates/components/reminder_shared_script.html:365
+#: apprise_api/api/templates/components/reminder_shared_script.html:379
 msgid "Failed"
 msgstr "失敗"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:341
+#: apprise_api/api/templates/components/reminder_shared_script.html:376
+msgid "Skipped"
+msgstr "スキップ"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:408
 msgid "Resume"
 msgstr "再開"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:341
+#: apprise_api/api/templates/components/reminder_shared_script.html:408
 msgid "Pause"
 msgstr "一時停止"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:343
+#: apprise_api/api/templates/components/reminder_shared_script.html:410
 msgid "Resume Series"
 msgstr "シリーズを再開"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:343
+#: apprise_api/api/templates/components/reminder_shared_script.html:410
 msgid "Pause Series"
 msgstr "シリーズを一時停止"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:361
+#: apprise_api/api/templates/components/reminder_shared_script.html:428
 msgid "Send Now"
 msgstr "今すぐ送信"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:380
-#: apprise_api/api/templates/components/reminder_shared_script.html:388
+#: apprise_api/api/templates/components/reminder_shared_script.html:447
+#: apprise_api/api/templates/components/reminder_shared_script.html:455
 msgid "The diagnostics could not be read"
 msgstr "診断情報を読み込めませんでした"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:393
+#: apprise_api/api/templates/components/reminder_shared_script.html:460
 msgid "Paste this into a support ticket to help trace this reminder. Its message is left out, and passwords in its URLs are hidden. Redacted also hides its name, tags and URLs."
 msgstr "このリマインダーの追跡に役立てるため、これをサポートチケットに貼り付けてください。メッセージは含まれず、URL 内のパスワードは隠されます。「伏せ字」では名前、タグ、URL も隠されます。"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:400
+#: apprise_api/api/templates/components/reminder_shared_script.html:467
 msgid "How to read these diagnostics"
 msgstr "この診断情報の読み方"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:407
+#: apprise_api/api/templates/components/reminder_shared_script.html:474
 msgid "Redacted"
 msgstr "伏せ字"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:430
-#: apprise_api/api/templates/components/reminder_shared_script.html:457
+#: apprise_api/api/templates/components/reminder_shared_script.html:497
+#: apprise_api/api/templates/components/reminder_shared_script.html:524
 msgid "Diagnostics"
 msgstr "診断"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:446
+#: apprise_api/api/templates/components/reminder_shared_script.html:513
 msgid "Copy"
 msgstr "コピー"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:507
+#: apprise_api/api/templates/components/reminder_shared_script.html:574
 msgid "Delete Entry removes only this time. Delete Series removes the reminder and every time."
 msgstr "「この回を削除」はこの回だけを削除します。「シリーズを削除」はリマインダーとすべての回を削除します。"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:513
+#: apprise_api/api/templates/components/reminder_shared_script.html:580
 msgid "Delete this reminder?"
 msgstr "このリマインダーを削除しますか?"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:521
+#: apprise_api/api/templates/components/reminder_shared_script.html:588
 msgid "Delete Entry"
 msgstr "この回を削除"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:522
+#: apprise_api/api/templates/components/reminder_shared_script.html:589
 msgid "Delete Series"
 msgstr "シリーズを削除"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:533
+#: apprise_api/api/templates/components/reminder_shared_script.html:600
 msgid "Reminder removed."
 msgstr "リマインダーを削除しました。"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:558
+#: apprise_api/api/templates/components/reminder_shared_script.html:627
 msgid "Finished"
 msgstr "完了"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:558
-msgid "Active"
-msgstr "有効"
-
-#: apprise_api/api/templates/components/reminder_shared_script.html:563
+#: apprise_api/api/templates/components/reminder_shared_script.html:632
 msgid "Repeat"
 msgstr "繰り返し"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:570
+#: apprise_api/api/templates/components/reminder_shared_script.html:637
 msgid "Next"
 msgstr "次回"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:572
+#: apprise_api/api/templates/components/reminder_shared_script.html:646
 msgid "Last"
 msgstr "前回"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:575
-#: apprise_api/api/templates/config.html:649
+#: apprise_api/api/templates/components/reminder_shared_script.html:650
+#: apprise_api/api/templates/config.html:663
 msgid "Attachments"
 msgstr "添付ファイル"
 
@@ -1931,7 +1947,7 @@ msgstr "確認する"
 #: apprise_api/api/templates/config.html:10
 #: apprise_api/api/templates/config.html:54
 #: apprise_api/api/templates/config.html:55
-#: apprise_api/api/templates/config.html:484
+#: apprise_api/api/templates/config.html:498
 msgid "Notifications"
 msgstr "通知"
 
@@ -2038,31 +2054,31 @@ msgstr "Apprise Mobile クイックセットアップ"
 msgid "Reveal and scan this code to easily load this configuration into your %(mobile_app_link)s."
 msgstr "このコードを表示してスキャンすることで、この設定を簡単に%(mobile_app_link)sに読み込むことができます。"
 
-#: apprise_api/api/templates/config.html:172
 #: apprise_api/api/templates/config.html:173
-#: apprise_api/api/templates/config.html:773
+#: apprise_api/api/templates/config.html:174
+#: apprise_api/api/templates/config.html:770
 msgid "Reveal QR Code"
 msgstr "QRコードを表示"
 
-#: apprise_api/api/templates/config.html:182
+#: apprise_api/api/templates/config.html:183
 msgid "Click here to reveal QR Code"
 msgstr "QRコードを表示するにはここをクリック"
 
-#: apprise_api/api/templates/config.html:187
-#: apprise_api/api/templates/config.html:748
+#: apprise_api/api/templates/config.html:188
+#: apprise_api/api/templates/config.html:789
 msgid "The QR code could not be loaded."
 msgstr "QRコードを読み込めませんでした。"
 
-#: apprise_api/api/templates/config.html:205
+#: apprise_api/api/templates/config.html:206
 #, python-format
 msgid "Need the app? Get %(mobile_app_link)s for Android or iOS."
 msgstr "アプリが必要ですか？%(mobile_app_link)sをAndroid / iOS用に入手してください。"
 
-#: apprise_api/api/templates/config.html:213
+#: apprise_api/api/templates/config.html:214
 msgid "Apprise Configuration is Locked"
 msgstr "Apprise 設定はロックされています"
 
-#: apprise_api/api/templates/config.html:216
+#: apprise_api/api/templates/config.html:217
 msgid ""
 "At this time, the administrator of this server has locked down all configuration. This means\n"
 "          That pre-created configuration is securely hidden for the purpose of notification transmission only.\n"
@@ -2071,153 +2087,153 @@ msgid ""
 "          "
 msgstr "現在、このサーバーの管理者はすべての設定をロックしています。これは、事前に作成された設定が通知送信の目的のみに安全に隠されていることを意味します。新しい設定を設定することはできず、既存の設定を変更したり表示したりすることもできません。"
 
-#: apprise_api/api/templates/config.html:227
+#: apprise_api/api/templates/config.html:228
 msgid "Working Remotely With Your Configuration"
 msgstr "あなたの設定でリモート作業"
 
-#: apprise_api/api/templates/config.html:229
+#: apprise_api/api/templates/config.html:230
 msgid "Using The Apprise CLI"
 msgstr "Apprise CLI を使用して"
 
-#: apprise_api/api/templates/config.html:231
+#: apprise_api/api/templates/config.html:232
 msgid "The following command would cause apprise to directly notify all of your services:"
 msgstr "次のコマンドは、apprise がすべてのサービスに直接通知を送信する原因となります:"
 
-#: apprise_api/api/templates/config.html:238
+#: apprise_api/api/templates/config.html:239
 msgid "Send one or more attachments like this:"
 msgstr "次のように 1 つ以上の添付ファイルを送信します:"
 
-#: apprise_api/api/templates/config.html:249
+#: apprise_api/api/templates/config.html:250
 msgid ""
 "The following command would cause apprise to retrieve the configuration loaded and\n"
 "          send a test notification to all of your added services:"
 msgstr "次のコマンドは、apprise が読み込まれた設定を取得し、追加されたすべてのサービスにテスト通知を送信する原因となります:"
 
-#: apprise_api/api/templates/config.html:257
+#: apprise_api/api/templates/config.html:258
 msgid "You may also create an <a href=\"https://appriseit.com/cli/usage/#default-configuration-locations\" target=\"_blank\" rel=\"nofollow noopener noreferrer\">Apprise configuration file</a> that contains this line somewhere in it:"
 msgstr "また、この行をどこかに含む<a href=\"https://appriseit.com/cli/usage/#default-configuration-locations\" target=\"_blank\" rel=\"nofollow noopener noreferrer\">Apprise構成ファイル</a>を作成することもできます："
 
-#: apprise_api/api/templates/config.html:259
+#: apprise_api/api/templates/config.html:260
 msgid "Apprise configuration 'include' entry copied to clipboard"
 msgstr "Apprise構成「include」エントリをクリップボードにコピー"
 
-#: apprise_api/api/templates/config.html:265
+#: apprise_api/api/templates/config.html:266
 msgid "By leveraging the <em>include</em> directive, it will automatically be referenced for future calls to the <code>apprise</code> tool. All future calls using Apprise now simplify to:"
 msgstr "<em>include</em>ディレクティブを利用することで、将来の<code>apprise</code>ツールの呼び出しで自動的に参照されます。Appriseを使用した将来の呼び出しはすべて以下のように簡略化されます："
 
-#: apprise_api/api/templates/config.html:271
+#: apprise_api/api/templates/config.html:272
 msgid "Using CURL"
 msgstr "CURLを使用中"
 
-#: apprise_api/api/templates/config.html:273
+#: apprise_api/api/templates/config.html:274
 msgid "The following command would cause the Apprise API to notify all of your services:"
 msgstr "次のコマンドはApprise APIを使用して、あなたのすべてのサービスに通知することになります："
 
-#: apprise_api/api/templates/config.html:283
+#: apprise_api/api/templates/config.html:284
 msgid "When sending attachments, <code>curl</code> requires all local files be prefixed with <code>@</code>. You can an add attachment like this:"
 msgstr "添付ファイルを送信する場合、<code>curl</code> はすべてのローカルファイルに <code>@</code> をプレフィックスとして付ける必要があります。添付ファイルを追加するには、次のように行います:"
 
-#: apprise_api/api/templates/config.html:293
+#: apprise_api/api/templates/config.html:294
 msgid "When sending more than one attachment, you must uniquely assign each attachment to a new ID.  The example below leverages <code>attach1</code> and <code>attach2</code>:"
 msgstr "複数の添付ファイルを送信する場合は、各添付ファイルに新しいIDを一意に割り当てる必要があります。以下の例では、<code>attach1</code> および <code>attach2</code> を活用しています:"
 
-#: apprise_api/api/templates/config.html:304
+#: apprise_api/api/templates/config.html:305
 msgid "Sends a notification to our endpoints with an attachment and no body specified:"
 msgstr "添付ファイルのみを指定して通知をエンドポイントに送信します（本文なし）:"
 
-#: apprise_api/api/templates/config.html:322
+#: apprise_api/api/templates/config.html:323
 msgid "Define your configuration below:"
 msgstr "以下に設定を定義してください:"
 
-#: apprise_api/api/templates/config.html:326
+#: apprise_api/api/templates/config.html:327
 msgid "Configuration file times"
 msgstr "設定ファイルの時間"
 
-#: apprise_api/api/templates/config.html:329
+#: apprise_api/api/templates/config.html:330
 msgid "Created"
 msgstr "作成日"
 
-#: apprise_api/api/templates/config.html:336
+#: apprise_api/api/templates/config.html:337
 msgid "Modified"
 msgstr "更新日"
 
-#: apprise_api/api/templates/config.html:388
+#: apprise_api/api/templates/config.html:391
 msgid "Save Configuration"
 msgstr "設定を保存"
 
-#: apprise_api/api/templates/config.html:398
-#: apprise_api/api/templates/config.html:473
+#: apprise_api/api/templates/config.html:401
+#: apprise_api/api/templates/config.html:487
 msgid "Your Configuration Is Locked"
 msgstr "設定がロックされています"
 
-#: apprise_api/api/templates/config.html:399
-#: apprise_api/api/templates/config.html:474
+#: apprise_api/api/templates/config.html:402
+#: apprise_api/api/templates/config.html:488
 msgid "Access to your configuration has been disabled by your administrator."
 msgstr "管理者によって設定へのアクセスは無効化されています。"
 
-#: apprise_api/api/templates/config.html:413
+#: apprise_api/api/templates/config.html:416
 #, python-format
 msgid "Once you have successfully loaded <i>at least one Apprise URL</i> on the %(config_chip)s section, your loaded entries will display here."
 msgstr "少なくとも1つの<i>Apprise URL</i>を%(config_chip)sセクションで正常にロードすると、ロードされたエントリがここに表示されます。"
 
-#: apprise_api/api/templates/config.html:421
+#: apprise_api/api/templates/config.html:426
 msgid "Loaded Configuration"
 msgstr "ロードされた設定"
 
-#: apprise_api/api/templates/config.html:424
 #: apprise_api/api/templates/config.html:427
-msgid "Show only selected notification services"
-msgstr "選択された通知サービスのみを表示"
+msgid "Review the parsed destinations below before sending."
+msgstr "送信する前に、以下の解析済みの宛先を確認してください。"
 
-#: apprise_api/api/templates/config.html:425
+#: apprise_api/api/templates/config.html:431
 msgid "Selected for sending"
 msgstr "送信対象"
 
-#: apprise_api/api/templates/config.html:431
+#: apprise_api/api/templates/config.html:437
 msgid "Show only selected"
 msgstr "選択のみ表示"
 
-#: apprise_api/api/templates/config.html:446
+#: apprise_api/api/templates/config.html:440
+#: apprise_api/api/templates/config.html:443
+msgid "Show only selected notification services"
+msgstr "選択された通知サービスのみを表示"
+
+#: apprise_api/api/templates/config.html:461
 msgid "Unsaved Configuration Changes"
 msgstr "保存されていない設定変更"
 
-#: apprise_api/api/templates/config.html:448
+#: apprise_api/api/templates/config.html:463
 #, python-format
 msgid "The entries below were parsed from the configuration that was last saved, so they may not reflect your recent edits. Save them in the %(config_chip)s section to see the result here."
 msgstr "以下のエントリは最後に保存された設定から解析されたものであるため、最近の編集内容が反映されていない場合があります。結果をここで確認するには、%(config_chip)sセクションに保存してください。"
 
-#: apprise_api/api/templates/config.html:424
-msgid "Review the parsed destinations below before sending."
-msgstr "送信する前に、以下の解析済みの宛先を確認してください。"
-
-#: apprise_api/api/templates/config.html:454
+#: apprise_api/api/templates/config.html:468
 #, python-format
 msgid "Select a tag (🏷️) on any entry to include it in %(notify_chip)s."
 msgstr "任意の項目のタグ (🏷️) を選択して、%(notify_chip)s に含めます。"
 
-#: apprise_api/api/templates/config.html:457
+#: apprise_api/api/templates/config.html:471
 #, python-format
 msgid "Use %(send_icon)s to run a quick test and inspect the full debug output for that entry."
 msgstr "%(send_icon)s を使用してクイックテストを実行し、その項目の完全なデバッグ出力を確認します。"
 
-#: apprise_api/api/templates/config.html:460
+#: apprise_api/api/templates/config.html:474
 #, python-format
 msgid "Need more destinations? Add or update them in %(config_chip)s."
 msgstr "さらに宛先が必要ですか？%(config_chip)s で追加または更新してください。"
 
-#: apprise_api/api/templates/config.html:485
+#: apprise_api/api/templates/config.html:499
 msgid "You can send a notification using the loaded configuration:"
 msgstr "読み込まれた設定を使用して通知を送信できます:"
 
-#: apprise_api/api/templates/config.html:495
+#: apprise_api/api/templates/config.html:509
 msgid "No Notification Targets Selected"
 msgstr "通知先が選択されていません"
 
-#: apprise_api/api/templates/config.html:498
+#: apprise_api/api/templates/config.html:512
 msgid "Choose at least one tag. The saved destinations stay hidden while configuration locking is enabled."
 msgstr "少なくとも1つのタグを選択してください。保存された宛先は設定ロックが有効な間は非表示のままです。"
 
-#: apprise_api/api/templates/config.html:500
+#: apprise_api/api/templates/config.html:514
 #, python-format
 msgid ""
 "\n"
@@ -2227,330 +2243,328 @@ msgstr ""
 "\n"
 "<strong class=\"notify-target-keyword\">Tags ドロップダウンから1つ以上のタグを選択し</strong>、%(review_chip)s セクションからターゲット項目を選択するか、%(config_chip)s セクションでさらに項目を追加してください。"
 
-#: apprise_api/api/templates/config.html:521
-#: apprise_api/api/templates/config.html:522
+#: apprise_api/api/templates/config.html:535
+#: apprise_api/api/templates/config.html:536
 msgid "Editing reminder"
 msgstr "リマインダーを編集中"
 
-#: apprise_api/api/templates/config.html:522
+#: apprise_api/api/templates/config.html:536
 msgid "Editing one time of"
 msgstr "1回分を編集中"
 
-#: apprise_api/api/templates/config.html:539
+#: apprise_api/api/templates/config.html:553
 msgid "Delivery Options"
 msgstr "配信オプション"
 
-#: apprise_api/api/templates/config.html:570
+#: apprise_api/api/templates/config.html:584
 msgid "Apprise URLs"
 msgstr "Apprise URL"
 
-#: apprise_api/api/templates/config.html:572
+#: apprise_api/api/templates/config.html:586
 msgid "Optionally specify Apprise URLs directly to notify. <a href=\"https://appriseit.com/url-builder/\" target=\"_blank\" rel=\"nofollow noopener noreferrer\">Click here</a> to get help constructing your URLs from the Apprise URL Builder."
 msgstr "通知先の Apprise URL を任意で直接指定できます。Apprise URL Builder で URL の作成を手伝ってもらうには<a href=\"https://appriseit.com/url-builder/\" target=\"_blank\" rel=\"nofollow noopener noreferrer\">こちらをクリック</a>してください。"
 
-#: apprise_api/api/templates/config.html:580
-#: apprise_api/api/templates/config.html:659
+#: apprise_api/api/templates/config.html:594
+#: apprise_api/api/templates/config.html:673
 msgid "Add URL"
 msgstr "URL を追加"
 
-#: apprise_api/api/templates/config.html:594
+#: apprise_api/api/templates/config.html:608
 msgid "Also send to untagged services"
 msgstr "タグのないサービスにも送信する"
 
-#: apprise_api/api/templates/config.html:605
-#: apprise_api/api/templates/config.html:1005
+#: apprise_api/api/templates/config.html:619
+#: apprise_api/api/templates/config.html:1026
 msgid "Template Values"
 msgstr "テンプレート値"
 
-#: apprise_api/api/templates/config.html:606
+#: apprise_api/api/templates/config.html:620
 msgid "Rows with a value are sent; blank values use the server fallback (if defined)."
 msgstr "値がある行は送信されます。空白の値はサーバーフォールバックを使用します（定義されている場合）。"
 
-#: apprise_api/api/templates/config.html:613
-#: apprise_api/api/templates/details.html:801
+#: apprise_api/api/templates/config.html:627
+#: apprise_api/api/templates/details.html:831
 msgid "Add Value"
 msgstr "値を追加"
 
-#: apprise_api/api/templates/config.html:625
+#: apprise_api/api/templates/config.html:639
 msgid "Message"
 msgstr "メッセージ"
 
-#: apprise_api/api/templates/config.html:650
+#: apprise_api/api/templates/config.html:664
 msgid "Upload files, or add web addresses that are downloaded each time the message is sent."
 msgstr "ファイルをアップロードするか、メッセージを送信するたびにダウンロードされるウェブアドレスを追加します。"
 
-#: apprise_api/api/templates/config.html:678
+#: apprise_api/api/templates/config.html:692
 msgid "Clear Form"
 msgstr "フォームをクリア"
 
-#: apprise_api/api/templates/config.html:687
+#: apprise_api/api/templates/config.html:701
 msgid "Save Reminder"
 msgstr "リマインダーを保存"
 
-#: apprise_api/api/templates/config.html:693
+#: apprise_api/api/templates/config.html:709
 msgid "Send Notification"
 msgstr "通知を送信"
 
-#: apprise_api/api/templates/config.html:707
+#: apprise_api/api/templates/config.html:723
 #: apprise_api/api/templates/welcome.html:272
 #: apprise_api/api/templates/welcome.html:778
 msgid "Persistent Store Endpoints"
 msgstr "永続ストアのエンドポイント"
 
-#: apprise_api/api/templates/config.html:709
+#: apprise_api/api/templates/config.html:725
 #: apprise_api/api/templates/welcome.html:780
 msgid "The administrator of this system has disabled persistent storage."
 msgstr "このシステムの管理者は永続的なストレージを無効にしています。"
 
-#: apprise_api/api/templates/config.html:773
+#: apprise_api/api/templates/config.html:770
 msgid "Hide QR Code"
 msgstr "QRコードを非表示"
 
-#: apprise_api/api/templates/config.html:802
+#: apprise_api/api/templates/config.html:824
 msgid "Escalation group"
 msgstr "エスカレーショングループ"
 
-#: apprise_api/api/templates/config.html:810
+#: apprise_api/api/templates/config.html:832
 msgid "Maximum number of retries attempted if the service fails before giving up"
 msgstr "サービスが失敗した場合に、諦める前に試行される最大再試行回数"
 
-#: apprise_api/api/templates/config.html:821
+#: apprise_api/api/templates/config.html:843
 msgid "Unknown Plugin"
 msgstr "不明なプラグイン"
 
-#: apprise_api/api/templates/config.html:865
-#: apprise_api/api/templates/config.html:2444
-#: apprise_api/api/templates/config.html:2449
+#: apprise_api/api/templates/config.html:887
+#: apprise_api/api/templates/config.html:2458
+#: apprise_api/api/templates/config.html:2463
 msgid "Template Variable"
 msgstr "テンプレート変数"
 
-#: apprise_api/api/templates/config.html:925
+#: apprise_api/api/templates/config.html:946
 msgid "Provide the required template values before sending."
 msgstr "送信前に必要なテンプレート値を提供してください。"
 
-#: apprise_api/api/templates/config.html:931
+#: apprise_api/api/templates/config.html:952
 msgid "Provide the values needed by the selected notification entries."
 msgstr "選択された通知項目に必要な値を提供してください。"
 
-#: apprise_api/api/templates/config.html:959
+#: apprise_api/api/templates/config.html:980
 msgid "default used if blank"
 msgstr "空白の場合はデフォルトを使用します"
 
-#: apprise_api/api/templates/config.html:973
+#: apprise_api/api/templates/config.html:994
 msgid "A value is required."
 msgstr "値は必須です。"
 
-#: apprise_api/api/templates/config.html:1008
+#: apprise_api/api/templates/config.html:1029
 msgid "Send"
 msgstr "送信"
 
-#: apprise_api/api/templates/config.html:1058
+#: apprise_api/api/templates/config.html:1079
 msgid "Apprise API Test"
 msgstr "Apprise API テスト"
 
-#: apprise_api/api/templates/config.html:1059
+#: apprise_api/api/templates/config.html:1080
 msgid "Message Body"
 msgstr "メッセージ本文"
 
-#: apprise_api/api/templates/config.html:1089
+#: apprise_api/api/templates/config.html:1112
 msgid "Sending test notification…"
 msgstr "テスト通知を送信中…"
 
-#: apprise_api/api/templates/config.html:1090
+#: apprise_api/api/templates/config.html:1113
 msgid "Test notification sent."
 msgstr "テスト通知が送信されました。"
 
-#: apprise_api/api/templates/config.html:1091
+#: apprise_api/api/templates/config.html:1114
 msgid "One or more test notifications were not sent."
 msgstr "1件以上のテスト通知が送信されませんでした。"
 
-#: apprise_api/api/templates/config.html:1092
-#: apprise_api/api/templates/config.html:2617
+#: apprise_api/api/templates/config.html:1115
 msgid "Failed to send test notification."
 msgstr "テスト通知の送信に失敗しました。"
 
-#: apprise_api/api/templates/config.html:1129
+#: apprise_api/api/templates/config.html:1156
 msgid "No template values are currently defined."
 msgstr "テンプレート値はまだ設定されていません。"
 
-#: apprise_api/api/templates/config.html:1205
-#: apprise_api/api/templates/details.html:753
+#: apprise_api/api/templates/config.html:1232
+#: apprise_api/api/templates/details.html:783
 msgid "Value"
 msgstr "値"
 
-#: apprise_api/api/templates/config.html:1224
-#: apprise_api/api/templates/config.html:1225
+#: apprise_api/api/templates/config.html:1251
+#: apprise_api/api/templates/config.html:1252
 msgid "Remove Template Value"
 msgstr "テンプレート値を削除"
 
-#: apprise_api/api/templates/config.html:2192
-#: apprise_api/api/templates/config.html:2293
+#: apprise_api/api/templates/config.html:2219
+#: apprise_api/api/templates/config.html:2307
 msgid "Optional Tag(s)"
 msgstr "任意タグ"
 
-#: apprise_api/api/templates/config.html:2253
+#: apprise_api/api/templates/config.html:2280
 msgid "💣 An error occurred retrieving the list of loaded Apprise URL(s)"
 msgstr "💣 読み込まれた Apprise URL の一覧の取得中にエラーが発生しました"
 
-#: apprise_api/api/templates/config.html:2294
+#: apprise_api/api/templates/config.html:2308
 msgid "Add another?"
 msgstr "もう一つ追加しますか？"
 
-#: apprise_api/api/templates/config.html:2390
+#: apprise_api/api/templates/config.html:2404
 msgid "Required Tag"
 msgstr "必須タグ"
 
-#: apprise_api/api/templates/config.html:2391
+#: apprise_api/api/templates/config.html:2405
 msgid "Another Tag"
 msgstr "追加タグ"
 
-#: apprise_api/api/templates/config.html:2430
+#: apprise_api/api/templates/config.html:2444
 msgid "This Apprise API instance has disabled support for"
 msgstr "この Apprise API インスタンスは"
 
-#: apprise_api/api/templates/config.html:2464
+#: apprise_api/api/templates/config.html:2478
 msgid "Optional Service"
 msgstr "任意サービス のサポートを無効にしています"
 
-#: apprise_api/api/templates/config.html:2465
+#: apprise_api/api/templates/config.html:2479
 msgid "Optional Service: failures are ignored when determining notification success"
 msgstr "オプションサービス: 通知成功の判断時に失敗は無視されます"
 
-#: apprise_api/api/templates/config.html:2518
-#: apprise_api/api/templates/config.html:3971
-#: apprise_api/api/templates/details.html:964
+#: apprise_api/api/templates/config.html:2524
+msgid "Copy Full URL (Includes Credentials)"
+msgstr "完全な URL をコピー (認証情報を含む)"
+
+#: apprise_api/api/templates/config.html:2533
+#: apprise_api/api/templates/config.html:3983
+#: apprise_api/api/templates/details.html:1048
 msgid "URL copied to clipboard"
 msgstr "URL がクリップボードにコピーされました"
 
-#: apprise_api/api/templates/config.html:2583
+#: apprise_api/api/templates/config.html:2597
 msgid "Send Test Notification"
 msgstr "テスト通知を送信"
 
-#: apprise_api/api/templates/config.html:2598
+#: apprise_api/api/templates/config.html:2612
 msgid "This notification service is disabled in this Apprise API instance."
 msgstr "この通知サービスはこの Apprise API インスタンスでは無効です。"
 
-#: apprise_api/api/templates/config.html:2674
+#: apprise_api/api/templates/config.html:2684
 msgid "no-tag"
 msgstr "タグなし"
 
-#: apprise_api/api/templates/config.html:2773
+#: apprise_api/api/templates/config.html:2783
 msgid "There are no Apprise URL(s) loaded."
 msgstr "読み込まれた Apprise URL はありません。"
 
-#: apprise_api/api/templates/config.html:2876
+#: apprise_api/api/templates/config.html:2888
 msgid "Successfully saved the configuration."
 msgstr "設定が正常に保存されました。"
 
-#: apprise_api/api/templates/config.html:2883
+#: apprise_api/api/templates/config.html:2895
 msgid "There was an issue writing the configuration to disk. Check your file permissions and try again."
 msgstr "設定をディスクに書き込む際に問題が発生しました。ファイルの権限を確認して、もう一度お試しください。"
 
-#: apprise_api/api/templates/config.html:2890
+#: apprise_api/api/templates/config.html:2902
 msgid "Failed to save the specified URL(s). Check your syntax and try again."
 msgstr "指定されたURLを保存できませんでした。構文を確認して、もう一度お試しください。"
 
-#: apprise_api/api/templates/config.html:2909
+#: apprise_api/api/templates/config.html:2921
 msgid "Successfully removed configuration."
 msgstr "設定が正常に削除されました。"
 
-#: apprise_api/api/templates/config.html:2916
+#: apprise_api/api/templates/config.html:2928
 msgid "There was an issue removing the configuration."
 msgstr "設定の削除中に問題が発生しました。"
 
-#: apprise_api/api/templates/config.html:3000 apprise_api/api/views.py:3800
-#: apprise_api/api/views.py:5974
+#: apprise_api/api/templates/config.html:3012 apprise_api/api/views.py:3967
+#: apprise_api/api/views.py:6303
 msgid "Bad Attachment"
 msgstr "不正な添付ファイル"
 
-#: apprise_api/api/templates/config.html:3023
+#: apprise_api/api/templates/config.html:3035
 msgid "Attachment URL"
 msgstr "添付ファイルの URL"
 
-#: apprise_api/api/templates/config.html:3062
-#: apprise_api/api/templates/config.html:3358
+#: apprise_api/api/templates/config.html:3074
+#: apprise_api/api/templates/config.html:3370
 msgid "Preview"
 msgstr "プレビュー"
 
-#: apprise_api/api/templates/config.html:3070
+#: apprise_api/api/templates/config.html:3082
 msgid "Remove Attachment"
 msgstr "添付ファイルを削除"
 
-#: apprise_api/api/templates/config.html:3195
-#: apprise_api/api/templates/details.html:206
-msgid "Apprise URL"
-msgstr "Apprise URL"
-
-#: apprise_api/api/templates/config.html:3229
+#: apprise_api/api/templates/config.html:3241
 msgid "Remove URL"
 msgstr "URL を削除"
 
-#: apprise_api/api/templates/config.html:3286
+#: apprise_api/api/templates/config.html:3298
 msgid "Local network access is turned off"
 msgstr "ローカルネットワークへのアクセスはオフです"
 
-#: apprise_api/api/templates/config.html:3287
+#: apprise_api/api/templates/config.html:3299
 msgid "The administrator of this Apprise API has turned off downloads from the local network, so this address cannot be previewed."
 msgstr "この Apprise API の管理者がローカルネットワークからのダウンロードをオフにしているため、このアドレスはプレビューできません。"
 
-#: apprise_api/api/templates/config.html:3290
+#: apprise_api/api/templates/config.html:3302
 msgid "This address is blocked"
 msgstr "このアドレスはブロックされています"
 
-#: apprise_api/api/templates/config.html:3291
+#: apprise_api/api/templates/config.html:3303
 msgid "The attachment rules of this Apprise API do not allow downloads from this address."
 msgstr "この Apprise API の添付ファイルのルールでは、このアドレスからのダウンロードは許可されていません。"
 
-#: apprise_api/api/templates/config.html:3316
+#: apprise_api/api/templates/config.html:3328
 msgid "The administrator can change this with:"
 msgstr "管理者は次の設定で変更できます:"
 
-#: apprise_api/api/templates/config.html:3329
+#: apprise_api/api/templates/config.html:3341
 msgid "Learn more"
 msgstr "詳細を見る"
 
-#: apprise_api/api/templates/config.html:3353
+#: apprise_api/api/templates/config.html:3365
 msgid "Loading…"
 msgstr "読み込み中…"
 
-#: apprise_api/api/templates/config.html:3387
-#: apprise_api/api/templates/config.html:3468
+#: apprise_api/api/templates/config.html:3399
+#: apprise_api/api/templates/config.html:3480
 msgid "The attachment could not be downloaded"
 msgstr "添付ファイルをダウンロードできませんでした"
 
-#: apprise_api/api/templates/config.html:3451
+#: apprise_api/api/templates/config.html:3463
 msgid "This file cannot be shown here."
 msgstr "このファイルはここに表示できません。"
 
-#: apprise_api/api/templates/config.html:3464
+#: apprise_api/api/templates/config.html:3476
 msgid "Download"
 msgstr "ダウンロード"
 
-#: apprise_api/api/templates/config.html:3478
+#: apprise_api/api/templates/config.html:3490
 msgid "Please provide at least a message body or one attachment before sending."
 msgstr "送信する前に、メッセージ本文または少なくとも1つの添付ファイルを提供してください。"
 
-#: apprise_api/api/templates/config.html:3550
+#: apprise_api/api/templates/config.html:3562
 msgid "Stored with the reminder"
 msgstr "リマインダーに保存済み"
 
-#: apprise_api/api/templates/config.html:3613
+#: apprise_api/api/templates/config.html:3625
 msgid "Browse"
 msgstr "ブラウズ"
 
-#: apprise_api/api/templates/config.html:3792
+#: apprise_api/api/templates/config.html:3804
 msgid "Choose at least one tag before sending."
 msgstr "送信する前に少なくとも1つのタグを選択してください。"
 
-#: apprise_api/api/templates/config.html:3792 apprise_api/api/views.py:4410
+#: apprise_api/api/templates/config.html:3804 apprise_api/api/views.py:4587
 msgid "No notification targets are selected. Add configuration endpoints or choose one or more matching tags before sending."
 msgstr "通知先が選択されていません。送信する前に、設定エンドポイントを追加するか、1つ以上の一致するタグを選択してください。"
 
-#: apprise_api/api/templates/config.html:3963
+#: apprise_api/api/templates/config.html:3975
 msgid "Copy command to Clipboard"
 msgstr "コマンドをクリップボードにコピーします"
 
-#: apprise_api/api/templates/config.html:3990
+#: apprise_api/api/templates/config.html:4002
 #: apprise_api/api/templates/welcome.html:1067
 msgid "Replace **** with your password before using this example."
 msgstr "この例を使用する前に****をあなたのパスワードに置き換えてください。"
@@ -2609,20 +2623,20 @@ msgstr "構成IDを削除しますか?"
 msgid "This permanently removes this configuration and any login assigned to it."
 msgstr "これにより、この構成およびそれに割り当てられたログインが永久に削除されます。"
 
-#: apprise_api/api/templates/config_list.html:172
-#: apprise_api/api/templates/config_list.html:186
+#: apprise_api/api/templates/config_list.html:174
+#: apprise_api/api/templates/config_list.html:188
 msgid "The configuration could not be removed."
 msgstr "構成を削除できませんでした。"
 
-#: apprise_api/api/templates/config_list.html:175
+#: apprise_api/api/templates/config_list.html:177
 msgid "Configuration deleted."
 msgstr "構成が削除されました。"
 
-#: apprise_api/api/templates/config_list.html:199
+#: apprise_api/api/templates/config_list.html:201
 msgid "Move Configuration ID"
 msgstr "構成ID"
 
-#: apprise_api/api/templates/config_list.html:283
+#: apprise_api/api/templates/config_list.html:285
 msgid "Configuration moved."
 msgstr "を移動 構成が移動されました。"
 
@@ -2731,53 +2745,53 @@ msgstr "上の詳細を入力すると URL が作成されます。"
 msgid "Copy URL"
 msgstr "URL をコピー"
 
-#: apprise_api/api/templates/details.html:231
+#: apprise_api/api/templates/details.html:232
 #, python-format
 msgid "Using this from your own program? See the <a href=\"%(BASE_URL)s/#url-endpoints\">API endpoints</a>."
 msgstr "独自のプログラムから使いますか？<a href=\"%(BASE_URL)s/#url-endpoints\">API エンドポイント</a>をご覧ください。"
 
-#: apprise_api/api/templates/details.html:289
-#: apprise_api/api/templates/details.html:294 apprise_api/api/views.py:4629
+#: apprise_api/api/templates/details.html:296
+#: apprise_api/api/templates/details.html:301 apprise_api/api/views.py:4806
 msgid "This URL could not be loaded"
 msgstr "この URL を読み込めませんでした"
 
-#: apprise_api/api/templates/details.html:490
+#: apprise_api/api/templates/details.html:508
 msgid "Required"
 msgstr "必須"
 
-#: apprise_api/api/templates/details.html:580
+#: apprise_api/api/templates/details.html:598
 msgid "Separate entries with commas"
 msgstr "項目はカンマで区切ります"
 
-#: apprise_api/api/templates/details.html:623
+#: apprise_api/api/templates/details.html:641
 msgid "This value is not in the form this service expects."
 msgstr "この値は、このサービスが求める形式ではありません。"
 
-#: apprise_api/api/templates/details.html:657
-#, python-brace-format
-msgid "Still needed: {}."
-msgstr "まだ必要な項目: {}。"
-
-#: apprise_api/api/templates/details.html:637
+#: apprise_api/api/templates/details.html:655
 #, python-brace-format
 msgid "Mark each entry with its kind: {}."
 msgstr "各エントリに種類を示す記号を付けてください: {}。"
 
-#: apprise_api/api/templates/details.html:638
+#: apprise_api/api/templates/details.html:656
 #, python-brace-format
 msgid "{} for {}"
 msgstr "{}: {}"
 
-#: apprise_api/api/templates/details.html:688
+#: apprise_api/api/templates/details.html:674
+#, python-brace-format
+msgid "Still needed: {}."
+msgstr "まだ必要な項目: {}。"
+
+#: apprise_api/api/templates/details.html:718
 #, python-brace-format
 msgid "{} was read as a {}."
 msgstr "{} は {} として読み取られました。"
 
-#: apprise_api/api/templates/details.html:769
+#: apprise_api/api/templates/details.html:799
 msgid "Remove Value"
 msgstr "値を削除"
 
-#: apprise_api/api/templates/details.html:902
+#: apprise_api/api/templates/details.html:956
 msgid "This URL could not be loaded. Check the highlighted fields."
 msgstr "この URL を読み込めませんでした。強調表示されたフィールドを確認してください。"
 
@@ -2807,17 +2821,9 @@ msgstr "Android / iOS デバイスからこのサーバーを管理します。"
 msgid "Every reminder saved on this server, soonest first."
 msgstr "このサーバーに保存されたすべてのリマインダー（近い順）。"
 
-#: apprise_api/api/templates/reminder_list.html:30
-msgid "Search Reminders"
-msgstr "リマインダーを検索"
-
-#: apprise_api/api/templates/reminder_list.html:31
-msgid "No Matching Reminders"
-msgstr "一致するリマインダーなし"
-
-#: apprise_api/api/templates/reminder_list.html:32
-msgid "No reminders match your search."
-msgstr "検索に一致するリマインダーはありません。"
+#: apprise_api/api/templates/reminder_list.html:44
+msgid "No Reminders Yet"
+msgstr "リマインダーはまだありません"
 
 #: apprise_api/api/templates/reminder_list.html:48
 #, python-format
@@ -3337,356 +3343,353 @@ msgstr "App Store"
 msgid "Get It on Google Play"
 msgstr "Google Play で入手"
 
-#: apprise_api/api/views.py:1244
+#: apprise_api/api/views.py:1284
 msgid "This configuration has been disabled by an administrator"
 msgstr "この設定は管理者によって無効にされています"
 
-#: apprise_api/api/views.py:1255 apprise_api/core/middleware/auth.py:114
+#: apprise_api/api/views.py:1295 apprise_api/core/middleware/auth.py:114
 #: apprise_api/core/middleware/auth.py:230 apprise_api/error/views.py:43
 msgid "Access Denied"
 msgstr "アクセスが拒否されました"
 
-#: apprise_api/api/views.py:1271
+#: apprise_api/api/views.py:1311
 msgid "Authentication mode is disabled (set APPRISE_AUTH_REQUIRED to enable it)"
 msgstr "認証モードは無効です（有効にするにはAPPRISE_AUTH_REQUIREDを設定してください）"
 
-#: apprise_api/api/views.py:1280
+#: apprise_api/api/views.py:1320
 msgid "Persistent configuration storage is disabled"
 msgstr "永続的な構成ストレージは無効になっています"
 
-#: apprise_api/api/views.py:1289
+#: apprise_api/api/views.py:1329
 msgid "A configuration ID is required (URL path or X-Apprise-Config-ID header)"
 msgstr "構成IDが必要です（URLパスまたはX-Apprise-Config-IDヘッダー）"
 
-#: apprise_api/api/views.py:1302
+#: apprise_api/api/views.py:1342
 msgid "The X-Apprise-Config-ID header provided is invalid"
 msgstr "提供されたX-Apprise-Config-IDヘッダーは無効です"
 
-#: apprise_api/api/views.py:1372 apprise_api/api/views.py:2032
-#: apprise_api/api/views.py:2220 apprise_api/api/views.py:2568
-#: apprise_api/api/views.py:2738 apprise_api/api/views.py:4083
-#: apprise_api/api/views.py:4221 apprise_api/api/views.py:4520
-#: apprise_api/api/views.py:6514
+#: apprise_api/api/views.py:1412 apprise_api/api/views.py:2074
+#: apprise_api/api/views.py:2335 apprise_api/api/views.py:2683
+#: apprise_api/api/views.py:2853 apprise_api/api/views.py:4251
+#: apprise_api/api/views.py:4389 apprise_api/api/views.py:4697
+#: apprise_api/api/views.py:6883
 msgid "The site has been configured to deny this request"
 msgstr "このサイトはこのリクエストを拒否するように設定されています"
 
-#: apprise_api/api/views.py:1406 apprise_api/api/views.py:4000
-#: apprise_api/api/views.py:4374 apprise_api/api/views.py:6163
+#: apprise_api/api/views.py:1446 apprise_api/api/views.py:4167
+#: apprise_api/api/views.py:4551 apprise_api/api/views.py:6492
 msgid "An error occurred accessing configuration"
 msgstr "構成へのアクセス中にエラーが発生しました"
 
-#: apprise_api/api/views.py:1570
+#: apprise_api/api/views.py:1610
 msgid "The login form is only available to the web interface"
 msgstr "ログインフォームはウェブインターフェースでのみ利用可能です"
 
-#: apprise_api/api/views.py:1628
+#: apprise_api/api/views.py:1668
 msgid "The username, password, or Config ID was not accepted."
 msgstr "ユーザー名、パスワード、または構成IDが受け入れられませんでした"
 
-#: apprise_api/api/views.py:2249 apprise_api/api/views.py:3597
-#: apprise_api/api/views.py:5131
+#: apprise_api/api/views.py:2364 apprise_api/api/views.py:3764
+#: apprise_api/api/views.py:5330
 msgid "The urls field must be a string or list of strings"
 msgstr "urlsフィールドは文字列または文字列のリストでなければなりません"
 
-#: apprise_api/api/views.py:2257
+#: apprise_api/api/views.py:2372
 msgid "The config field must be a string"
 msgstr "configフィールドは文字列でなければなりません"
 
-#: apprise_api/api/views.py:2265
+#: apprise_api/api/views.py:2380
 msgid "The format field must be a string"
 msgstr "formatフィールドは文字列でなければなりません"
 
-#: apprise_api/api/views.py:2278
+#: apprise_api/api/views.py:2393
 msgid "Invalid payload structure provided"
 msgstr "無効なペイロード構造が提供されました"
 
-#: apprise_api/api/views.py:2306
+#: apprise_api/api/views.py:2421
 msgid "No valid URLs defined"
 msgstr "有効なURLが定義されていません"
 
-#: apprise_api/api/views.py:2331
+#: apprise_api/api/views.py:2443
 msgid "The configuration could not be saved"
 msgstr "構成を保存できませんでした"
 
-#: apprise_api/api/views.py:2355
+#: apprise_api/api/views.py:2467
 msgid "The configuration payload is too large"
 msgstr "構成ペイロードが大きすぎます"
 
-#: apprise_api/api/views.py:2379
+#: apprise_api/api/views.py:2491
 msgid "Invalid configuration format specified"
 msgstr "無効な構成形式が指定されました"
 
-#: apprise_api/api/views.py:2411
+#: apprise_api/api/views.py:2523
 msgid "The configuration format could not be auto-detected"
 msgstr "構成形式を自動検出できませんでした"
 
-#: apprise_api/api/views.py:2444
+#: apprise_api/api/views.py:2556
 msgid "The configuration could not be parsed"
 msgstr "構成を解析できませんでした"
 
-#: apprise_api/api/views.py:2463
+#: apprise_api/api/views.py:2576
 msgid "An error occurred saving configuration"
 msgstr "構成保存中にエラーが発生しました"
 
-#: apprise_api/api/views.py:2480
+#: apprise_api/api/views.py:2593
 msgid "No configuration provided"
 msgstr "構成が提供されていません"
 
-#: apprise_api/api/views.py:2509
+#: apprise_api/api/views.py:2622
 msgid "Successfully saved configuration"
 msgstr "構成を正常に保存しました"
 
-#: apprise_api/api/views.py:2606
+#: apprise_api/api/views.py:2721
 msgid "The configuration store is not currently writable"
 msgstr "構成ストアは現在書き込み可能ではありません"
 
-#: apprise_api/api/views.py:2620
+#: apprise_api/api/views.py:2735
 msgid "A valid destination (to), different from the source, is required"
 msgstr "ソースとは異なる有効な宛先（to）が必要です"
 
-#: apprise_api/api/views.py:2647
+#: apprise_api/api/views.py:2762
 msgid "There was no configuration to move"
 msgstr "移動する構成がありませんでした"
 
-#: apprise_api/api/views.py:2658
+#: apprise_api/api/views.py:2773
 msgid "A configuration already exists at the destination"
 msgstr "宛先にはすでに構成が存在します"
 
-#: apprise_api/api/views.py:2669
+#: apprise_api/api/views.py:2784
 msgid "The configuration could not be moved"
 msgstr "構成を移動できませんでした"
 
-#: apprise_api/api/views.py:2679
+#: apprise_api/api/views.py:2794
 msgid "Successfully moved configuration"
 msgstr "構成を正常に移動しました"
 
-#: apprise_api/api/views.py:2756
+#: apprise_api/api/views.py:2871
 msgid "The configuration could not be removed"
 msgstr "構成を削除できませんでした"
 
-#: apprise_api/api/views.py:2779
+#: apprise_api/api/views.py:2894
 msgid "The configuration was removed, but its authentication could not be removed"
 msgstr "構成は削除されましたが、その認証情報を削除できませんでした"
 
-#: apprise_api/api/views.py:2947 apprise_api/api/views.py:4355
+#: apprise_api/api/views.py:3062 apprise_api/api/views.py:4532
 msgid "Content-Type must be application/json"
 msgstr "Content-Typeはapplication/jsonである必要があります"
 
-#: apprise_api/api/views.py:2985
+#: apprise_api/api/views.py:3100
 msgid "Only an administrator may set configuration access"
 msgstr "構成アクセスを設定できるのは管理者のみです"
 
-#: apprise_api/api/views.py:3007
+#: apprise_api/api/views.py:3122
 msgid "Valid username and password fields are required"
 msgstr "有効なユーザー名とパスワードの入力欄が必要です"
 
-#: apprise_api/api/views.py:3054
+#: apprise_api/api/views.py:3169
 msgid "The current password was not accepted"
 msgstr "現在のパスワードは受け入れられませんでした"
 
-#: apprise_api/api/views.py:3062
+#: apprise_api/api/views.py:3177
 msgid "The new password must differ from the current password"
 msgstr "新しいパスワードは現在のパスワードと異なる必要があります"
 
-#: apprise_api/api/views.py:3080
+#: apprise_api/api/views.py:3195
 msgid "The authentication could not be saved"
 msgstr "認証を保存できませんでした"
 
-#: apprise_api/api/views.py:3090
+#: apprise_api/api/views.py:3205
 msgid "Successfully set authentication"
 msgstr "認証の設定に成功しました"
 
-#: apprise_api/api/views.py:3133
+#: apprise_api/api/views.py:3248
 msgid "Global administrator credentials are required to remove authentication"
 msgstr "認証を削除するにはグローバル管理者の資格情報が必要です"
 
-#: apprise_api/api/views.py:3154 apprise_api/api/views.py:3197
+#: apprise_api/api/views.py:3269 apprise_api/api/views.py:3312
 msgid "The authentication could not be removed"
 msgstr "認証を削除できませんでした"
 
-#: apprise_api/api/views.py:3208
+#: apprise_api/api/views.py:3323
 msgid "Successfully removed authentication"
 msgstr "認証の削除に成功しました"
 
-#: apprise_api/api/views.py:3359
+#: apprise_api/api/views.py:3477
 msgid "The server is temporarily unable to start a new live notification stream"
 msgstr "サーバーが一時的に新しいライブ通知ストリームを開始できません"
 
-#: apprise_api/api/views.py:3384
+#: apprise_api/api/views.py:3515
 msgid "An error occurred delivering the notification"
 msgstr "通知の配信中にエラーが発生しました"
 
-#: apprise_api/api/views.py:3393 apprise_api/api/views.py:6930
+#: apprise_api/api/views.py:3524 apprise_api/api/views.py:7319
 msgid "One or more notification could not be sent"
 msgstr "1件以上の通知を送信できませんでした"
 
-#: apprise_api/api/views.py:3450
+#: apprise_api/api/views.py:3612
 msgid "The selected notification entry is invalid"
 msgstr "選択された通知エントリが無効です"
 
-#: apprise_api/api/views.py:3464
+#: apprise_api/api/views.py:3631
 msgid "The selected notification entry is no longer available"
 msgstr "選択された通知エントリはもう利用できません"
 
-#: apprise_api/api/views.py:3501
+#: apprise_api/api/views.py:3668
 msgid "The message body provided is too large"
 msgstr "指定されたメッセージ本文が大きすぎます"
 
-#: apprise_api/api/views.py:3518
-msgid "The message body could not be read"
-msgstr "メッセージ本文を読み取れませんでした"
-
-#: apprise_api/api/views.py:3536
+#: apprise_api/api/views.py:3703
 msgid "The message body could not be decoded"
 msgstr "メッセージ本文をデコードできませんでした"
 
-#: apprise_api/api/views.py:3556
+#: apprise_api/api/views.py:3723
 #, python-brace-format
 msgid "Payload field mapping failed using KEY: {}"
 msgstr "KEY を使用したペイロードフィールドのマッピングに失敗しました: {}"
 
-#: apprise_api/api/views.py:3558
+#: apprise_api/api/views.py:3725
 msgid "Payload field mapping failed"
 msgstr "ペイロードフィールドのマッピングに失敗しました"
 
-#: apprise_api/api/views.py:3571 apprise_api/api/views.py:5340
+#: apprise_api/api/views.py:3738 apprise_api/api/views.py:5543
 #, python-brace-format
 msgid "The {} field must be a string"
 msgstr "{} フィールドは文字列でなければなりません"
 
-#: apprise_api/api/views.py:3583
+#: apprise_api/api/views.py:3750
 msgid "The format field must be a string or null"
 msgstr "format フィールドは文字列または null でなければなりません"
 
-#: apprise_api/api/views.py:3634
+#: apprise_api/api/views.py:3801
 msgid "Bad FORM Payload provided"
 msgstr "不正な FORM ペイロードが提供されました"
 
-#: apprise_api/api/views.py:3654 apprise_api/api/views.py:5405
+#: apprise_api/api/views.py:3821 apprise_api/api/views.py:5608
+#: apprise_api/api/views.py:6001
 msgid "The template field must be an object of name/value pairs"
 msgstr "template フィールドは名前/値ペアのオブジェクトでなければなりません"
 
-#: apprise_api/api/views.py:3712
+#: apprise_api/api/views.py:3879
 msgid "The X-Apprise-Template header is invalid"
 msgstr "X-Apprise-Template ヘッダーが無効です"
 
-#: apprise_api/api/views.py:3742 apprise_api/api/views.py:3761
+#: apprise_api/api/views.py:3909 apprise_api/api/views.py:3928
 msgid "A specific tag other than 'all' is required for this configuration"
 msgstr "この設定には 'all' 以外の特定のタグが必要です"
 
-#: apprise_api/api/views.py:3754 apprise_api/api/views.py:5380
-#: apprise_api/api/views.py:5392
+#: apprise_api/api/views.py:3921 apprise_api/api/views.py:5583
+#: apprise_api/api/views.py:5595
 msgid "Unsupported characters found in tag definition"
 msgstr "タグ定義にサポートされていない文字が見つかりました"
 
-#: apprise_api/api/views.py:3832 apprise_api/api/views.py:5369
+#: apprise_api/api/views.py:3999 apprise_api/api/views.py:5572
 msgid "An invalid body input format was specified"
 msgstr "無効な本文入力形式が指定されました"
 
-#: apprise_api/api/views.py:3855
+#: apprise_api/api/views.py:4022
 msgid "The recursion limit has been reached"
 msgstr "再帰制限に達しました"
 
-#: apprise_api/api/views.py:3867
+#: apprise_api/api/views.py:4034
 msgid "An invalid recursion value was specified"
 msgstr "無効な再帰値が指定されました"
 
-#: apprise_api/api/views.py:3882
+#: apprise_api/api/views.py:4049
 msgid "An error occurred preparing the notification"
 msgstr "通知の準備中にエラーが発生しました"
 
-#: apprise_api/api/views.py:3954 apprise_api/api/views.py:4138
-#: apprise_api/api/views.py:5346 apprise_api/api/views.py:6436
+#: apprise_api/api/views.py:4121 apprise_api/api/views.py:4306
+#: apprise_api/api/views.py:5549 apprise_api/api/views.py:6794
 msgid "Payload lacks minimum requirements"
 msgstr "ペイロードが最小要件を満たしていません"
 
-#: apprise_api/api/views.py:3989 apprise_api/api/views.py:4269
-#: apprise_api/api/views.py:4372
+#: apprise_api/api/views.py:4156 apprise_api/api/views.py:4437
+#: apprise_api/api/views.py:4549
 msgid "There was no configuration found"
 msgstr "構成が見つかりませんでした"
 
-#: apprise_api/api/views.py:4178
+#: apprise_api/api/views.py:4346
 msgid "There was no valid URLs provided to notify"
 msgstr "通知するための有効なURLが提供されていません"
 
-#: apprise_api/api/views.py:4437
+#: apprise_api/api/views.py:4614
 msgid "This configuration does not permit stateless notifications"
 msgstr "この設定ではステートレス通知は許可されていません"
 
-#: apprise_api/api/views.py:4601 apprise_api/api/views.py:4848
-#: apprise_api/api/views.py:6319 apprise_api/api/views.py:6325
-#: apprise_api/api/views.py:6993 apprise_api/api/views.py:7003
-#: apprise_api/api/views.py:7048 apprise_api/api/views.py:7088
-#: apprise_api/api/views.py:7117 apprise_api/api/views.py:7220
+#: apprise_api/api/views.py:4778 apprise_api/api/views.py:5036
+#: apprise_api/api/views.py:6656 apprise_api/api/views.py:6662
+#: apprise_api/api/views.py:6696 apprise_api/api/views.py:7394
+#: apprise_api/api/views.py:7434 apprise_api/api/views.py:7463
+#: apprise_api/api/views.py:7567
 #, python-brace-format
 msgid "The {} field is invalid"
 msgstr "{} フィールドが無効です"
 
-#: apprise_api/api/views.py:7170
-msgid "A newer result has been saved since this one was shown"
-msgstr "この結果が表示された後に、より新しい結果が保存されました"
-
-#: apprise_api/api/views.py:4608 apprise_api/api/views.py:4858
-#: apprise_api/api/views.py:5397
+#: apprise_api/api/views.py:4785 apprise_api/api/views.py:5046
+#: apprise_api/api/views.py:5600
 #, python-brace-format
 msgid "The {} field is too long"
 msgstr "{} フィールドが長すぎます"
 
-#: apprise_api/api/views.py:5154
+#: apprise_api/api/views.py:5353
 #, python-brace-format
 msgid "A reminder can hold at most {} URLs"
 msgstr "リマインダーに含められる URL は最大 {} 件です"
 
-#: apprise_api/api/views.py:5483
+#: apprise_api/api/views.py:5686
 msgid "Nothing would be sent before the end date"
 msgstr "終了日より前に送信されるものはありません"
 
-#: apprise_api/api/views.py:5564
+#: apprise_api/api/views.py:5767
 #, python-brace-format
 msgid "A reminder cannot repeat more often than every {} seconds"
 msgstr "リマインダーは {} 秒ごとより頻繁には繰り返せません"
 
-#: apprise_api/api/views.py:5593
+#: apprise_api/api/views.py:5796
 msgid "Only an administrator may manage reminders for this configuration"
 msgstr "この構成のリマインダーを管理できるのは管理者のみです"
 
-#: apprise_api/api/views.py:5596
+#: apprise_api/api/views.py:5799
 msgid "Reminders are turned off while this configuration is disabled"
 msgstr "この設定が無効な間、リマインダーはオフになります"
 
-#: apprise_api/api/views.py:5687
+#: apprise_api/api/views.py:5890
 msgid "This server does not save URLs with reminders"
 msgstr "このサーバーはリマインダーに URL を保存しません"
 
-#: apprise_api/api/views.py:5949
+#: apprise_api/api/views.py:6278
 msgid "There is not enough attachment space left on this server"
 msgstr "このサーバーには添付ファイル用の空き容量が足りません"
 
-#: apprise_api/api/views.py:6006
+#: apprise_api/api/views.py:6335
 msgid "The reminder is too large to save"
 msgstr "リマインダーが大きすぎて保存できません"
 
-#: apprise_api/api/views.py:6020
+#: apprise_api/api/views.py:6349
 msgid "This configuration already has the most reminders allowed"
 msgstr "この構成のリマインダーはすでに上限に達しています"
 
-#: apprise_api/api/views.py:6031
+#: apprise_api/api/views.py:6360
 msgid "Attachments are turned off for this configuration's reminders"
 msgstr "この構成のリマインダーでは添付ファイルが無効になっています"
 
-#: apprise_api/api/views.py:6088
+#: apprise_api/api/views.py:6417
 msgid "The reminder was not found"
 msgstr "リマインダーが見つかりませんでした"
 
-#: apprise_api/api/views.py:6170
+#: apprise_api/api/views.py:6499
 msgid "There is not enough attachment space left for this configuration"
 msgstr "この構成の添付ファイル用の空き容量が足りません"
 
-#: apprise_api/api/views.py:6283
+#: apprise_api/api/views.py:6620
 msgid "Successfully saved reminder"
 msgstr "リマインダーを正常に保存しました"
 
-#: apprise_api/api/views.py:7207
+#: apprise_api/api/views.py:7188
+msgid "A newer result has been saved since this one was shown"
+msgstr "この結果が表示された後に、より新しい結果が保存されました"
+
+#: apprise_api/api/views.py:7554
 msgid "Only an administrator may change the limits of this configuration"
 msgstr "この構成の制限を変更できるのは管理者のみです"
 

@@ -8,7 +8,7 @@ To inform or tell (someone). To make one aware of something.
 
 Take advantage of [Apprise](https://github.com/caronc/apprise) through your network with a user-friendly API.
 
-- Send notifications to more than 180+ services.
+- Send notifications to more than 200 services.
 - An incredibly lightweight gateway to Apprise.
 - A production-ready micro-service at your disposal.
 - A Simple Website to verify and test your configuration with.

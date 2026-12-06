@@ -2,7 +2,7 @@
 
 Aprovecha [Apprise](https://github.com/caronc/apprise) a través de su red con una API fácil de usar.
 
-*   Envía notificaciones a más de 150 servicios.
+*   Envía notificaciones a más de 200 servicios.
 *   Una puerta de entrada increíblemente ligera a Apprise.
 *   Un microservicio listo para la producción a su disposición.
 *   Agrupe sus servicios con etiquetas y notifique solo a los que necesitan saberlo.
