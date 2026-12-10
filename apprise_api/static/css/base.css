@@ -6958,8 +6958,16 @@ Apprise Configuration Editor (Grid Overlay)
 }
 
 .config-format-field .select-wrapper {
-  max-width: 10rem;
+  min-width: 10rem;
+  max-width: 18rem;
   width: 100%;
+}
+
+/* Very long translations end with "..." instead of being cut mid-letter. */
+.config-format-field .select-wrapper input.select-dropdown {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .config-format-field label[for="id_format"] {
@@ -7009,8 +7017,11 @@ Config Page Toolbar (URL Builder)
     flex: 1 1 auto;
   }
 
+  /* The URL Builder button is icon-only here, so the format list can use
+     the rest of the row. */
   .config-format-field .select-wrapper {
-    max-width: 9rem;
+    min-width: 0;
+    max-width: none;
   }
 
   /* The label text (any locale) is unpredictable in length, so the button

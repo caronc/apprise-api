@@ -569,8 +569,11 @@
     {# djlint:off #}
 <script>
     document.addEventListener('DOMContentLoaded', function() {
-        // Materialize shows the tooltip as plain text and reads it again on
-        // every hover, so changing data-tooltip is enough to update it.
+        // Materialize shows the tooltip as plain text and reads data-tooltip
+        // again on every hover. A tooltip that is already showing keeps its
+        // old text, so it is updated in place too. On a phone, a tap opens the
+        // tooltip before the click runs, so a switch like Privacy Mode would
+        // otherwise show the state from before the tap.
         function prepareTooltip(element, text, initialize) {
             if (!element || !text) return;
             element.removeAttribute('title');
@@ -578,7 +581,13 @@
             element.dataset.position = element.dataset.position || 'bottom';
             element.dataset.tooltip = text;
 
-            if (initialize && !M.Tooltip.getInstance(element)) {
+            const instance = M.Tooltip.getInstance(element);
+            if (instance) {
+                if (instance.tooltipEl && !instance.options.tooltipId) {
+                    instance.options.text = text;
+                    instance.tooltipEl.textContent = text;
+                }
+            } else if (initialize) {
                 M.Tooltip.init(element);
             }
         }
