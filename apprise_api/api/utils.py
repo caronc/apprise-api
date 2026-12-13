@@ -206,6 +206,29 @@ ATTACH_PREVIEW_FILTER = (
     else AppriseURLFilter(settings.APPRISE_ATTACH_ALLOW_URLS, settings.APPRISE_ATTACH_DENY_URLS + " internal")
 )
 
+
+def attach_http_policy(url_filter: AppriseURLFilter) -> HTTPPolicy:
+    """Return the download rules for content that ``url_filter`` allows.
+
+    - The URL and the address it resolves to are both checked against the
+      same filter, so the two checks can not drift apart.
+    """
+    return HTTPPolicy(
+        url_filter=lambda url: url_filter.is_allowed(url, resolve=False),
+        address_filter=url_filter.is_address_allowed,
+    )
+
+
+def new_config(asset: apprise.AppriseAsset) -> apprise.AppriseConfig:
+    """Return an empty AppriseConfig for configuration sent to this server."""
+    return apprise.AppriseConfig(
+        asset=asset,
+        recursion=settings.APPRISE_RECURSION_MAX,
+        # Server config files may be included only when this is set
+        insecure_includes=settings.APPRISE_ALLOW_LOCAL_FILES,
+    )
+
+
 # Keep each multipart read small while leaving enough room for efficient I/O.
 ATTACH_UPLOAD_CHUNK_SIZE = 64 * 1024
 
@@ -577,6 +600,11 @@ class Attachment(A_MGR["file"]):
     Attachments
     """
 
+    # This file holds content the caller sent, stored here by the server. It
+    # counts as hosted so it passes the rule that keeps callers away from
+    # every other local file.
+    location = apprise.ContentLocation.HOSTED
+
     def __init__(self, filename, path=None, delete=True, **kwargs):
         """
         Initialize our attachment
@@ -643,16 +671,7 @@ class HTTPAttachment(A_MGR["http"]):
         self._filename = effective_name
 
         # Bind both checks to one policy so they cannot drift independently.
-        url_filter = url_filter or ATTACH_URL_FILTER
-        self.http_session = HTTPPolicySession(
-            HTTPPolicy(
-                url_filter=lambda url: url_filter.is_allowed(
-                    url,
-                    resolve=False,
-                ),
-                address_filter=url_filter.is_address_allowed,
-            )
-        )
+        self.http_session = HTTPPolicySession(attach_http_policy(url_filter or ATTACH_URL_FILTER))
         try:
             download_dir = _prepare_attachment_dir()
 
@@ -930,10 +949,6 @@ def build_http_attachment(
 
         # Report download failures through the API's attachment error.
         raise AppriseAPIImproperlyConfigured(f"Failed to retrieve attachment {no}")
-
-    # Accept only remote content, never a file read from the API server.
-    if attachment.location != apprise.ContentLocation.HOSTED:
-        raise AppriseAPIImproperlyConfigured(f"Denied attachment {no} (not a hosted resource)")
 
     return attachment
 
@@ -3315,6 +3330,14 @@ def new_asset(**kwargs: Any) -> apprise.AppriseAsset:
 
     - Options set with ``APPRISE_ASSET_<NAME>`` are applied last and win.
     """
+    # Downloads follow the same rules as /notify attachments
+    kwargs.setdefault("attach_http_policy", attach_http_policy(ATTACH_URL_FILTER))
+
+    # Files on this server only when APPRISE_ALLOW_LOCAL_FILES is set
+    kwargs.setdefault(
+        "location",
+        apprise.ContentLocation.LOCAL if settings.APPRISE_ALLOW_LOCAL_FILES else apprise.ContentLocation.HOSTED,
+    )
     return apprise.AppriseAsset(**(kwargs | settings.APPRISE_ASSET))
 
 
@@ -3356,7 +3379,7 @@ def config_apprise(config: str, fmt: str | None, asset: apprise.AppriseAsset) ->
     - Loaded the way /notify loads it, with the same nesting limit.
     """
     a_obj = apprise.Apprise(asset=asset)
-    ac_obj = apprise.AppriseConfig(asset=asset, recursion=settings.APPRISE_RECURSION_MAX)
+    ac_obj = new_config(asset)
     ac_obj.add_config(config, format=fmt)
     a_obj.add(ac_obj)
     return a_obj

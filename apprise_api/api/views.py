@@ -139,6 +139,7 @@ from .utils import (
     is_html_response,
     is_json_response,
     new_asset,
+    new_config,
     normalize_template_values,
     notify_asset_kwargs,
     parse_attachments,
@@ -2505,7 +2506,7 @@ class AddView(View):
 
             # Prepare our apprise config object
             asset = _apprise_asset(request, allow_templates=settings.APPRISE_ALLOW_TEMPLATES)
-            ac_obj = apprise.AppriseConfig(asset=asset, recursion=settings.APPRISE_RECURSION_MAX)
+            ac_obj = new_config(asset)
 
             if fmt == AUTO_DETECT_CONFIG_KEYWORD:
                 # By setting format to None, it is automatically detected from
@@ -4001,9 +4002,11 @@ def _notify_body_format(request, content, key=None):
     )
 
 
-def _notify_asset(request, body_format, persistent):
+def _notify_asset(request, body_format, persistent, location=None):
     """Build the common Apprise asset and validate recursion once."""
     kwargs = notify_asset_kwargs(body_format, persistent)
+    if location is not None:
+        kwargs["location"] = location
 
     recursion = request.headers.get("X-Apprise-Recursion-Count", 0)
     try:
@@ -4187,7 +4190,7 @@ class StatefulNotifyView(View):
         a_obj = _apprise_object(request, asset=asset)
 
         # Create an apprise config object
-        ac_obj = apprise.AppriseConfig(asset=asset, recursion=settings.APPRISE_RECURSION_MAX)
+        ac_obj = new_config(asset)
 
         # Load our configuration
         ac_obj.add_config(config, format=format)
@@ -4267,7 +4270,9 @@ class StatelessNotifyView(View):
         if refused is not None:
             return refused
 
-        if not content.get("urls") and settings.APPRISE_STATELESS_URLS:
+        # URLs the administrator defined may name files on this server
+        admin_urls = bool(not content.get("urls") and settings.APPRISE_STATELESS_URLS)
+        if admin_urls:
             # fallback to settings.APPRISE_STATELESS_URLS if no urls were
             # defined
             content["urls"] = settings.APPRISE_STATELESS_URLS
@@ -4325,6 +4330,8 @@ class StatelessNotifyView(View):
             request,
             body_format,
             persistent=settings.APPRISE_STATELESS_STORAGE,
+            # The administrator's own URLs may name files on this server
+            location=apprise.ContentLocation.LOCAL if admin_urls else None,
         )
         if invalid is not None:
             return invalid
@@ -4447,7 +4454,7 @@ class JsonUrlView(View):
         a_obj = _apprise_object(request, asset=asset)
 
         # Create an apprise config object
-        ac_obj = apprise.AppriseConfig(asset=asset, recursion=settings.APPRISE_RECURSION_MAX)
+        ac_obj = new_config(asset)
 
         # Load our configuration
         ac_obj.add_config(config, format=format)

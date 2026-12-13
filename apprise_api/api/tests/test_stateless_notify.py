@@ -728,6 +728,37 @@ class StatelessNotifyTests(SimpleTestCase):
         assert response.status_code == 400
         assert mock_notify.call_count == 0
 
+    @mock.patch("apprise.Apprise.notify", autospec=True)
+    def test_notify_urls_allow_hosted_content_only(self, mock_notify):
+        """A caller's URLs can not name files on this server, such as a template."""
+        mock_notify.return_value = notify_result(True)
+
+        response = self.client.post("/notify", {"urls": "json://localhost", "body": "test"})
+        assert response.status_code == 200
+
+        # The Apprise object the notification was sent through
+        assert mock_notify.call_args[0][0].location == apprise.ContentLocation.HOSTED
+
+    @override_settings(APPRISE_STATELESS_URLS="json://localhost")
+    @mock.patch("apprise.Apprise.notify", autospec=True)
+    def test_notify_default_urls_may_name_server_files(self, mock_notify):
+        """URLs the administrator defined may still name files on this server."""
+        mock_notify.return_value = notify_result(True)
+
+        response = self.client.post("/notify", {"body": "test"})
+        assert response.status_code == 200
+        assert mock_notify.call_args[0][0].location == apprise.ContentLocation.LOCAL
+
+    @override_settings(APPRISE_ALLOW_LOCAL_FILES=True)
+    @mock.patch("apprise.Apprise.notify", autospec=True)
+    def test_notify_urls_may_name_server_files_when_allowed(self, mock_notify):
+        """APPRISE_ALLOW_LOCAL_FILES lets a caller's URLs name files on this server."""
+        mock_notify.return_value = notify_result(True)
+
+        response = self.client.post("/notify", {"urls": "json://localhost", "body": "test"})
+        assert response.status_code == 200
+        assert mock_notify.call_args[0][0].location == apprise.ContentLocation.LOCAL
+
     @override_settings(APPRISE_STATELESS_URLS="mailto://user:pass@localhost")
     @mock.patch("apprise.Apprise.notify")
     def test_notify_default_urls(self, mock_notify):

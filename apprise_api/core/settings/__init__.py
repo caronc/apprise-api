@@ -632,6 +632,9 @@ APPRISE_RECURSION_MAX = env_int("APPRISE_RECURSION_MAX", 1, minimum=0)
 # markers remain ordinary text.
 APPRISE_ALLOW_TEMPLATES = env_bool("APPRISE_ALLOW_TEMPLATES", True)
 
+# Let notification URLs (template=, keyfile=) and includes use local files
+APPRISE_ALLOW_LOCAL_FILES = env_bool("APPRISE_ALLOW_LOCAL_FILES")
+
 # Provided optional plugin paths to scan for custom schema definitions
 APPRISE_PLUGIN_PATHS = os.environ.get("APPRISE_PLUGIN_PATHS", os.path.join(BASE_DIR, "var", "plugin")).split(",")
 

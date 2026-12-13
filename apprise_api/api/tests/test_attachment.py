@@ -1485,14 +1485,48 @@ class LocalFileDisclosureTests(LocalFileFixtureMixin, SimpleTestCase):
         self.assertEqual(caught.exception.errno, errno.EIO)
         self.assertIs(caught.exception.__cause__, storage_error)
 
-    def test_rejects_non_hosted_http_attachment(self):
-        """Reject an attachment if its source is not classified as hosted."""
-        attachment = mock.MagicMock()
-        attachment.location = utils.apprise.ContentLocation.LOCAL
-        with (
-            patch.object(utils.ATTACH_URL_FILTER, "is_allowed", return_value=True),
-            patch.object(utils.A_MGR["http"], "parse_url", return_value={"host": "example.com"}),
-            patch.object(utils, "HTTPAttachment", return_value=attachment),
-            self.assertRaises(AppriseAPIImproperlyConfigured),
-        ):
-            build_http_attachment("https://example.com/file", 1, "attachment.001")
+    def test_uploads_pass_hosted_only_rule(self):
+        """Files stored for a caller still attach when only hosted content is allowed."""
+        attachment = Attachment("upload.txt")
+        with open(attachment.path, "w") as stream:
+            stream.write("content")
+
+        hosted = utils.apprise.AppriseAsset(location=utils.apprise.ContentLocation.HOSTED)
+        self.assertEqual(len(utils.apprise.AppriseAttachment([attachment], asset=hosted)), 1)
+
+    def test_stored_configuration_allows_hosted_content_only(self):
+        """Services from a stored configuration only name files on this server when allowed."""
+        location = utils.apprise.ContentLocation
+        for allowed, expected in ((False, location.HOSTED), (True, location.LOCAL)):
+            with self.settings(APPRISE_ALLOW_LOCAL_FILES=allowed):
+                a_obj = utils.config_apprise("json://localhost", "text", utils.new_asset())
+
+            # Both the URLs and the configuration they came from follow the setting
+            self.assertEqual(a_obj.location, expected)
+            self.assertEqual(a_obj.services[0].location, expected)
+
+    def test_stored_configuration_includes_server_files_when_allowed(self):
+        """A stored configuration can only include a file on this server when allowed."""
+        with TemporaryDirectory() as tmpdir:
+            path = join(tmpdir, "apprise.txt")
+            with open(path, "w") as stream:
+                stream.write("json://localhost\n")
+
+            for allowed, expected in ((False, 0), (True, 1)):
+                with self.settings(APPRISE_ALLOW_LOCAL_FILES=allowed, APPRISE_RECURSION_MAX=1):
+                    a_obj = utils.config_apprise(f"include file://{path}", "text", utils.new_asset())
+                    self.assertEqual(len(a_obj), expected)
+
+    def test_service_url_files_follow_attachment_rules(self):
+        """Files a service URL names are downloaded under the attachment rules."""
+        policy = utils.new_asset().attach_http_policy
+        self.assertIsNotNone(policy)
+
+        # The same allow and deny lists as attachments sent to /notify
+        with patch.object(utils.ATTACH_URL_FILTER, "is_allowed", return_value=False) as is_allowed:
+            with self.assertRaises(requests.exceptions.InvalidURL):
+                policy.validate_url("http://127.0.0.1/template.json")
+            is_allowed.assert_called_once_with("http://127.0.0.1/template.json", resolve=False)
+
+        # ... and the address the host resolves to is checked by that same filter
+        self.assertEqual(policy.address_filter, utils.ATTACH_URL_FILTER.is_address_allowed)
