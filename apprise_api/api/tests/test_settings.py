@@ -31,6 +31,8 @@ import tempfile
 from unittest import mock
 
 import apprise
+from apprise.exception import AppriseImproperlyConfigured
+from apprise.utils.pathfilter import ApprisePathFilter
 from core.settings.env import env_bool, env_choice, env_int, env_optional_bool
 from core.utils import parse_bool, parse_log_level
 from django.conf import global_settings
@@ -788,9 +790,60 @@ class AssetSettingsTests(SimpleTestCase):
             # Internal options carry per-request values like the recursion count.
             ("APPRISE_ASSET__RECURSION", "0"),
             ("APPRISE_ASSET__UID", "x"),
+            # Options the server sets from a dedicated variable of its own.
+            ("APPRISE_ASSET_ALLOW_URL", "*"),
+            ("APPRISE_ASSET_REJECT_URL", "internal"),
+            ("APPRISE_ASSET_ALLOW_PATH", "*"),
+            ("APPRISE_ASSET_REJECT_PATH", "/etc"),
         ):
             with self.subTest(name=name, value=value), self.assertRaisesRegex(ImproperlyConfigured, name):
                 _load_settings({name: value})
+
+    def test_folder_lists_skip_unusable_entries(self):
+        """Folder lists warn about entries they can't use, and stop on broken ones.
+
+        - An entry it can't use is skipped with a warning; startup carries on
+        - A rule Apprise refuses outright stops startup
+        """
+
+        def broken(rules, reject=False):
+            """Refuse any list that holds something, as a broken rule would."""
+            if rules:
+                raise AppriseImproperlyConfigured("broken rule")
+
+            return ()
+
+        # A relative allowed folder, and a rejected name stepping up with ..
+        for name, unusable in (("APPRISE_ALLOW_PATHS", "relative/folder"), ("APPRISE_REJECT_PATHS", "../folder")):
+            with self.subTest(name=name), self.assertLogs("apprise", level="WARNING") as logs:
+                mod = _load_settings({name: f"{unusable}, /srv/apprise"})
+            self.assertEqual(getattr(mod, name), f"{unusable}, /srv/apprise")
+            self.assertIn(unusable, logs.output[0])
+
+            with (
+                self.subTest(name=name, broken=True),
+                mock.patch.object(ApprisePathFilter, "parse_rules", side_effect=broken),
+                self.assertRaisesRegex(ImproperlyConfigured, f"{name}: broken rule"),
+            ):
+                _load_settings({name: "/srv/apprise"})
+
+    def test_old_url_list_names_still_work(self):
+        """The old APPRISE_ATTACH_* names are read, with a warning to rename them.
+
+        - The old name fills the new setting
+        - The new name wins when both are set
+        """
+        for new, old in (
+            ("APPRISE_ALLOW_URL", "APPRISE_ATTACH_ALLOW_URL"),
+            ("APPRISE_REJECT_URL", "APPRISE_ATTACH_REJECT_URL"),
+        ):
+            with self.subTest(name=old), self.assertLogs(level="WARNING") as logs:
+                mod = _load_settings({old: "Example.com"})
+            self.assertEqual(getattr(mod, new), "example.com")
+            self.assertIn(f"{old} is deprecated; use {new} instead.", logs.output[0])
+
+            mod = _load_settings({old: "old.example", new: "new.example"})
+            self.assertEqual(getattr(mod, new), "new.example")
 
     def test_clashing_options_stop_startup(self):
         """Options that only fail together are still caught at startup."""

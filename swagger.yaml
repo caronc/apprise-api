@@ -1091,8 +1091,8 @@ paths:
                     type: string
                     enum:
                       - APPRISE_ATTACH_PREVIEW_INTERNAL
-                      - APPRISE_ATTACH_REJECT_URL
-                      - APPRISE_ATTACH_ALLOW_URL
+                      - APPRISE_REJECT_URL
+                      - APPRISE_ALLOW_URL
                     description: The environment variable an administrator would change to allow it.
                   help:
                     type: string

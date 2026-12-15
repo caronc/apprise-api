@@ -23,6 +23,7 @@
 
 import base64
 from json import dumps, loads
+import os
 import tempfile
 from unittest import skipUnless
 from unittest.mock import patch
@@ -73,10 +74,11 @@ class ResolveTests(SimpleTestCase):
         """A URL naming a file on this server only resolves when a send would accept it."""
         with tempfile.NamedTemporaryFile(suffix=".json") as template:
             url = f"workflows://host:443/wf/sig/?template=file://{template.name}"
-            for allowed in (False, True):
-                with self.settings(APPRISE_ALLOW_LOCAL_FILES=allowed):
+            folder = os.path.dirname(template.name)
+            for allowed, expected in (("", False), ("/nonexistent-folder", False), (folder, True)):
+                with self.settings(APPRISE_ALLOW_PATHS=allowed):
                     entry = loads(self.resolve([url]).content)["urls"][0]
-                self.assertEqual(entry["valid"], allowed)
+                self.assertEqual(entry["valid"], expected)
 
     def test_urls_come_back_in_full_and_hidden(self):
         """Each URL comes back in order, with its service, in full and with its secrets hidden."""

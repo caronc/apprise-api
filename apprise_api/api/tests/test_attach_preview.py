@@ -31,11 +31,11 @@ from unittest import mock
 from unittest.mock import patch
 
 import apprise
+from apprise.utils.urlfilter import AppriseURLFilter
 from django.test import SimpleTestCase
 from django.test.utils import override_settings
 import requests
 
-from ..urlfilter import AppriseURLFilter
 from ..utils import ConfigCache
 from ..views import own_logs
 
@@ -173,13 +173,13 @@ class AttachPreviewTests(SimpleTestCase):
         ):
             content = loads(self.preview({"url": "http://camera.example/snapshot.jpg"}).content)
 
-        self.assertEqual((content["reason"], content["setting"]), ("internal", "APPRISE_ATTACH_REJECT_URL"))
+        self.assertEqual((content["reason"], content["setting"]), ("internal", "APPRISE_REJECT_URL"))
 
     def test_preview_explains_an_address_the_rules_refuse(self):
         """An address the reject or allow list refuses names the list to change."""
         for rules, setting in (
-            (AppriseURLFilter("*", "example.com"), "APPRISE_ATTACH_REJECT_URL"),
-            (AppriseURLFilter("other.example", ""), "APPRISE_ATTACH_ALLOW_URL"),
+            (AppriseURLFilter("*", "example.com"), "APPRISE_REJECT_URL"),
+            (AppriseURLFilter("other.example", ""), "APPRISE_ALLOW_URL"),
         ):
             with patch("api.utils.ATTACH_PREVIEW_FILTER", rules):
                 content = loads(self.preview({"url": "https://example.com/a.png"}).content)

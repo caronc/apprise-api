@@ -139,7 +139,6 @@ from .utils import (
     is_html_response,
     is_json_response,
     new_asset,
-    new_config,
     normalize_template_values,
     notify_asset_kwargs,
     parse_attachments,
@@ -2506,7 +2505,7 @@ class AddView(View):
 
             # Prepare our apprise config object
             asset = _apprise_asset(request, allow_templates=settings.APPRISE_ALLOW_TEMPLATES)
-            ac_obj = new_config(asset)
+            ac_obj = apprise.AppriseConfig(asset=asset, recursion=settings.APPRISE_RECURSION_MAX)
 
             if fmt == AUTO_DETECT_CONFIG_KEYWORD:
                 # By setting format to None, it is automatically detected from
@@ -4002,11 +4001,15 @@ def _notify_body_format(request, content, key=None):
     )
 
 
-def _notify_asset(request, body_format, persistent, location=None):
-    """Build the common Apprise asset and validate recursion once."""
+def _notify_asset(request, body_format, persistent, admin_urls=False):
+    """Build the common Apprise asset and validate recursion once.
+
+    - ``admin_urls``: the URLs are the administrator's own, so they may name
+      any file on this server that APPRISE_REJECT_PATHS does not refuse.
+    """
     kwargs = notify_asset_kwargs(body_format, persistent)
-    if location is not None:
-        kwargs["location"] = location
+    if admin_urls:
+        kwargs["allow_path"] = "*"
 
     recursion = request.headers.get("X-Apprise-Recursion-Count", 0)
     try:
@@ -4190,7 +4193,7 @@ class StatefulNotifyView(View):
         a_obj = _apprise_object(request, asset=asset)
 
         # Create an apprise config object
-        ac_obj = new_config(asset)
+        ac_obj = apprise.AppriseConfig(asset=asset, recursion=settings.APPRISE_RECURSION_MAX)
 
         # Load our configuration
         ac_obj.add_config(config, format=format)
@@ -4331,7 +4334,7 @@ class StatelessNotifyView(View):
             body_format,
             persistent=settings.APPRISE_STATELESS_STORAGE,
             # The administrator's own URLs may name files on this server
-            location=apprise.ContentLocation.LOCAL if admin_urls else None,
+            admin_urls=admin_urls,
         )
         if invalid is not None:
             return invalid
@@ -4454,7 +4457,7 @@ class JsonUrlView(View):
         a_obj = _apprise_object(request, asset=asset)
 
         # Create an apprise config object
-        ac_obj = new_config(asset)
+        ac_obj = apprise.AppriseConfig(asset=asset, recursion=settings.APPRISE_RECURSION_MAX)
 
         # Load our configuration
         ac_obj.add_config(config, format=format)

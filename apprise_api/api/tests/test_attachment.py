@@ -32,6 +32,8 @@ from tempfile import TemporaryDirectory
 from unittest import mock
 from unittest.mock import mock_open, patch
 
+from apprise.utils.pathfilter import PathRuleKind
+from apprise.utils.urlfilter import AppriseURLFilter
 from django.conf import settings
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import SimpleTestCase
@@ -44,7 +46,6 @@ from ..exceptions import (
     AppriseAPIImproperlyConfigured,
     AppriseAPIStorageError,
 )
-from ..urlfilter import AppriseURLFilter
 from ..utils import Attachment, HTTPAttachment, build_http_attachment, parse_attachments
 from .helpers import LocalFileFixtureMixin
 
@@ -585,10 +586,10 @@ class AttachmentTests(SimpleTestCase):
         assert isinstance(result, list)
         assert len(result) == 3
 
-        with override_settings(APPRISE_ATTACH_DENY_URLS="*"):
+        with override_settings(APPRISE_REJECT_URL="*"):
             utils.ATTACH_URL_FILTER = AppriseURLFilter(
-                settings.APPRISE_ATTACH_ALLOW_URLS,
-                settings.APPRISE_ATTACH_DENY_URLS,
+                settings.APPRISE_ALLOW_URL,
+                settings.APPRISE_REJECT_URL,
             )
 
             # We will fail to parse our URL based attachment
@@ -597,8 +598,8 @@ class AttachmentTests(SimpleTestCase):
 
         # Reload our configuration to default values
         utils.ATTACH_URL_FILTER = AppriseURLFilter(
-            settings.APPRISE_ATTACH_ALLOW_URLS,
-            settings.APPRISE_ATTACH_DENY_URLS,
+            settings.APPRISE_ALLOW_URL,
+            settings.APPRISE_REJECT_URL,
         )
 
         # Garbage handling (integer, float, object, etc is invalid)
@@ -1485,48 +1486,56 @@ class LocalFileDisclosureTests(LocalFileFixtureMixin, SimpleTestCase):
         self.assertEqual(caught.exception.errno, errno.EIO)
         self.assertIs(caught.exception.__cause__, storage_error)
 
-    def test_uploads_pass_hosted_only_rule(self):
-        """Files stored for a caller still attach when only hosted content is allowed."""
+    def test_uploads_attach_when_no_folder_is_allowed(self):
+        """Files stored for a caller still attach when no local folder is allowed."""
         attachment = Attachment("upload.txt")
         with open(attachment.path, "w") as stream:
             stream.write("content")
 
-        hosted = utils.apprise.AppriseAsset(location=utils.apprise.ContentLocation.HOSTED)
-        self.assertEqual(len(utils.apprise.AppriseAttachment([attachment], asset=hosted)), 1)
+        closed = utils.apprise.AppriseAsset(allow_path="")
+        self.assertEqual(len(utils.apprise.AppriseAttachment([attachment], asset=closed)), 1)
 
-    def test_stored_configuration_allows_hosted_content_only(self):
+        # The local path rules only cover files named as text, so an upload
+        # attaches even when its folder is not one of them
+        with TemporaryDirectory() as tmpdir, self.settings(APPRISE_ALLOW_PATHS=tmpdir):
+            asset = utils.new_asset()
+        self.assertEqual(len(utils.apprise.AppriseAttachment([attachment], asset=asset)), 1)
+
+    def test_stored_configuration_follows_allowed_paths(self):
         """Services from a stored configuration only name files on this server when allowed."""
-        location = utils.apprise.ContentLocation
-        for allowed, expected in ((False, location.HOSTED), (True, location.LOCAL)):
-            with self.settings(APPRISE_ALLOW_LOCAL_FILES=allowed):
+        for allowed, expected in (("", ()), (" , ", ()), ("*", ((None, PathRuleKind.ANY),))):
+            with self.settings(APPRISE_ALLOW_PATHS=allowed):
                 a_obj = utils.config_apprise("json://localhost", "text", utils.new_asset())
 
             # Both the URLs and the configuration they came from follow the setting
-            self.assertEqual(a_obj.location, expected)
-            self.assertEqual(a_obj.services[0].location, expected)
+            self.assertEqual(a_obj.asset.path_filter.allow_rules, expected)
+            self.assertEqual(a_obj.services[0].asset.path_filter.allow_rules, expected)
 
     def test_stored_configuration_includes_server_files_when_allowed(self):
-        """A stored configuration can only include a file on this server when allowed."""
+        """A stored configuration can only include a file from an allowed folder.
+
+        - No folders allowed, or a rejected folder, skips the include
+        - The folder holding the file lets it load
+        """
         with TemporaryDirectory() as tmpdir:
             path = join(tmpdir, "apprise.txt")
             with open(path, "w") as stream:
                 stream.write("json://localhost\n")
 
-            for allowed, expected in ((False, 0), (True, 1)):
-                with self.settings(APPRISE_ALLOW_LOCAL_FILES=allowed, APPRISE_RECURSION_MAX=1):
+            for allowed, rejected, expected in (("", "", 0), (tmpdir, "", 1), ("*", tmpdir, 0)):
+                with self.settings(APPRISE_ALLOW_PATHS=allowed, APPRISE_REJECT_PATHS=rejected, APPRISE_RECURSION_MAX=1):
                     a_obj = utils.config_apprise(f"include file://{path}", "text", utils.new_asset())
                     self.assertEqual(len(a_obj), expected)
 
     def test_service_url_files_follow_attachment_rules(self):
         """Files a service URL names are downloaded under the attachment rules."""
-        policy = utils.new_asset().attach_http_policy
-        self.assertIsNotNone(policy)
+        # The default lists refuse this server's own addresses
+        url_filter = utils.new_asset().url_filter
+        self.assertFalse(url_filter.is_allowed("http://127.0.0.1/template.json", resolve=False))
+        self.assertTrue(url_filter.is_allowed("https://example.com/template.json", resolve=False))
 
-        # The same allow and deny lists as attachments sent to /notify
-        with patch.object(utils.ATTACH_URL_FILTER, "is_allowed", return_value=False) as is_allowed:
-            with self.assertRaises(requests.exceptions.InvalidURL):
-                policy.validate_url("http://127.0.0.1/template.json")
-            is_allowed.assert_called_once_with("http://127.0.0.1/template.json", resolve=False)
-
-        # ... and the address the host resolves to is checked by that same filter
-        self.assertEqual(policy.address_filter, utils.ATTACH_URL_FILTER.is_address_allowed)
+        # The asset follows APPRISE_ALLOW_URL and APPRISE_REJECT_URL
+        with self.settings(APPRISE_ALLOW_URL="example.com", APPRISE_REJECT_URL=""):
+            url_filter = utils.new_asset().url_filter
+        self.assertTrue(url_filter.is_allowed("https://example.com/template.json", resolve=False))
+        self.assertFalse(url_filter.is_allowed("https://other.example/template.json", resolve=False))
