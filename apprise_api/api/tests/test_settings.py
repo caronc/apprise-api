@@ -827,6 +827,13 @@ class AssetSettingsTests(SimpleTestCase):
             ):
                 _load_settings({name: "/srv/apprise"})
 
+    def test_reject_paths_accepts_plain_names(self):
+        """A plain name such as .git is a valid reject rule and loads without a warning."""
+        with self.assertNoLogs("apprise", level="WARNING"):
+            mod = _load_settings({"APPRISE_REJECT_PATHS": ".git, /srv/apprise/old"})
+
+        self.assertEqual(mod.APPRISE_REJECT_PATHS, ".git, /srv/apprise/old")
+
     def test_old_url_list_names_still_work(self):
         """The old APPRISE_ATTACH_* names are read, with a warning to rename them.
 
@@ -834,8 +841,8 @@ class AssetSettingsTests(SimpleTestCase):
         - The new name wins when both are set
         """
         for new, old in (
-            ("APPRISE_ALLOW_URL", "APPRISE_ATTACH_ALLOW_URL"),
-            ("APPRISE_REJECT_URL", "APPRISE_ATTACH_REJECT_URL"),
+            ("APPRISE_ALLOW_URLS", "APPRISE_ATTACH_ALLOW_URL"),
+            ("APPRISE_REJECT_URLS", "APPRISE_ATTACH_REJECT_URL"),
         ):
             with self.subTest(name=old), self.assertLogs(level="WARNING") as logs:
                 mod = _load_settings({old: "Example.com"})

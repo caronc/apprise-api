@@ -1085,15 +1085,14 @@ paths:
                     type: string
                     enum: [internal, rules]
                     description: >
-                      `internal` when the address is on the local network,
-                      `rules` when the attachment allow or deny list refuses it.
+                      `internal` when the address is on the local network or
+                      its host can't be found, `rules` when the attachment allow or deny list refuses it.
                   setting:
                     type: string
                     enum:
                       - APPRISE_ATTACH_PREVIEW_INTERNAL
-                      - APPRISE_REJECT_URL
-                      - APPRISE_ALLOW_URL
-                    description: The environment variable an administrator would change to allow it.
+                      - APPRISE_REJECT_URLS
+                    description: Given for `internal` only; the environment variable an administrator would change to allow it.
                   help:
                     type: string
                     format: uri

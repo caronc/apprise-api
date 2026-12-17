@@ -389,20 +389,20 @@ APPRISE_ATTACH_SIZE = env_int("APPRISE_ATTACH_SIZE", 200) * 1048576
 #     reached via DNS or alternate IP encodings, not just literal matches.
 #     It also blocks ordinary LAN devices (e.g. 192.168.*), so it's opt-in,
 #     not part of the default below. Add it to your own
-#     APPRISE_REJECT_URL for that hardening.
+#     APPRISE_REJECT_URLS for that hardening.
 #
 # Deprecated: APPRISE_ATTACH_REJECT_URL and APPRISE_ATTACH_ALLOW_URL are the
 # old names; once they are no longer read, use env() here and below and
 # remove env_renamed().
-APPRISE_REJECT_URL = env_renamed("APPRISE_REJECT_URL", "APPRISE_ATTACH_REJECT_URL", "127.0.* localhost*").lower()
+APPRISE_REJECT_URLS = env_renamed("APPRISE_REJECT_URLS", "APPRISE_ATTACH_REJECT_URL", "127.0.* localhost*").lower()
 
 # The Allow list which is processed after the Deny list above
-APPRISE_ALLOW_URL = env_renamed("APPRISE_ALLOW_URL", "APPRISE_ATTACH_ALLOW_URL", "*").lower()
+APPRISE_ALLOW_URLS = env_renamed("APPRISE_ALLOW_URLS", "APPRISE_ATTACH_ALLOW_URL", "*").lower()
 
 # Let the attachment preview (/attach) download from the local network
 # (loopback, private, link-local and other non-public addresses). It is off
 # by default, so a preview can't be used to read devices behind the server.
-# Sends still follow APPRISE_ALLOW_URL and APPRISE_REJECT_URL.
+# Sends still follow APPRISE_ALLOW_URLS and APPRISE_REJECT_URLS.
 APPRISE_ATTACH_PREVIEW_INTERNAL = env_bool("APPRISE_ATTACH_PREVIEW_INTERNAL")
 
 
@@ -652,7 +652,7 @@ APPRISE_ALLOW_TEMPLATES = env_bool("APPRISE_ALLOW_TEMPLATES", True)
 APPRISE_ALLOW_PATHS = env_paths("APPRISE_ALLOW_PATHS")
 
 # Folders inside the allowed ones whose files are still refused
-APPRISE_REJECT_PATHS = env_paths("APPRISE_REJECT_PATHS")
+APPRISE_REJECT_PATHS = env_paths("APPRISE_REJECT_PATHS", reject=True)
 
 # Provided optional plugin paths to scan for custom schema definitions
 APPRISE_PLUGIN_PATHS = os.environ.get("APPRISE_PLUGIN_PATHS", os.path.join(BASE_DIR, "var", "plugin")).split(",")

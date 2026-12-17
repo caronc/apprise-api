@@ -114,18 +114,19 @@ def env_choice(name, default, choices, *, first_character=False):
     raise ImproperlyConfigured(f"{name} must be one of: {expected}.")
 
 
-def env_paths(name: str) -> str:
+def env_paths(name: str, reject: bool = False) -> str:
     """Read a list of folders, stopping startup if one is plainly broken.
 
     - Entries are separated by commas; a space only separates two folders,
       so a folder name may hold spaces. ``*`` means every folder.
     - A ``*`` inside a folder matches any one name, as in ``/home/*/apprise``.
     - A folder that can't be used (such as a relative one) is skipped with a warning.
+    - ``reject`` checks the list as a reject list, which may also hold plain names such as ``.git``.
     """
     value = os.environ.get(name, "")
     try:
         # Check the rules now rather than on every request
-        ApprisePathFilter.parse_rules(value)
+        ApprisePathFilter.parse_rules(value, reject=reject)
 
     except AppriseImproperlyConfigured as e:
         raise ImproperlyConfigured(f"{name}: {e}") from None
@@ -148,8 +149,8 @@ ASSET_HINTS = {
 # attachment check reads that variable, so a second way to set them could
 # make downloads and file access follow different rules.
 ASSET_DEDICATED = {
-    "allow_url": "APPRISE_ALLOW_URL",
-    "reject_url": "APPRISE_REJECT_URL",
+    "allow_url": "APPRISE_ALLOW_URLS",
+    "reject_url": "APPRISE_REJECT_URLS",
     "allow_path": "APPRISE_ALLOW_PATHS",
     "reject_path": "APPRISE_REJECT_PATHS",
 }

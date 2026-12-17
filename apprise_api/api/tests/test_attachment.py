@@ -586,10 +586,10 @@ class AttachmentTests(SimpleTestCase):
         assert isinstance(result, list)
         assert len(result) == 3
 
-        with override_settings(APPRISE_REJECT_URL="*"):
+        with override_settings(APPRISE_REJECT_URLS="*"):
             utils.ATTACH_URL_FILTER = AppriseURLFilter(
-                settings.APPRISE_ALLOW_URL,
-                settings.APPRISE_REJECT_URL,
+                settings.APPRISE_ALLOW_URLS,
+                settings.APPRISE_REJECT_URLS,
             )
 
             # We will fail to parse our URL based attachment
@@ -598,8 +598,8 @@ class AttachmentTests(SimpleTestCase):
 
         # Reload our configuration to default values
         utils.ATTACH_URL_FILTER = AppriseURLFilter(
-            settings.APPRISE_ALLOW_URL,
-            settings.APPRISE_REJECT_URL,
+            settings.APPRISE_ALLOW_URLS,
+            settings.APPRISE_REJECT_URLS,
         )
 
         # Garbage handling (integer, float, object, etc is invalid)
@@ -1527,6 +1527,36 @@ class LocalFileDisclosureTests(LocalFileFixtureMixin, SimpleTestCase):
                     a_obj = utils.config_apprise(f"include file://{path}", "text", utils.new_asset())
                     self.assertEqual(len(a_obj), expected)
 
+    def test_server_folders_are_always_refused(self):
+        """This server's own folders can't be named, even when every folder is allowed.
+
+        - Saved configurations, persistent storage and uploads are refused
+        - Any other folder still loads
+        - A file handed over as an object, such as an upload, still attaches
+        """
+        with TemporaryDirectory() as tmpdir:
+            folders = {name: join(tmpdir, name) for name in ("config", "store", "attach", "shared")}
+            for folder in folders.values():
+                os.makedirs(folder)
+                with open(join(folder, "apprise.txt"), "w") as stream:
+                    stream.write("json://localhost\n")
+
+            with self.settings(
+                APPRISE_ALLOW_PATHS="*",
+                APPRISE_CONFIG_DIR=folders["config"],
+                APPRISE_STORAGE_DIR=folders["store"],
+                APPRISE_ATTACH_DIR=folders["attach"],
+                APPRISE_RECURSION_MAX=1,
+            ):
+                for name, expected in (("config", 0), ("store", 0), ("attach", 0), ("shared", 1)):
+                    path = join(folders[name], "apprise.txt")
+                    a_obj = utils.config_apprise(f"include file://{path}", "text", utils.new_asset())
+                    self.assertEqual(len(a_obj), expected, name)
+
+                upload = Attachment("apprise.txt", path=join(folders["attach"], "apprise.txt"), delete=False)
+                attach = utils.apprise.AppriseAttachment([upload], asset=utils.new_asset())
+                self.assertEqual(len(attach), 1)
+
     def test_service_url_files_follow_attachment_rules(self):
         """Files a service URL names are downloaded under the attachment rules."""
         # The default lists refuse this server's own addresses
@@ -1534,8 +1564,8 @@ class LocalFileDisclosureTests(LocalFileFixtureMixin, SimpleTestCase):
         self.assertFalse(url_filter.is_allowed("http://127.0.0.1/template.json", resolve=False))
         self.assertTrue(url_filter.is_allowed("https://example.com/template.json", resolve=False))
 
-        # The asset follows APPRISE_ALLOW_URL and APPRISE_REJECT_URL
-        with self.settings(APPRISE_ALLOW_URL="example.com", APPRISE_REJECT_URL=""):
+        # The asset follows APPRISE_ALLOW_URLS and APPRISE_REJECT_URLS
+        with self.settings(APPRISE_ALLOW_URLS="example.com", APPRISE_REJECT_URLS=""):
             url_filter = utils.new_asset().url_filter
         self.assertTrue(url_filter.is_allowed("https://example.com/template.json", resolve=False))
         self.assertFalse(url_filter.is_allowed("https://other.example/template.json", resolve=False))

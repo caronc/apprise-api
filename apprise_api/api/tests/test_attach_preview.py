@@ -36,7 +36,7 @@ from django.test import SimpleTestCase
 from django.test.utils import override_settings
 import requests
 
-from ..utils import ConfigCache
+from ..utils import ATTACH_BLOCKED_HELP, ConfigCache
 from ..views import own_logs
 
 _MASTER_TOKEN = base64.b64encode(b"master:pass").decode()
@@ -173,28 +173,29 @@ class AttachPreviewTests(SimpleTestCase):
         ):
             content = loads(self.preview({"url": "http://camera.example/snapshot.jpg"}).content)
 
-        self.assertEqual((content["reason"], content["setting"]), ("internal", "APPRISE_REJECT_URL"))
+        self.assertEqual((content["reason"], content["setting"]), ("internal", "APPRISE_REJECT_URLS"))
 
     def test_preview_explains_an_address_the_rules_refuse(self):
-        """An address the reject or allow list refuses names the list to change."""
-        for rules, setting in (
-            (AppriseURLFilter("*", "example.com"), "APPRISE_REJECT_URL"),
-            (AppriseURLFilter("other.example", ""), "APPRISE_ALLOW_URL"),
-        ):
+        """An address the reject or allow list refuses points to the help page."""
+        for rules in (AppriseURLFilter("*", "example.com"), AppriseURLFilter("other.example", "")):
             with patch("api.utils.ATTACH_PREVIEW_FILTER", rules):
                 content = loads(self.preview({"url": "https://example.com/a.png"}).content)
 
-            self.assertEqual((content["reason"], content["setting"]), ("rules", setting))
+            self.assertEqual(content["reason"], "rules")
+            self.assertNotIn("setting", content)
+            self.assertEqual(content["help"], ATTACH_BLOCKED_HELP)
 
     @patch("apprise.utils.http.HTTPPolicySession.get")
-    def test_preview_of_a_host_that_cannot_be_found_tries_the_download(self, mock_get):
-        """A host with no address is not explained as a rule; the download reports it."""
-        _download(mock_get, b"DATA")
+    def test_preview_of_a_host_that_cannot_be_found_is_refused(self, mock_get):
+        """A host with no address is refused before any download; the logs say why."""
         with patch("socket.getaddrinfo", side_effect=socket.gaierror("name not known")):
             response = self.preview({"url": "https://example.com/a.png"})
 
-        self.assertEqual(response.status_code, 200)
-        response.close()
+        self.assertEqual(response.status_code, 424)
+        content = loads(response.content)
+        self.assertEqual(content["reason"], "internal")
+        self.assertTrue(any("has no address" in line for line in content["logs"]))
+        mock_get.assert_not_called()
 
     def test_preview_logs_hold_only_this_request(self):
         """Log lines written by another request at the same time are left out."""
