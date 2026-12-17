@@ -3410,8 +3410,13 @@ class GetView(View):
         return _get_config_response(request, key)
 
 
-def _notify_log_level(request, key=None):
-    """Allow detailed stored-config logs only for admins or ``user`` access."""
+def _notify_log_level(request: HttpRequest, key: str | None = None) -> int:
+    """Return the log level a notification may report back to its caller.
+
+    - Debug and trace logs show a saved configuration's URLs, passwords
+      included, so they follow the same rule as reading it with /get.
+    - Callers who may not read the configuration get ``info`` instead.
+    """
     level = parse_log_level(
         request.headers.get("X-Apprise-Log-Level"),
         settings.APPRISE_LOG_LEVEL,
@@ -3421,21 +3426,19 @@ def _notify_log_level(request, key=None):
         # Nothing stored is at stake, or nothing detailed was asked for
         return level
 
+    if not Authentication.config_lock_allows(request, key):
+        # APPRISE_CONFIG_LOCK, or a locked, public or disabled Config ID,
+        # hides this configuration from the caller; with or without logins
+        return logging.INFO
+
     if not settings.APPRISE_AUTH_REQUIRED:
-        # No access control is set up on this server at all
+        # Without logins or a lock, anyone may already read the configuration
         return level
 
+    # The administrator, or this Config ID's own user, already proved who
+    # they are when key_ok() let them in; nobody else sees more than info
     role = getattr(request, "apprise_auth_permission", None)
-    if role == Authentication.ROLE_ADMIN:
-        return level
-
-    if (
-        role == Authentication.ROLE_USER
-        and Authentication.config_state(key, request).access == Authentication.ACCESS_USER
-    ):
-        return level
-
-    return logging.INFO
+    return level if role in {Authentication.ROLE_ADMIN, Authentication.ROLE_USER} else logging.INFO
 
 
 def _deliver_notification(request, a_obj, content, attach, json_response, stream_response, tag, key=None, stored=None):

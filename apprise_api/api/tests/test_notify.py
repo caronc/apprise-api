@@ -212,6 +212,28 @@ class NotifyTests(SimpleTestCase):
         assert refused.status_code == 503
         lookup.assert_not_called()
 
+    def test_config_lock_hides_urls_from_trace_logs(self):
+        """A locked configuration never returns its URLs in detailed logs."""
+        key = "test_notify_config_lock_trace"
+        self.addCleanup(ConfigCache.clear, key)
+        url = "json://lockuser:LABPASS@localhost/secret-channel"
+        assert self.client.post("/add/{}".format(key), {"urls": url}).status_code == 200
+
+        # No logins are required, but the global lock hides saved content
+        with override_settings(APPRISE_AUTH_REQUIRED=False, APPRISE_CONFIG_LOCK=True):
+            for level in ("debug", "trace"):
+                # An unknown tag sends nothing but still loads the configuration
+                sent = self.client.post(
+                    "/notify/{}".format(key),
+                    data=json.dumps({"body": "test", "tag": "nosuchtag"}),
+                    content_type="application/json",
+                    headers={"Accept": "application/json", "X-Apprise-Log-Level": level},
+                )
+                assert sent.status_code == 424
+                body = b"".join(sent.streaming_content).decode()
+                for secret in ("lockuser", "LABPASS", "secret-channel"):
+                    assert secret not in body
+
     def test_a_stored_configuration_that_cannot_be_read_sends_nothing(self):
         """A saved YAML file Apprise cannot read sends nothing, and the log says why."""
         key = "test_notify_unreadable"

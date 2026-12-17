@@ -1570,6 +1570,35 @@ class NotifyLogLevelTests(SimpleTestCase):
         with override_settings(APPRISE_AUTH_REQUIRED=False):
             assert resolve(request, self.key) == logging.DEBUG
 
+    def test_config_lock_without_auth_limited(self):
+        """APPRISE_CONFIG_LOCK hides configuration details even without logins."""
+        for value in ("debug", "trace"):
+            request, resolve = self.levels(**{"X-Apprise-Log-Level": value})
+            request.apprise_auth_permission = "disabled"
+            with override_settings(APPRISE_AUTH_REQUIRED=False, APPRISE_CONFIG_LOCK=True):
+                assert resolve(request, self.key) == logging.INFO
+
+    def test_config_lock_limits_server_default_level(self):
+        """A server that logs at debug still answers locked callers with info."""
+        request, resolve = self.levels()
+        with override_settings(APPRISE_AUTH_REQUIRED=False, APPRISE_CONFIG_LOCK=True, APPRISE_LOG_LEVEL="debug"):
+            assert resolve(request, self.key) == logging.INFO
+
+    def test_config_lock_limits_owner(self):
+        """APPRISE_CONFIG_LOCK limits a configuration's own user to info."""
+        request, resolve = self.levels(**{"X-Apprise-Log-Level": "debug"})
+        request.apprise_auth_permission = "user"
+        with override_settings(APPRISE_AUTH_REQUIRED=True, APPRISE_CONFIG_LOCK=True):
+            assert resolve(request, self.key) == logging.INFO
+
+    def test_config_lock_admin_debug(self):
+        """An admin still sees detailed logs while APPRISE_CONFIG_LOCK is on."""
+        request, resolve = self.levels(**{"X-Apprise-Log-Level": "debug"})
+        request.apprise_auth_permission = "admin"
+        request.globally_authenticated = True
+        with override_settings(APPRISE_AUTH_REQUIRED=True, APPRISE_CONFIG_LOCK=True):
+            assert resolve(request, self.key) == logging.DEBUG
+
     def test_admin_debug(self):
         """An admin can already read the configuration."""
         request, resolve = self.levels(**{"X-Apprise-Log-Level": "debug"})

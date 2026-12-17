@@ -551,8 +551,22 @@ def test_holiday_names_keep_the_country_language():
     assert german[date(2027, 12, 25)] == ("Erster Weihnachtstag",)
     assert dict(holiday_dates("DE", None, 2027, "en_US"))[date(2027, 12, 25)] == ("Christmas Day",)
 
-    # A country without translations keeps the names it has
-    assert dict(holiday_dates("AG", None, 2027))[date(2027, 12, 25)] == ("Christmas Day",)
+
+
+def test_holiday_names_without_a_language_are_kept():
+    """A holiday table without translations keeps the names it provides."""
+    christmas = date(2027, 12, 25)
+    table = MagicMock(default_language=None)
+    table.__iter__.return_value = (christmas,)
+    table.get_list.return_value = ["Christmas Day"]
+
+    holiday_dates.cache_clear()
+    with patch.object(schedule_module, "_country_holidays", return_value=table) as load:
+        assert dict(holiday_dates("AG", None, 2027))[christmas] == ("Christmas Day",)
+
+    # With no language to request, the original table is the only one loaded.
+    load.assert_called_once_with("AG", subdiv=None, years=2027)
+    holiday_dates.cache_clear()
 
 
 def test_holiday_countries_and_languages():
