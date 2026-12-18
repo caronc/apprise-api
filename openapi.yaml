@@ -1,0 +1,1980 @@
+openapi: 3.2.0
+info:
+  title: Apprise API
+  version: 2.4.0
+  description: >
+    Send notifications to 200+ services through one URL each, now or later. Basic Auth is optional:
+    `APPRISE_AUTH_REQUIRED` turns it on, so every operation accepts a request with or without credentials and decides
+    at runtime. Errors are `{"error": ...}` for clients that accept JSON (or send it without an `Accept`), plain text
+    otherwise. Every path also answers with a trailing slash (`/notify/` as `/notify`). The packaged nginx may answer
+    `429` with `Retry-After` to a rate-limited route.
+  license:
+    name: MIT
+    identifier: MIT
+
+# Credentials first: the first alternative a request satisfies is the one its handler sees.
+tags:
+  - name: Stateless
+    description: Stateless notification endpoints that do not use a stored key.
+  - name: Persistent
+    description: Endpoints that work with pre-saved configurations identified by a {key}.
+  - name: Meta
+    description: Introspection and system endpoints.
+  - name: Reminders
+    description: >
+      Notifications saved now and sent later, once or on a repeating schedule.
+      These endpoints exist only when /status includes `reminders_enabled`.
+security:
+  - basicAuth: []
+  - webCookie: []
+  - {}
+
+# Parameter and response sets several operations share (YAML anchors).
+x-shared:
+  notify-parameters: &notify-parameters
+    - {$ref: '#/components/parameters/ConfigIdHeader'}
+    - {$ref: '#/components/parameters/Title'}
+    - {$ref: '#/components/parameters/Type'}
+    - {$ref: '#/components/parameters/Tag'}
+    - {$ref: '#/components/parameters/Template'}
+    - {$ref: '#/components/parameters/LogLevel'}
+    - {$ref: '#/components/parameters/RecursionCount'}
+    - {$ref: '#/components/parameters/AppriseId'}
+    - {$ref: '#/components/parameters/NotificationIndex'}
+    - {$ref: '#/components/parameters/NotificationFingerprint'}
+    - {$ref: '#/components/parameters/Query'}
+  notify-responses: &notify-responses
+    '200':
+      description: >
+        Sent; the logs of the call, live as Server-Sent Events whenever `Accept` lists `text/event-stream` (whatever its
+        `q`) or `?stream=` is true
+      headers:
+        Cache-Control: {description: '`no-cache` on a live stream', schema: {type: string}}
+        X-Accel-Buffering: {description: '`no` on a live stream, so that nginx passes each event on', schema: {type: string}}
+      content:
+        text/plain: {schema: {type: string}}
+        text/html: {schema: {type: string}}
+        application/json: {schema: {$ref: '#/components/schemas/NotifyResult'}}
+        text/event-stream: {itemSchema: {$ref: '#/components/schemas/StreamEvent'}}
+    '302': {$ref: '#/components/responses/LoginRedirect'}
+    '400': {$ref: '#/components/responses/Error'}
+    '401': {$ref: '#/components/responses/Unauthorized'}
+    '403': {$ref: '#/components/responses/Error'}
+    '404': {$ref: '#/components/responses/Error'}
+    '406': {$ref: '#/components/responses/Error'}
+    '413': {$ref: '#/components/responses/Error'}
+    '431':
+      $ref: '#/components/responses/Error'
+      description: The JSON or text body is larger than `APPRISE_UPLOAD_MAX_MEMORY_SIZE` (files do not count)
+    '424':
+      description: Every service failed, or some did; the logs of the call
+      content:
+        text/plain: {schema: {type: string}}
+        text/html: {schema: {type: string}}
+        application/json: {schema: {$ref: '#/components/schemas/NotifyResult'}}
+    '500': {$ref: '#/components/responses/Error'}
+    '503': {$ref: '#/components/responses/Busy'}
+  config-responses: &config-responses
+    '200':
+      description: The configuration
+      content:
+        text/plain: {schema: {type: string}}
+        text/yaml: {schema: {type: string}}
+        application/json: {schema: {$ref: '#/components/schemas/StoredConfig'}}
+    '204': {description: Nothing is stored under this Config ID}
+    '400': {$ref: '#/components/responses/Error'}
+    '401': {$ref: '#/components/responses/Unauthorized'}
+    '403': {$ref: '#/components/responses/Error'}
+    '404': {$ref: '#/components/responses/Error'}
+    '500': {$ref: '#/components/responses/Error'}
+  change-responses: &change-responses
+    '200': {$ref: '#/components/responses/Saved'}
+    '400': {$ref: '#/components/responses/Error'}
+    '401': {$ref: '#/components/responses/Unauthorized'}
+    '403': {$ref: '#/components/responses/Error'}
+    '404': {$ref: '#/components/responses/Error'}
+    '500': {$ref: '#/components/responses/Error'}
+  delete-responses: &delete-responses
+    '204': {description: 'Deleted, or nothing was stored under this Config ID'}
+    '400': {$ref: '#/components/responses/Error'}
+    '401': {$ref: '#/components/responses/Unauthorized'}
+    '403': {$ref: '#/components/responses/Error'}
+    '404': {$ref: '#/components/responses/Error'}
+    '500': {$ref: '#/components/responses/Error'}
+  move-responses: &move-responses
+    '200': {$ref: '#/components/responses/Changed'}
+    '400': {$ref: '#/components/responses/Error'}
+    '401': {$ref: '#/components/responses/Unauthorized'}
+    '403': {$ref: '#/components/responses/Error'}
+    '404': {$ref: '#/components/responses/Error'}
+    '409': {$ref: '#/components/responses/Error'}
+    '424': {$ref: '#/components/responses/Error'}
+    '500': {$ref: '#/components/responses/Error'}
+  auth-get-responses: &auth-get-responses
+    '200':
+      description: The login and access mode
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/AuthState'}}
+    '400': {$ref: '#/components/responses/Error'}
+    '401': {$ref: '#/components/responses/Unauthorized'}
+    '403': {$ref: '#/components/responses/Error'}
+    '404': {$ref: '#/components/responses/Error'}
+  auth-change-responses: &auth-change-responses
+    '200':
+      description: Done
+      content:
+        text/plain: {schema: {type: string}}
+        application/json: {schema: {$ref: '#/components/schemas/AuthChange'}}
+    '400': {$ref: '#/components/responses/Error'}
+    '401': {$ref: '#/components/responses/Unauthorized'}
+    '403': {$ref: '#/components/responses/Error'}
+    '404': {$ref: '#/components/responses/Error'}
+    '500': {$ref: '#/components/responses/Error'}
+  json-urls-parameters: &json-urls-parameters
+    - {$ref: '#/components/parameters/ConfigIdHeader'}
+    - {name: privacy, in: query, description: 'A loose boolean: redact secrets', schema: {type: string}}
+    - {name: tag, in: query, description: Tag expression the URLs must match, schema: {type: string}}
+  json-urls-responses: &json-urls-responses
+    '200':
+      description: The URLs
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/JsonUrls'}}
+    '204': {description: Nothing is stored under this Config ID}
+    '400': {$ref: '#/components/responses/Error'}
+    '401': {$ref: '#/components/responses/Unauthorized'}
+    '403': {$ref: '#/components/responses/Error'}
+    '404': {$ref: '#/components/responses/Error'}
+    '500':
+      description: The configuration could not be read
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/JsonUrls'}}
+  qr-responses: &qr-responses
+    '200':
+      description: The Apprise Mobile setup URL
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/MobileQr'}}
+    '400': {$ref: '#/components/responses/Error'}
+    '401': {$ref: '#/components/responses/Unauthorized'}
+    '403': {$ref: '#/components/responses/Error'}
+  resolve-responses: &resolve-responses
+    '200':
+      description: Each URL, in the order sent
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Resolved'}}
+    '400': {$ref: '#/components/responses/Error'}
+    '401': {$ref: '#/components/responses/Unauthorized'}
+    '403':
+      $ref: '#/components/responses/Error'
+      description: The configuration is `public` or `disabled` and the caller is not the administrator
+    '431': {$ref: '#/components/responses/Error'}
+  reminder-list-parameters: &reminder-list-parameters
+    - {$ref: '#/components/parameters/ConfigIdHeader'}
+    - {$ref: '#/components/parameters/ReminderWindowStart'}
+    - {$ref: '#/components/parameters/ReminderWindowEnd'}
+    - {$ref: '#/components/parameters/ReminderShowDisabled'}
+    - {$ref: '#/components/parameters/ReminderPrivacy'}
+  reminder-list-responses: &reminder-list-responses
+    '200':
+      description: Every reminder saved for this configuration
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/ReminderList'}}
+    '400': {$ref: '#/components/responses/Error'}
+    '401': {$ref: '#/components/responses/Unauthorized'}
+    '403': {$ref: '#/components/responses/ReminderForbidden'}
+    '404': {$ref: '#/components/responses/Error'}
+    '500': {$ref: '#/components/responses/Error'}
+  reminder-change-parameters: &reminder-change-parameters
+    - {$ref: '#/components/parameters/ConfigIdHeader'}
+    - {$ref: '#/components/parameters/ReminderPrivacy'}
+    - {$ref: '#/components/parameters/Title'}
+    - {$ref: '#/components/parameters/Type'}
+    - {$ref: '#/components/parameters/Tag'}
+    - {$ref: '#/components/parameters/Template'}
+  reminder-saved-responses: &reminder-saved-responses
+    '200': {$ref: '#/components/responses/ReminderSaved'}
+    '400': {$ref: '#/components/responses/Error'}
+    '401': {$ref: '#/components/responses/Unauthorized'}
+    '403': {$ref: '#/components/responses/ReminderForbidden'}
+    '404':
+      $ref: '#/components/responses/Error'
+      description: >
+        Reminders are turned off, the reminder does not exist, or no configuration is saved under this Config ID (a
+        reminder that sends only to its own `urls` needs none)
+    '409':
+      $ref: '#/components/responses/Error'
+      description: The configuration already holds the most reminders it may (the administrator is not limited)
+    '413':
+      $ref: '#/components/responses/Error'
+      description: >
+        The new attachments do not fit: the configuration's attachment quota is used up or 0, or
+        `APPRISE_REMINDER_STORE_MAX` has no room left (the administrator is not limited)
+    '431': {$ref: '#/components/responses/Error'}
+    '500': {$ref: '#/components/responses/Error'}
+  reminder-read-responses: &reminder-read-responses
+    '400': {$ref: '#/components/responses/Error'}
+    '401': {$ref: '#/components/responses/Unauthorized'}
+    '403': {$ref: '#/components/responses/ReminderForbidden'}
+    '404':
+      $ref: '#/components/responses/Error'
+      description: Reminders are turned off, or the reminder does not exist
+    '500': {$ref: '#/components/responses/Error'}
+
+paths:
+  /:
+    get:
+      tags: [Meta]
+      operationId: welcome
+      summary: The web UI's home page
+      parameters:
+        - {name: key, in: query, description: The Config ID to open, schema: {type: string}}
+      responses:
+        '200':
+          description: The page
+          content:
+            text/html: {schema: {type: string}}
+        '302': {$ref: '#/components/responses/LoginRedirect'}
+        '421': {$ref: '#/components/responses/HtmlOff'}
+  /login:
+    get:
+      tags: [Meta]
+      operationId: loginForm
+      summary: The web UI's login form
+      description: A browser login expires after 24 hours without use and renews when used. API clients use Basic Auth.
+      security: [{}]
+      parameters:
+        - {name: next, in: query, description: Where to go once signed in, schema: {type: string}}
+        - {name: key, in: query, description: The Config ID to sign in to, schema: {type: string}}
+      responses:
+        '200':
+          description: The form
+          content:
+            text/html: {schema: {type: string}}
+        '302': {description: Logins are off; to the home page}
+        '421': {$ref: '#/components/responses/HtmlOff'}
+    post:
+      tags: [Meta]
+      operationId: login
+      summary: Sign a browser in
+      security: [{}]
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded: {schema: {$ref: '#/components/schemas/LoginForm'}}
+      responses:
+        '200':
+          description: The form again, saying why
+          content:
+            text/html: {schema: {type: string}}
+        '302': {description: Signed in; to `next`}
+        '400':
+          description: A field is invalid
+          content:
+            text/html: {schema: {type: string}}
+        '401':
+          description: The credentials were not accepted
+          content:
+            text/html: {schema: {type: string}}
+        '403': {description: The browser's Origin is not allowed}
+        '406': {description: The client does not accept HTML}
+        '421': {$ref: '#/components/responses/HtmlOff'}
+  /logout:
+    get:
+      tags: [Meta]
+      operationId: logoutPage
+      summary: Back to the home page, signed in or not
+      security: [{}]
+      responses:
+        '302': {description: To the home page}
+        '421': {$ref: '#/components/responses/HtmlOff'}
+    post:
+      tags: [Meta]
+      operationId: logout
+      summary: Sign the browser out
+      description: Ends the browser login. Basic Auth credentials are not changed.
+      security: [{}]
+      responses:
+        '302': {description: 'To the login form, or to the home page when logins are off'}
+        '403': {description: The browser's Origin is not allowed}
+        '421': {$ref: '#/components/responses/HtmlOff'}
+
+  /status:
+    get:
+      tags: [Meta]
+      operationId: status
+      summary: Health check
+      parameters:
+        - {$ref: '#/components/parameters/ConfigIdHeader'}
+        - {name: force, in: query, description: Present to run the checks again instead of reusing the last result, schema: {type: string}}
+      responses:
+        '200': {$ref: '#/components/responses/Health'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Error'}
+        '417': {$ref: '#/components/responses/Health'}
+  /status/@:
+    get:
+      tags: [Persistent]
+      operationId: statusCurrent
+      summary: Health check for the Config ID the browser is signed in to
+      responses:
+        '200': {$ref: '#/components/responses/Health'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '417': {$ref: '#/components/responses/Health'}
+  /status/{key}:
+    get:
+      tags: [Persistent]
+      operationId: statusKey
+      summary: Health check after the Config ID's own login
+      parameters: [{$ref: '#/components/parameters/Key'}, {$ref: '#/components/parameters/ConfigIdHeader'}]
+      responses:
+        '200': {$ref: '#/components/responses/Health'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '417': {$ref: '#/components/responses/Health'}
+
+  /details:
+    get:
+      tags: [Meta]
+      operationId: details
+      summary: Supported services
+      description: >
+        On a `public` or `disabled` configuration (named by `X-Apprise-Config-ID`, or the one a configuration login
+        belongs to), only the administrator may ask.
+      parameters:
+        - {$ref: '#/components/parameters/ConfigIdHeader'}
+        - {name: all, in: query, description: 'A loose boolean: also list disabled services', schema: {type: string}}
+      responses:
+        '200':
+          description: The services and their URL templates
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Details'}}
+            text/html: {schema: {type: string}}
+        '302': {$ref: '#/components/responses/LoginRedirect'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Error'}
+        '421': {$ref: '#/components/responses/HtmlOff'}
+
+  /metrics:
+    get:
+      tags: [Meta]
+      operationId: metrics
+      summary: Request counters, Prometheus text format
+      responses:
+        '200':
+          description: The counters
+          content:
+            'text/plain; version=0.0.4; charset=utf-8': {schema: {type: string}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+
+  /notify:
+    post:
+      tags: [Stateless]
+      operationId: notifyStateless
+      summary: Send to the URLs in the request
+      description: >
+        Without `urls`, an `X-Apprise-Config-ID` header sends through that stored configuration instead, as
+        apprise-api v2 clients expect; without either, `APPRISE_STATELESS_URLS` when it is set.
+      parameters: *notify-parameters
+      requestBody: {$ref: '#/components/requestBodies/StatelessNotification'}
+      responses: *notify-responses
+  /notify/{key}:
+    post:
+      tags: [Persistent]
+      operationId: notify
+      summary: Send through the stored configuration
+      parameters:
+        - {$ref: '#/components/parameters/Key'}
+        - {$ref: '#/components/parameters/ConfigIdHeader'}
+        - {$ref: '#/components/parameters/Title'}
+        - {$ref: '#/components/parameters/Type'}
+        - {$ref: '#/components/parameters/Tag'}
+        - {$ref: '#/components/parameters/Template'}
+        - {$ref: '#/components/parameters/LogLevel'}
+        - {$ref: '#/components/parameters/RecursionCount'}
+        - {$ref: '#/components/parameters/AppriseId'}
+        - {$ref: '#/components/parameters/NotificationIndex'}
+        - {$ref: '#/components/parameters/NotificationFingerprint'}
+        - {$ref: '#/components/parameters/Query'}
+      requestBody: {$ref: '#/components/requestBodies/Notification'}
+      responses: *notify-responses
+
+  /cfg:
+    get:
+      tags: [Persistent]
+      operationId: listConfigs
+      summary: The stored Config IDs (simple storage mode, administrator)
+      responses:
+        '200':
+          description: One Config ID per line, or their logins as JSON
+          content:
+            text/plain: {schema: {type: string}}
+            application/json: {schema: {$ref: '#/components/schemas/ConfigList'}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Error'}
+  /cfg/@:
+    get:
+      tags: [Persistent]
+      operationId: configCurrent
+      summary: The configuration page of the Config ID the browser is signed in to
+      responses:
+        '200':
+          description: The page
+          content:
+            text/html: {schema: {type: string}}
+        '302': {$ref: '#/components/responses/LoginRedirect'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '421': {$ref: '#/components/responses/HtmlOff'}
+    post:
+      tags: [Persistent]
+      operationId: configCurrentPost
+      summary: Switch the browser to another Config ID
+      responses:
+        '302': {description: To the configuration page}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /cfg/{key}:
+    get:
+      tags: [Persistent]
+      operationId: configPage
+      summary: The configuration page
+      parameters: [{$ref: '#/components/parameters/Key'}]
+      responses:
+        '200':
+          description: The page
+          content:
+            text/html: {schema: {type: string}}
+        '302': {$ref: '#/components/responses/LoginRedirect'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Error'}
+        '421': {$ref: '#/components/responses/HtmlOff'}
+    post:
+      tags: [Persistent]
+      operationId: configAlias
+      summary: The stored configuration (as `/get/{key}`)
+      parameters: [{$ref: '#/components/parameters/Key'}, {$ref: '#/components/parameters/ConfigIdHeader'}]
+      requestBody: {$ref: '#/components/requestBodies/Ignored'}
+      responses: *config-responses
+  /get:
+    post:
+      tags: [Persistent]
+      operationId: getConfigByHeader
+      summary: The configuration stored under `X-Apprise-Config-ID`
+      parameters: [{$ref: '#/components/parameters/ConfigIdHeader'}]
+      requestBody: {$ref: '#/components/requestBodies/Ignored'}
+      responses: *config-responses
+  /get/{key}:
+    post:
+      tags: [Persistent]
+      operationId: getConfig
+      summary: The stored configuration
+      parameters: [{$ref: '#/components/parameters/Key'}, {$ref: '#/components/parameters/ConfigIdHeader'}]
+      requestBody: {$ref: '#/components/requestBodies/Ignored'}
+      responses: *config-responses
+
+  /add:
+    post:
+      tags: [Persistent]
+      operationId: addConfigByHeader
+      summary: Store a configuration under `X-Apprise-Config-ID`
+      parameters: [{$ref: '#/components/parameters/ConfigIdHeader'}]
+      requestBody: {$ref: '#/components/requestBodies/AddConfiguration'}
+      responses: *change-responses
+  /add/{key}:
+    post:
+      tags: [Persistent]
+      operationId: addConfig
+      summary: Store a configuration
+      parameters: [{$ref: '#/components/parameters/Key'}, {$ref: '#/components/parameters/ConfigIdHeader'}]
+      requestBody: {$ref: '#/components/requestBodies/AddConfiguration'}
+      responses: *change-responses
+  /del:
+    post:
+      tags: [Persistent]
+      operationId: deleteConfigByHeader
+      summary: Delete the configuration stored under `X-Apprise-Config-ID`, and its login
+      parameters: [{$ref: '#/components/parameters/ConfigIdHeader'}]
+      requestBody: {$ref: '#/components/requestBodies/Ignored'}
+      responses: *delete-responses
+  /del/{key}:
+    post:
+      tags: [Persistent]
+      operationId: deleteConfig
+      summary: Delete the stored configuration and its login
+      parameters: [{$ref: '#/components/parameters/Key'}, {$ref: '#/components/parameters/ConfigIdHeader'}]
+      requestBody: {$ref: '#/components/requestBodies/Ignored'}
+      responses: *delete-responses
+  /move:
+    post:
+      tags: [Persistent]
+      operationId: moveConfigByHeader
+      summary: Move the configuration under `X-Apprise-Config-ID` (or the form's `from`) to `to`
+      parameters: [{$ref: '#/components/parameters/ConfigIdHeader'}]
+      requestBody: {$ref: '#/components/requestBodies/MoveConfiguration'}
+      responses: *move-responses
+  /move/{key}:
+    post:
+      tags: [Persistent]
+      operationId: moveConfig
+      summary: Move a configuration, its login and its reminders to the free Config ID `to`
+      parameters: [{$ref: '#/components/parameters/Key'}, {$ref: '#/components/parameters/ConfigIdHeader'}]
+      requestBody: {$ref: '#/components/requestBodies/MoveConfiguration'}
+      responses: *move-responses
+
+  /auth:
+    get:
+      tags: [Persistent]
+      operationId: getAuthByHeader
+      parameters: [{$ref: '#/components/parameters/ConfigIdHeader'}]
+      responses: *auth-get-responses
+    post:
+      tags: [Persistent]
+      operationId: setAuthByHeader
+      parameters: [{$ref: '#/components/parameters/ConfigIdHeader'}]
+      requestBody: {$ref: '#/components/requestBodies/SetAuth'}
+      responses: *auth-change-responses
+    delete:
+      tags: [Persistent]
+      operationId: deleteAuthByHeader
+      parameters: [{$ref: '#/components/parameters/ConfigIdHeader'}, {$ref: '#/components/parameters/KeepReminders'}]
+      responses: *auth-change-responses
+  /auth/@:
+    get:
+      tags: [Persistent]
+      operationId: authCurrent
+      summary: As `/auth/{key}`, for the Config ID the browser is signed in to
+      responses: *auth-get-responses
+    post:
+      tags: [Persistent]
+      operationId: authCurrentPost
+      summary: As `/auth/{key}`, for the Config ID the browser is signed in to
+      requestBody: {$ref: '#/components/requestBodies/SetAuth'}
+      responses: *auth-change-responses
+    delete:
+      tags: [Persistent]
+      operationId: authCurrentDelete
+      summary: As `/auth/{key}`, for the Config ID the browser is signed in to
+      parameters: [{$ref: '#/components/parameters/KeepReminders'}]
+      responses: *auth-change-responses
+  /auth/{key}:
+    get:
+      tags: [Persistent]
+      operationId: getAuth
+      summary: The Config ID's login and access mode
+      parameters: [{$ref: '#/components/parameters/Key'}, {$ref: '#/components/parameters/ConfigIdHeader'}]
+      responses: *auth-get-responses
+    post:
+      tags: [Persistent]
+      operationId: setAuth
+      summary: Set the Config ID's login and access mode
+      parameters: [{$ref: '#/components/parameters/Key'}, {$ref: '#/components/parameters/ConfigIdHeader'}]
+      requestBody: {$ref: '#/components/requestBodies/SetAuth'}
+      responses: *auth-change-responses
+    delete:
+      tags: [Persistent]
+      operationId: deleteAuth
+      summary: Remove the Config ID's login
+      description: >
+        Administrator only. The reminders the configuration's user added go too, unless `keep_reminders` hands them to
+        the administrator.
+      parameters:
+        - {$ref: '#/components/parameters/Key'}
+        - {$ref: '#/components/parameters/ConfigIdHeader'}
+        - {$ref: '#/components/parameters/KeepReminders'}
+      responses: *auth-change-responses
+
+  /qr:
+    get:
+      tags: [Persistent]
+      operationId: mobileQrByHeader
+      summary: The Apprise Mobile setup URL for `X-Apprise-Config-ID`
+      parameters: [{$ref: '#/components/parameters/ConfigIdHeader'}]
+      responses: *qr-responses
+  /qr/@:
+    get:
+      tags: [Persistent]
+      operationId: mobileQrCurrent
+      summary: The Apprise Mobile setup URL for the Config ID the browser is signed in to
+      responses: *qr-responses
+  /qr/{key}:
+    get:
+      tags: [Persistent]
+      operationId: mobileQr
+      summary: The Apprise Mobile setup URL
+      description: It may name the configuration's username, never its password. Not cacheable.
+      parameters: [{$ref: '#/components/parameters/Key'}, {$ref: '#/components/parameters/ConfigIdHeader'}]
+      responses: *qr-responses
+
+  /json/urls:
+    get:
+      tags: [Persistent]
+      operationId: jsonUrlsByHeader
+      parameters: *json-urls-parameters
+      responses: *json-urls-responses
+  /json/urls/{key}:
+    get:
+      tags: [Persistent]
+      operationId: jsonUrls
+      summary: The stored URLs, their tags and template names
+      parameters:
+        - {$ref: '#/components/parameters/Key'}
+        - {$ref: '#/components/parameters/ConfigIdHeader'}
+        - {name: privacy, in: query, description: 'A loose boolean: redact secrets', schema: {type: string}}
+        - {name: tag, in: query, description: Tag expression the URLs must match, schema: {type: string}}
+      responses: *json-urls-responses
+
+  /attach/{key}:
+    post:
+      tags: [Persistent]
+      operationId: previewAttachment
+      summary: Download an attachment web address the way a send would
+      description: >
+        Checks a web address before it is sent or saved with a reminder. The rules of `/notify` apply, and a local
+        network address (loopback, private, link-local or any other non-public one) is refused unless
+        `APPRISE_ATTACH_PREVIEW_INTERNAL` is set. Needs a saved configuration.
+      parameters: [{$ref: '#/components/parameters/Key'}]
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/AttachPreview'}}
+      responses:
+        '200':
+          description: The file, always as bytes
+          headers:
+            X-Apprise-Content-Type:
+              description: >
+                The type the web server gave, without anything after its `;`; anything but one plain type is
+                `application/octet-stream`
+              schema: {type: string}
+            X-Apprise-Filename: {description: 'The file name, URL-encoded', schema: {type: string}}
+            Content-Disposition: {description: '`attachment`', schema: {type: string}}
+            X-Content-Type-Options: {description: '`nosniff`', schema: {type: string}}
+            Content-Security-Policy: {description: '`sandbox`', schema: {type: string}}
+          content:
+            application/octet-stream: {schema: {type: string, contentMediaType: application/octet-stream}}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403':
+          $ref: '#/components/responses/Error'
+          description: Stateful mode is off, or the configuration is `disabled`
+        '404':
+          $ref: '#/components/responses/Error'
+          description: No configuration is saved under this Config ID
+        '424':
+          description: The file could not be downloaded or is not allowed
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/AttachRefused'}}
+        '431': {$ref: '#/components/responses/Error'}
+        '500': {$ref: '#/components/responses/Error'}
+
+  /resolve:
+    post:
+      tags: [Persistent]
+      operationId: resolveByHeader
+      summary: As `/resolve/{key}`, for `X-Apprise-Config-ID`
+      parameters: [{$ref: '#/components/parameters/ConfigIdHeader'}]
+      requestBody: {$ref: '#/components/requestBodies/Resolve'}
+      responses: *resolve-responses
+  /resolve/{key}:
+    post:
+      tags: [Persistent]
+      operationId: resolve
+      summary: Check Apprise URLs and return them in full, as fields, and with their secrets hidden
+      description: >
+        Each URL comes back with its service, whether it loads, the URL in full (without the options Apprise would set
+        the same way anyway), the same URL with its secrets hidden (as `/json/urls?privacy=1` shows it), and both split
+        into fields. Fields sent in place of a URL are put back together into one. Works in every stateful and
+        stateless mode; on a `public` or `disabled` configuration only the administrator may use it. Nothing is
+        contacted.
+      parameters: [{$ref: '#/components/parameters/CurrentKey'}, {$ref: '#/components/parameters/ConfigIdHeader'}]
+      requestBody: {$ref: '#/components/requestBodies/Resolve'}
+      responses: *resolve-responses
+
+  /reminders:
+    get:
+      tags: [Reminders]
+      operationId: listAllReminders
+      summary: The reminders of every Config ID, soonest first
+      description: >
+        As `GET /cfg`: simple storage mode, `APPRISE_ADMIN`, and the administrator when logins are required. A browser
+        that does not ask for JSON gets a page.
+      parameters: [{$ref: '#/components/parameters/ReminderPrivacy'}]
+      responses:
+        '200':
+          description: Every reminder
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/KeyedReminderList'}}
+            text/html: {schema: {type: string}}
+        '302': {$ref: '#/components/responses/LoginRedirect'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404':
+          $ref: '#/components/responses/Error'
+          description: Reminders are turned off
+        '421': {$ref: '#/components/responses/HtmlOff'}
+  /reminder:
+    get:
+      tags: [Reminders]
+      operationId: listRemindersByHeader
+      summary: As `GET /reminder/{key}`, for `X-Apprise-Config-ID`
+      parameters: *reminder-list-parameters
+      responses: *reminder-list-responses
+    post:
+      tags: [Reminders]
+      operationId: addReminderByHeader
+      summary: As `POST /reminder/{key}`, for `X-Apprise-Config-ID`
+      parameters: *reminder-change-parameters
+      requestBody: {$ref: '#/components/requestBodies/NewReminder'}
+      responses: *reminder-saved-responses
+  /reminder/{key}:
+    get:
+      tags: [Reminders]
+      operationId: listReminders
+      summary: The reminders saved for the Config ID
+      parameters:
+        - {$ref: '#/components/parameters/CurrentKey'}
+        - {$ref: '#/components/parameters/ConfigIdHeader'}
+        - {$ref: '#/components/parameters/ReminderWindowStart'}
+        - {$ref: '#/components/parameters/ReminderWindowEnd'}
+        - {$ref: '#/components/parameters/ReminderShowDisabled'}
+        - {$ref: '#/components/parameters/ReminderPrivacy'}
+      responses: *reminder-list-responses
+    post:
+      tags: [Reminders]
+      operationId: addReminder
+      summary: Add a reminder
+      description: >
+        The message fields are read as `/notify` reads them: `tags` is `tag`, `attachment` and `attachments` are
+        `attach`, and fields the payload leaves out come from the `X-Apprise-*` headers, then from `?title=`, `?type=`,
+        `?format=` and `?tag=`. JSON callers get the saved reminder back, others a short message; either way
+        `X-Apprise-Reminder-ID` names it. An `id` chooses the new reminder's ID: adding again with one already saved
+        answers with that reminder unchanged, so a retry never adds it twice. Only a `body` (or an attachment) is
+        needed. Without a schedule (a `when` holding at most `tz`) it is sent once at `start`, or else at the next
+        full hour more than 15 minutes away, in `when.tz`, else the configuration's `asset: timezone`, else the
+        server's.
+      parameters:
+        - {$ref: '#/components/parameters/CurrentKey'}
+        - {$ref: '#/components/parameters/ConfigIdHeader'}
+        - {$ref: '#/components/parameters/ReminderPrivacy'}
+        - {$ref: '#/components/parameters/Title'}
+        - {$ref: '#/components/parameters/Type'}
+        - {$ref: '#/components/parameters/Tag'}
+        - {$ref: '#/components/parameters/Template'}
+      requestBody: {$ref: '#/components/requestBodies/NewReminder'}
+      responses: *reminder-saved-responses
+  /reminder/{key}/preview:
+    get:
+      tags: [Reminders]
+      operationId: previewReminder
+      summary: The next times a reminder would be sent, without saving it
+      description: >
+        Takes the schedule as the form fields of a reminder. Without one, it previews what adding one would save: a
+        one-off at `start`, or else on the next full hour more than 15 minutes away in `tz` (`01:44` gives `02:00`,
+        `01:45` gives `03:00`).
+      parameters:
+        - {$ref: '#/components/parameters/CurrentKey'}
+        - {$ref: '#/components/parameters/ConfigIdHeader'}
+        - {name: at, in: query, description: 'One local date and time, such as `2026-12-25 09:00`; one of `at`, `cron` and `holiday`', schema: {type: string}}
+        - {name: cron, in: query, description: 'A repeating dateblock cron, such as `0 0 9 * * Mon-Fri`', schema: {type: string}}
+        - {name: isc, in: query, description: Read `cron` as a 5-field crontab entry, schema: {type: boolean}}
+        - {name: holiday, in: query, description: 'A holiday name, such as `Christmas Day`, read with `country` and `region`', schema: {type: string}}
+        - {name: country, in: query, description: 'The holiday''s country code, such as `CA`', schema: {type: string}}
+        - {name: region, in: query, description: 'The holiday''s region code, such as `ON`', schema: {type: string}}
+        - {name: every, in: query, description: Repeat from `at` in this unit, schema: {$ref: '#/components/schemas/ReminderUnit'}}
+        - {name: interval, in: query, description: How many units apart the sends are (1 by default), schema: {type: integer, minimum: 1, maximum: 999}}
+        - {name: months, in: query, description: 'Comma-separated months to send in (1 to 12), such as `1,2,12`', schema: {type: string}}
+        - {name: days, in: query, description: 'Comma-separated weekdays to send on, such as `Mon,Wed`', schema: {type: string}}
+        - {name: drift, in: query, description: Seconds added to every time; negative sends early, schema: {type: integer, minimum: -2147483647, maximum: 2147483647}}
+        - {name: tz, in: query, description: 'An IANA zone; the configuration''s `asset: timezone`, else the server''s, by default', schema: {type: string}}
+        - {name: start, in: query, description: A local date and time before which nothing is sent, schema: {type: string}}
+        - {name: until, in: query, description: A local date and time after which nothing more is sent, schema: {type: string}}
+        - {name: count, in: query, description: Stop after this many times, schema: {type: integer, minimum: 1, maximum: 1000000}}
+        - name: id
+          in: query
+          description: >
+            The reminder being changed. A rule that repeats more often than the caller may set is refused (`400` on
+            `when`) as saving it would be, but this reminder may keep the times it already repeats at.
+          schema: {type: string}
+        - {name: limit, in: query, description: How many upcoming times to list, schema: {type: integer, minimum: 1, maximum: 25, default: 5}}
+      responses:
+        '200':
+          description: The upcoming times; none when a one-off's time has passed
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/ReminderPreview'}}
+        '400':
+          $ref: '#/components/responses/Error'
+          description: >
+            A field is invalid, or a repeating reminder would never be sent (on `until` when the end date is why, else
+            on `when`)
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/ReminderForbidden'}
+        '404': {$ref: '#/components/responses/Error'}
+  /reminder/{key}/holidays:
+    get:
+      tags: [Reminders]
+      operationId: reminderHolidays
+      summary: The countries with public holidays, or one country's holidays
+      description: >
+        Without `country`, every country code with its regions. With it, its holidays over the next 12 months, or
+        over `year`. A holiday reminder saves the `name`; `label` is the same holiday in the page's language.
+      parameters:
+        - {$ref: '#/components/parameters/CurrentKey'}
+        - {$ref: '#/components/parameters/ConfigIdHeader'}
+        - {name: country, in: query, description: 'A country code, such as `CA`', schema: {type: string}}
+        - {name: region, in: query, description: 'A region code of that country, such as `ON`', schema: {type: string}}
+        - {name: year, in: query, description: A year from this one to 4 years ahead, schema: {type: integer}}
+      responses:
+        '200':
+          description: The countries, or the country's holidays in date order
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Holidays'}}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/ReminderForbidden'}
+        '404': {$ref: '#/components/responses/Error'}
+  /reminder/{key}/limits:
+    get:
+      tags: [Reminders]
+      operationId: reminderLimits
+      summary: The limits on the Config ID's reminders and how much of each is used
+      parameters: [{$ref: '#/components/parameters/CurrentKey'}, {$ref: '#/components/parameters/ConfigIdHeader'}]
+      responses:
+        '200':
+          description: The limits and the rules a reminder must follow
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/ReminderLimitsState'}}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/ReminderForbidden'}
+        '404': {$ref: '#/components/responses/Error'}
+        '500': {$ref: '#/components/responses/Error'}
+    post:
+      tags: [Reminders]
+      operationId: setReminderLimits
+      summary: Change the limits on the Config ID's reminders
+      description: >
+        Only a signed-in administrator, so nobody while logins are off; the limits hold for everyone else. A field left
+        out keeps its value, and `null` puts back the default (`APPRISE_REMINDER_MAX` reminders, `APPRISE_REMINDER_ATTACH_QUOTA` bytes).
+      parameters: [{$ref: '#/components/parameters/CurrentKey'}, {$ref: '#/components/parameters/ConfigIdHeader'}]
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/SetReminderLimits'}}
+      responses:
+        '200':
+          description: The saved limits
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/ReminderLimitsSaved'}}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403':
+          $ref: '#/components/responses/Error'
+          description: The caller is not a signed-in administrator, or the configuration is `disabled`
+        '404': {$ref: '#/components/responses/Error'}
+        '431': {$ref: '#/components/responses/Error'}
+        '500': {$ref: '#/components/responses/Error'}
+  /reminder/{key}/{id}:
+    get:
+      tags: [Reminders]
+      operationId: getReminder
+      summary: One reminder
+      parameters:
+        - {$ref: '#/components/parameters/CurrentKey'}
+        - {$ref: '#/components/parameters/ReminderId'}
+        - {$ref: '#/components/parameters/ConfigIdHeader'}
+        - {$ref: '#/components/parameters/ReminderPrivacy'}
+      responses:
+        '200':
+          description: The reminder
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/ReminderResponse'}}
+        <<: *reminder-read-responses
+    put:
+      tags: [Reminders]
+      operationId: replaceReminder
+      summary: Replace every field a caller may set
+      description: >
+        A new `when` or `start` counts the runs from zero again and clears `last`. A change to `when`, `start`,
+        `until`, `count` or `skip`, or turning it back on, works out `next` again.
+      parameters: &reminder-item-change-parameters
+        - {$ref: '#/components/parameters/CurrentKey'}
+        - {$ref: '#/components/parameters/ReminderId'}
+        - {$ref: '#/components/parameters/ConfigIdHeader'}
+        - {$ref: '#/components/parameters/ReminderPrivacy'}
+        - {$ref: '#/components/parameters/Title'}
+        - {$ref: '#/components/parameters/Type'}
+        - {$ref: '#/components/parameters/Tag'}
+        - {$ref: '#/components/parameters/Template'}
+      requestBody: {$ref: '#/components/requestBodies/WholeReminder'}
+      responses: *reminder-saved-responses
+    patch:
+      tags: [Reminders]
+      operationId: changeReminder
+      summary: Change only the fields sent
+      description: 'As `PUT`, but a field left out keeps its value. `{"enabled": false}` pauses a reminder.'
+      parameters: *reminder-item-change-parameters
+      requestBody: {$ref: '#/components/requestBodies/ReminderChange'}
+      responses: *reminder-saved-responses
+    delete:
+      tags: [Reminders]
+      operationId: deleteReminder
+      summary: Remove a reminder
+      description: Removing a repeating reminder also removes the one-offs that stand in for some of its times.
+      parameters:
+        - {$ref: '#/components/parameters/CurrentKey'}
+        - {$ref: '#/components/parameters/ReminderId'}
+        - {$ref: '#/components/parameters/ConfigIdHeader'}
+      responses:
+        '204': {description: Removed}
+        <<: *reminder-read-responses
+  /reminder/{key}/{id}/test:
+    post:
+      tags: [Reminders]
+      operationId: testReminder
+      summary: Send a reminder now, without changing when it is next due
+      description: Sent and answered as `/notify` is, live as Server-Sent Events when `?stream=` is true or asked by `Accept`.
+      parameters:
+        - {$ref: '#/components/parameters/CurrentKey'}
+        - {$ref: '#/components/parameters/ReminderId'}
+        - {$ref: '#/components/parameters/ConfigIdHeader'}
+        - {$ref: '#/components/parameters/LogLevel'}
+        - {name: stream, in: query, description: 'A loose boolean: stream the logs live', schema: {type: string}}
+      responses:
+        '200':
+          description: Sent; the logs of the call
+          content:
+            text/plain: {schema: {type: string}}
+            text/html: {schema: {type: string}}
+            application/json: {schema: {$ref: '#/components/schemas/NotifyResult'}}
+            text/event-stream: {itemSchema: {$ref: '#/components/schemas/StreamEvent'}}
+        '302': {$ref: '#/components/responses/LoginRedirect'}
+        '424':
+          description: Every service failed, or some did; the logs of the call
+          content:
+            text/plain: {schema: {type: string}}
+            text/html: {schema: {type: string}}
+            application/json: {schema: {$ref: '#/components/schemas/NotifyResult'}}
+        '503': {$ref: '#/components/responses/Busy'}
+        <<: *reminder-read-responses
+  /reminder/{key}/{id}/diagnostics:
+    get:
+      tags: [Reminders]
+      operationId: reminderDiagnostics
+      summary: What is needed to trace a reminder that was not sent as expected
+      description: >
+        For a support ticket, read back by `python manage.py reminder_check`. It leaves out the title, the body and the
+        Config ID, hides the secrets in its URLs and gives every time in UTC. Anyone who may read the reminder may read
+        these.
+      parameters:
+        - {$ref: '#/components/parameters/CurrentKey'}
+        - {$ref: '#/components/parameters/ReminderId'}
+        - {$ref: '#/components/parameters/ConfigIdHeader'}
+        - name: privacy
+          in: query
+          description: "A loose boolean: also hide the name, the tag, and all but each URL's and web attachment's scheme"
+          schema: {type: string}
+      responses:
+        '200':
+          description: The diagnostics
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/ReminderDiagnosticsResponse'}}
+        <<: *reminder-read-responses
+
+
+components:
+  securitySchemes:
+    basicAuth:
+      type: http
+      scheme: basic
+      description: The administrator (`APPRISE_USER`, `APPRISE_PASSWORD`) or a Config ID's own login.
+    webCookie:
+      type: apiKey
+      in: cookie
+      name: apprise_web_auth
+      description: >
+        The signed browser login `/login` sets. A request that prefers HTML (by `Accept`) or sends
+        `X-Apprise-Web-Auth: 1` is a browser's: only this login counts, Basic Auth is not read, and without it a route
+        that needs a login answers `302` to `/login` (`401` to the web UI's own requests).
+
+  parameters:
+    Key:
+      name: key
+      in: path
+      required: true
+      description: Config ID. 1 to 128 letters, digits, `_` or `-`; any other value is no route (404).
+      schema: {type: string, minLength: 1, maxLength: 128}
+    CurrentKey:
+      name: key
+      in: path
+      required: true
+      description: >
+        Config ID, or `@` for the one in `X-Apprise-Config-ID`, else the one the browser is signed in to. Any other
+        value is no route (404).
+      schema: {type: string, minLength: 1, maxLength: 128}
+    ConfigIdHeader:
+      name: X-Apprise-Config-ID
+      in: header
+      description: >
+        The Config ID outside the URL (kept out of access logs). It wins over the one in the path; an empty one is
+        ignored.
+      schema: {type: string, maxLength: 128}
+    Title: {name: X-Apprise-Title, in: header, description: The title when the payload has none, schema: {type: string}}
+    Type: {name: X-Apprise-Type, in: header, description: The type when the payload has none, schema: {type: string}}
+    Tag: {name: X-Apprise-Tag, in: header, description: The tag expression when the payload has none, schema: {type: string}}
+    Template:
+      name: X-Apprise-Template
+      in: header
+      description: '`${NAME}` values as URL-encoded pairs (`api_key=abc&room=ops`) when the payload has none'
+      schema: {type: string}
+    LogLevel:
+      name: X-Apprise-Log-Level
+      in: header
+      description: >
+        Detail of the returned logs. `debug` and `trace` may show a stored configuration, so a stateful call gets them
+        only as the administrator or on a `user` configuration, and never under `APPRISE_CONFIG_LOCK`; others get at
+        most `info`.
+      schema: {type: string, enum: [trace, debug, info, warning, error, critical]}
+    RecursionCount:
+      name: X-Apprise-Recursion-Count
+      in: header
+      description: Servers this call went through; above `APPRISE_RECURSION_MAX` is 406
+      schema: {type: integer, format: int64, minimum: 0}
+    AppriseId: {name: X-Apprise-ID, in: header, description: Id of the call chain, schema: {type: string}}
+    NotificationIndex:
+      name: X-Apprise-Notification-Index
+      in: header
+      description: >
+        Send only to the stored entry at this position (from 0, in the order `/json/urls` lists them); a tag that is
+        sent must still match it. `400` when it is invalid or no longer there.
+      schema: {type: string, pattern: '^(0|[1-9][0-9]{0,9})$'}
+    NotificationFingerprint:
+      name: X-Apprise-Notification-Fingerprint
+      in: header
+      description: >
+        With `X-Apprise-Notification-Index`, the `fingerprint` `/json/urls` gave that entry; `400` when the entry
+        changed since
+      schema: {type: string, pattern: '^[0-9a-f]{64}$'}
+    Query:
+      name: query
+      in: query
+      style: form
+      explode: true
+      description: >
+        `format`, `type`, `title`, `tag` and `stream` (a loose boolean) fill what the payload left out.
+        `:src=dest` maps payload field `src` (or a `a.b[0]` path) to `dest`, `:src=` drops it, `:dest=value` sets it.
+      schema: {type: object, additionalProperties: {type: string}}
+    KeepReminders:
+      name: keep_reminders
+      in: query
+      description: "A loose boolean: hand the user's reminders to the administrator instead of removing them"
+      schema: {type: string}
+    ReminderId:
+      name: id
+      in: path
+      required: true
+      description: The ID the server gave the reminder, or the one its caller chose
+      schema: {type: string, pattern: '^[0-9a-f]{32}$'}
+    ReminderWindowStart:
+      name: start
+      in: query
+      description: With `end`, a UNIX time that starts a window; each reminder then lists its `occurrences` in it
+      schema: {type: integer}
+    ReminderWindowEnd:
+      name: end
+      in: query
+      description: The UNIX time that ends the window; at most 400 days after `start` (else `400` on `end`)
+      schema: {type: integer}
+    ReminderShowDisabled:
+      name: disabled
+      in: query
+      description: '`show` lists the `occurrences` of paused reminders too'
+      schema: {type: string, enum: [show]}
+    ReminderPrivacy:
+      name: privacy
+      in: query
+      description: >
+        A loose boolean: show the reminders' own `urls` and attachment web addresses with their secrets hidden, as
+        `/json/urls?privacy=1` does. Always hidden under `APPRISE_CONFIG_LOCK`, but for the administrator.
+      schema: {type: string}
+
+  requestBodies:
+    Notification:
+      required: false
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/NotifyJson'}
+        application/x-www-form-urlencoded:
+          schema: {$ref: '#/components/schemas/NotificationForm'}
+          encoding: {template: {style: deepObject, explode: true}, attach: {explode: true}, attachment: {explode: true}, attachments: {explode: true}}
+        multipart/form-data: {schema: {$ref: '#/components/schemas/NotificationMultipart'}}
+        text/plain: {schema: {type: string}}
+        text/html: {schema: {type: string}}
+        text/markdown: {schema: {type: string}}
+    StatelessNotification:
+      required: false
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/StatelessNotifyJson'}
+        application/x-www-form-urlencoded:
+          schema: {$ref: '#/components/schemas/StatelessNotificationForm'}
+          encoding: {template: {style: deepObject, explode: true}, attach: {explode: true}, attachment: {explode: true}, attachments: {explode: true}}
+        multipart/form-data: {schema: {$ref: '#/components/schemas/StatelessNotificationMultipart'}}
+        text/plain: {schema: {type: string}}
+        text/html: {schema: {type: string}}
+        text/markdown: {schema: {type: string}}
+    AddConfiguration:
+      required: false
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/AddConfiguration'}}
+        application/x-www-form-urlencoded: {schema: {$ref: '#/components/schemas/AddConfigurationForm'}}
+        multipart/form-data: {schema: {$ref: '#/components/schemas/AddConfigurationForm'}}
+    MoveConfiguration:
+      required: false
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/MoveConfiguration'}}
+        application/x-www-form-urlencoded: {schema: {$ref: '#/components/schemas/MoveConfigurationForm'}}
+        multipart/form-data: {schema: {$ref: '#/components/schemas/MoveConfigurationForm'}}
+    SetAuth:
+      required: false
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/SetAuth'}}
+    Resolve:
+      required: true
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Resolve'}}
+    NewReminder:
+      required: true
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/NewReminder'}}
+        application/x-www-form-urlencoded:
+          schema: {$ref: '#/components/schemas/ReminderForm'}
+          encoding: {template: {style: deepObject, explode: true}, urls: {explode: true}, attach: {explode: true}}
+        multipart/form-data: {schema: {$ref: '#/components/schemas/ReminderMultipart'}}
+    WholeReminder:
+      required: true
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/WholeReminder'}}
+        application/x-www-form-urlencoded:
+          schema: {$ref: '#/components/schemas/ReminderForm'}
+          encoding: {template: {style: deepObject, explode: true}, urls: {explode: true}, attach: {explode: true}}
+        multipart/form-data: {schema: {$ref: '#/components/schemas/ReminderMultipart'}}
+    ReminderChange:
+      required: true
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/ReminderFields'}}
+        application/x-www-form-urlencoded:
+          schema: {$ref: '#/components/schemas/ReminderForm'}
+          encoding: {template: {style: deepObject, explode: true}, urls: {explode: true}, attach: {explode: true}}
+        multipart/form-data: {schema: {$ref: '#/components/schemas/ReminderMultipart'}}
+    Ignored:
+      description: Read by nobody; clients send forms or JSON out of habit
+      required: false
+      content:
+        '*/*': {schema: {}}
+
+  schemas:
+    NotifyJson:
+      description: A notification, read as a JSON object; field mapping (`?:src=dest`) applies before each field is checked.
+      allOf: [{$ref: '#/components/schemas/Notification'}]
+    StatelessNotifyJson:
+      description: A notification, read as a JSON object; field mapping (`?:src=dest`) applies before each field is checked.
+      allOf: [{$ref: '#/components/schemas/StatelessNotification'}]
+    Strings:
+      description: One string, or a list of them
+      oneOf:
+        - {type: string}
+        - {type: array, items: {type: string}}
+    NotificationType:
+      type: string
+      enum: [info, success, warning, failure]
+    NotificationFormat:
+      description: >
+        Left out, `APPRISE_DEFAULT_FORMAT` (none by default); empty or `null` sends the body as it is, even over that
+        default.
+      type: [string, 'null']
+      enum: [text, html, markdown, '', null]
+    Attachment:
+      description: An http(s):// URL to download, or a file given inline
+      oneOf:
+        - {type: string}
+        - {$ref: '#/components/schemas/InlineFile'}
+    InlineFile:
+      type: object
+      properties:
+        url: {type: string}
+        base64: {type: string}
+        filename: {type: string}
+        mimetype: {type: string}
+    Attachments:
+      oneOf:
+        - {$ref: '#/components/schemas/Attachment'}
+        - {type: array, items: {$ref: '#/components/schemas/Attachment'}}
+    TemplateValues:
+      description: '`${NAME}` values: an object, or `NAME=VALUE` strings'
+      oneOf:
+        - {type: object, additionalProperties: {$ref: '#/components/schemas/TemplateValue'}}
+        - {$ref: '#/components/schemas/Strings'}
+    TemplateValue: {type: [string, number, boolean, 'null']}
+    Notification:
+      type: object
+      description: Any other field stays for `?:src=dest` mapping.
+      properties:
+        body: {type: string}
+        title: {type: string}
+        type: {$ref: '#/components/schemas/NotificationType'}
+        format: {$ref: '#/components/schemas/NotificationFormat'}
+        tag: {$ref: '#/components/schemas/Strings'}
+        tags: {$ref: '#/components/schemas/Strings'}
+        template: {$ref: '#/components/schemas/TemplateValues'}
+        attach: {$ref: '#/components/schemas/Attachments'}
+        attachment: {$ref: '#/components/schemas/Attachments'}
+        attachments: {$ref: '#/components/schemas/Attachments'}
+      additionalProperties: true
+    StatelessNotification:
+      allOf:
+        - {$ref: '#/components/schemas/Notification'}
+        - type: object
+          properties:
+            urls: {$ref: '#/components/schemas/Strings'}
+    NotificationForm:
+      type: object
+      properties:
+        body: {type: string}
+        title: {type: string}
+        type: {type: string}
+        format: {type: string}
+        tag: {type: string}
+        tags: {type: string}
+        template:
+          description: '`template[NAME]=value` fields, or one `template=NAME=VALUE`'
+          type: object
+          additionalProperties: {type: string}
+        attach: {type: array, items: {type: string}}
+        attachment: {type: array, items: {type: string}}
+        attachments: {type: array, items: {type: string}}
+      additionalProperties: {type: string}
+    StatelessNotificationForm:
+      allOf:
+        - {$ref: '#/components/schemas/NotificationForm'}
+        - type: object
+          properties:
+            urls: {type: string}
+    NotificationMultipart:
+      type: object
+      description: Every part with a file name is an attachment, whatever its field name.
+      properties:
+        body: {type: string}
+        title: {type: string}
+        type: {type: string}
+        format: {type: string}
+        tag: {type: string}
+        tags: {type: string}
+        attach: {type: array, items: {type: string, contentMediaType: application/octet-stream}}
+        attachment: {type: array, items: {type: string, contentMediaType: application/octet-stream}}
+        attachments: {type: array, items: {type: string, contentMediaType: application/octet-stream}}
+      additionalProperties: {type: string, contentMediaType: application/octet-stream}
+    StatelessNotificationMultipart:
+      allOf:
+        - {$ref: '#/components/schemas/NotificationMultipart'}
+        - type: object
+          properties:
+            urls: {type: string}
+    NotifyResult:
+      type: object
+      required: [error, details]
+      properties:
+        error: {type: [string, 'null']}
+        details:
+          description: '[level, time, message] per log line; times in the configuration''s `asset: timezone`, else the server''s'
+          type: array
+          items: {type: array, prefixItems: [{type: string}, {type: string}, {type: string}], items: false}
+    StreamEvent:
+      description: >
+        One Server-Sent Event: `log` as each service finishes (data: level, asctime, message, service), then one
+        `result` (data: status), or `error` (data: message) when sending failed outright. A `: heartbeat` comment keeps
+        an idle stream open.
+      type: object
+      required: [event, data]
+      properties:
+        event: {type: string, enum: [log, result, error]}
+        data: {type: string, contentMediaType: application/json}
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: {type: string}
+        field: {description: The request field at fault, type: string}
+    Health:
+      type: object
+      required: [config_lock, attach_lock, stateful_enabled, stateless_enabled, degraded, max_attachments, attach_size, privilege, status]
+      properties:
+        config_lock: {type: boolean, description: Whether this caller may not read configuration content}
+        attach_lock: {type: boolean}
+        stateful_enabled: {type: boolean}
+        stateless_enabled: {type: boolean}
+        degraded: {type: boolean, description: Both modes are off and nothing can be sent}
+        max_attachments: {type: integer}
+        attach_size: {type: integer}
+        privilege: {type: string, enum: [admin, user], description: '`user` for a Config ID''s own login; `admin` otherwise, logins off included'}
+        status:
+          type: object
+          required: [persistent_storage, can_write_config, can_write_attach, details]
+          properties:
+            persistent_storage: {type: boolean}
+            can_write_config: {type: boolean}
+            can_write_attach: {type: boolean}
+            details: {type: array, items: {type: string, enum: [OK, CONFIG_PERMISSION_ISSUE, STORE_PERMISSION_ISSUE]}}
+        reminders_enabled:
+          type: boolean
+          description: >
+            Whether this caller may use reminders on the Config ID asked about: the administrator unless it is
+            `disabled`, its own login while it is `user`. Without a Config ID, the administrator, or anyone when logins
+            are off. Left out, with the two below, when reminders are off.
+        scheduler_running: {type: boolean, description: Whether the scheduler that sends reminders is running}
+        reminder_urls_max: {type: integer, description: The most `urls` a reminder may hold; 0 when it may be given none}
+    Details:
+      type: object
+      required: [version, schemas, asset]
+      properties:
+        version: {type: string}
+        schemas: {type: array, items: {type: object, additionalProperties: true}}
+        asset: {type: object, additionalProperties: true}
+    ConfigList:
+      oneOf:
+        - {type: array, items: {type: string}}
+        - {type: array, items: {$ref: '#/components/schemas/ConfigEntry'}}
+    ConfigEntry:
+      type: object
+      required: [key, user, access]
+      properties:
+        key: {type: string}
+        user: {type: [string, 'null']}
+        access: {type: string}
+    StoredConfig:
+      type: object
+      required: [format, config]
+      properties:
+        format: {type: string, enum: [text, yaml]}
+        config: {type: string}
+    AddConfiguration:
+      type: object
+      properties:
+        urls: {$ref: '#/components/schemas/Strings'}
+        config: {type: string}
+        format: {type: string, description: '`text`, `yaml`, or `auto` to detect; required with `config`'}
+    AddConfigurationForm:
+      type: object
+      properties:
+        urls: {type: string}
+        config: {type: string}
+        format: {type: string}
+    MoveConfiguration:
+      type: object
+      properties:
+        to: {type: string}
+    MoveConfigurationForm:
+      type: object
+      properties:
+        from: {type: string}
+        to: {type: string}
+    SetAuth:
+      type: object
+      properties:
+        username: {type: [string, 'null'], description: '`null` removes the username'}
+        password: {type: string}
+        password_confirm: {type: string}
+        access: {type: string, enum: [user, locked, public, disabled, ''], description: Empty keeps the current mode}
+    AuthState:
+      type: object
+      required: [mode, access, username]
+      properties:
+        mode: {type: string}
+        access: {type: string}
+        username: {type: string}
+    AuthChange:
+      type: object
+      required: [error, auth_state]
+      properties:
+        error: {type: 'null'}
+        auth_state: {type: string}
+    Changed:
+      type: object
+      required: [error]
+      properties:
+        error: {type: 'null'}
+    LoginForm:
+      type: object
+      required: [username, password]
+      properties:
+        username: {type: string}
+        password: {type: string}
+        key: {type: string, description: The Config ID whose login this is; empty for the administrator}
+        next: {type: string, description: Where to go once signed in}
+    MobileQr:
+      type: object
+      required: [url, uses_admin_credentials, password_required]
+      properties:
+        url: {type: string, description: 'The setup URL, such as `apprise://:alice@apprise.example.com/alerts`, never with a password'}
+        uses_admin_credentials: {type: boolean, description: Whether the app must use the administrator login}
+        password_required: {type: boolean, description: Whether the app must ask for a password}
+    JsonUrls:
+      type: object
+      required: [tags, urls]
+      properties:
+        error: {type: string}
+        tags: {type: array, items: {type: string}}
+        urls:
+          type: array
+          items:
+            type: object
+            required: [id, service_name, enabled, url, privacy_url, fingerprint, retry, optional, tags, tag_details, template]
+            properties:
+              id: {type: [string, 'null']}
+              service_name: {type: string}
+              enabled: {type: boolean}
+              url: {type: string}
+              privacy_url: {type: string, description: 'The same URL with its secrets hidden, from the same read'}
+              fingerprint:
+                type: [string, 'null']
+                description: >
+                  64 hexadecimal digits that change whenever the full URL or its template defaults do, telling nothing
+                  about either; `null` with `privacy`
+              retry: {type: integer}
+              optional: {type: boolean}
+              tags: {type: array, items: {type: string}}
+              tag_details:
+                type: array
+                items:
+                  type: object
+                  required: [name, priority, token, exact]
+                  properties:
+                    name: {type: string}
+                    priority: {type: integer}
+                    token: {type: string}
+                    exact: {type: string}
+              template: {type: object, additionalProperties: {type: [string, 'null']}}
+    AttachPreview:
+      type: object
+      required: [url]
+      properties:
+        url: {type: string, description: 'The web address, such as `https://camera.example.com/snapshot.jpg`'}
+    AttachRefused:
+      type: object
+      required: [error, logs]
+      properties:
+        error: {type: string}
+        logs: {type: array, items: {type: string}, description: 'What the download reported, such as a 404'}
+        reason: {type: string, enum: [internal, rules], description: 'When the address itself is refused: on the local network, or by the allow and deny lists'}
+        setting:
+          type: string
+          enum: [APPRISE_ATTACH_PREVIEW_INTERNAL, APPRISE_ATTACH_REJECT_URL, APPRISE_ATTACH_ALLOW_URL]
+          description: The setting an administrator would change to allow it
+        help: {type: string, format: uri, description: A page explaining the refusal}
+    Resolve:
+      type: object
+      required: [urls]
+      properties:
+        urls:
+          description: One string of URLs (split on spaces and commas), or a list of at most 100 URLs or fields of one
+          oneOf:
+            - {type: string}
+            - type: array
+              maxItems: 100
+              items:
+                oneOf:
+                  - {type: string}
+                  - {$ref: '#/components/schemas/UrlFields'}
+    UrlFields:
+      type: object
+      description: >
+        One URL as fields, named after the tokens and arguments `/details` lists for its service. Aliases (such as `to`)
+        are folded in (here into `targets`), key/value options are maps (`headers`, `params`, `payload`) and empty values
+        are left out. A name the service does not list makes the entry invalid.
+      required: [schema]
+      properties:
+        schema: {type: string, description: 'The schema, such as `mailtos`'}
+      additionalProperties: true
+    Resolved:
+      type: object
+      required: [urls]
+      properties:
+        urls:
+          type: array
+          items:
+            type: object
+            required: [url, privacy_url, service, valid]
+            properties:
+              url: {type: string, description: 'The URL in full, secrets included; as sent when it does not load'}
+              privacy_url: {type: string, description: 'The URL with its secrets hidden; only its schema (`json://`) when it does not load'}
+              fields:
+                $ref: '#/components/schemas/UrlFields'
+                description: The URL as fields; sending them back gives the same URL. When it does not load, what could be read.
+              privacy_fields:
+                $ref: '#/components/schemas/UrlFields'
+                description: The same fields with every one `/details` marks private hidden; given with `fields`
+              service: {type: [string, 'null'], description: The service's name; `null` when it does not load}
+              id: {type: [string, 'null'], description: The ID `/json/urls` gives the same URL; only when it loads}
+              valid: {type: boolean}
+              error: {type: string, description: Why it does not load}
+              missing:
+                type: array
+                items: {type: string}
+                description: >
+                  The required fields still empty, named as `/details` names them (such as `targets`). A URL may load and
+                  still miss one. Left out when the server's Apprise is too old to tell.
+    ReminderUnit:
+      type: string
+      enum: [seconds, minutes, hours, days, weeks, months, years]
+    ReminderWhen:
+      type: object
+      description: >
+        Exactly one of `at`, `cron` and `holiday`. A new reminder may hold only `tz`, or no `when`, to be sent once at
+        `start`, else at the next full hour more than 15 minutes away. `every` with `at` repeats from that time; without
+        `at`, from `start`, else from the start of the minute it is saved in. Dates and times are `YYYY-MM-DD` with an
+        optional `hh`, `hh:mm` or `hh:mm:ss` (midnight when left out), returned as `YYYY-MM-DDThh:mm:ss`. A time the
+        clocks skip is the time they jumped to (02:30 is 03:30), and a time they repeat is the first one. A reminder
+        that repeats daily or less often, or a `cron` whose hour is not `*`, keeps to this rule each time; one by
+        seconds, minutes or hours, or a `cron` with `*` for the hour, follows real time.
+      properties:
+        tz: {type: string, description: 'An IANA zone; the configuration''s `asset: timezone`, else the server''s, by default'}
+        at: {type: string, description: 'One local date and time, such as `2026-12-25 09:00`'}
+        cron: {type: string, maxLength: 255, description: 'A repeating dateblock cron, such as `0 0 9 * * Mon-Fri`'}
+        isc: {type: boolean, description: Read `cron` as a 5-field crontab entry}
+        holiday: {$ref: '#/components/schemas/ReminderHoliday'}
+        every: {$ref: '#/components/schemas/ReminderEvery'}
+        drift:
+          type: integer
+          minimum: -2147483647
+          maximum: 2147483647
+          default: 0
+          description: Seconds added to every time (90 sends a 09:00 reminder at 09:01:30); left out when 0
+    ReminderEvery:
+      type: object
+      description: 'Repeats from `at`: `{"unit": "weeks", "interval": 2, "days": ["Mon", "Wed"]}` is Monday and Wednesday every second week.'
+      required: [unit]
+      properties:
+        unit: {$ref: '#/components/schemas/ReminderUnit'}
+        interval:
+          type: integer
+          minimum: 1
+          maximum: 999
+          default: 1
+          description: >
+            How many units apart. Everyone but the administrator is held to `APPRISE_REMINDER_USER_MIN_INTERVAL` seconds
+            or more, unless the reminder already repeated more often.
+        months: {type: array, items: {type: integer, minimum: 1, maximum: 12}, description: Only in these months; not with `years`}
+        days:
+          type: array
+          items: {type: string, enum: [Sun, Mon, Tue, Wed, Thu, Fri, Sat]}
+          description: Only on these weekdays; not with `months` or `years`. Weeks without days repeat on the start's weekday.
+    ReminderHoliday:
+      type: object
+      description: >
+        A public holiday, sent every year it falls, at the time of day of `start` (midnight without one), from the
+        year of `start` on.
+      required: [country, name]
+      properties:
+        country: {type: string, description: 'A country code from `/reminder/{key}/holidays`, such as `CA`'}
+        region: {type: string, description: 'A region code of that country, such as `ON`; the whole country without one'}
+        name: {type: string, description: 'A holiday `name` from `/reminder/{key}/holidays`, such as `Christmas Day`'}
+    TagExpression:
+      description: >
+        As on `/notify`: a list means any of its entries, and an entry that is itself a list needs all of its tags. At
+        most 1000 characters once joined.
+      oneOf:
+        - {type: string}
+        - type: array
+          items:
+            oneOf:
+              - {type: string}
+              - {type: array, items: {type: string}}
+    ReminderFields:
+      type: object
+      description: >
+        Every field a caller may set. Only `body` (or an attachment) is needed to add a reminder, and a replacement also
+        needs `when`. Any other field may be left out or `null` for its default; an empty list counts as left out. A
+        `PATCH` sends only what it changes. `tags` is `tag`; `attachment` and `attachments` are `attach`.
+      properties:
+        name: {type: string, maxLength: 100, description: 'A label; the title, else the first line of the body, by default'}
+        enabled: {type: boolean, default: true}
+        last:
+          description: >
+            How the latest send went; `null` before the first. On a change, `null` clears it, and the result as listed
+            clears it only while it is still the latest (a newer one is a `400` and stays).
+          oneOf:
+            - {type: 'null'}
+            - {$ref: '#/components/schemas/ReminderLast'}
+        title: {type: string, maxLength: 250}
+        body: {type: string, maxLength: 32768, description: Required unless attachments are sent}
+        type: {$ref: '#/components/schemas/NotificationType'}
+        format: {$ref: '#/components/schemas/NotificationFormat'}
+        tag:
+          description: '`null` for none'
+          oneOf:
+            - {type: 'null'}
+            - {$ref: '#/components/schemas/TagExpression'}
+        tags:
+          oneOf:
+            - {type: 'null'}
+            - {$ref: '#/components/schemas/TagExpression'}
+        urls:
+          description: >
+            Apprise URLs to send to, as on `/notify`, every one of them. With no `tag` key they are sent to alone; with a
+            `tag`, the configuration's URLs it picks too; with `tag` `null` or empty, the configuration's untagged ones
+            (the tag is saved as `""`). Each must load, at most `APPRISE_REMINDER_URLS_MAX` (`reminder_urls_max` in
+            `/status`). New ones are refused when stateless mode is off; ones already held stay and are sent to, but not
+            while `APPRISE_REMINDER_URLS_MAX` is 0. A reminder that would reach no service is refused, and one that sends
+            only to its own URLs needs no stored configuration. `@<id>` keeps a URL the reminder holds by its ID (from
+            `url_ids`); a new reminder may name so any URL this configuration's reminders hold.
+          oneOf:
+            - {type: 'null'}
+            - {$ref: '#/components/schemas/Strings'}
+        template:
+          type: [object, 'null']
+          maxProperties: 256
+          additionalProperties:
+            oneOf:
+              - {type: string, maxLength: 1024}
+              - {type: number}
+              - {type: boolean}
+          description: >
+            Values for the configuration's template names, checked as on `/notify`, names in any case. Blank values are
+            left out, so the configuration's defaults apply.
+        when: {$ref: '#/components/schemas/ReminderWhen'}
+        start:
+          type: [string, 'null']
+          description: >
+            A local date and time; a repeating reminder's own times start from it, before drift. A holiday takes only
+            its year and time of day (or just `hh:mm`, `hh:mm:ss`), in the reminder's zone.
+        until:
+          type: [string, 'null']
+          description: >
+            A local date and time after which nothing more is sent; one before the start is refused. A reminder past its
+            `until`, or past its one-off time, is saved with `next` `null` and never sent.
+        count: {type: [integer, 'null'], minimum: 1, maximum: 1000000, description: 'Stop after this many times, those skipped as late and failed included'}
+        skip:
+          type: array
+          items: {type: integer, maximum: 253402300799}
+          description: >
+            UNIX times a repeating reminder is not sent at. Past ones are dropped; those a one-off stands in for always
+            stay. At most 200, not counting those.
+        series: {type: string, description: 'Only when adding a one-off, the ID of the repeating reminder it stands in for at `occurrence`'}
+        occurrence: {type: integer, description: 'With `series`, the UNIX time it replaces (added to that reminder''s `skip`)'}
+        attach:
+          type: array
+          description: >
+            As on `/notify`: web addresses (checked when saved, downloaded at each send) and inline files.
+            `{"file": "<name>"}` keeps a stored file the reminder has. Uploaded files are added to these.
+          items:
+            oneOf:
+              - {type: string}
+              - {type: object, additionalProperties: true}
+        attachment: {type: array, items: {}}
+        attachments: {type: array, items: {}}
+    NewReminder:
+      allOf:
+        - {$ref: '#/components/schemas/ReminderFields'}
+        - type: object
+          properties:
+            id:
+              type: string
+              pattern: '^[0-9a-f]{32}$'
+              description: The new reminder's ID; adding again with one already saved answers with that reminder unchanged
+    WholeReminder:
+      allOf:
+        - {$ref: '#/components/schemas/ReminderFields'}
+        - {type: object, required: [when]}
+    ReminderMultipart:
+      type: object
+      description: The fields as a JSON `reminder` part and files as `attach` parts, or the fields of a form.
+      properties:
+        reminder: {type: string, contentMediaType: application/json}
+        attach: {type: array, items: {type: string, contentMediaType: application/octet-stream}}
+      additionalProperties: {type: string}
+    ReminderForm:
+      type: object
+      description: >
+        A reminder as form fields; a blank field counts as left out. The schedule is sent as the query of
+        `/reminder/{key}/preview` (`at`, `every`, `interval`, `months`, `days`, `cron`, `isc`, `holiday`, `country`,
+        `region`, `tz`, `drift`). `urls` and `attach` may repeat, and `template[NAME]` fields are template values.
+      properties:
+        id: {type: string, pattern: '^[0-9a-f]{32}$'}
+        name: {type: string}
+        enabled: {type: string}
+        title: {type: string}
+        body: {type: string}
+        type: {type: string}
+        format: {type: string}
+        tag: {type: string}
+        tags: {type: string}
+        urls: {type: array, items: {type: string}}
+        attach: {type: array, items: {type: string}}
+        template: {type: object, additionalProperties: {type: string}}
+        tz: {type: string}
+        at: {type: string}
+        every: {type: string}
+        interval: {type: string}
+        months: {type: string}
+        days: {type: string}
+        cron: {type: string}
+        isc: {type: string}
+        holiday: {type: string}
+        country: {type: string}
+        region: {type: string}
+        drift: {type: string}
+        start: {type: string}
+        until: {type: string}
+        count: {type: string}
+      additionalProperties: {type: string}
+    ReminderAttachment:
+      type: object
+      description: A stored file (`file`, `filename`, `size`) or a web address (`url`, `filename`)
+      properties:
+        file: {type: string, description: The SHA-256 of its content}
+        url: {type: string}
+        filename: {type: string}
+        size: {type: integer}
+    ReminderLast:
+      type: object
+      description: How the latest send went
+      properties:
+        at: {type: integer, description: 'When it finished, or when the scheduler skipped (`late`) or paused (`idle`) it'}
+        due: {type: integer, description: When it was due; left out by older results}
+        ok: {type: boolean}
+        reason:
+          type: string
+          enum: [late, idle, urls, config, attach, error]
+          description: >
+            Why it was not sent: overdue by more than `APPRISE_REMINDER_GRACE`, paused after
+            `APPRISE_REMINDER_IDLE_DAYS` without use, its own URLs no longer allowed by `APPRISE_REMINDER_URLS_MAX`, its
+            configuration not found, its attachments unusable, or Apprise could not send it at all. A send some
+            services refused has none.
+    Reminder:
+      allOf:
+        - {$ref: '#/components/schemas/WholeReminder'}
+        - type: object
+          required: [id]
+          properties:
+            id: {type: string, pattern: '^[0-9a-f]{32}$'}
+            owner: {type: string, enum: [admin, user], description: Who added it; `user` is the configuration's own login}
+            url_ids:
+              type: array
+              items: {type: string}
+              description: One ID per entry of `urls`, as `/json/urls` gives it; only when it holds URLs
+            runs: {type: integer, description: How many times it has been due}
+            next: {type: [integer, 'null'], description: When it is next due (UNIX time); `null` when nothing is left}
+            attach: {type: array, items: {$ref: '#/components/schemas/ReminderAttachment'}}
+            occurrences:
+              type: array
+              items: {type: integer}
+              description: Only with `start` and `end`, the UNIX times it is due in that window from now on (at most 200)
+            created: {type: integer}
+            updated: {type: integer}
+    ReminderResponse:
+      type: object
+      required: [reminder]
+      properties:
+        reminder: {$ref: '#/components/schemas/Reminder'}
+    ReminderList:
+      type: object
+      required: [reminders]
+      properties:
+        reminders: {type: array, items: {$ref: '#/components/schemas/Reminder'}}
+    KeyedReminderList:
+      type: object
+      required: [reminders]
+      properties:
+        reminders:
+          type: array
+          items:
+            allOf:
+              - {$ref: '#/components/schemas/Reminder'}
+              - {type: object, required: [key], properties: {key: {type: string}}}
+    ReminderPreview:
+      type: object
+      required: [next]
+      properties:
+        next: {type: array, items: {type: integer}, description: UNIX times}
+    Holidays:
+      oneOf:
+        - type: object
+          required: [countries]
+          properties:
+            countries:
+              type: array
+              items:
+                type: object
+                properties:
+                  code: {type: string}
+                  regions:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        code: {type: string}
+                        name: {type: [string, 'null']}
+        - type: object
+          required: [holidays]
+          properties:
+            holidays:
+              type: array
+              items:
+                type: object
+                properties:
+                  date: {type: string, format: date}
+                  name: {type: string}
+                  label: {type: string}
+    ReminderLimits:
+      type: object
+      properties:
+        reminders: {type: integer, description: The most reminders this configuration may hold}
+        reminders_used: {type: integer}
+        attach_size:
+          type: integer
+          description: >
+            Bytes of stored attachments allowed in all; 0 turns attachments off, web addresses included. Files the
+            administrator adds count too, so the use may be above it.
+        attach_used: {type: integer, description: 'Bytes used, a file several reminders share counted once'}
+        custom:
+          type: array
+          items: {type: string, enum: [reminders, attach_size]}
+          description: The limits the administrator set; the others are the server's defaults
+    ReminderRules:
+      type: object
+      description: The rules a reminder must follow, so an app can check one before saving it
+      properties:
+        min_interval: {type: integer, description: The fewest seconds apart the caller may repeat; 0 is no limit}
+        drift_min: {type: integer}
+        drift_max: {type: integer}
+        holiday_last_year: {type: integer, description: The last year a holiday can be looked up}
+        timezone: {type: string, description: The zone of a reminder that names none}
+        preview_max: {type: integer, description: The most times one preview lists}
+        urls_max: {type: integer, description: The most `urls` a reminder may hold; 0 when it may be given none}
+    ReminderLimitsState:
+      type: object
+      required: [limits, rules]
+      properties:
+        limits: {$ref: '#/components/schemas/ReminderLimits'}
+        rules: {$ref: '#/components/schemas/ReminderRules'}
+    ReminderLimitsSaved:
+      type: object
+      required: [limits]
+      properties:
+        limits: {$ref: '#/components/schemas/ReminderLimits'}
+    SetReminderLimits:
+      type: object
+      properties:
+        reminders: {type: [integer, 'null'], minimum: 1}
+        attach_size: {type: [integer, 'null'], minimum: 0}
+    ReminderDiagnosticsResponse:
+      type: object
+      required: [diagnostics]
+      properties:
+        diagnostics: {$ref: '#/components/schemas/ReminderDiagnostics'}
+    ReminderDiagnostics:
+      type: object
+      description: Every time is ISO 8601 in UTC, such as `2026-11-17T14:00:00+00:00`.
+      required: [format, copied, server, config, versions, reminder, upcoming]
+      properties:
+        format: {type: integer, description: The layout's version}
+        copied: {type: string, format: date-time, description: When these were gathered; every time is worked out again from it}
+        server:
+          type: object
+          properties:
+            time: {type: string, format: date-time, description: 'The copy time on the server''s own clock, with its offset'}
+            tz: {type: string}
+            scheduler_running: {type: boolean}
+            grace: {type: integer, description: '`APPRISE_REMINDER_GRACE`'}
+            idle_days: {type: integer, description: '`APPRISE_REMINDER_IDLE_DAYS`'}
+            workers: {type: integer, description: '`APPRISE_REMINDER_WORKERS`'}
+            urls_allowed: {type: boolean}
+            attach_allowed: {type: boolean}
+            auth_required: {type: boolean}
+        config:
+          type: object
+          properties:
+            saved: {type: [boolean, 'null'], description: Whether a configuration is saved; `null` when that could not be told}
+            access: {type: [string, 'null'], description: 'Its access mode, `unreadable`, or `null` without one'}
+            last_used: {type: [string, 'null'], format: date-time}
+        versions:
+          type: object
+          description: apprise-api, apprise, dateblock, holidays, python and tzdata (`null` when unknown)
+          additionalProperties: {type: [string, 'null']}
+        reminder:
+          type: object
+          additionalProperties: true
+          description: >
+            The reminder as saved, without title and body, its URLs' secrets hidden. With `privacy`, `name` and a set
+            `tag` read `(redacted)`, each URL keeps only its scheme, and each attachment only its `size` or scheme.
+        upcoming:
+          type: [array, 'null']
+          items: {type: string, format: date-time}
+          description: The next 5 times it is due; `null` when they cannot be worked out
+
+  responses:
+    Error:
+      description: Why the request failed
+      content:
+        text/plain: {schema: {type: string}}
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    Unauthorized:
+      description: Credentials are missing or wrong
+      headers:
+        WWW-Authenticate: {required: true, schema: {type: string}}
+      content:
+        text/plain: {schema: {type: string}}
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    Busy:
+      description: Too many requests in progress, or too many live streams
+      headers:
+        Retry-After: {required: true, schema: {type: integer}}
+      content:
+        text/plain: {schema: {type: string}}
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    LoginRedirect:
+      description: A browser without the login this needs goes to `/login`
+      headers:
+        Location: {required: true, schema: {type: string}}
+    HtmlOff:
+      description: '`APPRISE_API_ONLY` turns the web UI off'
+      content:
+        text/plain: {schema: {type: string}}
+        text/html: {schema: {type: string}}
+    ReminderForbidden:
+      description: >
+        The administrator may use reminders unless the configuration is `disabled`, the configuration's own login only
+        while it is `user` (as `/status` reports in `reminders_enabled`)
+      content:
+        text/plain: {schema: {type: string}}
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    ReminderSaved:
+      description: The saved reminder, with its `id` and `next` time
+      headers:
+        X-Apprise-Reminder-ID: {description: The reminder's ID, schema: {type: string}}
+      content:
+        text/plain: {schema: {type: string}}
+        application/json: {schema: {$ref: '#/components/schemas/ReminderResponse'}}
+    Health:
+      description: '`OK`, or the problems found'
+      content:
+        text/plain: {schema: {type: string}}
+        application/json: {schema: {$ref: '#/components/schemas/Health'}}
+    Saved:
+      description: Saved
+      headers:
+        X-Apprise-Config-Created: {description: When the configuration was first saved, schema: {type: string}}
+        X-Apprise-Config-MTime: {description: When it was last saved, schema: {type: string}}
+        X-Apprise-Timezone: {description: 'The zone of the two above: the configuration''s `asset: timezone`, else the server''s', schema: {type: string}}
+      content:
+        text/plain: {schema: {type: string}}
+        application/json: {schema: {$ref: '#/components/schemas/Changed'}}
+    Changed:
+      description: Done
+      content:
+        text/plain: {schema: {type: string}}
+        application/json: {schema: {$ref: '#/components/schemas/Changed'}}

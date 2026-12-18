@@ -20,7 +20,7 @@ This file is intentionally concise and focuses on contribution expectations and 
   ```bash
   tox -e lint
   ```
-  This also validates the OpenAPI spec (`swagger.yaml`) and checks Django
+  This also validates the OpenAPI spec (`openapi.yaml`) and checks Django
   templates. If it reports issues, auto-fix with:
   ```bash
   tox -e format
@@ -103,12 +103,12 @@ Notes:
 
 ### Workflow C: Standalone Swagger UI (OpenAPI)
 
-Apprise API includes an OpenAPI 3 specification in `swagger.yaml`.
+Apprise API includes an OpenAPI 3 specification in `openapi.yaml`.
 
 For local development you can bring up a standalone Swagger UI that reads the checked-in spec file:
 
 ```bash
-docker compose -f docker-compose.swagger.yml up -d
+docker compose -f docker-compose.openapi.yml up -d
 # browse: http://localhost:8001
 ```
 
@@ -121,7 +121,7 @@ docker compose -f docker-compose.swagger.yml up -d
 - Ruff lint check (`ruff check`)
 - Ruff style check (`ruff format --check`)
 - djlint for Django template linting
-- OpenAPI validation for `swagger.yaml`
+- OpenAPI validation for `openapi.yaml`
 
 ```bash
 tox -e lint
@@ -221,7 +221,7 @@ Only missing or outdated catalogs are compiled, so starts stay fast.
 The API release version is defined once in `apprise_api/core/version.py`.
 Update `__version__` there when preparing a release. Python package metadata,
 the web UI, webhook user agents, and the TerraMaster package builder all use
-that value. The `info.version` in `swagger.yaml` must be updated to match
+that value. The `info.version` in `openapi.yaml` must be updated to match
 (a test checks this).
 
 Keep the module free of imports: Docker and native source installs copy or
