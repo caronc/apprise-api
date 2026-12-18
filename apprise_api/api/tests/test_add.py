@@ -37,6 +37,7 @@ from django.test import SimpleTestCase
 from django.test.utils import override_settings
 from django.urls import resolve
 
+from .. import views
 from ..auth import Authentication
 from ..forms import AUTO_DETECT_CONFIG_KEYWORD
 from ..utils import CONFIG_KEY_MAX_LENGTH, ConfigCache
@@ -749,6 +750,66 @@ class AddTests(SimpleTestCase):
             )
             assert response.status_code == 400, (fmt, config)
         assert "yahoo.ca" in ConfigCache.get(key)[0]
+
+        ConfigCache.clear(key)
+
+    @override_settings(TIME_ZONE="UTC")
+    def test_yaml_merge_keys_are_read(self):
+        """YAML using an ordinary merge key (<<) is saved and read with the merged values."""
+        config = "\n".join(
+            (
+                "defaults: &defaults",
+                "  timezone: Europe/Paris",
+                "asset:",
+                "  <<: *defaults",
+                "urls:",
+                "  - json://localhost",
+            )
+        )
+
+        key = "test_save_yaml_merge_key"
+        response = self.client.post(
+            "/add/{}".format(key),
+            data=json.dumps({"format": ConfigFormat.YAML.value, "config": config}),
+            content_type="application/json",
+        )
+        assert response.status_code == 200
+        assert ConfigCache.get(key)[0] == config
+
+        assert views._config_timezone(config, ConfigFormat.YAML.value) == "Europe/Paris"
+
+        ConfigCache.clear(key)
+
+    @override_settings(TIME_ZONE="UTC")
+    def test_yaml_merge_chain_is_refused(self):
+        """YAML whose merge keys (<<) loop or would copy millions of entries is refused.
+
+        - Saving it fails and keeps the old configuration
+        - A copy already on disk reads as setting no timezone
+        """
+        lines = ["l0: &l0 {a: 1}"]
+        for i in range(1, 300):
+            lines.append("l{0}: &l{0} {{<<: [*l{1}, *l{1}]}}".format(i, i - 1))
+        lines.append("urls:\n  - json://localhost")
+
+        key = "test_save_yaml_merge_chain"
+        response = self.client.post("/add/{}".format(key), {"urls": "mailto://user:pass@yahoo.ca"})
+        assert response.status_code == 200
+
+        for config in (
+            "\n".join(lines),
+            # A mapping that merges itself
+            "asset: &asset {timezone: Europe/Paris, <<: *asset}\nurls:\n  - json://localhost",
+        ):
+            response = self.client.post(
+                "/add/{}".format(key),
+                data=json.dumps({"format": ConfigFormat.YAML.value, "config": config}),
+                content_type="application/json",
+            )
+            assert response.status_code == 400, config
+            assert "yahoo.ca" in ConfigCache.get(key)[0]
+
+            assert views._config_timezone(config, ConfigFormat.YAML.value) == "UTC"
 
         ConfigCache.clear(key)
 
