@@ -46,7 +46,9 @@ from zoneinfo import ZoneInfo
 import apprise
 from apprise.attachment.http import AttachHTTP
 from apprise.config.base import ConfigBase
+from apprise.exception import AppriseInvalidData
 from apprise.fields import fields_to_url, hide_fields, parse_fields
+from apprise.utils import yaml as apprise_yaml
 from apprise.utils.parse import parse_urls
 from core.middleware.locale import supported_language
 from core.utils import parse_bool, parse_log_level
@@ -2225,7 +2227,13 @@ def is_yaml_refused(content, asset):
     Empty files and unusable individual URLs remain valid.
     """
     try:
-        document = yaml.safe_load(content)
+        # Read the way Apprise does; merge keys (<<) that loop or copy too
+        # much are refused before PyYAML builds anything
+        document = apprise_yaml.safe_load(content)
+
+    except AppriseInvalidData:
+        # Its merge keys (<<) loop or copy too much
+        return True
 
     except _YAML_LOAD_ERRORS:
         # PyYAML cannot read it, or runs out of stack on very deeply nested
@@ -2265,7 +2273,10 @@ def find_config_timezone(content: str | None, config_format: str | None) -> str:
 
     try:
         # Text YAML cannot read is treated as setting no timezone.
-        document = yaml.safe_load(content)
+        document = apprise_yaml.safe_load(content)
+    except AppriseInvalidData:
+        # Merge keys (<<) that loop or copy too much are refused the same way.
+        return settings.TIME_ZONE
     except _YAML_LOAD_ERRORS:
         return settings.TIME_ZONE
 
