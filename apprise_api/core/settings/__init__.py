@@ -30,7 +30,15 @@ import stat
 import tempfile
 
 import apprise
-from core.settings.env import env_asset, env_bool, env_choice, env_int, env_optional_bool
+from core.settings.env import (
+    env_asset,
+    env_bool,
+    env_choice,
+    env_int,
+    env_optional_bool,
+    env_paths,
+    env_renamed,
+)
 from core.themes import SiteTheme
 from core.utils import parse_log_level
 from core.version import __version__
@@ -381,16 +389,20 @@ APPRISE_ATTACH_SIZE = env_int("APPRISE_ATTACH_SIZE", 200) * 1048576
 #     reached via DNS or alternate IP encodings, not just literal matches.
 #     It also blocks ordinary LAN devices (e.g. 192.168.*), so it's opt-in,
 #     not part of the default below. Add it to your own
-#     APPRISE_ATTACH_REJECT_URL for that hardening.
-APPRISE_ATTACH_DENY_URLS = os.environ.get("APPRISE_ATTACH_REJECT_URL", "127.0.* localhost*").lower()
+#     APPRISE_REJECT_URLS for that hardening.
+#
+# Deprecated: APPRISE_ATTACH_REJECT_URL and APPRISE_ATTACH_ALLOW_URL are the
+# old names; once they are no longer read, use env() here and below and
+# remove env_renamed().
+APPRISE_REJECT_URLS = env_renamed("APPRISE_REJECT_URLS", "APPRISE_ATTACH_REJECT_URL", "127.0.* localhost*").lower()
 
 # The Allow list which is processed after the Deny list above
-APPRISE_ATTACH_ALLOW_URLS = os.environ.get("APPRISE_ATTACH_ALLOW_URL", "*").lower()
+APPRISE_ALLOW_URLS = env_renamed("APPRISE_ALLOW_URLS", "APPRISE_ATTACH_ALLOW_URL", "*").lower()
 
 # Let the attachment preview (/attach) download from the local network
 # (loopback, private, link-local and other non-public addresses). It is off
 # by default, so a preview can't be used to read devices behind the server.
-# Sends still follow the allow and deny lists above.
+# Sends still follow APPRISE_ALLOW_URLS and APPRISE_REJECT_URLS.
 APPRISE_ATTACH_PREVIEW_INTERNAL = env_bool("APPRISE_ATTACH_PREVIEW_INTERNAL")
 
 
@@ -631,6 +643,16 @@ APPRISE_RECURSION_MAX = env_int("APPRISE_RECURSION_MAX", 1, minimum=0)
 # When disabled, template sections and environment values are ignored and
 # markers remain ordinary text.
 APPRISE_ALLOW_TEMPLATES = env_bool("APPRISE_ALLOW_TEMPLATES", True)
+
+# Folders on this server whose files notification URLs (template=, keyfile=,
+# pgp_key=) and saved configuration include lines may read. Separate entries
+# with commas (a space inside a folder name is kept); * allows every folder.
+# Empty (the default) allows no local files at all. Attachments uploaded to
+# the server are not affected.
+APPRISE_ALLOW_PATHS = env_paths("APPRISE_ALLOW_PATHS")
+
+# Folders inside the allowed ones whose files are still refused
+APPRISE_REJECT_PATHS = env_paths("APPRISE_REJECT_PATHS", reject=True)
 
 # Provided optional plugin paths to scan for custom schema definitions
 APPRISE_PLUGIN_PATHS = os.environ.get("APPRISE_PLUGIN_PATHS", os.path.join(BASE_DIR, "var", "plugin")).split(",")

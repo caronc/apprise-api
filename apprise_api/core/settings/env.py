@@ -31,13 +31,31 @@ import codecs
 from collections.abc import Sequence
 from enum import Enum
 import json
+import logging
 import os
 from typing import Any, get_args, get_origin, get_type_hints
 
 import apprise
+from apprise.exception import AppriseImproperlyConfigured
 from apprise.utils.parse import parse_bool as apprise_parse_bool
+from apprise.utils.pathfilter import ApprisePathFilter
 from core.utils import parse_bool
 from django.core.exceptions import ImproperlyConfigured
+
+
+def env_renamed(name: str, old_name: str, default: str) -> str:
+    """Read ``name``, falling back to the name it used to have.
+
+    - The old name still works, but logs a warning saying to use the new one.
+    - The new name wins when both are set.
+    """
+    # Deprecated: only the old APPRISE_ATTACH_* names use this; remove it once
+    # they are no longer read
+    if name not in os.environ and old_name in os.environ:
+        logging.warning("%s is deprecated; use %s instead.", old_name, name)
+        return os.environ[old_name]
+
+    return os.environ.get(name, default)
 
 
 def env_bool(name, default=False):
@@ -96,6 +114,26 @@ def env_choice(name, default, choices, *, first_character=False):
     raise ImproperlyConfigured(f"{name} must be one of: {expected}.")
 
 
+def env_paths(name: str, reject: bool = False) -> str:
+    """Read a list of folders, stopping startup if one is plainly broken.
+
+    - Entries are separated by commas; a space only separates two folders,
+      so a folder name may hold spaces. ``*`` means every folder.
+    - A ``*`` inside a folder matches any one name, as in ``/home/*/apprise``.
+    - A folder that can't be used (such as a relative one) is skipped with a warning.
+    - ``reject`` checks the list as a reject list, which may also hold plain names such as ``.git``.
+    """
+    value = os.environ.get(name, "")
+    try:
+        # Check the rules now rather than on every request
+        ApprisePathFilter.parse_rules(value, reject=reject)
+
+    except AppriseImproperlyConfigured as e:
+        raise ImproperlyConfigured(f"{name}: {e}") from None
+
+    return value
+
+
 # Every variable starting with this sets one AppriseAsset option.
 ASSET_PREFIX = "APPRISE_ASSET_"
 
@@ -104,6 +142,17 @@ ASSET_PREFIX = "APPRISE_ASSET_"
 ASSET_HINTS = {
     "interpret_emojis": bool | None,
     "body_format": apprise.NotifyFormat | None,
+}
+
+
+# Asset options the server sets from a dedicated variable of its own. Every
+# attachment check reads that variable, so a second way to set them could
+# make downloads and file access follow different rules.
+ASSET_DEDICATED = {
+    "allow_url": "APPRISE_ALLOW_URLS",
+    "reject_url": "APPRISE_REJECT_URLS",
+    "allow_path": "APPRISE_ALLOW_PATHS",
+    "reject_path": "APPRISE_REJECT_PATHS",
 }
 
 
@@ -179,6 +228,12 @@ def env_asset() -> dict[str, Any]:
             # These carry per-request values, such as the recursion count
             # that stops notification loops.
             raise ImproperlyConfigured(f"{name} is not a valid Apprise asset setting: {key} is internal.")
+
+        if key in ASSET_DEDICATED:
+            # The server's own setting is used, so the two can never disagree.
+            raise ImproperlyConfigured(
+                f"{name} is not a valid Apprise asset setting: use {ASSET_DEDICATED[key]} instead."
+            )
 
         if callable(getattr(apprise.AppriseAsset, key, None)):
             # Apprise would replace one of its own functions with the text.

@@ -25,6 +25,7 @@ import json
 from unittest import mock
 
 import apprise
+from apprise.utils.pathfilter import PathRuleKind
 from django.core.exceptions import RequestDataTooBig
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.http import UnreadablePostError
@@ -727,6 +728,39 @@ class StatelessNotifyTests(SimpleTestCase):
         response = self.client.post("/notify", form.cleaned_data, **headers)
         assert response.status_code == 400
         assert mock_notify.call_count == 0
+
+    @mock.patch("apprise.Apprise.notify", autospec=True)
+    def test_notify_urls_may_not_name_server_files(self, mock_notify):
+        """A caller's URLs can not name files on this server, such as a template."""
+        mock_notify.return_value = notify_result(True)
+
+        response = self.client.post("/notify", {"urls": "json://localhost", "body": "test"})
+        assert response.status_code == 200
+
+        # The Apprise object the notification was sent through allows no folder
+        assert mock_notify.call_args[0][0].asset.path_filter.allow_rules == ()
+
+    @override_settings(APPRISE_STATELESS_URLS="json://localhost")
+    @mock.patch("apprise.Apprise.notify", autospec=True)
+    def test_notify_default_urls_may_name_server_files(self, mock_notify):
+        """URLs the administrator defined may still name files on this server."""
+        mock_notify.return_value = notify_result(True)
+
+        response = self.client.post("/notify", {"body": "test"})
+        assert response.status_code == 200
+
+        # Any folder is allowed for them, even with APPRISE_ALLOW_PATHS empty
+        assert mock_notify.call_args[0][0].asset.path_filter.allow_rules == ((None, PathRuleKind.ANY),)
+
+    @override_settings(APPRISE_ALLOW_PATHS="*")
+    @mock.patch("apprise.Apprise.notify", autospec=True)
+    def test_notify_urls_may_name_server_files_when_allowed(self, mock_notify):
+        """APPRISE_ALLOW_PATHS lets a caller's URLs name files on this server."""
+        mock_notify.return_value = notify_result(True)
+
+        response = self.client.post("/notify", {"urls": "json://localhost", "body": "test"})
+        assert response.status_code == 200
+        assert mock_notify.call_args[0][0].asset.path_filter.allow_rules == ((None, PathRuleKind.ANY),)
 
     @override_settings(APPRISE_STATELESS_URLS="mailto://user:pass@localhost")
     @mock.patch("apprise.Apprise.notify")

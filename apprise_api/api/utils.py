@@ -52,14 +52,15 @@ from apprise.exception import AppriseTemplateError
 
 # Shared with Apprise on purpose so both projects apply the same destination
 # checks; see the module notes in apprise/utils/http.py.
-from apprise.utils.http import HTTPPolicy, HTTPPolicySession
-from apprise.utils.parse import GET_SCHEMA_RE
+from apprise.utils.http import HTTPPolicySession
+from apprise.utils.parse import GET_SCHEMA_RE, parse_paths
 from apprise.utils.template import (
     TEMPLATE_NAME_PATTERN,
     TEMPLATE_NAME_RE,
     normalize_name,
     validate_value,
 )
+from apprise.utils.urlfilter import AppriseURLFilter
 from django.conf import settings
 from django.contrib.auth.hashers import make_password
 from django.http import HttpRequest
@@ -73,7 +74,6 @@ from .exceptions import (
 )
 from .schedule import SCHEDULE_ERRORS, next_run
 from .scheduler_wait import STOP_SIGNALS, stamp_time
-from .urlfilter import AppriseURLFilter
 
 # Get an instance of a logger
 logger = logging.getLogger("django")
@@ -195,7 +195,7 @@ N_MGR = apprise.manager_plugins.NotificationManager()
 N_MGR.evict_on_disable = True
 
 # Prepare our Attachment URL Filter
-ATTACH_URL_FILTER = AppriseURLFilter(settings.APPRISE_ATTACH_ALLOW_URLS, settings.APPRISE_ATTACH_DENY_URLS)
+ATTACH_URL_FILTER = AppriseURLFilter(settings.APPRISE_ALLOW_URLS, settings.APPRISE_REJECT_URLS)
 
 # The attachment preview uses the same rules, and also refuses the local
 # network unless APPRISE_ATTACH_PREVIEW_INTERNAL allows it. A deny list that
@@ -203,8 +203,9 @@ ATTACH_URL_FILTER = AppriseURLFilter(settings.APPRISE_ATTACH_ALLOW_URLS, setting
 ATTACH_PREVIEW_FILTER = (
     ATTACH_URL_FILTER
     if settings.APPRISE_ATTACH_PREVIEW_INTERNAL or ATTACH_URL_FILTER.blocks_internal
-    else AppriseURLFilter(settings.APPRISE_ATTACH_ALLOW_URLS, settings.APPRISE_ATTACH_DENY_URLS + " internal")
+    else AppriseURLFilter(settings.APPRISE_ALLOW_URLS, settings.APPRISE_REJECT_URLS + " internal")
 )
+
 
 # Keep each multipart read small while leaving enough room for efficient I/O.
 ATTACH_UPLOAD_CHUNK_SIZE = 64 * 1024
@@ -643,16 +644,7 @@ class HTTPAttachment(A_MGR["http"]):
         self._filename = effective_name
 
         # Bind both checks to one policy so they cannot drift independently.
-        url_filter = url_filter or ATTACH_URL_FILTER
-        self.http_session = HTTPPolicySession(
-            HTTPPolicy(
-                url_filter=lambda url: url_filter.is_allowed(
-                    url,
-                    resolve=False,
-                ),
-                address_filter=url_filter.is_address_allowed,
-            )
-        )
+        self.http_session = HTTPPolicySession((url_filter or ATTACH_URL_FILTER).policy)
         try:
             download_dir = _prepare_attachment_dir()
 
@@ -866,29 +858,27 @@ ATTACH_BLOCKED_HELP = "https://appriseit.com/api/deployment/#blocked-attachment-
 def preview_refusal(url: Any) -> dict[str, str] | None:
     """Return why the preview rules refuse a web address, or ``None``.
 
-    - ``reason``: ``"internal"`` when the address is on the local network, or
-      ``"rules"`` when the allow or deny list refuses it.
-    - ``setting``: the environment variable the administrator would change.
+    - ``reason``: ``"rules"`` when the allow or deny list refuses it, or
+      ``"internal"`` when its host is on the local network or can't be
+      found.
+    - ``setting``: for ``"internal"``, the environment variable the
+      administrator would change.
     - ``help``: where the documentation explains it.
-    - Anything else (not a web address, or a host that can't be found) is
-      left for the download to report.
+    - Anything that is not a web address is left for the download to report.
     """
     if not isinstance(url, str) or not ATTACH_HTTP_SCHEME.match(url):
         return None
 
-    # Which rule refuses it; the host is looked up to tell if it is local.
-    refusal = ATTACH_PREVIEW_FILTER.refusal(url)
-    if refusal == "internal":
-        # Turned off by the deny list itself, or only for previews.
-        setting = (
-            "APPRISE_ATTACH_REJECT_URL" if ATTACH_URL_FILTER.blocks_internal else "APPRISE_ATTACH_PREVIEW_INTERNAL"
-        )
-        return {"reason": "internal", "setting": setting, "help": ATTACH_BLOCKED_HELP}
+    # The allow and deny lists alone, without looking the host up
+    if not ATTACH_PREVIEW_FILTER.is_allowed(url, resolve=False):
+        # The help page explains both lists
+        return {"reason": "rules", "help": ATTACH_BLOCKED_HELP}
 
-    if refusal in {"deny", "allow"}:
-        # The deny list names it, or the allow list leaves it out.
-        setting = "APPRISE_ATTACH_REJECT_URL" if refusal == "deny" else "APPRISE_ATTACH_ALLOW_URL"
-        return {"reason": "rules", "setting": setting, "help": ATTACH_BLOCKED_HELP}
+    # Then the host is looked up to tell if it is on the local network
+    if not ATTACH_PREVIEW_FILTER.is_allowed(url):
+        # Turned off by the deny list itself, or only for previews.
+        setting = "APPRISE_REJECT_URLS" if ATTACH_URL_FILTER.blocks_internal else "APPRISE_ATTACH_PREVIEW_INTERNAL"
+        return {"reason": "internal", "setting": setting, "help": ATTACH_BLOCKED_HELP}
 
     return None
 
@@ -930,10 +920,6 @@ def build_http_attachment(
 
         # Report download failures through the API's attachment error.
         raise AppriseAPIImproperlyConfigured(f"Failed to retrieve attachment {no}")
-
-    # Accept only remote content, never a file read from the API server.
-    if attachment.location != apprise.ContentLocation.HOSTED:
-        raise AppriseAPIImproperlyConfigured(f"Denied attachment {no} (not a hosted resource)")
 
     return attachment
 
@@ -3315,6 +3301,29 @@ def new_asset(**kwargs: Any) -> apprise.AppriseAsset:
 
     - Options set with ``APPRISE_ASSET_<NAME>`` are applied last and win.
     """
+    # Downloads follow the same rules as /notify attachments
+    kwargs.setdefault("allow_url", settings.APPRISE_ALLOW_URLS)
+    kwargs.setdefault("reject_url", settings.APPRISE_REJECT_URLS)
+
+    # Files on this server only from the folders APPRISE_ALLOW_PATHS names
+    kwargs.setdefault("allow_path", settings.APPRISE_ALLOW_PATHS)
+
+    # This server's own folders are always refused, whatever the lists say.
+    # They hold every Config ID's saved configuration, stored keys and
+    # uploads, so one Config ID can never name another's files.  Plugins
+    # still use their own storage, which Apprise opens without these rules.
+    kwargs["reject_path"] = parse_paths(
+        kwargs.get("reject_path", settings.APPRISE_REJECT_PATHS),
+        [
+            os.path.abspath(folder)
+            for folder in (
+                settings.APPRISE_CONFIG_DIR,
+                settings.APPRISE_STORAGE_DIR,
+                settings.APPRISE_ATTACH_DIR,
+            )
+            if folder
+        ],
+    )
     return apprise.AppriseAsset(**(kwargs | settings.APPRISE_ASSET))
 
 
