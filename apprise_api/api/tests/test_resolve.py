@@ -23,6 +23,8 @@
 
 import base64
 from json import dumps, loads
+import os
+import tempfile
 from unittest import skipUnless
 from unittest.mock import patch
 
@@ -67,6 +69,16 @@ class ResolveTests(SimpleTestCase):
         return self.client.post(
             path or f"/resolve/{self.key}/", data=dumps({"urls": urls}), content_type="application/json", **kwargs
         )
+
+    def test_server_files_follow_the_send_rules(self):
+        """A URL naming a file on this server only resolves when a send would accept it."""
+        with tempfile.NamedTemporaryFile(suffix=".json") as template:
+            url = f"workflows://host:443/wf/sig/?template=file://{template.name}"
+            folder = os.path.dirname(template.name)
+            for allowed, expected in (("", False), ("/nonexistent-folder", False), (folder, True)):
+                with self.settings(APPRISE_ALLOW_PATHS=allowed):
+                    entry = loads(self.resolve([url]).content)["urls"][0]
+                self.assertEqual(entry["valid"], expected)
 
     def test_urls_come_back_in_full_and_hidden(self):
         """Each URL comes back in order, with its service, in full and with its secrets hidden."""

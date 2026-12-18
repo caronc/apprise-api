@@ -32,6 +32,8 @@ from tempfile import TemporaryDirectory
 from unittest import mock
 from unittest.mock import mock_open, patch
 
+from apprise.utils.pathfilter import PathRuleKind
+from apprise.utils.urlfilter import AppriseURLFilter
 from django.conf import settings
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import SimpleTestCase
@@ -44,7 +46,6 @@ from ..exceptions import (
     AppriseAPIImproperlyConfigured,
     AppriseAPIStorageError,
 )
-from ..urlfilter import AppriseURLFilter
 from ..utils import Attachment, HTTPAttachment, build_http_attachment, parse_attachments
 from .helpers import LocalFileFixtureMixin
 
@@ -585,10 +586,10 @@ class AttachmentTests(SimpleTestCase):
         assert isinstance(result, list)
         assert len(result) == 3
 
-        with override_settings(APPRISE_ATTACH_DENY_URLS="*"):
+        with override_settings(APPRISE_REJECT_URLS="*"):
             utils.ATTACH_URL_FILTER = AppriseURLFilter(
-                settings.APPRISE_ATTACH_ALLOW_URLS,
-                settings.APPRISE_ATTACH_DENY_URLS,
+                settings.APPRISE_ALLOW_URLS,
+                settings.APPRISE_REJECT_URLS,
             )
 
             # We will fail to parse our URL based attachment
@@ -597,8 +598,8 @@ class AttachmentTests(SimpleTestCase):
 
         # Reload our configuration to default values
         utils.ATTACH_URL_FILTER = AppriseURLFilter(
-            settings.APPRISE_ATTACH_ALLOW_URLS,
-            settings.APPRISE_ATTACH_DENY_URLS,
+            settings.APPRISE_ALLOW_URLS,
+            settings.APPRISE_REJECT_URLS,
         )
 
         # Garbage handling (integer, float, object, etc is invalid)
@@ -1485,14 +1486,86 @@ class LocalFileDisclosureTests(LocalFileFixtureMixin, SimpleTestCase):
         self.assertEqual(caught.exception.errno, errno.EIO)
         self.assertIs(caught.exception.__cause__, storage_error)
 
-    def test_rejects_non_hosted_http_attachment(self):
-        """Reject an attachment if its source is not classified as hosted."""
-        attachment = mock.MagicMock()
-        attachment.location = utils.apprise.ContentLocation.LOCAL
-        with (
-            patch.object(utils.ATTACH_URL_FILTER, "is_allowed", return_value=True),
-            patch.object(utils.A_MGR["http"], "parse_url", return_value={"host": "example.com"}),
-            patch.object(utils, "HTTPAttachment", return_value=attachment),
-            self.assertRaises(AppriseAPIImproperlyConfigured),
-        ):
-            build_http_attachment("https://example.com/file", 1, "attachment.001")
+    def test_uploads_attach_when_no_folder_is_allowed(self):
+        """Files stored for a caller still attach when no local folder is allowed."""
+        attachment = Attachment("upload.txt")
+        with open(attachment.path, "w") as stream:
+            stream.write("content")
+
+        closed = utils.apprise.AppriseAsset(allow_path="")
+        self.assertEqual(len(utils.apprise.AppriseAttachment([attachment], asset=closed)), 1)
+
+        # The local path rules only cover files named as text, so an upload
+        # attaches even when its folder is not one of them
+        with TemporaryDirectory() as tmpdir, self.settings(APPRISE_ALLOW_PATHS=tmpdir):
+            asset = utils.new_asset()
+        self.assertEqual(len(utils.apprise.AppriseAttachment([attachment], asset=asset)), 1)
+
+    def test_stored_configuration_follows_allowed_paths(self):
+        """Services from a stored configuration only name files on this server when allowed."""
+        for allowed, expected in (("", ()), (" , ", ()), ("*", ((None, PathRuleKind.ANY),))):
+            with self.settings(APPRISE_ALLOW_PATHS=allowed):
+                a_obj = utils.config_apprise("json://localhost", "text", utils.new_asset())
+
+            # Both the URLs and the configuration they came from follow the setting
+            self.assertEqual(a_obj.asset.path_filter.allow_rules, expected)
+            self.assertEqual(a_obj.services[0].asset.path_filter.allow_rules, expected)
+
+    def test_stored_configuration_includes_server_files_when_allowed(self):
+        """A stored configuration can only include a file from an allowed folder.
+
+        - No folders allowed, or a rejected folder, skips the include
+        - The folder holding the file lets it load
+        """
+        with TemporaryDirectory() as tmpdir:
+            path = join(tmpdir, "apprise.txt")
+            with open(path, "w") as stream:
+                stream.write("json://localhost\n")
+
+            for allowed, rejected, expected in (("", "", 0), (tmpdir, "", 1), ("*", tmpdir, 0)):
+                with self.settings(APPRISE_ALLOW_PATHS=allowed, APPRISE_REJECT_PATHS=rejected, APPRISE_RECURSION_MAX=1):
+                    a_obj = utils.config_apprise(f"include file://{path}", "text", utils.new_asset())
+                    self.assertEqual(len(a_obj), expected)
+
+    def test_server_folders_are_always_refused(self):
+        """This server's own folders can't be named, even when every folder is allowed.
+
+        - Saved configurations, persistent storage and uploads are refused
+        - Any other folder still loads
+        - A file handed over as an object, such as an upload, still attaches
+        """
+        with TemporaryDirectory() as tmpdir:
+            folders = {name: join(tmpdir, name) for name in ("config", "store", "attach", "shared")}
+            for folder in folders.values():
+                os.makedirs(folder)
+                with open(join(folder, "apprise.txt"), "w") as stream:
+                    stream.write("json://localhost\n")
+
+            with self.settings(
+                APPRISE_ALLOW_PATHS="*",
+                APPRISE_CONFIG_DIR=folders["config"],
+                APPRISE_STORAGE_DIR=folders["store"],
+                APPRISE_ATTACH_DIR=folders["attach"],
+                APPRISE_RECURSION_MAX=1,
+            ):
+                for name, expected in (("config", 0), ("store", 0), ("attach", 0), ("shared", 1)):
+                    path = join(folders[name], "apprise.txt")
+                    a_obj = utils.config_apprise(f"include file://{path}", "text", utils.new_asset())
+                    self.assertEqual(len(a_obj), expected, name)
+
+                upload = Attachment("apprise.txt", path=join(folders["attach"], "apprise.txt"), delete=False)
+                attach = utils.apprise.AppriseAttachment([upload], asset=utils.new_asset())
+                self.assertEqual(len(attach), 1)
+
+    def test_service_url_files_follow_attachment_rules(self):
+        """Files a service URL names are downloaded under the attachment rules."""
+        # The default lists refuse this server's own addresses
+        url_filter = utils.new_asset().url_filter
+        self.assertFalse(url_filter.is_allowed("http://127.0.0.1/template.json", resolve=False))
+        self.assertTrue(url_filter.is_allowed("https://example.com/template.json", resolve=False))
+
+        # The asset follows APPRISE_ALLOW_URLS and APPRISE_REJECT_URLS
+        with self.settings(APPRISE_ALLOW_URLS="example.com", APPRISE_REJECT_URLS=""):
+            url_filter = utils.new_asset().url_filter
+        self.assertTrue(url_filter.is_allowed("https://example.com/template.json", resolve=False))
+        self.assertFalse(url_filter.is_allowed("https://other.example/template.json", resolve=False))

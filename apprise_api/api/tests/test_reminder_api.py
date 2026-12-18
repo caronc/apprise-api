@@ -38,6 +38,7 @@ from zoneinfo import ZoneInfo
 from api import utils as runtime_utils, views as runtime_views
 from api.scheduler import Scheduler
 import apprise
+from apprise.utils.urlfilter import AppriseURLFilter
 from dateblock import DRIFT_MAX, DRIFT_MIN
 from django.conf import settings
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -49,7 +50,6 @@ from django.test.utils import override_settings
 from django.utils.html import escapejs
 
 from ..schedule import HOLIDAY_YEARS, log_time
-from ..urlfilter import AppriseURLFilter
 from ..utils import ConfigCache
 from ..views import REMINDER_DAYS, REMINDER_PREVIEW_MAX
 from .helpers import notify_result
