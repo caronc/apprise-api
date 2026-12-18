@@ -7,6 +7,6 @@ services:
     ports:
       - "${SWAGGER_PORT:-8001}:8080"
     environment:
-      SWAGGER_JSON: /docs/swagger.yaml
+      SWAGGER_JSON: /docs/openapi.yaml
     volumes:
-      - ./swagger.yaml:/docs/swagger.yaml:ro
+      - ./openapi.yaml:/docs/openapi.yaml:ro
