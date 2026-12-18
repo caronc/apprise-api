@@ -51,7 +51,7 @@ def stale_links(files: list[Path]) -> list[str]:
 
 def test_links_to_appriseit_use_current_pages():
     """Links to appriseit.com point at current pages, not retired ones."""
-    files = [ROOT / "README.md", ROOT / "README-es.md", ROOT / "swagger.yaml"]
+    files = [ROOT / "README.md", ROOT / "README-es.md", ROOT / "openapi.yaml"]
     for pattern in ("*.html", "*.py", "*.po"):
         files += [path for path in sorted((ROOT / "apprise_api").rglob(pattern)) if "tests" not in path.parts]
 

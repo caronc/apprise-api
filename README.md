@@ -681,7 +681,7 @@ Normal responses still wait for notification work to finish, but send retained
 logs one entry at a time. This avoids rebuilding a large result in memory. Live
 progress streaming sends logs while notification work is still running.
 
-The response contains `log` events followed by one `result` event. An unexpected processing failure produces an `error` event instead. See the `StreamEvent` schema in `swagger.yaml` for the event fields.
+The response contains `log` events followed by one `result` event. An unexpected processing failure produces an `error` event instead. See the `StreamEvent` schema in `openapi.yaml` for the event fields.
 
 #### Log Detail
 
@@ -1488,16 +1488,16 @@ curl -g -X POST \
 
 Basic Prometheus support added through `/metrics` reference point.
 
-## OpenAPI / Swagger Specification
+## OpenAPI Specification
 
-Apprise API includes an OpenAPI 3 specification in `swagger.yaml` at the root
+Apprise API includes an OpenAPI 3 specification in `openapi.yaml` at the root
 of the repository.
 
 For local development you can bring up a standalone Swagger UI that reads the
 checked-in spec file without changing how Apprise API runs:
 
 ```bash
-docker compose -f docker-compose.swagger.yml up -d
+docker compose -f docker-compose.openapi.yml up -d
 # Then browse to:
 #   http://localhost:8001
 ```

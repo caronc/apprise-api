@@ -89,6 +89,6 @@ class VersionTests(SimpleTestCase):
 
     def test_openapi_spec_uses_api_version(self):
         """The OpenAPI spec reports the same API version."""
-        swagger = Path(settings.BASE_DIR).parent / "swagger.yaml"
-        spec = yaml.safe_load(swagger.read_text(encoding="utf-8"))
+        openapi = Path(settings.BASE_DIR).parent / "openapi.yaml"
+        spec = yaml.safe_load(openapi.read_text(encoding="utf-8"))
         self.assertEqual(spec["info"]["version"], __version__)
