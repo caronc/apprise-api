@@ -35,9 +35,10 @@ from unittest.mock import PropertyMock, patch
 from urllib.parse import urlencode
 from zoneinfo import ZoneInfo
 
-from api import utils as runtime_utils, views as runtime_views
+from api import views as runtime_views
 from api.scheduler import Scheduler
 import apprise
+from apprise.utils.flock import FileLock
 from apprise.utils.urlfilter import AppriseURLFilter
 from dateblock import DRIFT_MAX, DRIFT_MIN
 from django.conf import settings
@@ -932,12 +933,7 @@ class ReminderUrlTests(ReminderTestCase):
 
     def _guard_free(self):
         """Return whether no request holds the reminder lock in this process."""
-        lock = runtime_utils.REMINDER_PROCESS_LOCK
-        if not lock.acquire(blocking=False):
-            return False
-
-        lock.release()
-        return True
+        return FileLock.get(os.path.join(ConfigCache.root, ".reminder.guard")).depth == 0
 
     def test_targets_are_checked_again_while_saving(self):
         """A change saved meanwhile cannot leave a reminder with nowhere to send."""
@@ -2231,8 +2227,9 @@ class ReminderAccessTests(ReminderTestCase):
 
         @contextmanager
         def removed_meanwhile():
-            # The login is removed just before the save gets the lock
-            views.ConfigCache.clear_auth(self.key)
+            # The login is removed just before the save gets the lock. It is
+            # removed directly, as clear_auth() would come back here.
+            views.ConfigCache._clear_auth(self.key)
             with real_guard():
                 yield
 
@@ -2281,8 +2278,9 @@ class ReminderAccessTests(ReminderTestCase):
 
         @contextmanager
         def removed_meanwhile():
-            # The login is removed, and the first try saved, while the retry waited for the lock
-            views.ConfigCache.clear_auth(self.key)
+            # The login is removed, and the first try saved, while the retry waited for the lock.
+            # It is removed directly, as clear_auth() would come back here.
+            views.ConfigCache._clear_auth(self.key)
             with real_guard():
                 ConfigCache.write_reminders(ConfigCache.reminder_path(self.key), [first])
                 yield
@@ -4287,7 +4285,7 @@ class ReminderDiagnosticsTests(ReminderTestCase):
         # Coloured by the page's highlighter, keeping its indentation
         self.assertIn("code.innerHTML = hljs.highlight(shown, {language: 'json'}).value;", html)
         # Links to how to read them, and reads left to right
-        self.assertIn("help.href = 'https://appriseit.com/api/reference/reminder-diagnostics/';", html)
+        self.assertIn("help.href = 'https://appriseit.com/server/reference/reminder-diagnostics/';", html)
         # The link, then the switch, beside the buttons, so both stay in sight while the code scrolls
         self.assertIn("Swal.getActions().prepend(help, toggle);", html)
         self.assertIn("customClass: {popup: 'reminder-diagnostics-popup'},", html)

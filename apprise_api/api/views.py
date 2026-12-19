@@ -4935,6 +4935,9 @@ class AttachPreviewView(View):
                 # An address the rules refuse is turned away before anything
                 # is downloaded, saying which rule and setting refused it.
                 blocked = preview_refusal(url)
+                if blocked is not None and blocked["reason"] == "unresolved":
+                    raise AppriseAPIImproperlyConfigured("Could not find the host of attachment 1")
+
                 if blocked is not None:
                     raise AppriseAPIImproperlyConfigured("Denied attachment 1 (blocked web request)")
 

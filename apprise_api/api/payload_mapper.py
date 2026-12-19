@@ -165,7 +165,7 @@ def remap_fields(rules, payload, form=None):
     provided.
 
     The purpose of this function is to allow people to re-map the fields
-    that are being posted to the Apprise API before hand.  Mapping them
+    that are being posted to the server before hand.  Mapping them
     can allow 3rd party programs that post 'subject' and 'content' to
     be remapped to say 'title' and 'body' respectively
 

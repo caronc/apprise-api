@@ -1,16 +1,16 @@
-# Contributing to Apprise API
+# Contributing to Apprise Server
 
-Thank you for your interest in contributing to Apprise API.
+Thank you for your interest in contributing to Apprise Server.
 
-Apprise API is the web application and API layer that wraps the Apprise core library. Contributions are welcome across code, bug fixes, UI improvements, documentation, and deployment tooling.
+This repository holds Apprise Server: the web application and REST API built on Apprise Core. Contributions are welcome across code, bug fixes, UI improvements, documentation, and deployment tooling.
 
 This repository uses the MIT License.
 
 ## Source of Truth
 
-The canonical contribution documentation for Apprise API lives in the Apprise documentation site:
+The canonical contribution documentation for Apprise Server lives in the Apprise documentation site:
 
-- https://appriseit.com/contributing/api/
+- https://appriseit.com/contributing/server/
 
 This file is intentionally concise and focuses on contribution expectations and the most common local workflows.
 
@@ -48,7 +48,7 @@ cd apprise-api
 
 ## Development Workflows
 
-Apprise API supports both a local (bare metal) workflow and Docker Compose workflows.
+Apprise Server supports both a local (bare metal) workflow and Docker Compose workflows.
 
 ### Workflow A: Bare Metal
 
@@ -66,7 +66,7 @@ tox -e runserver -- "localhost:8080"
 tox -e runserver -- "0.0.0.0:8080"
 ```
 
-Run against a specific Apprise core branch:
+Run against a specific Apprise Core branch:
 
 ```bash
 tox -e runserver -- --branch=1341-retries-and-priorities
@@ -103,7 +103,7 @@ Notes:
 
 ### Workflow C: Standalone Swagger UI (OpenAPI)
 
-Apprise API includes an OpenAPI 3 specification in `swagger.yaml`.
+This repository includes an OpenAPI 3 specification in `swagger.yaml`.
 
 For local development you can bring up a standalone Swagger UI that reads the checked-in spec file:
 
@@ -201,9 +201,9 @@ With `docker compose up` for development, your local `apprise_api/` folder is
 mounted over the image, so run `tox -e translations -- --compile` once first
 or every page shows in English.
 
-#### Apprise Library Translations
+#### Apprise Core Translations
 
-The Apprise library has its own catalogs, separate from the ones above. An
+Apprise Core has its own catalogs, separate from the ones above. An
 Apprise installed from PyPI already includes them compiled. An Apprise
 installed from git (a `--branch` or a `git+https://` line in
 `requirements.txt`) only has the `.po` sources, so they have to be compiled
@@ -226,7 +226,7 @@ that value. The `info.version` in `swagger.yaml` must be updated to match
 
 Keep the module free of imports: Docker and native source installs copy or
 rename `apprise_api/` to `webapp/` without installing the API package.
-The Apprise library version in `requirements.txt` and the project dependencies
+The Apprise Core version in `requirements.txt` and the project dependencies
 is separate and should be updated independently as needed.
 
 ## Pull Request Guidance
@@ -238,4 +238,4 @@ is separate and should be updated independently as needed.
 
 ## Thank You
 
-Your contributions help keep Apprise API reliable and maintainable. Thank you.
+Your contributions help keep Apprise reliable and maintainable. Thank you.

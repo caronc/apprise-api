@@ -34,7 +34,7 @@ import signal
 import socket
 import threading
 import time
-from unittest.mock import mock_open, patch
+from unittest.mock import patch
 
 from apprise import ConfigFormat
 from django.test import override_settings
@@ -66,7 +66,7 @@ def test_clear_preserving_auth_failure_paths(tmpdir):
     assert disabled.clear_preserving_auth("key") is False
 
     store = AppriseConfigCache(str(tmpdir), mode=AppriseStoreMode.SIMPLE)
-    with patch.object(store, "_acquire_auth_guard", side_effect=OSError):
+    with patch.object(store, "_auth_guard", return_value=nullcontext(False)):
         assert store.clear_preserving_auth("key") is False
 
     assert store.clear_preserving_auth("key") is False
@@ -99,8 +99,7 @@ def test_apprise_config_io_hash_mode(tmpdir):
     assert acc_obj.put(key, content, ConfigFormat.TEXT.value)
 
     # Test the handling of underlining disk/write exceptions
-    with patch("gzip.open") as mock_gzopen:
-        mock_gzopen.side_effect = OSError()
+    with patch("tempfile.mkstemp", side_effect=OSError()):
         # We'll fail to write our key now
         assert not acc_obj.put(key, content, ConfigFormat.TEXT.value)
 
@@ -294,9 +293,7 @@ def test_apprise_config_io_simple_mode(tmpdir):
     # Write our content assigned to our key
     assert acc_obj.put(key, content, ConfigFormat.TEXT.value)
 
-    m = mock_open()
-    m.side_effect = OSError()
-    with patch("builtins.open", m):
+    with patch("tempfile.mkstemp", side_effect=OSError()):
         # We'll fail to write our key now
         assert not acc_obj.put(key, content, ConfigFormat.TEXT.value)
 
@@ -314,8 +311,7 @@ def test_apprise_config_io_simple_mode(tmpdir):
     assert acc_obj.get(key) == (content, ConfigFormat.TEXT.value)
 
     # Test the handling of underlining disk/read exceptions
-    with patch("builtins.open", m) as mock__open:
-        mock__open.side_effect = OSError()
+    with patch("builtins.open", side_effect=OSError()):
         # We'll fail to read our key now
         assert acc_obj.get(key) == (None, None)
 
@@ -506,8 +502,7 @@ def test_move_handles_destination_directory_failure_after_guard(tmpdir):
     assert acc_obj.put("move_latedir_src", content, ConfigFormat.TEXT.value)
 
     with (
-        patch.object(acc_obj, "_acquire_auth_guard", return_value=10),
-        patch.object(acc_obj, "_release_auth_guard"),
+        patch.object(acc_obj, "_auth_guard", return_value=nullcontext(True)),
         patch("os.makedirs", side_effect=OSError("permission denied")),
     ):
         assert acc_obj.move("move_latedir_src", "move_latedir_dst") == MoveResult.FAILED
@@ -720,8 +715,7 @@ def test_move_handles_auth_directory_failure_after_guard(tmpdir):
     assert acc_obj.set_auth("move_authlate_src", "alice", "secret")
 
     with (
-        patch.object(acc_obj, "_acquire_auth_guard", return_value=10),
-        patch.object(acc_obj, "_release_auth_guard"),
+        patch.object(acc_obj, "_auth_guard", return_value=nullcontext(True)),
         patch("os.makedirs", side_effect=OSError("permission denied")),
     ):
         assert acc_obj.move("move_authlate_src", "move_authlate_dst") == MoveResult.FAILED
@@ -814,20 +808,41 @@ def test_move_fails_when_guard_lock_unavailable(tmpdir):
     assert acc_obj.get("move_flockfail_dst") == (None, "")
 
 
-def test_auth_guard_never_blocks_on_a_busy_writer(tmpdir):
-    """A second credential writer fails promptly instead of deadlocking."""
-    first = AppriseConfigCache(str(tmpdir), mode=AppriseStoreMode.HASH)
-    second = AppriseConfigCache(str(tmpdir), mode=AppriseStoreMode.HASH)
-    descriptor = first._acquire_auth_guard("first")
-    try:
-        with pytest.raises(BlockingIOError):
-            second._acquire_auth_guard("second")
-    finally:
-        first._release_auth_guard(descriptor)
+def _held_by_another_thread(guard):
+    """Return what a ``guard()`` yields when entered from another thread."""
+    held = []
 
-    # The failed attempt closed its descriptor, so the guard is reusable.
-    descriptor = second._acquire_auth_guard("retry")
-    second._release_auth_guard(descriptor)
+    def take():
+        with guard() as result:
+            held.append(result)
+
+    thread = threading.Thread(target=take)
+    thread.start()
+    thread.join()
+    return held[0]
+
+
+def test_auth_guard_never_blocks_on_a_busy_writer(tmpdir):
+    """A second credential writer is turned away at once instead of waiting."""
+    store = AppriseConfigCache(str(tmpdir), mode=AppriseStoreMode.HASH)
+    with store._auth_guard() as held:
+        assert held is True
+        # Another request of this process
+        assert _held_by_another_thread(store._auth_guard) is False
+
+    # Another process, which holds the lock file itself
+    holder = os.open(os.path.join(str(tmpdir), ".auth.guard"), os.O_RDWR)
+    fcntl.flock(holder, fcntl.LOCK_EX)
+    try:
+        started = time.monotonic()
+        assert _held_by_another_thread(store._auth_guard) is False
+        assert time.monotonic() - started < 1
+
+    finally:
+        os.close(holder)
+
+    # Free again once both let go
+    assert _held_by_another_thread(store._auth_guard) is True
 
 
 def test_set_auth_rejects_colon_in_username(tmpdir):
@@ -893,15 +908,14 @@ def test_prune_releases_guard_after_unexpected_failure(tmpdir):
     acc_obj = AppriseConfigCache(str(tmpdir), mode=AppriseStoreMode.HASH)
 
     with (
-        patch.object(acc_obj, "_acquire_auth_guard", return_value=10),
         patch.object(acc_obj, "_prune_unused_locks", side_effect=RuntimeError("scan failed")),
-        patch.object(acc_obj, "reminder_guard", nullcontext),
-        patch.object(acc_obj, "_release_auth_guard") as release,
         pytest.raises(RuntimeError),
     ):
         acc_obj.prune_unused_locks(older_than_seconds=500)
 
-    release.assert_called_once_with(10)
+    # Both locks were let go
+    assert _held_by_another_thread(acc_obj._auth_guard) is True
+    assert _held_by_another_thread(acc_obj.reminder_guard) is None
 
 
 def test_login_changes_need_reminder_lock(tmpdir):
@@ -923,7 +937,7 @@ def test_prune_skips_when_guard_is_unavailable(tmpdir):
     """Maintenance leaves every lock untouched if its write guard fails."""
     acc_obj = AppriseConfigCache(str(tmpdir), mode=AppriseStoreMode.HASH)
 
-    with patch.object(acc_obj, "_acquire_auth_guard", side_effect=OSError("busy")):
+    with patch.object(acc_obj, "_auth_guard", return_value=nullcontext(False)):
         assert acc_obj.prune_unused_locks(older_than_seconds=500) == 0
 
 
@@ -1374,6 +1388,28 @@ def test_write_reminders_failures(tmpdir):
         assert store.write_reminders(reminder_file, [{"id": "c"}]) is False
 
     assert store.read_reminders(reminder_file) == [{"id": "b"}]
+
+
+def test_saves_count_once_readers_see_them(tmpdir):
+    """A save already in place counts even when its folder cannot be put on disk."""
+    store = AppriseConfigCache(str(tmpdir), mode=AppriseStoreMode.SIMPLE)
+    reminder_file = store.reminder_path("key")
+    real_fsync = os.fsync
+
+    def fsync(descriptor):
+        # Files reach the disk; their folder does not
+        if os.path.isdir("/proc/self/fd/{}".format(descriptor)):
+            raise OSError(errno.EIO, "I/O")
+        real_fsync(descriptor)
+
+    with patch("os.fsync", side_effect=fsync):
+        assert store.put("key", "json://localhost", ConfigFormat.TEXT.value) is True
+        assert store.set_auth("key", "user", "pass") is True
+        assert store.write_reminders(reminder_file, [{"id": "a"}]) is True
+
+    assert store.get("key") == ("json://localhost", ConfigFormat.TEXT.value)
+    assert store.verify_auth("key", "user", "pass") is True
+    assert store.read_reminders(reminder_file) == [{"id": "a"}]
 
 
 def test_clear_removes_reminders(tmpdir):
@@ -2364,28 +2400,27 @@ def test_release_user_reminders(tmpdir):
     assert store.release_user_reminders("key", keep=False) is None
 
 
-def test_reminder_guard_backoff(tmpdir):
-    """While another process holds the reminder lock, the guard pauses and tries again."""
+def test_reminder_guard_waits_for_another_process(tmpdir):
+    """The reminder guard waits while another process holds it, and gives up after a while."""
     store = AppriseConfigCache(str(tmpdir), mode=AppriseStoreMode.SIMPLE)
     holder = os.open(os.path.join(str(tmpdir), ".reminder.guard"), os.O_CREAT | os.O_RDWR, 0o600)
     fcntl.flock(holder, fcntl.LOCK_EX)
-    pauses = []
-
-    def pause(seconds):
-        # The other process lets go after a few tries
-        pauses.append(seconds)
-        if len(pauses) == 6:
-            fcntl.flock(holder, fcntl.LOCK_UN)
-
     try:
-        with patch.object(utils_module.time, "sleep", side_effect=pause), store.reminder_guard():
+        # Still held once the wait is over
+        with (
+            patch.object(utils_module, "REMINDER_GUARD_WAIT", 0.1),
+            pytest.raises(OSError, match="reminder lock"),
+            store.reminder_guard(),
+        ):
+            pass
+
+        # Let go part way through the wait
+        threading.Timer(0.1, fcntl.flock, (holder, fcntl.LOCK_UN)).start()
+        with store.reminder_guard():
             pass
 
     finally:
         os.close(holder)
-
-    # Each pause is longer than the last, up to a tenth of a second
-    assert pauses == [0.005, 0.01, 0.02, 0.04, 0.08, 0.1]
 
 
 def test_unused_files_kept_when_unsure(tmpdir):

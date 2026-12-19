@@ -26,6 +26,6 @@ from apprise_api.apprise_translations import api_locale_dir, compile_apprise_tra
 
 
 def pytest_sessionstart(session):
-    """Compiles Apprise API's catalogs before any test reads them."""
+    """Compiles the server's catalogs before any test reads them."""
     # Only the .po sources are kept in git
     compile_apprise_translations(api_locale_dir())

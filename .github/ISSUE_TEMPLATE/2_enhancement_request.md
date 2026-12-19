@@ -1,6 +1,6 @@
 ---
 name: 💡 Enhancement Request
-about: Suggest an improvement to the Apprise API
+about: Suggest an improvement to Apprise Server
 title: ''
 labels: 'enhancement'
 assignees: ''
@@ -8,7 +8,7 @@ assignees: ''
 ---
 
 ## The Idea
-<!-- What should the Apprise API do, and why is it valuable? -->
+<!-- What should Apprise do, and why is it valuable? -->
 
 ## Use-Case
 <!-- Real-world scenario, who benefits, and how -->

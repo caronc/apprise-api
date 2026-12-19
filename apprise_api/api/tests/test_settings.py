@@ -454,7 +454,7 @@ class BasicAuthSettingsTests(SimpleTestCase):
         self.assertIsNone(mod.APPRISE_USER)
         self.assertIsNone(mod.APPRISE_PASSWORD)
         self.assertIsNone(mod.APPRISE_BASIC_AUTH_TOKEN)
-        self.assertEqual(mod.APPRISE_BASIC_AUTH_REALM, "Apprise API")
+        self.assertEqual(mod.APPRISE_BASIC_AUTH_REALM, "Apprise")
         self.assertTrue(any("Authentication Mode: Disabled" in message for message in cm.output))
 
     def test_credentials_are_ignored_while_disabled(self):

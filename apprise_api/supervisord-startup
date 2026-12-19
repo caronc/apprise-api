@@ -60,10 +60,10 @@ echo "$STRICT_MODE" | cut -c1 | grep -E -m1 -q -i '\(a|y|1|e|t|+)\)' 2>/dev/null
 STRICT_MODE=$?
 if [  $STRICT_MODE -eq 0 ]; then
    # Strict Mode
-   echo "Apprise-API operating in Strict Mode"
+   echo "Apprise operating in Strict Mode"
    NGINX_CONF=/opt/apprise/webapp/etc/nginx-strict.conf
 else
-   echo "Apprise-API operating in Normal Mode"
+   echo "Apprise operating in Normal Mode"
 fi
 NGINX_FILENAME=$(basename "$NGINX_CONF")
 
@@ -74,7 +74,7 @@ if [ $(id -u) -eq 0 ]; then
    #
    # Root User
    #
-   echo "Apprise API Super User Startup"
+   echo "Apprise Super User Startup"
 
    # Default values
    PUID=${PUID:=1000}
@@ -88,7 +88,7 @@ if [ $(id -u) -eq 0 ]; then
    USER=$(id -un "${PUID}" 2>/dev/null)
    if [ $? -ne 0 ]; then
       useradd -M -N -o -u "${PUID}" -G "${GROUP}" \
-         -c "Apprise API User" -d /opt/apprise apprise && \
+         -c "Apprise User" -d /opt/apprise apprise && \
          USER=apprise
    fi
 
@@ -117,7 +117,7 @@ else
    #
    # Non-Root User
    #
-   echo "Apprise API Non-Super User Startup"
+   echo "Apprise Non-Super User Startup"
    USER=$(id -un 2>/dev/null || echo apprise)
    GROUP=$(id -gn 2>/dev/null || echo apprise)
 fi

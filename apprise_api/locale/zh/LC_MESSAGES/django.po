@@ -5,11 +5,11 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Apprise API\n"
+"Project-Id-Version: Apprise\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-12-06 16:42+0000\n"
 "PO-Revision-Date: 2026-09-24\n"
-"Last-Translator: Apprise API Contributors\n"
+"Last-Translator: Apprise Contributors\n"
 "Language-Team: zh\n"
 "Language: zh\n"
 "MIME-Version: 1.0\n"
@@ -307,8 +307,9 @@ msgstr "身份验证"
 #: apprise_api/api/templates/base.html:75
 #: apprise_api/api/templates/components/legal_footer.html:7
 #: apprise_api/api/templates/login.html:8
-msgid "Apprise API"
-msgstr "Apprise API"
+#: apprise_api/api/templates/welcome.html:9
+msgid "Apprise"
+msgstr "Apprise"
 
 #: apprise_api/api/templates/auth.html:25
 msgid "User Profile"
@@ -767,10 +768,6 @@ msgstr "管理员凭据"
 msgid "This configuration has no assigned user. As a result, the QR code will use the administrator account."
 msgstr "此配置未分配用户。因此，二维码将使用管理员账户。"
 
-#: apprise_api/api/templates/base.html:107
-msgid "APPRISE LIBRARY"
-msgstr "APPRISE LIBRARY"
-
 #: apprise_api/api/templates/base.html:115
 #: apprise_api/api/templates/base.html:119
 #: apprise_api/api/templates/base.html:120
@@ -1092,8 +1089,8 @@ msgstr "继续"
 
 #: apprise_api/api/templates/base.html:1825
 #: apprise_api/api/templates/base.html:1845
-msgid "Unable to reach the Apprise API status endpoint."
-msgstr "无法访问Apprise API 状态端点。"
+msgid "Unable to reach the server status endpoint."
+msgstr "无法访问服务器状态端点。"
 
 #: apprise_api/api/templates/base.html:1831
 msgid "Notification delivery is disabled. Enable stateless notifications or persistent storage to resume service."
@@ -1960,8 +1957,8 @@ msgid "Getting Started"
 msgstr "入门"
 
 #: apprise_api/api/templates/config.html:82
-msgid "Verify your Apprise API Status:"
-msgstr "验证您的 Apprise API 状态："
+msgid "Verify your server status:"
+msgstr "验证您的服务器状态："
 
 #: apprise_api/api/templates/config.html:104
 msgid "The following is your Apprise Configuration ID:"
@@ -2125,8 +2122,8 @@ msgid "Using CURL"
 msgstr "使用 CURL"
 
 #: apprise_api/api/templates/config.html:274
-msgid "The following command would cause the Apprise API to notify all of your services:"
-msgstr "以下命令将使 Apprise API 通知您所有的服务："
+msgid "The following command would cause Apprise to notify all of your services:"
+msgstr "以下命令将使 Apprise 通知您所有的服务："
 
 #: apprise_api/api/templates/config.html:284
 msgid "When sending attachments, <code>curl</code> requires all local files be prefixed with <code>@</code>. You can an add attachment like this:"
@@ -2360,8 +2357,8 @@ msgid "Send"
 msgstr "发送"
 
 #: apprise_api/api/templates/config.html:1079
-msgid "Apprise API Test"
-msgstr "Apprise API 测试"
+msgid "Apprise Test"
+msgstr "Apprise 测试"
 
 #: apprise_api/api/templates/config.html:1080
 msgid "Message Body"
@@ -2419,8 +2416,8 @@ msgid "Another Tag"
 msgstr "另一个标签"
 
 #: apprise_api/api/templates/config.html:2444
-msgid "This Apprise API instance has disabled support for"
-msgstr "此 Apprise API 实例已禁用对"
+msgid "This server has disabled support for"
+msgstr "此服务器已禁用对以下服务的支持："
 
 #: apprise_api/api/templates/config.html:2478
 msgid "Optional Service"
@@ -2445,8 +2442,8 @@ msgid "Send Test Notification"
 msgstr "发送测试通知"
 
 #: apprise_api/api/templates/config.html:2612
-msgid "This notification service is disabled in this Apprise API instance."
-msgstr "此通知服务在此 Apprise API 实例中已禁用。"
+msgid "This notification service is disabled on this server."
+msgstr "此通知服务在此服务器上已禁用。"
 
 #: apprise_api/api/templates/config.html:2684
 msgid "no-tag"
@@ -2503,16 +2500,16 @@ msgid "Local network access is turned off"
 msgstr "本地网络访问已关闭"
 
 #: apprise_api/api/templates/config.html:3299
-msgid "The administrator of this Apprise API has turned off downloads from the local network, so this address cannot be previewed."
-msgstr "此 Apprise API 的管理员已关闭从本地网络下载，因此无法预览此地址。"
+msgid "The administrator of this server has turned off downloads from the local network, so this address cannot be previewed."
+msgstr "此服务器的管理员已关闭从本地网络下载，因此无法预览此地址。"
 
 #: apprise_api/api/templates/config.html:3302
 msgid "This address is blocked"
 msgstr "此地址已被阻止"
 
 #: apprise_api/api/templates/config.html:3303
-msgid "The attachment rules of this Apprise API do not allow downloads from this address."
-msgstr "此 Apprise API 的附件规则不允许从此地址下载。"
+msgid "The attachment rules of this server do not allow downloads from this address."
+msgstr "此服务器的附件规则不允许从此地址下载。"
 
 #: apprise_api/api/templates/config.html:3328
 msgid "The administrator can change this with:"
@@ -2672,6 +2669,10 @@ msgid "Search Services"
 msgstr "搜索服务"
 
 #: apprise_api/api/templates/details.html:64
+msgid "Type to filter, e.g. Discord or mailto"
+msgstr "输入以筛选，例如 Discord 或 mailto"
+
+#: apprise_api/api/templates/details.html:64
 msgid "No Matching Services"
 msgstr "没有匹配的服务"
 
@@ -2744,10 +2745,15 @@ msgstr "填写上方的详细信息以创建 URL。"
 msgid "Copy URL"
 msgstr "复制 URL"
 
-#: apprise_api/api/templates/details.html:232
+#: apprise_api/api/templates/details.html:234
 #, python-format
 msgid "Using this from your own program? See the <a href=\"%(BASE_URL)s/#url-endpoints\">API endpoints</a>."
 msgstr "要在你自己的程序中使用？请参阅 <a href=\"%(BASE_URL)s/#url-endpoints\">API 端点</a>。"
+
+#: apprise_api/api/templates/details.html:237
+#, python-format
+msgid "Apprise v%(version)s · Apprise Core v%(core_version)s"
+msgstr "Apprise v%(version)s · Apprise Core v%(core_version)s"
 
 #: apprise_api/api/templates/details.html:296
 #: apprise_api/api/templates/details.html:301 apprise_api/api/views.py:4806
@@ -2805,8 +2811,8 @@ msgid "Successfully logged out."
 msgstr "已成功注销。"
 
 #: apprise_api/api/templates/login.html:47
-msgid "Provide the login credentials required to access the Apprise API."
-msgstr "提供访问 Apprise API 所需的登录凭据。"
+msgid "Provide the login credentials required to access this server."
+msgstr "提供访问此服务器所需的登录凭据。"
 
 #: apprise_api/api/templates/login.html:72
 msgid "A Configuration ID is required for non-administrative accounts. Global administrators can leave it blank."
@@ -2828,10 +2834,6 @@ msgstr "还没有提醒"
 #, python-format
 msgid "No reminders have been added. Open a configuration from the %(list_chip)s and use its Notifications section to add one."
 msgstr "尚未添加任何提醒。请从 %(list_chip)s 打开一个配置，并在其通知部分添加。"
-
-#: apprise_api/api/templates/welcome.html:9
-msgid "The Apprise API"
-msgstr "Apprise API"
 
 #: apprise_api/api/templates/welcome.html:12
 msgid ""
@@ -2855,6 +2857,10 @@ msgid ""
 "Configuration can be persistently stored for\n"
 "        retrieval."
 msgstr "配置可以持久存储以便检索。"
+
+#: apprise_api/api/templates/welcome.html:29
+msgid "Scheduled reminders send a notification later: once, on a repeating schedule, or on a public holiday."
+msgstr "计划提醒会在稍后发送通知：一次、按重复计划或在节假日。"
 
 #: apprise_api/api/templates/welcome.html:31
 msgid "Stateless Endpoints"
@@ -3241,8 +3247,8 @@ msgid "Notifies all URLs assigned the <em>devops</em> tag"
 msgstr "通知所有分配了 <em>devops</em> 标签的 URL。"
 
 #: apprise_api/api/templates/welcome.html:630
-msgid "Ideally you should leverage the Apprise Library; it will make your life much easier:"
-msgstr "理想情况下，你应该利用 Apprise 库；它会让你的工作轻松很多："
+msgid "Ideally you should leverage Apprise Core; it will make your life much easier:"
+msgstr "理想情况下，你应该利用 Apprise Core；它会让你的工作轻松很多："
 
 #: apprise_api/api/templates/welcome.html:634
 msgid "Create an Apprise instance"
@@ -3719,12 +3725,11 @@ msgstr "页面未找到"
 #: apprise_api/error/templates/404.html:23
 msgid ""
 "\n"
-"      The resource you requested could not be found on this Apprise API\n"
-"      instance.\n"
+"      The resource you requested could not be found on this server.\n"
 "      "
 msgstr ""
 "\n"
-"未能在此实例 Apprise API 中找到您请求的资源。"
+"未能在此服务器上找到您请求的资源。"
 
 #: apprise_api/error/templates/405.html:20 apprise_api/error/views.py:118
 msgid "Method Not Allowed"
@@ -3785,12 +3790,12 @@ msgstr "服务暂时不可用"
 #: apprise_api/error/templates/50x.html:23
 msgid ""
 "\n"
-"              The Apprise API encountered an internal error while processing\n"
+"              The server encountered an internal error while processing\n"
 "              your request.\n"
 "      "
 msgstr ""
 "\n"
-"Apprise API 在处理您的请求时遇到内部错误。"
+"服务器在处理您的请求时遇到内部错误。"
 
 #: apprise_api/error/views.py:90 apprise_api/error/views.py:181
 msgid "Page not found"

@@ -143,7 +143,7 @@ class GlobalAuthMiddlewareTests(SimpleTestCase):
         response = self.client.get("/status")
         self.assertEqual(response.status_code, 401)
         # The challenge tells clients how to retry authentication.
-        self.assertEqual(response["WWW-Authenticate"], 'Basic realm="Apprise API"')
+        self.assertEqual(response["WWW-Authenticate"], 'Basic realm="Apprise"')
 
     @override_settings(
         APPRISE_AUTH_REQUIRED=True,
