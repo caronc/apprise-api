@@ -59,7 +59,7 @@ def _language_candidates(languages):
 
 
 def _best_configured_language(languages):
-    """Select a configured language using Apprise API's two-pass fallback."""
+    """Select a configured language using the server's two-pass fallback."""
     # Only languages listed in settings are available. The lookup is built once
     # here rather than rescanning the list for every candidate.
     configured = _language_map()

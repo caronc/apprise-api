@@ -810,10 +810,6 @@ Collection & Hover States
 Side Nav
 ========================================= */
 :root {
-  --apprise-mini-badge-bg: #148c80;
-  --apprise-mini-badge-ring: #0f5f57;
-  --apprise-mini-badge-horn: #eaf3f2;
-  --apprise-mini-badge-horn-stroke: #c5d2d0;
   --review-priority-badge-bg: #ffd166;
   --review-priority-badge-text: #23262f;
   --review-priority-badge-ring: #b98500;
@@ -843,6 +839,8 @@ Side Nav
   --apprise-logo-body-2: #0f5f57;
   --apprise-logo-text-1: #1a7c74;
   --apprise-logo-text-2: #0b4d47;
+  --apprise-logo-wave-1: #5fd8ca;
+  --apprise-logo-wave-2: #c3ebe5;
   --menu-icon-accent: #148c80;
   --menu-icon-coffee: #8b3a1a;
   --menu-icon-heart: #c0392b;

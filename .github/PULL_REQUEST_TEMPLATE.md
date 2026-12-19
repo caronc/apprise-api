@@ -25,6 +25,6 @@ cd apprise-api
 # Run the unit tests
 tox -e test
 
-# Run a local instance of the api at http://localhost:8000
+# Run a local Apprise Server at http://localhost:8000
 tox -e runserver
 ```

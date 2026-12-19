@@ -123,9 +123,8 @@ class AuthUtilityCoverageTests(SimpleTestCase):
         with patch("os.makedirs", side_effect=OSError):
             self.assertFalse(store.set_auth("mkdir", "user", "pass"))
         with (
-            patch.object(store, "_acquire_auth_guard", return_value=10),
+            patch.object(store, "_auth_guard", return_value=nullcontext(True)),
             patch.object(store, "reminder_guard", nullcontext),
-            patch.object(store, "_release_auth_guard"),
             patch("os.makedirs", side_effect=OSError),
         ):
             # The root guard can succeed while the hashed key directory fails.
@@ -139,7 +138,7 @@ class AuthUtilityCoverageTests(SimpleTestCase):
         ):
             self.assertFalse(store.set_auth("write", "user", "pass"))
 
-        with patch.object(store, "_acquire_auth_guard", side_effect=OSError):
+        with patch.object(store, "_auth_guard", return_value=nullcontext(False)):
             self.assertFalse(store.clear_auth("guard-failure"))
 
         with patch("tempfile.mkstemp", side_effect=OSError):
@@ -157,14 +156,7 @@ class AuthUtilityCoverageTests(SimpleTestCase):
         store = AppriseConfigCache("/tmp/auth-coverage", mode=AppriseStoreMode.SIMPLE)
         with patch("os.makedirs"), patch("tempfile.mkstemp", side_effect=OSError):
             self.assertFalse(store.put("temp", "content", "text"))
-        with (
-            patch("os.makedirs"),
-            patch("tempfile.mkstemp", return_value=(10, "/tmp/config-move-failure")),
-            patch("os.close"),
-            patch("builtins.open", mock_open()),
-            patch("shutil.move", side_effect=OSError),
-            patch("os.remove"),
-        ):
+        with patch("os.replace", side_effect=OSError):
             self.assertFalse(store.put("move", "content", "text"))
 
     def test_hash_prune_skips_unreadable_directories(self):

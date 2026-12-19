@@ -73,7 +73,7 @@ class ErrorTests(SimpleTestCase):
         """Internal error pages remain reachable while authentication is on."""
         response = self.client.get("/_/401", HTTP_ACCEPT="text/html")
         assert response.status_code == 401
-        assert response["WWW-Authenticate"] == 'Basic realm="Apprise API"'
+        assert response["WWW-Authenticate"] == 'Basic realm="Apprise"'
         assert b"Authentication Required" in response.content
 
         response = self.client.get("/_/403", HTTP_ACCEPT="text/html")
@@ -163,6 +163,7 @@ class ErrorTests(SimpleTestCase):
         fallback = Path(__file__).resolve().parents[2] / "static" / "50x.html"
         assert fallback.is_file()
         assert "Service Temporarily Unavailable" in fallback.read_text(encoding="utf-8")
+        assert "Apprise cannot process this request" in fallback.read_text(encoding="utf-8")
 
         strict = (etc_dir / "nginx-strict.conf").read_text(encoding="utf-8")
         regular = (etc_dir / "nginx.conf").read_text(encoding="utf-8")
@@ -211,14 +212,15 @@ class ErrorTests(SimpleTestCase):
         """The static authentication page includes its challenge header."""
         response = self.client.get("/_/401")
         assert response.status_code == 401
-        assert response["WWW-Authenticate"] == 'Basic realm="Apprise API"'
+        assert response["WWW-Authenticate"] == 'Basic realm="Apprise"'
 
     def test_get_404(self):
         """
         Test 404
         """
-        response = self.client.get("/_/404")
+        response = self.client.get("/_/404", HTTP_ACCEPT="text/html")
         assert response.status_code == 404
+        assert b"could not be found on this server." in response.content
 
     def test_get_403(self):
         """The permission page returns the forbidden status."""
@@ -268,5 +270,6 @@ class ErrorTests(SimpleTestCase):
         """
         Test 50x
         """
-        response = self.client.get("/_/50x")
+        response = self.client.get("/_/50x", HTTP_ACCEPT="text/html")
         assert response.status_code == 500
+        assert b"The server encountered an internal error" in response.content

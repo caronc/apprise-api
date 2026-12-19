@@ -27,6 +27,7 @@ from unittest import mock
 
 from apprise.manager_plugins import NotificationManager
 from django.conf import settings
+from django.template import Context, Template
 from django.test import SimpleTestCase, override_settings
 
 from .. import utils
@@ -230,6 +231,16 @@ class DetailTests(SimpleTestCase):
         self.assertIn('class="btn-flat btn-icon value-visibility-toggle list-search-clear"', content)
         self.assertIn("function appriseWireListSearch(input, items, textOf, onFilter)", content)
         self.assertIn("appriseWireListSearch(\n    detailsSearch,", content)
+
+    def test_search_box_hints_that_it_can_be_typed_in(self):
+        """The empty service search shows a hint, while other lists' search boxes stay blank."""
+        content = self.client.get("/details").content.decode()
+        self.assertIn('placeholder="Type to filter, e.g. Discord or mailto"', content)
+
+        # Without a hint given, the shared search box has none.
+        plain = Template('{% include "components/list_search.html" with search_id="plain" %}').render(Context())
+        self.assertIn('id="plain"', plain)
+        self.assertNotIn("placeholder=", plain)
 
     def test_listing_and_plugin_count_share_a_row(self):
         """The listing link and the plugin count are two cards in one row."""

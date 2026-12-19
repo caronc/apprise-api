@@ -6,7 +6,7 @@
   <div class="api-welcome">
     <div class="section">
       <div class="page-section-heading">
-        <h4>{% trans "The Apprise API" %}</h4>
+        <h4>{% trans "Apprise" %}</h4>
       </div>
       <p>
         {% blocktrans %}
@@ -24,6 +24,11 @@
           <i class="tiny material-icons">chevron_right</i>{% blocktrans %}Configuration can be persistently stored for
         retrieval.{% endblocktrans %}
         </li>
+        {% if REMINDERS_ENABLED %}
+          <li>
+            <i class="tiny material-icons">chevron_right</i>{% trans "Scheduled reminders send a notification later: once, on a repeating schedule, or on a public holiday." %}
+          </li>
+        {% endif %}
       </ul>
     </div>
     <div class="section">
@@ -627,7 +632,7 @@
                             <i class="material-icons">code</i>{% trans "Python Example" %}
                           </div>
                           <div class="collapsible-body">
-                            {% trans "Ideally you should leverage the Apprise Library; it will make your life much easier:" %}
+                            {% trans "Ideally you should leverage Apprise Core; it will make your life much easier:" %}
                             {# djlint:off #}
                             <pre><code class="python">import apprise<br />
                             <br />

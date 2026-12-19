@@ -94,7 +94,7 @@ ALLOWED_HOSTS = os.environ.get("ALLOWED_HOSTS", "*").split(" ")
 INSTALLED_APPS = [
     "django.contrib.contenttypes",
     "django.contrib.staticfiles",
-    # Apprise API
+    # Apprise Server
     "api",
     # Error Responses
     "error",
@@ -445,7 +445,7 @@ APPRISE_CONFIG_MAX_LENGTH = min(
     APPRISE_UPLOAD_MAX_MEMORY_SIZE,
 )
 
-# When set Apprise API Locks itself down so that future (configuration)
+# When set, the server locks itself down so that future (configuration)
 # changes can not be made or accessed.  It disables access to:
 # - the configuration screen: /cfg/{token}
 #    - this in turn makes it so the Apprise CLI tool can not use it's
@@ -472,7 +472,7 @@ APPRISE_USER = (os.environ.get("APPRISE_USER") or "").strip() if APPRISE_AUTH_RE
 APPRISE_PASSWORD = os.environ.get("APPRISE_PASSWORD") if APPRISE_AUTH_REQUIRED else None
 
 # Label shown when a client asks for Basic Auth credentials.
-APPRISE_BASIC_AUTH_REALM = os.environ.get("APPRISE_BASIC_AUTH_REALM", "Apprise API")
+APPRISE_BASIC_AUTH_REALM = os.environ.get("APPRISE_BASIC_AUTH_REALM", "Apprise")
 
 # Prepare the optional administrator login once at startup. Configuration
 # logins can still be used when authentication is required without an admin.

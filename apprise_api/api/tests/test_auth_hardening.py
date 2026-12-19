@@ -471,7 +471,7 @@ class RouteAuthConsistencyTests(SimpleTestCase):
 
 
 class BaseUrlKeyedRouteTests(SimpleTestCase):
-    """Test keyed routes when Apprise API uses a base URL."""
+    """Test keyed routes when the server uses a base URL."""
 
     def tearDown(self):
         ConfigCache.clear("hardening_base_url_key")

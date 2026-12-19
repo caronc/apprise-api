@@ -11,7 +11,7 @@
     <meta charset="utf-8">
     <!--Let browser know website is optimized for mobile-->
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Apprise API - notification service API" />
+    <meta name="description" content="Apprise - self-hosted notification hub" />
     <meta name="keywords" content="apprise,notifications,api,alerts" />
     <link rel="shortcut icon"
           type="image/png"
@@ -72,7 +72,7 @@
     {% endif %}
     <title>
       {% block title %}
-        {% trans "Apprise API" %}
+        {% trans "Apprise" %}
       {% endblock title %}
     </title>
   </head>
@@ -88,24 +88,38 @@
       <!-- Title -->
       <div class="nav row nav-color z-depth-2">
         <div class="col s12">
-          {# Keep the API version attached to the logo even when the page uses RTL text. #}
+          {# The logo links home; the version under it links to the release page. #}
           <div class="nav-brand">
-            <a class="nav-brand-link" href="{% url 'welcome' %}">
-              {% include "icons/apprise-logo.svg" %}
-            </a>
-            <small class="nav-api-version"><a class="apprise-api-ver"
-                                              href="{{ APPRISE_API_URL }}"
-                                              target="_new">v{{ APPRISE_API_VERSION }}</a></small>
+            {% include "icons/apprise-logo.svg" %}
           </div>
           {# Header controls keep one predictable visual order in LTR and RTL locales. #}
           <ul class="nav-actions">
+            <li class="auth-health-nav">
+              <span class="api-status-nav">
+                <span dir="auto">{% trans "API HEALTH" %}</span>
+                <a href="{% if AUTH_PERMISSION == 'user' %}{% url 'health_current' %}{% else %}{% url 'health' %}{% endif %}"
+                   target="_new"
+                   id="nav-api-status-link">
+                  <span id="nav-api-status-icon"
+                        class="api-status-icon status-icon-stack topbar-status-icon status-loading"
+                        aria-hidden="true">
+                    <span class="status-icon status-icon-loading">
+                      {% include "icons/status-loading.svg" %}
+                    </span>
+                    <span class="status-icon status-icon-ok">
+                      {% include "icons/status-ok.svg" %}
+                    </span>
+                    <span class="status-icon status-icon-error">
+                      {% include "icons/status-error.svg" %}
+                    </span>
+                    <span class="status-icon status-icon-disabled">
+                      {% include "icons/status-disabled.svg" %}
+                    </span>
+                  </span>
+                </a>
+              </span>
+            </li>
             <li class="library-language-nav">
-              <a class="apprise-lib-ver" href="{{ APPRISE_LIB_URL }}" target="_new">
-                {% include "icons/apprise-badge.svg" %}
-
-                <span class="apprise-lib-label"
-                      dir="auto">{% trans "APPRISE LIBRARY" %}</span> v{{ APPRISE_LIB_VERSION }}</a>
-              <span class="nav-divider language-nav-divider" aria-hidden="true"></span>
               <form class="language-selector-form"
                     action="{% url 'set_language' %}"
                     method="post">
@@ -131,31 +145,6 @@
                   <button class="language-selector-submit" type="submit">{% trans "Apply" %}</button>
                 </noscript>
               </form>
-            </li>
-            <li class="auth-health-nav">
-              <span class="api-status-nav">
-                <span dir="auto">{% trans "API HEALTH" %}</span>
-                <a href="{% if AUTH_PERMISSION == 'user' %}{% url 'health_current' %}{% else %}{% url 'health' %}{% endif %}"
-                   target="_new"
-                   id="nav-api-status-link">
-                  <span id="nav-api-status-icon"
-                        class="api-status-icon status-icon-stack topbar-status-icon status-loading"
-                        aria-hidden="true">
-                    <span class="status-icon status-icon-loading">
-                      {% include "icons/status-loading.svg" %}
-                    </span>
-                    <span class="status-icon status-icon-ok">
-                      {% include "icons/status-ok.svg" %}
-                    </span>
-                    <span class="status-icon status-icon-error">
-                      {% include "icons/status-error.svg" %}
-                    </span>
-                    <span class="status-icon status-icon-disabled">
-                      {% include "icons/status-disabled.svg" %}
-                    </span>
-                  </span>
-                </a>
-              </span>
             </li>
             <li class="social-theme-nav">
               <a href="https://github.com/caronc/apprise-api"
@@ -743,10 +732,9 @@
             const footer = menu.querySelector('.mobile-menu-footer');
             const items = Array.from(actions.children);
             const language = actions.querySelector('.library-language-nav');
-            // The signed-in controls and the library version leave their own
-            // list items on a phone, so where they sit in the header is kept.
-            // The version comes last, so it is always the bottom row.
-            const homes = ['.auth-session-nav', '.apprise-lib-ver'].map(function(selector) {
+            // The signed-in controls leave their own list item on a phone, so
+            // where they sit in the header is kept.
+            const homes = ['.auth-session-nav'].map(function(selector) {
                 return actions.querySelector(selector);
             }).filter(Boolean).map(function(node) {
                 return {node: node, parent: node.parentNode, next: node.nextSibling};
@@ -776,7 +764,6 @@
             // - who is signed in, with the logout button
             // - the site links, the theme and the language (then the logout
             //   button, when there is no name to show)
-            // - the Apprise library version
             // A wider screen puts them all back where they were.
             function placeActions() {
                 if (!mobile.matches) {
@@ -1831,7 +1818,7 @@
       } else {
         if (!response.ok) {
           isOk = false;
-          message = '{% trans "Unable to reach the Apprise API status endpoint." %}';
+          message = '{% trans "Unable to reach the server status endpoint." %}';
         }
       }
 
@@ -1851,7 +1838,7 @@
       // Network / fetch failure
       if (hc) hc.style.display = 'none';
       const fallbackMsg =
-        '{% trans "Unable to reach the Apprise API status endpoint." %}';
+        '{% trans "Unable to reach the server status endpoint." %}';
 
       function setError(icon) {
         if (!icon) return;

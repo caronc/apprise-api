@@ -5,7 +5,7 @@
 {% load mobile_stores %}
 
 {% block title %}
-  {% trans "Log In" %} - {% trans "Apprise API" %}
+  {% trans "Log In" %} - {% trans "Apprise" %}
 {% endblock title %}
 {% block sidebar %}
 {% endblock sidebar %}
@@ -44,7 +44,7 @@
         </span>
         <div class="browser-login-heading center">
           <h4>{% trans "Log In" %}</h4>
-          <p>{% trans "Provide the login credentials required to access the Apprise API." %}</p>
+          <p>{% trans "Provide the login credentials required to access this server." %}</p>
         </div>
         {# The server validates every field; novalidate keeps its messages consistent. #}
         <form method="post" action="{% url 'login' %}" novalidate>

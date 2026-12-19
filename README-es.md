@@ -1,16 +1,10 @@
-# Apprise API
+# Apprise
 
-Aprovecha [Apprise](https://github.com/caronc/apprise) a través de su red con una API fácil de usar.
+**Un lugar privado para todas sus notificaciones.**
 
-*   Envía notificaciones a más de 200 servicios.
-*   Una puerta de entrada increíblemente ligera a Apprise.
-*   Un microservicio listo para la producción a su disposición.
-*   Agrupe sus servicios con etiquetas y notifique solo a los que necesitan saberlo.
-*   Privado por diseño: los mensajes van directamente de su propio servidor a cada servicio, sin intermediarios.
-*   [Recordatorios](#recordatorios) que envían una notificación más tarde: una vez, de forma repetida o en un día festivo.
-*   Una [aplicación para Android e iOS](#apprise-mobile) para notificar y administrar su servidor desde su teléfono.
+Apprise Server (antes Apprise API) es un centro de notificaciones autoalojado. Guarde todas sus URL de notificación en un solo lugar privado, deje que todas sus herramientas envíen a través de él, y que además envíe sus recordatorios según un calendario.
 
-Apprise API fue diseñado para adaptarse fácilmente a los ecosistemas existentes (y nuevos) que buscan una solución de notificación simple.
+Guarde sus URL de notificación una sola vez, en un servidor que usted administra. A partir de ahí, cualquier cosa que pueda hacer una solicitud HTTP (Home Assistant, una tarea cron, un flujo de CI, una herramienta de monitoreo o un pequeño script) puede enviar una notificación con una sola llamada, sin saber qué servicios usa ni guardar ninguna de sus contraseñas. Funciona con [Apprise Core](https://github.com/caronc/apprise), por lo que puede llegar a más de 200 servicios de notificación. También puede enviar recordatorios programados en su nombre: una vez, de forma repetida o en un día festivo.
 
 [![Paypal](https://img.shields.io/badge/paypal-donate-green.svg)](https://www.paypal.com/donate/?hosted_button_id=CR6YF7KLQWQ5E)
 [![Follow](https://img.shields.io/twitter/follow/l2gnux)](https://twitter.com/l2gnux/)<br/>
@@ -19,9 +13,58 @@ Apprise API fue diseñado para adaptarse fácilmente a los ecosistemas existente
 [![CodeCov Status](https://codecov.io/github/caronc/apprise-api/branch/master/graph/badge.svg)](https://codecov.io/github/caronc/apprise-api)
 [![Docker Pulls](https://img.shields.io/docker/pulls/caronc/apprise.svg?style=flat-square)](https://hub.docker.com/r/caronc/apprise)
 
+## Inicio Rápido
+
+```bash
+mkdir -p config
+docker run --name apprise -p 8000:8000 --user "$(id -u):$(id -g)" -v ./config:/config -e APPRISE_STATEFUL_MODE=simple -d caronc/apprise:latest
+```
+
+Luego abra `http://localhost:8000/` en su navegador. Consulte [Instalación](#instalación) para ver todas las opciones, o lea la [documentación del servidor](https://appriseit.com/server/) para una guía completa.
+
+## Funciones
+
+*   **Más de 200 servicios de notificación** a través de Apprise Core: Telegram, Discord, Slack, correo electrónico, SMS y muchos más.
+*   **Configuraciones guardadas:** guarde sus URL de Apprise bajo un ID de configuración que usted elija ([almacenamiento persistente](#solución-de-almacenamiento-persistente)), o envíe las URL con cada solicitud ([sin estado](#solución-sin-estado)).
+*   **Etiquetas:** agrupe sus servicios con etiquetas y notifique solo a los que necesitan saberlo.
+*   **Interfaz web:** cree y edite configuraciones, revise lo que se cargó y envíe notificaciones de prueba desde su navegador.
+*   **Inicios de sesión y control de acceso:** un inicio de sesión de administrador opcional, además de credenciales y un nivel de acceso para cada configuración.
+*   **Valores de plantilla:** mantenga los secretos fuera de una configuración guardada y complételos al enviar una notificación.
+*   **Recordatorios programados:** envíe una notificación más tarde: una vez, de forma repetida o en un día festivo ([Recordatorios](#recordatorios)).
+*   **Adjuntos:** envíe archivos subidos, o descargados desde una URL, junto con un mensaje.
+*   **Privado por diseño:** los mensajes van directamente de su propio servidor a cada servicio, sin intermediarios.
+*   **Apprise Mobile:** una [aplicación complementaria para Android e iOS](#apprise-mobile) opcional.
+
+Visite la [documentación del servidor](https://appriseit.com/server/) para ver guías, todos los endpoints y todos los ajustes.
+
+## Cómo Funciona
+
+Por ejemplo, envíe un solo mensaje a la etiqueta `family` y el servidor lo entrega a toda la familia, en el servicio que cada uno ya usa:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/caronc/apprise-api/master/Apprise-server-dark.svg">
+  <img alt="Una persona envía Dinner's ready! a la etiqueta family en su Apprise Server, que guarda la configuración y transmite el mensaje a Discord, correo electrónico, Home Assistant y Signal" src="https://raw.githubusercontent.com/caronc/apprise-api/master/Apprise-server.svg">
+</picture>
+
+Todo lo que usted ejecuta puede compartir el mismo servidor. Cada uno nombra una etiqueta, y el servidor guarda todas las direcciones y contraseñas en un solo lugar:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/caronc/apprise-api/master/Apprise-server-hub-dark.svg">
+  <img alt="Home Assistant, Immich, la CLI de Apprise y sus propios scripts envían a un solo Apprise Server, que entrega a Discord, correo electrónico, Home Assistant, ntfy y Telegram" src="https://raw.githubusercontent.com/caronc/apprise-api/master/Apprise-server-hub.svg">
+</picture>
+
+También puede recordar cosas por usted. Planifique un [recordatorio](https://appriseit.com/server/reminders/) una vez, y el servidor lo envía a tiempo a todos los que lo necesitan, una vez o de forma repetida:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/caronc/apprise-api/master/Apprise-server-reminders-dark.svg">
+  <img alt="Cuatro recordatorios familiares están guardados en un Apprise Server: la noche de pareja cada viernes, recoger a Kelly del ballet, la bolsa de Danny para dormir en casa de un amigo y salir temprano para el corte de pelo de Tim. El servidor envía cada uno a su hora a ntfy, Signal, Telegram y un altavoz de Home Assistant" src="https://raw.githubusercontent.com/caronc/apprise-api/master/Apprise-server-reminders.svg">
+</picture>
+
+La [documentación del servidor](https://appriseit.com/server/#how-people-use-it) tiene más ejemplos, como aplicaciones que ya incluyen Apprise y máquinas que comparten una sola configuración.
+
 ## Apprise Mobile
 
-**Apprise Mobile** es la aplicación complementaria de Apprise API para Android e iOS. Envíe un mensaje, una foto o un archivo a un destino, a un grupo o a todos los destinos que haya configurado. La aplicación necesita acceso a su propio servidor Apprise API; no es un servicio de notificaciones independiente.
+**Apprise Mobile** es la aplicación complementaria de su Apprise Server para Android e iOS. Envíe un mensaje, una foto o un archivo a un destino, a un grupo o a todos los destinos que haya configurado. La aplicación necesita acceso a su propio Apprise Server; no es un servicio de notificaciones independiente.
 
 <a href="https://apps.apple.com/app/id6821633589"><img height="40" src="https://raw.githubusercontent.com/caronc/apprise-api/master/apprise_api/static/mobile/store-badges/app-store-es.svg" alt="Descargar en el App Store"></a> <a href="https://play.google.com/store/apps/details?id=com.appriseit.mobile"><img height="40" src="https://raw.githubusercontent.com/caronc/apprise-api/master/apprise_api/static/mobile/store-badges/google-play-es.svg" alt="Disponible en Google Play"></a>
 
@@ -35,14 +78,60 @@ Visite la página de [Apprise Mobile](https://appriseit.com/mobile/) para ver m�
 
 ## Capturas de Pantalla
 
-Hay un pequeño incorporado *Administrador de configuración* a los que se puede acceder opcionalmente a través de su navegador web, lo que le permite crear y guardar tantas configuraciones como desee. Cada configuración se diferencia por una `{KEY}` que usted decida:<br/>
-![Screenshot of GUI - Using Keys](https://raw.githubusercontent.com/caronc/apprise-api/master/Screenshot-1.png)<br/>
+Hay un pequeño incorporado *Administrador de configuración* a los que se puede acceder opcionalmente a través de su navegador web, lo que le permite crear y guardar tantas configuraciones como desee. Cada configuración se diferencia por una `{KEY}` que usted decida:
 
-A continuación se muestra una captura de pantalla de cómo puede asignar sus URL de Apprise a su `{KEY}`. Puede definir text o YAML [Configuraciones de Apprise](https://appriseit.com/getting-started/configuration/).<br/>
-![Screenshot of GUI - Configuration](https://raw.githubusercontent.com/caronc/apprise-api/master/Screenshot-2.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/caronc/apprise-api/master/Screenshot-1-dark.png">
+  <img alt="Captura de pantalla - Configuración" src="https://raw.githubusercontent.com/caronc/apprise-api/master/Screenshot-1.png">
+</picture>
+
+1. Su *ID de configuración* (`{KEY}`).
+2. La pestaña **Configuración**.
+3. Sus URL de Apprise, una por línea, cada una con etiquetas opcionales delante.
+4. El **Apprise URL Constructor** le ayuda a escribir la URL de cualquier servicio.
+5. **Guardar configuración** la guarda en el servidor.
+
+La pestaña *Revisar* muestra las URL de Apprise cargadas desde su configuración, junto con sus etiquetas. Puede definir [Configuraciones de Apprise](https://appriseit.com/getting-started/configuration/) en texto o YAML.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/caronc/apprise-api/master/Screenshot-2-dark.png">
+  <img alt="Captura de pantalla - Revisar" src="https://raw.githubusercontent.com/caronc/apprise-api/master/Screenshot-2.png">
+</picture>
+
+1. La pestaña **Revisar**.
+2. Seleccione una etiqueta en cualquier entrada; todas las entradas con esa etiqueta se seleccionan con ella.
+3. Envíe una prueba rápida a una sola entrada y vea su salida de depuración completa.
+4. Cuántas entradas están seleccionadas para el envío.
 
 Una vez que haya guardado su configuración, podrá usar el *Notificación* para enviar sus mensajes a uno o más de los servicios que definió en su configuración. Puedes usar la etiqueta `all` para notificar a todos sus servicios, independientemente de la etiqueta que se les haya asignado de otra manera.
-![Screenshot of GUI - Notifications](https://raw.githubusercontent.com/caronc/apprise-api/master/Screenshot-3.png)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/caronc/apprise-api/master/Screenshot-3-dark.png">
+  <img alt="Captura de pantalla - Notificaciones" src="https://raw.githubusercontent.com/caronc/apprise-api/master/Screenshot-3.png">
+</picture>
+
+1. La pestaña **Notificaciones**.
+2. Las etiquetas seleccionadas en la pestaña Revisar; también puede agregarlas o quitarlas aquí.
+3. El cuerpo es el único campo obligatorio.
+4. **Agregar recordatorio** lo envía más tarde, una vez o de forma repetida.
+5. **Enviar notificación** lo envía ahora.
+
+El mismo mensaje también se puede enviar más tarde, una vez o de forma repetida. Abra la sección *Recordatorio* debajo de él, elija cuándo empieza y cómo se repite, y guárdelo con *Agregar recordatorio*. A partir de ahí, el servidor lo envía a su hora, incluso con la página cerrada.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/caronc/apprise-api/master/Screenshot-4-dark.png">
+  <img alt="Captura de pantalla - Recordatorio" src="https://raw.githubusercontent.com/caronc/apprise-api/master/Screenshot-4.png">
+</picture>
+
+1. La sección **Recordatorio**, debajo del mensaje.
+2. **Nombre**: cómo aparece en la pestaña Recordatorios y en su calendario.
+3. **Empieza**: la primera vez que se envía, el próximo viernes a las 5:00 PM.
+4. **Hacer recurrente** lo repite; deje la fecha de fin vacía para que no termine.
+5. **Cada**: con qué frecuencia, aquí cada semana.
+6. **Días**: los días de la semana en que se envía, aquí solo el viernes.
+7. **Meses**: los meses en que se envía, aquí los doce.
+8. **Próximos**: los próximos envíos, para revisarlos antes de guardar.
+9. **Agregar recordatorio** lo guarda; el servidor lo envía a su hora.
 
 Al final del día, la GUI simplemente ofrece una interfaz fácil de usar para la misma API con la que los desarrolladores pueden interactuar directamente si lo desean.
 
@@ -153,7 +242,7 @@ Puede guardar previamente toda la configuración de Apprise y/o el conjunto de U
 | `/resolve/{KEY}` |  POST  | Comprueba URL de Apprise (`{"urls": ...}`) sin contactar con ellas. Devuelve cada URL completa, con sus secretos ocultos y dividida en los campos que lista `/details`. Envíe campos en lugar de una URL para volver a armarla.
 | `/attach/{KEY}` |  POST  | Descarga la dirección web de un adjunto (`{"url": ...}`) igual que un envío y devuelve el archivo, o un `424` con `logs` que explica por qué falló. Se aplican las mismas reglas de adjuntos que en `/notify`, y las direcciones de la red local se rechazan salvo que `APPRISE_ATTACH_PREVIEW_INTERNAL` esté activado. Una dirección rechazada también devuelve `reason`, el `setting` que hay que cambiar y un enlace `help`.
 | `/json/urls/{KEY}` |  GET | Devuelve un objeto de respuesta JSON que contiene todas las direcciones URL y etiquetas asociadas a la clave especificada.
-| `/reminder/{KEY}` |  GET, POST | Lista o agrega [recordatorios](#recordatorios). Consulte [Reminders](https://appriseit.com/api/endpoints/#reminders) para ver todas las rutas de recordatorios y su contenido.
+| `/reminder/{KEY}` |  GET, POST | Lista o agrega [recordatorios](#recordatorios). Consulte [Reminders](https://appriseit.com/server/endpoints/#reminders) para ver todas las rutas de recordatorios y su contenido.
 
 A modo de ejemplo, el `/json/urls/{KEY}` la respuesta podría devolver algo como esto:
 
@@ -218,7 +307,7 @@ curl -X POST -H "Content-Type: application/json" \
     http://localhost:8000/reminder/abc123
 ```
 
-Consulte [Reminders](https://appriseit.com/api/endpoints/#reminders) para ver todas las opciones, incluidos los adjuntos, los días festivos y la [resolución de problemas](https://appriseit.com/api/reference/reminder-diagnostics/).
+Consulte [Reminders](https://appriseit.com/server/reminders/) para ver lo que pueden hacer, y la [referencia de la API](https://appriseit.com/server/endpoints/#reminders) para ver todas las opciones, incluidos los adjuntos, los días festivos y la [resolución de problemas](https://appriseit.com/server/reference/reminder-diagnostics/).
 
 Tras un minuto sin ningún recordatorio pendiente de envío, el planificador que los envía espera en un proceso pequeño hasta que los recordatorios cambian. Consulte [Resource Usage](https://appriseit.com/qa/resource-usage/#reminders) para ver la memoria que utiliza.
 
@@ -406,7 +495,7 @@ Alternativamente, podemos configurar esto en un archivo de configuración e incl
 devteam=apprise://localhost:8000/{KEY}?tags=devteam
 
 # the only catch is you need to map your tags on the local server to the tags
-# you want to pass upstream to your Apprise server using this method.
+# you want to pass upstream to your Apprise Server using this method.
 # In the above we tied the local keyword `friends` to the apprise server using the tag `friends`
 ```
 

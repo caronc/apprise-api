@@ -616,7 +616,7 @@ class AuthGuiTests(SimpleTestCase):
         self.assertIn('class="page-footer-legal"', content)
         self.assertIn("Licensed under the MIT License.", content)
         self.assertIn(
-            "Provide the login credentials required to access the Apprise API.",
+            "Provide the login credentials required to access this server.",
             content,
         )
         self.assertEqual(content.count('class="btn-flat btn-icon value-visibility-toggle"'), 2)

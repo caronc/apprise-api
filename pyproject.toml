@@ -32,7 +32,7 @@ authors = [{ name = "Chris Caron", email = "lead2gold@gmail.com" }]
 license = "MIT"
 requires-python = ">=3.12"
 dependencies = [
-  "apprise == 2.4.0",
+  "apprise == 2.5.0",
   # Language selection relies on a Django internal; raise after testing a new major
   "django >= 6.1.3, < 7",
   "gevent",
@@ -57,7 +57,7 @@ dependencies = [
 Homepage = "https://appriseit.com/"
 Source = "https://github.com/caronc/apprise-api"
 Tracker = "https://github.com/caronc/apprise-api/issues"
-Documentation = "https://appriseit.com/api/"
+Documentation = "https://appriseit.com/server/"
 
 [project.optional-dependencies]
 dev = [
