@@ -1925,7 +1925,7 @@ def test_a_file_that_stays_unsaveable_is_reported_once(store, caplog):
                 scheduler.scan()
 
         warnings = [r.getMessage() for r in caplog.records if r.levelno == logging.WARNING]
-        assert sum("Could not prepare" in message for message in warnings) == 1
+        assert sum("Could not write" in message for message in warnings) == 1
         assert sum("Could not save" in message for message in warnings) == 1
         # Still tried on every scan, just quietly
         assert sum("Could not save" in r.getMessage() for r in caplog.records) == 3

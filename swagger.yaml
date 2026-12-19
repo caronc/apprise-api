@@ -1,10 +1,14 @@
 openapi: '3.0.3'
 
 info:
-  title: Apprise API
+  title: Apprise REST API
   description: >
-    A lightweight REST framework that wraps the Apprise API Notification
-    Library. See https://github.com/caronc/apprise-api for details.
+    The REST API of Apprise Server, a self-hosted notification hub built
+    on Apprise Core. It keeps your notification URLs in one
+    private place, lets your tools send through it, and sends scheduled
+    reminders (once, on a repeating schedule, or on a public holiday). See
+    https://appriseit.com/server/ and https://github.com/caronc/apprise-api
+    for details.
 
     APPRISE_AUTH_REQUIRED enables optional Basic Auth. Use an administrator
     login or credentials assigned to one Config ID. A public Config ID may
@@ -18,9 +22,9 @@ info:
 servers:
   # The relative entry lets Swagger UI use whichever host served this document.
   - url: http://localhost:8000
-    description: Local hosting of Apprise API
+    description: Local hosting of Apprise
   - url: /
-    description: Relative path (Current Host of Apprise API instance)
+    description: Relative path (current host of your Apprise Server)
 
 tags:
   # Tags keep the generated endpoint list approachable for first-time users.
@@ -1083,16 +1087,19 @@ paths:
                       type: string
                   reason:
                     type: string
-                    enum: [internal, rules]
+                    enum: [internal, rules, unresolved]
                     description: >
-                      `internal` when the address is on the local network or
-                      its host can't be found, `rules` when the attachment allow or deny list refuses it.
+                      `internal` when the address is on the local network,
+                      `rules` when the attachment allow or deny list refuses it,
+                      `unresolved` when its host can't be found (no `setting`
+                      or `help`, since no setting would allow it).
                   setting:
                     type: string
                     enum:
+                      - APPRISE_ALLOW_URLS
                       - APPRISE_ATTACH_PREVIEW_INTERNAL
                       - APPRISE_REJECT_URLS
-                    description: Given for `internal` only; the environment variable an administrator would change to allow it.
+                    description: Given for `internal` and `rules`; the environment variable an administrator would change to allow it.
                   help:
                     type: string
                     format: uri
@@ -2778,7 +2785,7 @@ components:
       description: >
         Values beginning with "y", "1", "t", "e", or "a" stream
         notification progress; `%2B` is also accepted. This matches other
-        Apprise API boolean options and is equivalent to sending
+        Apprise boolean options and is equivalent to sending
         `Accept: text/event-stream`.
 
   schemas:

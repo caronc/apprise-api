@@ -61,6 +61,7 @@
         {% trans "Choose a Service" %}
       </h5>
       {% trans "Search Services" as search_label %}
+      {% trans "Type to filter, e.g. Discord or mailto" as search_placeholder %}
       {% trans "No Matching Services" as no_match_title %}
       {% trans "No services match your search." as no_match_text %}
       {% include "components/list_search.html" with search_id="details-search" %}
@@ -227,10 +228,17 @@
         <span id="details-url-missing" class="details-field-hint" hidden></span>
       </div>
     </section>
-    {# The API behind this page is described on the home page. #}
-    <p class="details-api-link">
-      {% blocktrans %}Using this from your own program? See the <a href="{{ BASE_URL }}/#url-endpoints">API endpoints</a>.{% endblocktrans %}
-    </p>
+    {# The API behind this page is described on the home page. The Apprise #}
+    {# and Apprise Core versions sit small at the end of the same line, side #}
+    {# by side, so a bug report can quote both from one place. #}
+    <div class="details-footer">
+      <p class="details-api-link">
+        {% blocktrans %}Using this from your own program? See the <a href="{{ BASE_URL }}/#url-endpoints">API endpoints</a>.{% endblocktrans %}
+      </p>
+      <p class="details-lib-version">
+        {% blocktrans with version=APPRISE_API_VERSION core_version=APPRISE_LIB_VERSION %}Apprise v{{ version }} · Apprise Core v{{ core_version }}{% endblocktrans %}
+      </p>
+    </div>
   </div>
   {# Every service's details, read by the script below. #}
   {{ details_json }}

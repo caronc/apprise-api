@@ -798,20 +798,6 @@ Side Nav (replaces legacy Materialize collection sidebar)
     margin-left: auto;
   }
 
-  .mobile-menu-footer .apprise-lib-ver {
-    display: inline-flex;
-    flex: 1 1 100%;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 0.3rem;
-    font-size: 0.75rem;
-    opacity: 0.8;
-  }
-
-  .mobile-menu-footer .apprise-lib-label {
-    display: inline;
-  }
-
   .mobile-menu-footer li.social-theme-nav .topbar-icon,
   .mobile-menu-footer li.social-theme-nav .topbar-icon svg {
     width: 1.35rem;
@@ -829,6 +815,49 @@ Side Nav (replaces legacy Materialize collection sidebar)
 }
 
 /* Keep the logo and API version together in LTR and RTL layouts. */
+/* Logo on the left, controls on the right, both centered top to bottom. */
+.nav > .col {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  direction: ltr;
+  padding-top: 0.35rem;
+  padding-bottom: 0.35rem;
+}
+
+/* Wider screens show the controls in two rows:
+   - API health, then the language
+   - the site links, the theme and who is signed in */
+@media (min-width: 601px) {
+  .nav ul.nav-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0.35rem 0.45rem;
+    padding: 0;
+  }
+
+  .nav ul.nav-actions>li.social-theme-nav {
+    flex-basis: 100%;
+  }
+
+  .nav ul.nav-actions .api-status-nav {
+    margin-top: 0;
+  }
+
+  /* Same look as the dividers between the icons. */
+  .nav ul.nav-actions>li.library-language-nav::before {
+    content: "";
+    display: inline-block;
+    width: 1px;
+    height: 1.1rem;
+    margin-right: 0.45rem;
+    background: currentColor;
+    opacity: 0.2;
+  }
+}
+
 .nav-brand {
   float: left;
   display: inline-flex;
@@ -837,20 +866,19 @@ Side Nav (replaces legacy Materialize collection sidebar)
   direction: ltr;
 }
 
-.nav-brand-link {
-  display: block;
-  flex: 0 0 auto;
-}
-
 .nav-brand .apprise-logo {
   float: none !important;
 }
 
-.nav-api-version {
-  flex: 0 0 auto;
-  margin-top: 0.28rem;
-  line-height: 1;
-  white-space: nowrap;
+/* Version number drawn inside the logo, under "ISE". */
+.apprise-logo .logo-version text {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.apprise-logo .logo-version:hover text {
+  text-decoration: underline;
 }
 
 .nav ul li {
@@ -873,19 +901,13 @@ Side Nav (replaces legacy Materialize collection sidebar)
   align-items: flex-end;
 }
 
-/* Apprise Library text – tight to the top-right */
+/* Language picker, top right */
 .nav ul li.library-language-nav {
   flex-wrap: nowrap;
   gap: 0.35rem;
 }
 
-.nav ul li .apprise-lib-ver {
-  line-height: 1.15;
-  margin-top: 0;
-}
-
-.nav ul .api-status-nav,
-.nav ul li .apprise-lib-ver {
+.nav ul .api-status-nav {
   font-size: 0.75rem;
 }
 
@@ -1163,12 +1185,6 @@ li.social-theme-nav>button:focus-visible,
   }
 }
 
-@media (max-width: 360px) {
-  .apprise-lib-label {
-    display: none;
-  }
-}
-
 .logout-confirm-icon {
   display: inline-flex;
   width: 4.5rem;
@@ -1255,26 +1271,9 @@ li.social-theme-nav>button:focus-visible,
   width: auto;
 }
 
-.apprise-mini-logo {
-  max-width: 100%;
-  display: inline-flex;
-  flex-shrink: 0;
-  height: 1.0rem;
-  width: 1.0rem;
-  margin-right: 0.16rem;
-}
-
-a.apprise-api-ver,
-a.apprise-lib-ver {
+a.apprise-api-ver {
   color: inherit;
   text-decoration: none;
-}
-
-a.apprise-lib-ver {
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 0.06rem;
 }
 
 .page-footer-legal {
@@ -1413,6 +1412,23 @@ textarea {
 }
 
 /* The service listing card takes two thirds of the row, the plugin count one third. */
+/* The API link and the Apprise Core version share one line; the version wraps
+   under it when there is no room. */
+.details-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 1rem;
+}
+
+/* Small and faded, so it is there when needed without drawing the eye. */
+.details-lib-version {
+  margin-left: auto;
+  font-size: 0.7rem;
+  opacity: 0.55;
+}
+
 .details-overview {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);

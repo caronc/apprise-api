@@ -21,7 +21,7 @@
 # LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 # THE SOFTWARE.
-"""Apprise API's version, shared by package metadata and runtime settings.
+"""Apprise Server's version, shared by package metadata and runtime settings.
 
 Keep this module free of imports so packaging tools and source deployments
 can read the version without loading Django or the Apprise library.

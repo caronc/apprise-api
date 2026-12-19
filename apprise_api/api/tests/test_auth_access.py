@@ -4,6 +4,7 @@
 """Test per-configuration user, locked, public, and disabled access."""
 
 import base64
+from contextlib import nullcontext
 from json import dumps, loads
 import os
 from types import SimpleNamespace
@@ -927,11 +928,10 @@ class ConfigAccessStorageTests(SimpleTestCase):
         disabled = AppriseConfigCache("/tmp/apprise-access-errors", mode=AppriseStoreMode.DISABLED)
         self.assertFalse(disabled.set_access("record", Authentication.ACCESS_PUBLIC))
 
-        with patch.object(store, "_acquire_auth_guard", side_effect=OSError):
+        with patch.object(store, "_auth_guard", return_value=nullcontext(False)):
             self.assertFalse(store.set_access("record", Authentication.ACCESS_PUBLIC))
         with (
-            patch.object(store, "_acquire_auth_guard", return_value=10),
-            patch.object(store, "_release_auth_guard"),
+            patch.object(store, "_auth_guard", return_value=nullcontext(True)),
             patch.object(store, "get_auth_record", side_effect=AuthStorageError("bad")),
         ):
             self.assertFalse(store.set_access("record", Authentication.ACCESS_PUBLIC))

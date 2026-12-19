@@ -5,11 +5,11 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Apprise API\n"
+"Project-Id-Version: Apprise\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-12-06 16:42+0000\n"
 "PO-Revision-Date: 2026-09-24\n"
-"Last-Translator: Apprise API Contributors\n"
+"Last-Translator: Apprise Contributors\n"
 "Language-Team: hi\n"
 "Language: hi\n"
 "MIME-Version: 1.0\n"
@@ -308,8 +308,9 @@ msgstr "प्रमाणीकरण"
 #: apprise_api/api/templates/base.html:75
 #: apprise_api/api/templates/components/legal_footer.html:7
 #: apprise_api/api/templates/login.html:8
-msgid "Apprise API"
-msgstr "छिपाएँ Apprise API"
+#: apprise_api/api/templates/welcome.html:9
+msgid "Apprise"
+msgstr "Apprise"
 
 #: apprise_api/api/templates/auth.html:25
 msgid "User Profile"
@@ -768,10 +769,6 @@ msgstr "व्यवस्थापक प्रमाणपत्र।"
 msgid "This configuration has no assigned user. As a result, the QR code will use the administrator account."
 msgstr "इस कॉन्फ़िगरेशन के लिए कोई असाइन किया गया उपयोगकर्ता नहीं है। नतीजतन, QR कोड व्यवस्थापक खाते का उपयोग करेगा।"
 
-#: apprise_api/api/templates/base.html:107
-msgid "APPRISE LIBRARY"
-msgstr "APPRISE LIBRARY"
-
 #: apprise_api/api/templates/base.html:115
 #: apprise_api/api/templates/base.html:119
 #: apprise_api/api/templates/base.html:120
@@ -1093,8 +1090,8 @@ msgstr "जारी रखें"
 
 #: apprise_api/api/templates/base.html:1825
 #: apprise_api/api/templates/base.html:1845
-msgid "Unable to reach the Apprise API status endpoint."
-msgstr "Apprise API स्थिति एन्डपॉइंट तक पहुँचना असंभव।"
+msgid "Unable to reach the server status endpoint."
+msgstr "सर्वर स्थिति एन्डपॉइंट तक पहुँचना असंभव।"
 
 #: apprise_api/api/templates/base.html:1831
 msgid "Notification delivery is disabled. Enable stateless notifications or persistent storage to resume service."
@@ -1961,8 +1958,8 @@ msgid "Getting Started"
 msgstr "शुरुआत करना"
 
 #: apprise_api/api/templates/config.html:82
-msgid "Verify your Apprise API Status:"
-msgstr "अपना Apprise सत्यापित करें API स्थिति:"
+msgid "Verify your server status:"
+msgstr "अपने सर्वर की स्थिति सत्यापित करें:"
 
 #: apprise_api/api/templates/config.html:104
 msgid "The following is your Apprise Configuration ID:"
@@ -2126,8 +2123,8 @@ msgid "Using CURL"
 msgstr "का उपयोग करते हुए CURL"
 
 #: apprise_api/api/templates/config.html:274
-msgid "The following command would cause the Apprise API to notify all of your services:"
-msgstr "निम्नलिखित कमांड आपके सभी सेवाओं को सूचित करने के लिए Apprise API को कारण बनेगा:"
+msgid "The following command would cause Apprise to notify all of your services:"
+msgstr "निम्नलिखित कमांड से Apprise आपकी सभी सेवाओं को सूचित करेगा:"
 
 #: apprise_api/api/templates/config.html:284
 msgid "When sending attachments, <code>curl</code> requires all local files be prefixed with <code>@</code>. You can an add attachment like this:"
@@ -2362,8 +2359,8 @@ msgid "Send"
 msgstr "भेजें"
 
 #: apprise_api/api/templates/config.html:1079
-msgid "Apprise API Test"
-msgstr "Apprise API परीक्षण"
+msgid "Apprise Test"
+msgstr "Apprise परीक्षण"
 
 #: apprise_api/api/templates/config.html:1080
 msgid "Message Body"
@@ -2421,8 +2418,8 @@ msgid "Another Tag"
 msgstr "एक और टैग"
 
 #: apprise_api/api/templates/config.html:2444
-msgid "This Apprise API instance has disabled support for"
-msgstr "इस Apprise API उदाहरण ने"
+msgid "This server has disabled support for"
+msgstr "इस सर्वर ने इसके लिए समर्थन बंद कर दिया है:"
 
 #: apprise_api/api/templates/config.html:2478
 msgid "Optional Service"
@@ -2447,8 +2444,8 @@ msgid "Send Test Notification"
 msgstr "परीक्षण अधिसूचना भेजें"
 
 #: apprise_api/api/templates/config.html:2612
-msgid "This notification service is disabled in this Apprise API instance."
-msgstr "यह अधिसूचना सेवा इस Apprise API उदाहरण में अक्षम है।"
+msgid "This notification service is disabled on this server."
+msgstr "यह अधिसूचना सेवा इस सर्वर पर अक्षम है।"
 
 #: apprise_api/api/templates/config.html:2684
 msgid "no-tag"
@@ -2505,16 +2502,16 @@ msgid "Local network access is turned off"
 msgstr "स्थानीय नेटवर्क पहुँच बंद है"
 
 #: apprise_api/api/templates/config.html:3299
-msgid "The administrator of this Apprise API has turned off downloads from the local network, so this address cannot be previewed."
-msgstr "इस Apprise API के व्यवस्थापक ने स्थानीय नेटवर्क से डाउनलोड बंद कर दिए हैं, इसलिए इस पते का पूर्वावलोकन नहीं किया जा सकता।"
+msgid "The administrator of this server has turned off downloads from the local network, so this address cannot be previewed."
+msgstr "इस सर्वर के व्यवस्थापक ने स्थानीय नेटवर्क से डाउनलोड बंद कर दिए हैं, इसलिए इस पते का पूर्वावलोकन नहीं किया जा सकता।"
 
 #: apprise_api/api/templates/config.html:3302
 msgid "This address is blocked"
 msgstr "यह पता अवरुद्ध है"
 
 #: apprise_api/api/templates/config.html:3303
-msgid "The attachment rules of this Apprise API do not allow downloads from this address."
-msgstr "इस Apprise API के अनुलग्नक नियम इस पते से डाउनलोड की अनुमति नहीं देते।"
+msgid "The attachment rules of this server do not allow downloads from this address."
+msgstr "इस सर्वर के अनुलग्नक नियम इस पते से डाउनलोड की अनुमति नहीं देते।"
 
 #: apprise_api/api/templates/config.html:3328
 msgid "The administrator can change this with:"
@@ -2674,6 +2671,10 @@ msgid "Search Services"
 msgstr "सेवाएँ खोजें"
 
 #: apprise_api/api/templates/details.html:64
+msgid "Type to filter, e.g. Discord or mailto"
+msgstr "फ़िल्टर करने के लिए लिखें, जैसे Discord या mailto"
+
+#: apprise_api/api/templates/details.html:64
 msgid "No Matching Services"
 msgstr "कोई मेल खाती सेवा नहीं"
 
@@ -2746,10 +2747,15 @@ msgstr "URL बनाने के लिए ऊपर विवरण भरे
 msgid "Copy URL"
 msgstr "URL कॉपी करें"
 
-#: apprise_api/api/templates/details.html:232
+#: apprise_api/api/templates/details.html:234
 #, python-format
 msgid "Using this from your own program? See the <a href=\"%(BASE_URL)s/#url-endpoints\">API endpoints</a>."
 msgstr "इसे अपने प्रोग्राम से इस्तेमाल कर रहे हैं? <a href=\"%(BASE_URL)s/#url-endpoints\">API एंडपॉइंट</a> देखें।"
+
+#: apprise_api/api/templates/details.html:237
+#, python-format
+msgid "Apprise v%(version)s · Apprise Core v%(core_version)s"
+msgstr "Apprise v%(version)s · Apprise Core v%(core_version)s"
 
 #: apprise_api/api/templates/details.html:296
 #: apprise_api/api/templates/details.html:301 apprise_api/api/views.py:4806
@@ -2807,8 +2813,8 @@ msgid "Successfully logged out."
 msgstr "सफलतापूर्वक लॉग आउट किया गया।"
 
 #: apprise_api/api/templates/login.html:47
-msgid "Provide the login credentials required to access the Apprise API."
-msgstr "Apprise API तक पहुँचने के लिए आवश्यक लॉगिन क्रेडेंशियल प्रदान करें।"
+msgid "Provide the login credentials required to access this server."
+msgstr "इस सर्वर तक पहुँचने के लिए आवश्यक लॉगिन क्रेडेंशियल प्रदान करें।"
 
 #: apprise_api/api/templates/login.html:72
 msgid "A Configuration ID is required for non-administrative accounts. Global administrators can leave it blank."
@@ -2830,10 +2836,6 @@ msgstr "अभी कोई रिमाइंडर नहीं है"
 #, python-format
 msgid "No reminders have been added. Open a configuration from the %(list_chip)s and use its Notifications section to add one."
 msgstr "कोई रिमाइंडर नहीं जोड़ा गया है। %(list_chip)s से कोई कॉन्फ़िगरेशन खोलें और एक जोड़ने के लिए उसके सूचनाएँ अनुभाग का उपयोग करें।"
-
-#: apprise_api/api/templates/welcome.html:9
-msgid "The Apprise API"
-msgstr "Apprise API"
 
 #: apprise_api/api/templates/welcome.html:12
 msgid ""
@@ -2857,6 +2859,10 @@ msgid ""
 "Configuration can be persistently stored for\n"
 "        retrieval."
 msgstr "कॉन्फ़िगरेशन लगातार संग्रहित की जा सकती है ताकि पुनः प्राप्त किया जा सके।"
+
+#: apprise_api/api/templates/welcome.html:29
+msgid "Scheduled reminders send a notification later: once, on a repeating schedule, or on a public holiday."
+msgstr "निर्धारित रिमाइंडर बाद में सूचना भेजते हैं: एक बार, दोहराए जाने वाले शेड्यूल पर, या सार्वजनिक अवकाश पर।"
 
 #: apprise_api/api/templates/welcome.html:31
 msgid "Stateless Endpoints"
@@ -3243,8 +3249,8 @@ msgid "Notifies all URLs assigned the <em>devops</em> tag"
 msgstr "<em>devops</em> टैग को असाइन किए गए सभी URL सूचित करता है"
 
 #: apprise_api/api/templates/welcome.html:630
-msgid "Ideally you should leverage the Apprise Library; it will make your life much easier:"
-msgstr "आदर्श रूप से आपको Apprise लाइब्रेरी का उपयोग करना चाहिए; यह आपका जीवन बहुत आसान बना देगा:"
+msgid "Ideally you should leverage Apprise Core; it will make your life much easier:"
+msgstr "आदर्श रूप से आपको Apprise Core का उपयोग करना चाहिए; यह आपका जीवन बहुत आसान बना देगा:"
 
 #: apprise_api/api/templates/welcome.html:634
 msgid "Create an Apprise instance"
@@ -3721,12 +3727,11 @@ msgstr "पृष्ठ नहीं मिला"
 #: apprise_api/error/templates/404.html:23
 msgid ""
 "\n"
-"      The resource you requested could not be found on this Apprise API\n"
-"      instance.\n"
+"      The resource you requested could not be found on this server.\n"
 "      "
 msgstr ""
 "\n"
-"आपने जिस संसाधन का अनुरोध किया वह इस Apprise API उदाहरण पर पाया नहीं जा सका।"
+"आपने जिस संसाधन का अनुरोध किया वह इस सर्वर पर नहीं मिला।"
 
 #: apprise_api/error/templates/405.html:20 apprise_api/error/views.py:118
 msgid "Method Not Allowed"
@@ -3787,12 +3792,12 @@ msgstr "सेवा अस्थायी रूप से अनुपलब�
 #: apprise_api/error/templates/50x.html:23
 msgid ""
 "\n"
-"              The Apprise API encountered an internal error while processing\n"
+"              The server encountered an internal error while processing\n"
 "              your request.\n"
 "      "
 msgstr ""
 "\n"
-"आपके अनुरोध को संसाधित करते समय Apprise API ने आंतरिक त्रुटि का सामना किया।"
+"आपके अनुरोध को संसाधित करते समय सर्वर को एक आंतरिक त्रुटि का सामना करना पड़ा।"
 
 #: apprise_api/error/views.py:90 apprise_api/error/views.py:181
 msgid "Page not found"

@@ -1,7 +1,7 @@
 blank_issues_enabled: false
 contact_links:
   - name: Documentation (Apprise Docs)
-    url: https://appriseit.com/api/
+    url: https://appriseit.com/server/
     about: Documentation
   - name: Documentation Source (Apprise Docs)
     url: https://github.com/caronc/apprise-docs

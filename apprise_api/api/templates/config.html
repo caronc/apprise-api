@@ -79,7 +79,7 @@
                     <ol>
                       <li>
                         <span>
-                          {% trans "Verify your Apprise API Status:" %}
+                          {% trans "Verify your server status:" %}
                           <span id="api-status-icon"
                                 class="api-status-icon status-icon-stack status-loading"
                                 aria-hidden="true">
@@ -271,7 +271,7 @@
                 {% endif %}
                 <h6>{% trans "Using CURL" %}</h6>
                 <p>
-                  {% blocktrans %}The following command would cause the Apprise API to notify all of your services:{% endblocktrans %}
+                  {% blocktrans %}The following command would cause Apprise to notify all of your services:{% endblocktrans %}
                 </p>
                 <div class="code-snippet"
                      data-copy-text='curl -X POST{% if AUTH_ENABLED %} -u "{{ auth_username }}:****"{% endif %} -F "body=Test Message" -F "tags=all" http{% if request.is_secure %}s{% endif %}://{{ request.META.HTTP_HOST }}{{ BASE_URL }}/notify/{{ key }}'>
@@ -1076,7 +1076,7 @@
   //   ${NAME} values; the card's position limits the send to that entry.
   async function sendReviewTestNotification(entry, entryIndex, anchorEl, templateValues) {
     const formData = new FormData();
-    formData.append('title', '{% trans "Apprise API Test" %}');
+    formData.append('title', '{% trans "Apprise Test" %}');
     formData.append('body', '{% trans "Message Body" %}');
     const templated = Object.keys(entry.template || {}).length > 0;
     let target = '{% url "notify" key %}';
@@ -2441,7 +2441,7 @@
       li.templateDetails = entry.template || {};
       if (!isEnabled) {
         li.classList.add('url-item-disabled');
-        li.title = `{% trans "This Apprise API instance has disabled support for" %} ${getReviewPluginTitle(entry.service_name, entry.url)}.`;
+        li.title = `{% trans "This server has disabled support for" %} ${getReviewPluginTitle(entry.service_name, entry.url)}.`;
       }
       // Header row: plugin title, template names, and service status.
       let meta = document.createElement('div');
@@ -2609,7 +2609,7 @@
         if (!isEnabled) {
           appriseFire({
             title: '{% trans "Notification" %}',
-            html: '{% trans "This notification service is disabled in this Apprise API instance." %}',
+            html: '{% trans "This notification service is disabled on this server." %}',
             icon: 'warning'
           });
           return;
@@ -3296,11 +3296,11 @@
     const texts = {
       internal: [
         '{% trans "Local network access is turned off" %}',
-        '{% trans "The administrator of this Apprise API has turned off downloads from the local network, so this address cannot be previewed." %}'
+        '{% trans "The administrator of this server has turned off downloads from the local network, so this address cannot be previewed." %}'
       ],
       rules: [
         '{% trans "This address is blocked" %}',
-        '{% trans "The attachment rules of this Apprise API do not allow downloads from this address." %}'
+        '{% trans "The attachment rules of this server do not allow downloads from this address." %}'
       ]
     };
     const text = texts[data.reason];
