@@ -30,6 +30,7 @@ import stat
 import tempfile
 
 import apprise
+from apprise.utils.disk import sync_file
 from core.settings.env import (
     env_asset,
     env_bool,
@@ -547,6 +548,10 @@ def _web_auth_secret(config_dir, runtime_secret):
         try:
             with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
                 handle.write(secrets.token_urlsafe(48))
+                # On disk before it takes its name, so a power cut never
+                # leaves a blank key that every later start would keep.
+                handle.flush()
+                sync_file(handle.fileno())
             # Another worker may have saved its key first; keep that one
             with contextlib.suppress(FileExistsError):
                 os.link(temp_path, path)

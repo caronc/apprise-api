@@ -1847,6 +1847,19 @@ def test_scheduler_lock_refused(tmpdir):
         assert held is None
 
 
+def test_scheduler_lock_never_follows_a_link(tmpdir):
+    """A lock file replaced by a link is refused, and its target is left alone."""
+    store = AppriseConfigCache(str(tmpdir.mkdir("cfg")), mode=AppriseStoreMode.SIMPLE)
+    target = tmpdir.join("victim")
+    target.write("keep me")
+    os.symlink(str(target), os.path.join(store.root, ".scheduler.pid"))
+
+    with store.scheduler_lock(wait=True) as held:
+        assert held is None
+
+    assert target.read() == "keep me"
+
+
 def test_scheduler_lock_keeps_a_lock_handed_back(tmpdir):
     """A lock handed back by the waiter is kept as is, so it is never free in between."""
     store = AppriseConfigCache(str(tmpdir), mode=AppriseStoreMode.SIMPLE)
@@ -2237,6 +2250,21 @@ def test_store_reminder_file_keeps_one_copy(tmpdir):
     assert store.reminder_file_stored(digest) is True
     assert store.reminder_file_stored(name) is False
     assert store.reminder_file_digest(str(tmpdir.join("missing"))) is None
+
+
+def test_store_reminder_file_folder_sync_failure(tmpdir):
+    """A folder that cannot be synced still keeps the stored file."""
+    store = AppriseConfigCache(str(tmpdir.mkdir("cfg")), mode=AppriseStoreMode.HASH)
+    source = tmpdir.join("photo.jpg")
+    source.write_binary(b"picture")
+
+    with patch.object(utils_module, "sync_dir", side_effect=OSError(errno.EIO, "io")) as sync:
+        digest, size = store.store_reminder_file(str(source))
+
+    assert sync.call_count == 1
+    assert size == 7
+    with open(store.reminder_file_path(digest), "rb") as f:
+        assert f.read() == b"picture"
 
 
 def test_prune_reminder_files(tmpdir):

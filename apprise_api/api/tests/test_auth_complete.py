@@ -37,7 +37,7 @@ from django.http import HttpResponse
 from django.test import RequestFactory, SimpleTestCase
 from django.test.utils import override_settings
 
-from .. import views
+from .. import utils as utils_module, views
 from ..auth import Authentication, AuthStorageError, ConfigAuthRecord, ConfigAuthState
 from ..forms import AuthForm
 from ..utils import (
@@ -131,11 +131,8 @@ class AuthUtilityCoverageTests(SimpleTestCase):
             self.assertFalse(store.set_auth("key-dir", "user", "pass"))
         with patch("tempfile.mkstemp", side_effect=OSError):
             self.assertFalse(store.set_auth("temp", "user", "pass"))
-        with (
-            patch("tempfile.mkstemp", return_value=(10, "/tmp/auth-write-failure")),
-            patch("os.fdopen", side_effect=OSError),
-            patch("os.remove"),
-        ):
+        with patch.object(utils_module, "atomic_write", side_effect=OSError):
+            # The record could not be written
             self.assertFalse(store.set_auth("write", "user", "pass"))
 
         with patch.object(store, "_auth_guard", return_value=nullcontext(False)):

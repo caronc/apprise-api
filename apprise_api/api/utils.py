@@ -49,7 +49,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import apprise
 from apprise.exception import AppriseTemplateError
-from apprise.utils.disk import atomic_write, sync_file
+from apprise.utils.disk import atomic_write, sync_dir, sync_file
 from apprise.utils.flock import FileLock
 
 # Shared with Apprise on purpose so both projects apply the same destination
@@ -2661,6 +2661,15 @@ class AppriseConfigCache:
                 # Moved into place, so there is no temporary copy to remove.
                 tmp_path = None
 
+                try:
+                    # Put its new name on disk too, so a reminder saved next
+                    # never points at a file a power cut took away.
+                    sync_dir(directory)
+
+                except OSError as e:
+                    # Stored and usable; it only may not survive a crash.
+                    logger.debug("Reminder attachment store could not be synced: %s", e)
+
         except OSError as e:
             logger.warning("Could not store a reminder attachment")
             logger.debug("Reminder attachment error: %s", e)
@@ -2889,7 +2898,9 @@ class AppriseConfigCache:
 
             else:
                 # The lock file is created if missing, readable only by this user.
-                descriptor = os.open(path, os.O_CREAT | os.O_RDWR, 0o600)
+                # A link is never followed, so the record below can never be
+                # written over some other file the link points to.
+                descriptor = os.open(path, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
 
         except OSError as e:
             # Such as a read-only configuration folder.
