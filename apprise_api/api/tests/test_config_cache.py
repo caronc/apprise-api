@@ -822,13 +822,29 @@ def _held_by_another_thread(guard):
     return held[0]
 
 
-def test_auth_guard_never_blocks_on_a_busy_writer(tmpdir):
-    """A second credential writer is turned away at once instead of waiting."""
+def test_removing_a_config_id_without_a_login_skips_the_auth_guard(tmpdir):
+    """Only a Config ID with a saved login waits for the shared auth guard."""
+    store = AppriseConfigCache(str(tmpdir), mode=AppriseStoreMode.SIMPLE)
+    with patch.object(store, "_auth_guard", side_effect=AssertionError("guard taken")):
+        assert store.clear_auth("no-login") is None
+
+    assert store.set_auth("login", "user", "pass")
+    with patch.object(store, "_auth_guard", wraps=store._auth_guard) as guard:
+        assert store.clear_auth("login") is True
+
+    guard.assert_called_once_with()
+
+
+@patch.object(utils_module, "AUTH_GUARD_WAIT", 0.3)
+def test_auth_guard_waits_briefly_for_a_busy_writer(tmpdir):
+    """A second credential writer waits for the first, and gives up after AUTH_GUARD_WAIT."""
     store = AppriseConfigCache(str(tmpdir), mode=AppriseStoreMode.HASH)
     with store._auth_guard() as held:
         assert held is True
-        # Another request of this process
+        # Another request of this process gives up once the wait is over
+        started = time.monotonic()
         assert _held_by_another_thread(store._auth_guard) is False
+        assert 0.2 < time.monotonic() - started < 5
 
     # Another process, which holds the lock file itself
     holder = os.open(os.path.join(str(tmpdir), ".auth.guard"), os.O_RDWR)
@@ -836,13 +852,24 @@ def test_auth_guard_never_blocks_on_a_busy_writer(tmpdir):
     try:
         started = time.monotonic()
         assert _held_by_another_thread(store._auth_guard) is False
-        assert time.monotonic() - started < 1
+        assert 0.2 < time.monotonic() - started < 5
 
     finally:
         os.close(holder)
 
     # Free again once both let go
     assert _held_by_another_thread(store._auth_guard) is True
+
+    # A writer that finishes during the wait lets the next one in
+    waiter = []
+    with patch.object(utils_module, "AUTH_GUARD_WAIT", 5), store._auth_guard() as held:
+        assert held is True
+        thread = threading.Thread(target=lambda: waiter.append(_held_by_another_thread(store._auth_guard)))
+        thread.start()
+        time.sleep(0.2)
+
+    thread.join()
+    assert waiter == [True]
 
 
 def test_set_auth_rejects_colon_in_username(tmpdir):
@@ -2449,6 +2476,86 @@ def test_reminder_guard_waits_for_another_process(tmpdir):
 
     finally:
         os.close(holder)
+
+
+def test_put_waits_for_the_reminder_guard(tmpdir):
+    """A save waits for a removal or move in another process, and gives up after a while."""
+    store = AppriseConfigCache(str(tmpdir), mode=AppriseStoreMode.SIMPLE)
+    holder = os.open(os.path.join(str(tmpdir), ".reminder.guard"), os.O_CREAT | os.O_RDWR, 0o600)
+    fcntl.flock(holder, fcntl.LOCK_EX)
+    try:
+        # Still held once the wait is over: nothing is saved
+        with patch.object(utils_module, "REMINDER_GUARD_WAIT", 0.1):
+            assert store.put("key", "json://localhost", ConfigFormat.TEXT) is False
+
+        assert store.get("key") == (None, "")
+
+        # Let go part way through the wait: saved once it is free
+        threading.Timer(0.1, fcntl.flock, (holder, fcntl.LOCK_UN)).start()
+        assert store.put("key", "json://localhost", ConfigFormat.TEXT) is True
+
+    finally:
+        os.close(holder)
+
+    assert store.get("key") == ("json://localhost", ConfigFormat.TEXT)
+
+
+def test_reminder_updates_report_a_busy_reminder_guard(tmpdir):
+    """While another process keeps the reminder guard, each update reports failure and changes nothing."""
+    store = AppriseConfigCache(str(tmpdir), mode=AppriseStoreMode.SIMPLE)
+    source = tmpdir.join("photo.jpg")
+    source.write_binary(b"picture")
+    digest, _size = store.store_reminder_file(str(source))
+    assert store.put("key", "json://localhost", ConfigFormat.TEXT)
+    events = [{"id": "a", "owner": "user", "attach": [{"file": digest}]}]
+    reminder_file = store.reminder_path("key")
+    assert store.write_reminders(reminder_file, events)
+
+    # A removal that stopped part way, waiting to be finished
+    aside = store.reminder_path("other") + utils_module.REMOVING_SUFFIX
+    assert store.write_reminders(aside, [{"id": "b"}])
+
+    holder = os.open(os.path.join(str(tmpdir), ".reminder.guard"), os.O_CREAT | os.O_RDWR, 0o600)
+    fcntl.flock(holder, fcntl.LOCK_EX)
+    try:
+        with patch.object(utils_module, "REMINDER_GUARD_WAIT", 0.05):
+            assert store.clear("key") is False
+            assert store.release_user_reminders("key", keep=False) is None
+            assert store.recover_removed_reminders() == 0
+            assert store.prune_finished_reminders(0) == 0
+            assert store.prune_reminder_files(0) == 0
+
+    finally:
+        os.close(holder)
+
+    # Everything is as it was
+    assert store.get("key") == ("json://localhost", ConfigFormat.TEXT)
+    assert store.read_reminders(reminder_file) == events
+    assert store.read_reminders(aside) == [{"id": "b"}]
+    assert store.reminder_file_stored(digest) is True
+
+
+def test_put_in_another_format_never_overlaps(tmpdir):
+    """Saves of one Config ID in two formats at once always leave one of them."""
+    store = AppriseConfigCache(str(tmpdir), mode=AppriseStoreMode.SIMPLE)
+    written = threading.Event()
+    real_clear = store._clear
+
+    def slow_clear(key, formats=None):
+        # The first save pauses between writing its file and removing the other format
+        written.set()
+        time.sleep(0.2)
+        return real_clear(key, formats)
+
+    with patch.object(store, "_clear", side_effect=slow_clear):
+        first = threading.Thread(target=store.put, args=("key", "json://localhost", ConfigFormat.TEXT))
+        first.start()
+        assert written.wait(5)
+        # The second save waits for the first instead of running in between
+        assert store.put("key", "urls:\n  - json://localhost", ConfigFormat.YAML) is True
+        first.join()
+
+    assert store.get("key") == ("urls:\n  - json://localhost", ConfigFormat.YAML)
 
 
 def test_unused_files_kept_when_unsure(tmpdir):

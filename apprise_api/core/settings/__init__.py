@@ -288,7 +288,7 @@ APPRISE_AUTH_PRUNE_SECONDS = env_int("APPRISE_AUTH_PRUNE_SECONDS", 30 * 86400, m
 APPRISE_REMINDER_ENABLED = env_bool("APPRISE_REMINDER_ENABLED", default=True)
 
 # The number of threads the scheduler uses to send reminders that are due.
-APPRISE_REMINDER_WORKERS = env_int("APPRISE_REMINDER_WORKERS", 4, minimum=1)
+APPRISE_REMINDER_WORKERS = env_int("APPRISE_REMINDER_WORKERS", 8, minimum=1)
 
 # A reminder found overdue by more than this many seconds is skipped
 # instead of being sent late (e.g. after the server was down).

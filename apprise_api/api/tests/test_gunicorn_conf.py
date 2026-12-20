@@ -118,3 +118,28 @@ class GunicornConfTzTests(SimpleTestCase):
         mock_time = types.SimpleNamespace()  # intentionally has no tzset
         with mock.patch.dict(mod.__dict__, {"time": mock_time}):
             mod.post_fork(None, None)  # must not raise
+
+
+class GunicornConfWorkerTests(SimpleTestCase):
+    """How many web workers gunicorn starts."""
+
+    def test_one_worker_per_cpu_plus_one(self):
+        """A small host gets one worker per CPU, plus one."""
+        with mock.patch("multiprocessing.cpu_count", return_value=4):
+            mod, _ = _load_gunicorn_conf()
+
+        self.assertEqual(mod.workers, 5)
+
+    def test_workers_are_capped_on_a_large_host(self):
+        """A host with many CPUs never starts more than WORKER_COUNT_MAX workers."""
+        with mock.patch("multiprocessing.cpu_count", return_value=64):
+            mod, _ = _load_gunicorn_conf()
+
+        self.assertEqual(mod.workers, mod.WORKER_COUNT_MAX)
+
+    def test_worker_count_setting_wins(self):
+        """APPRISE_WORKER_COUNT is used as given, even above the cap."""
+        with mock.patch("multiprocessing.cpu_count", return_value=64):
+            mod, _ = _load_gunicorn_conf(extra_env={"APPRISE_WORKER_COUNT": "40"})
+
+        self.assertEqual(mod.workers, 40)

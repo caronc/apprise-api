@@ -552,7 +552,6 @@ def test_holiday_names_keep_the_country_language():
     assert dict(holiday_dates("DE", None, 2027, "en_US"))[date(2027, 12, 25)] == ("Christmas Day",)
 
 
-
 def test_holiday_names_without_a_language_are_kept():
     """A holiday table without translations keeps the names it provides."""
     christmas = date(2027, 12, 25)
@@ -1995,6 +1994,215 @@ def test_claim_leaves_reminders_due_while_the_pool_is_full(store):
     # The one left over keeps its time for a later scan
     assert events["c"]["next"] == now
     assert "runs" not in events["c"]
+
+
+def test_claim_leaves_the_file_alone_while_every_due_event_waits(store):
+    """A file whose due reminders all wait for room is not written again."""
+    now = int(time.time())
+    reminder_file = _save(store, "key", [{"id": "a", "when": {"at": "2000-01-01T00:00:00"}, "next": now}])
+    before = os.stat(reminder_file)
+    scheduler = Scheduler(workers=1, grace=60)
+    scheduler.queued = scheduler.capacity
+    with (
+        patch.object(store, "write_reminders", wraps=store.write_reminders) as write,
+        patch.object(scheduler.pool, "submit") as submit,
+    ):
+        events = scheduler.claim(reminder_file, now)
+
+    # Nothing was sent, saved or changed; it stays due for a later scan
+    submit.assert_not_called()
+    write.assert_not_called()
+    assert scheduler.backlog is True
+    assert events[0]["next"] == now
+    assert os.stat(reminder_file).st_ino == before.st_ino
+    assert store.read_reminders(reminder_file)[0]["next"] == now
+
+    # Once there is room it is sent and saved as usual
+    scheduler.queued = 0
+    with patch.object(scheduler.pool, "submit") as submit:
+        events = scheduler.claim(reminder_file, now)
+
+    assert submit.call_count == 1
+    assert events[0]["runs"] == 1
+    assert store.read_reminders(reminder_file)[0]["runs"] == 1
+
+
+def _scan_with_one_left_waiting(store):
+    """Scan a file with 4 reminders due, a pool with room for 3, and another file not due.
+
+    - Returns the scheduler, both reminder files and the time used.
+    """
+    now = int(time.time())
+    due = [{"id": rid, "when": {"at": "2000-01-01T00:00:00"}, "next": now - 10} for rid in "abcd"]
+    busy = _save(store, "busy", due)
+    later = _save(store, "later", [{"id": "z", "when": {"at": "2999-01-01T00:00:00"}, "next": now + 3600}])
+    scheduler = Scheduler(workers=1, grace=3600)
+    with patch.object(scheduler.pool, "submit"):
+        scheduler.scan()
+
+    return scheduler, busy, later, now
+
+
+def test_recheck_reads_only_the_files_left_waiting(store):
+    """When room frees up, only the files left waiting are claimed again."""
+    scheduler, busy, _later, now = _scan_with_one_left_waiting(store)
+    assert scheduler.waiting == [(now - 10, busy, True)]
+    assert scheduler.should_recheck() is True
+
+    # Room frees up; the file not due is not read again
+    scheduler.queued = 0
+    with (
+        patch.object(store, "read_reminders", wraps=store.read_reminders) as read,
+        patch.object(scheduler.pool, "submit") as submit,
+    ):
+        assert scheduler.recheck() == now + 3600
+
+    assert {call.args[0] for call in read.call_args_list} == {busy}
+    assert [call.args[2]["id"] for call in submit.call_args_list] == ["d"]
+    # Nothing waits any more, so the next wake-up reads every file
+    assert scheduler.waiting == []
+    assert scheduler.should_recheck() is False
+
+
+def test_files_wait_unread_once_the_pool_is_full(store):
+    """Due files are not read once the pool is full; they wait for a send to finish.
+
+    - The first file fills the pool, so the second is never read.
+    - The second keeps its place in ``waiting``, and its due time is the soonest.
+    """
+    now = int(time.time())
+    scheduler = Scheduler(workers=1, grace=3600)
+    full = [{"id": f"a{n}", "when": {"at": "2000-01-01T00:00:00"}, "next": now - 20} for n in range(scheduler.room())]
+    first = _save(store, "first", full)
+    second = _save(store, "second", [{"id": "b", "when": {"at": "2000-01-01T00:00:00"}, "next": now - 10}])
+
+    with (
+        patch.object(store, "read_reminders", wraps=store.read_reminders) as read,
+        patch.object(scheduler.pool, "submit") as submit,
+    ):
+        soonest = scheduler.claim_due([(now - 20, first, True), (now - 10, second, True)], now, None)
+
+    assert {call.args[0] for call in read.call_args_list} == {first}
+    assert submit.call_count == len(full)
+    assert scheduler.waiting == [(now - 10, second, True)]
+    assert scheduler.backlog is True
+    assert soonest == (now - 10, None, None)
+
+
+def test_recheck_checks_nothing_while_the_pool_is_full(store):
+    """A recheck with a full pool reads no file and checks no configuration."""
+    now = int(time.time())
+    scheduler = Scheduler(workers=1, grace=3600)
+    scheduler.waiting = [(now - 100 + n, f"/missing/.file{n:03}.reminders", True) for n in range(500)]
+    scheduler.scanned = time.monotonic()
+    scheduler.queued = scheduler.capacity
+
+    with (
+        patch.object(store, "reminder_has_config") as has_config,
+        patch.object(store, "read_reminders") as read,
+    ):
+        assert scheduler.recheck() == now - 100
+
+    has_config.assert_not_called()
+    read.assert_not_called()
+    # Every file keeps its place, to be checked when its turn comes
+    assert [entry[1] for entry in scheduler.waiting] == [f"/missing/.file{n:03}.reminders" for n in range(500)]
+    assert scheduler.backlog is True
+
+
+def test_partly_sent_file_waits_behind_older_reminders(store):
+    """A file partly sent waits by the oldest reminder it has left.
+
+    - Its reminders due long ago are sent; the one left fell due recently.
+    - Another file's reminder fell due before that one, so it goes first.
+    """
+    now = int(time.time())
+    scheduler = Scheduler(workers=1, grace=3600)
+    room = scheduler.room()
+    events = [{"id": f"a{n}", "when": {"at": "2000-01-01T00:00:00"}, "next": now - 100} for n in range(room)]
+    events.append({"id": "recent", "when": {"at": "2000-01-01T00:00:00"}, "next": now - 5})
+    busy = _save(store, "busy", events)
+    other = _save(store, "other", [{"id": "b", "when": {"at": "2000-01-01T00:00:00"}, "next": now - 50}])
+
+    with patch.object(scheduler.pool, "submit") as submit:
+        scheduler.claim_due([(now - 100, busy, True), (now - 50, other, True)], now, None)
+
+    assert submit.call_count == room
+    assert scheduler.waiting == [(now - 50, other, True), (now - 5, busy, True)]
+
+
+def test_scan_again_when_another_file_may_need_it(store):
+    """A full scan replaces the recheck whenever another file may need one.
+
+    - A reminder changed since the scan.
+    - The scan is RECHECK seconds old.
+    - A time in another file has come.
+    - Whether a configuration is saved cannot be told.
+    """
+    scheduler, *_unused, now = _scan_with_one_left_waiting(store)
+    assert scheduler.should_recheck() is True
+
+    with patch.object(store, "reminders_changed", return_value=scheduler.seen + 1):
+        assert scheduler.should_recheck() is False
+
+    scanned = scheduler.scanned
+    scheduler.scanned = time.monotonic() - scheduler_module.RECHECK
+    assert scheduler.should_recheck() is False
+    scheduler.scanned = scanned
+
+    later = scheduler.later
+    scheduler.later = (now - 1, "z", None)
+    assert scheduler.should_recheck() is False
+    scheduler.later = later
+    assert scheduler.should_recheck() is True
+
+    # Room frees up, so the waiting file's configuration is checked
+    scheduler.queued = 0
+    with (
+        patch.object(store, "reminder_has_config", return_value=None),
+        patch.object(scheduler, "scan", return_value=123) as scan,
+    ):
+        assert scheduler.recheck() == 123
+
+    scan.assert_called_once_with()
+    assert scheduler.scanned is None
+
+
+def test_scheduler_saves_do_not_wake_the_scheduler(store):
+    """Claiming a reminder and recording its send never mark reminders as changed."""
+    now = int(time.time())
+    reminder_file = _save(store, "key", [{"id": "a", "when": {"at": "2000-01-01T00:00:00"}, "next": now}])
+    scheduler = Scheduler(workers=1, grace=60)
+    with (
+        patch.object(store, "wake_scheduler") as wake,
+        patch.object(scheduler.pool, "submit") as submit,
+    ):
+        assert scheduler.claim(reminder_file, now)[0]["runs"] == 1
+        assert Scheduler.record(reminder_file, submit.call_args.args[2], True, due=now)
+
+    wake.assert_not_called()
+    assert store.read_reminders(reminder_file)[0]["last"]["ok"] is True
+
+
+def test_write_reminders_can_skip_the_wake(store):
+    """write_reminders() marks a change and wakes the scheduler unless told not to."""
+    reminder_file = _save(store, "key", [{"id": "a"}])
+    with patch.object(store, "wake_scheduler") as wake:
+        assert store.write_reminders(reminder_file, [{"id": "b"}], wake=False)
+        assert store.write_reminders(reminder_file, [], wake=False)
+        wake.assert_not_called()
+
+        assert store.write_reminders(reminder_file, [{"id": "c"}])
+        wake.assert_called_once_with()
+
+
+def test_scheduler_gives_apprise_room_for_every_send_thread(store):
+    """Apprise may send to several services at once for each send thread."""
+    with patch.object(scheduler_module, "set_pool_size") as set_pool_size:
+        scheduler = Scheduler(workers=8, grace=60)
+
+    set_pool_size.assert_called_once_with(8 * scheduler_module.SERVICES_PER_WORKER)
+    scheduler.pool.shutdown(wait=True)
 
 
 def test_finished_send_frees_room(store):

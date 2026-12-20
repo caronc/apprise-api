@@ -53,7 +53,7 @@ Todo lo que usted ejecuta puede compartir el mismo servidor. Cada uno nombra una
   <img alt="Home Assistant, Immich, la CLI de Apprise y sus propios scripts envían a un solo Apprise Server, que entrega a Discord, correo electrónico, Home Assistant, ntfy y Telegram" src="https://raw.githubusercontent.com/caronc/apprise-api/master/Apprise-server-hub.svg">
 </picture>
 
-También puede recordar cosas por usted. Planifique un [recordatorio](https://appriseit.com/server/reminders/) una vez, y el servidor lo envía a tiempo a todos los que lo necesitan, una vez o de forma repetida:
+También puede recordar cosas por usted. Cree un [recordatorio](https://appriseit.com/server/reminders/), una vez o repetido, y el servidor lo entrega a tiempo a todos los que lo necesitan:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/caronc/apprise-api/master/Apprise-server-reminders-dark.svg">
@@ -379,7 +379,7 @@ El uso de variables de entorno le permite proporcionar anulaciones a la configur
 | `APPRISE_STATELESS_URLS` | Para una solución no persistente, puede aprovechar esta variable global. Use esto para definir un conjunto predeterminado de URL de Apprise para notificar cuando se usan llamadas a la API a `/notify`.  Si no `{KEY}` se define al llamar `/notify` a continuación, se utilizan las URL definidas aquí en su lugar. De forma predeterminada, no se define nada para esta variable.
 | `APPRISE_STATEFUL_MODE` | Esto se puede configurar en los siguientes modos posibles:<br/>📌 **picadillo**: Este es también el valor predeterminado.  Almacena la configuración del servidor en un formato hash que se puede indexar y comprimir fácilmente.<br/>📌 **sencillo**: La configuración se escribe directamente en el disco utilizando el comando `{KEY}.cfg` (si `TEXT` basado) y `{KEY}.yml` (si `YAML` basado).<br/>📌 **Deshabilitado**: Denegar directamente cualquier consulta de lectura/escritura al almacén con estado de los servidores.  Desactive efectivamente la función Apprise Stateful por completo.
 | `APPRISE_REMINDER_ENABLED` | Establezca `no` para desactivar los recordatorios (notificaciones guardadas ahora y enviadas más tarde). El valor predeterminado es `yes`.
-| `APPRISE_REMINDER_WORKERS` | El número de recordatorios que se pueden enviar al mismo tiempo. El valor predeterminado es `4`.
+| `APPRISE_REMINDER_WORKERS` | El número de recordatorios que se pueden enviar al mismo tiempo. El valor predeterminado es `8`.
 | `APPRISE_REMINDER_GRACE` | Cuántos segundos de retraso puede tener un recordatorio y aun así enviarse, por ejemplo después de un reinicio. Los más antiguos se omiten. El valor predeterminado es `3600` (1 hora).
 | `APPRISE_REMINDER_URLS_MAX` | El número máximo de URL de Apprise que puede guardar un recordatorio, `0` las desactiva. El valor predeterminado es `100`.
 | `APPRISE_REMINDER_MAX` | El número máximo de recordatorios de un Config ID, para todos salvo el administrador. El valor predeterminado es `100`.

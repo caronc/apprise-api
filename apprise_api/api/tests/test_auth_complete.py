@@ -112,8 +112,11 @@ class AuthUtilityCoverageTests(SimpleTestCase):
             self.assertFalse(store.verify_auth("key", "user", "pass"))
 
         self.assertFalse(store.verify_auth("missing", "user", "pass"))
+        # A saved login is needed, or there is nothing to remove
+        self.assertTrue(store.set_auth("key", "user", "pass"))
         with patch("os.remove", side_effect=OSError(13, "denied")):
-            self.assertFalse(store.clear_auth("key"))
+            self.assertIs(store.clear_auth("key"), False)
+        self.assertTrue(store.clear_auth("key"))
 
     def test_atomic_auth_write_failures(self):
         store = AppriseConfigCache("/tmp/auth-coverage", mode=AppriseStoreMode.SIMPLE)
@@ -135,8 +138,11 @@ class AuthUtilityCoverageTests(SimpleTestCase):
             # The record could not be written
             self.assertFalse(store.set_auth("write", "user", "pass"))
 
+        # A saved login is needed, or the guard is never asked for
+        self.assertTrue(store.set_auth("guard-failure", "user", "pass"))
         with patch.object(store, "_auth_guard", return_value=nullcontext(False)):
-            self.assertFalse(store.clear_auth("guard-failure"))
+            self.assertIs(store.clear_auth("guard-failure"), False)
+        self.assertTrue(store.clear_auth("guard-failure"))
 
         with patch("tempfile.mkstemp", side_effect=OSError):
             self.assertFalse(store._exclusive_copy("source", "/tmp/auth-coverage/destination"))

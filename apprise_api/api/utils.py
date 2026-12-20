@@ -158,6 +158,13 @@ SCHEDULER_LOCK_RETRY = 5
 # such as one on another host sharing this directory, checks it now and then.
 REMINDER_STAMP_FILE = ".reminder.changed"
 
+# The persistent storage namespace (and folder) the health check writes to.
+HEALTHCHECK_NAMESPACE = "tmp_hc"
+
+# Seconds a credential change (a login saved, a configuration removed or
+# moved) waits for another one to finish before giving up.
+AUTH_GUARD_WAIT = 5
+
 # HASH mode stores files under a directory named after two hex characters.
 HASH_PREFIX_RE = re.compile(r"^[0-9a-f]{2}$")
 
@@ -1131,11 +1138,21 @@ class AppriseConfigCache:
             # Do nothing
             return False
 
-        if _file_exists(self.reminder_path(key) + REMOVING_SUFFIX) is not False:
-            # A removal of this Config ID stopped part way; finish it first.
+        try:
+            # Held for the whole save, so a save in another format, a removal
+            # or a move of this Config ID never runs part way through it.
             with self.reminder_guard():
-                if not self._finish_removal(key):
-                    return False
+                return self._put(key, content, fmt)
+
+        except OSError:
+            logger.error("Could not lock configuration save for KEY: %s", key)
+            return False
+
+    def _put(self, key: str, content: str, fmt: str) -> bool:
+        """put() once the reminder lock is held."""
+        # A removal of this Config ID stopped part way; finish it first.
+        if _file_exists(self.reminder_path(key) + REMOVING_SUFFIX) is not False and not self._finish_removal(key):
+            return False
 
         # First two characters are reserved for cache level directory writing.
         path, filename = self.path(key)
@@ -1275,7 +1292,11 @@ class AppriseConfigCache:
         # configuration is gone, so a failure leaves both as they were.
         reminder_file = self.reminder_path(key)
         aside = reminder_file + REMOVING_SUFFIX
-        with self.reminder_guard():
+        with self.reminder_guard_held() as held:
+            if not held:
+                logger.warning("Could not lock the reminders to remove KEY: %s", key)
+                return False
+
             # Reminders an earlier failure left aside are settled first, so
             # moving these aside never overwrites them; if that fails, stop.
             if _file_exists(aside) is not False:
@@ -1361,7 +1382,12 @@ class AppriseConfigCache:
         handled = 0
         # The stored files of reminders removed here.
         dropped = set()
-        with self.reminder_guard():
+        with self.reminder_guard_held() as held:
+            if not held:
+                # Nothing was changed; the scheduler or prune tries again later.
+                logger.warning("Could not lock the reminders to finish removals that stopped part way")
+                return 0
+
             # Listed again under the lock, since another process may have
             # finished some meanwhile.
             for aside in self.reminder_files(suffixes[0]) + self.reminder_files(suffixes[1]):
@@ -1593,10 +1619,12 @@ class AppriseConfigCache:
     def _auth_guard(self) -> AbstractContextManager[bool]:
         """Lock rare credential writes and moves; login reads never use this.
 
-        - Yields ``False`` at once, without waiting, while another holds it.
+        - Waits up to ``AUTH_GUARD_WAIT`` seconds while another holds it, so
+          two changes at the same moment (such as two removals) both work.
+        - Yields ``False`` if it is still held after that.
         """
         # One shared guard avoids creating a lock file for every Config ID.
-        return FileLock.get(os.path.join(self.root, ".auth.guard")).hold(0)
+        return FileLock.get(os.path.join(self.root, ".auth.guard")).hold(AUTH_GUARD_WAIT)
 
     def set_auth(self, key, username, password, access=Authentication.ACCESS_USER):
         """Save credentials and an access policy for a Config ID.
@@ -1837,6 +1865,15 @@ class AppriseConfigCache:
 
         Returns None when absent, True when removed, and False on error.
         """
+        # Most Config IDs have no login. Leaving out the shared guard for
+        # them keeps removals from queuing behind each other for nothing.
+        # A login saved at this same moment is kept, just as if it had been
+        # saved right after; the guard allows that order too, and pruning
+        # removes a login whose configuration is gone.
+        path, filename = self.auth_path(key)
+        if not os.path.lexists(os.path.join(path, filename)):
+            return None
+
         with self._auth_guard() as held:
             if not held:
                 return False
@@ -2318,11 +2355,15 @@ class AppriseConfigCache:
         - Removing a one-off gives the time it replaced back to its repeating
           reminder.
         - Returns the reminders as they were and as they are now, read and
-          saved under one lock, or ``None`` when the file could not be read or
-          saved.
+          saved under one lock, or ``None`` when the lock could not be taken
+          or the file could not be read or saved.
         """
         reminder_file = self.reminder_path(key)
-        with self.reminder_guard():
+        with self.reminder_guard_held() as held:
+            if not held:
+                logger.warning("Could not lock the reminders of KEY: %s", key)
+                return None
+
             events = self.read_reminders(reminder_file)
             if events is None:
                 return None
@@ -2384,13 +2425,24 @@ class AppriseConfigCache:
         - Raises ``OSError`` when it is still busy after that, or cannot be
           taken at all (such as on a read-only store).
         """
-        # One lock file in the root covers every Config ID's reminders.
-        with FileLock.get(os.path.join(self.root, ".reminder.guard")).hold(REMINDER_GUARD_WAIT) as held:
+        with self.reminder_guard_held() as held:
             if not held:
                 # The reason was logged already.
                 raise OSError("Could not take the reminder lock")
 
             yield
+
+    @contextmanager
+    def reminder_guard_held(self) -> Iterator[bool]:
+        """Hold the same lock as ``reminder_guard()``, but never raise.
+
+        - Yields True while it is held.
+        - Yields False when it could not be taken; the reason was logged
+          already. The block still runs and decides what to do.
+        """
+        # One lock file in the root covers every Config ID's reminders.
+        with FileLock.get(os.path.join(self.root, ".reminder.guard")).hold(REMINDER_GUARD_WAIT) as held:
+            yield held
 
     @staticmethod
     def read_reminders(reminder_file: str, quiet: bool = False) -> list[dict] | None:
@@ -2423,17 +2475,20 @@ class AppriseConfigCache:
         # Anything in the list that is not a reminder is left out.
         return [event for event in events if isinstance(event, dict)]
 
-    def write_reminders(self, reminder_file: str, events: list[dict], quiet: bool = False) -> bool:
+    def write_reminders(self, reminder_file: str, events: list[dict], quiet: bool = False, wake: bool = True) -> bool:
         """Replace a reminder file in one step, then wake the scheduler.
 
         - An empty list removes the file.
         - ``quiet``: log a failure at debug level, as it was reported already.
+        - ``wake``: mark reminders as changed and wake the scheduler. The
+          scheduler turns this off for its own saves, as it already knows
+          what it changed.
         - Hold ``reminder_guard()`` while calling.
         """
         # No reminders left: remove the file rather than saving an empty one.
         if not events:
             removed = self._remove_file(reminder_file, quiet=quiet)
-            if removed:
+            if removed and wake:
                 self.wake_scheduler()
 
             if removed is not False and reminder_file.endswith(REMINDER_SUFFIX):
@@ -2447,7 +2502,9 @@ class AppriseConfigCache:
             return False
 
         # The scheduler reads the change so its next wake-up time stays right.
-        self.wake_scheduler()
+        if wake:
+            self.wake_scheduler()
+
         return True
 
     @staticmethod
@@ -2700,7 +2757,12 @@ class AppriseConfigCache:
         pruned = 0
         # Anything that last changed or sent before this time may go.
         cutoff = time.time() - older_than_seconds
-        with self.reminder_guard():
+        with self.reminder_guard_held() as held:
+            if not held:
+                # Nothing was removed; tried again on the next prune.
+                logger.warning("Could not lock the reminders to remove finished ones")
+                return 0
+
             for reminder_file in self.reminder_files():
                 events = self.read_reminders(reminder_file)
                 # Skip empty files, and damaged ones (None) so nothing is lost.
@@ -2823,7 +2885,12 @@ class AppriseConfigCache:
         pruned = 0
         # Unused files last touched before this time may go.
         cutoff = time.time() - older_than_seconds
-        with self.reminder_guard():
+        with self.reminder_guard_held() as held:
+            if not held:
+                # Nothing was removed; tried again on the next prune.
+                logger.warning("Could not lock the reminders to remove unused attachments")
+                return 0
+
             used = self._used_reminder_files()
             if used is None:
                 return 0
@@ -3464,7 +3531,7 @@ def healthcheck(lazy=True):
         #
         store = apprise.PersistentStore(
             path=settings.APPRISE_STORAGE_DIR,
-            namespace="tmp_hc",
+            namespace=HEALTHCHECK_NAMESPACE,
             mode=settings.APPRISE_STORAGE_MODE,
         )
 
@@ -3473,8 +3540,9 @@ def healthcheck(lazy=True):
             response["details"].append("STORE_PERMISSION_ISSUE")
 
         elif store.mode != apprise.PersistentStoreMode.MEMORY:
-            # G
-            path = settings.APPRISE_STORAGE_DIR
+            # The test below writes into its own folder, so that folder
+            # changes each time it passes.
+            path = os.path.join(settings.APPRISE_STORAGE_DIR, HEALTHCHECK_NAMESPACE)
             if lazy:
                 try:
                     modify_date = datetime.fromtimestamp(os.path.getmtime(path))
@@ -3486,15 +3554,18 @@ def healthcheck(lazy=True):
                     # No worries... continue with below testing
                     pass
 
-            if not (store.set("foo", "bar") and store.flush()):
-                # No persistent store
-                response["details"].append("STORE_PERMISSION_ISSUE")
-            else:
-                # Toggle our status
-                response["persistent_storage"] = True
+            # A test passed within the last 30 seconds is trusted, so a busy
+            # health check does not write to the disk on every request.
+            if not response["persistent_storage"]:
+                if not (store.set("foo", "bar") and store.flush()):
+                    # No persistent store
+                    response["details"].append("STORE_PERMISSION_ISSUE")
+                else:
+                    # Toggle our status
+                    response["persistent_storage"] = True
 
-            # Clear our test
-            store.clear("foo")
+                # Clear our test
+                store.clear("foo")
 
     if not response["details"]:
         response["details"].append("OK")
