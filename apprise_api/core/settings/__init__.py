@@ -30,6 +30,7 @@ import stat
 import tempfile
 
 import apprise
+from apprise.utils.disk import sync_file
 from core.settings.env import (
     env_asset,
     env_bool,
@@ -94,7 +95,7 @@ ALLOWED_HOSTS = os.environ.get("ALLOWED_HOSTS", "*").split(" ")
 INSTALLED_APPS = [
     "django.contrib.contenttypes",
     "django.contrib.staticfiles",
-    # Apprise API
+    # Apprise Server
     "api",
     # Error Responses
     "error",
@@ -287,7 +288,7 @@ APPRISE_AUTH_PRUNE_SECONDS = env_int("APPRISE_AUTH_PRUNE_SECONDS", 30 * 86400, m
 APPRISE_REMINDER_ENABLED = env_bool("APPRISE_REMINDER_ENABLED", default=True)
 
 # The number of threads the scheduler uses to send reminders that are due.
-APPRISE_REMINDER_WORKERS = env_int("APPRISE_REMINDER_WORKERS", 4, minimum=1)
+APPRISE_REMINDER_WORKERS = env_int("APPRISE_REMINDER_WORKERS", 8, minimum=1)
 
 # A reminder found overdue by more than this many seconds is skipped
 # instead of being sent late (e.g. after the server was down).
@@ -445,7 +446,7 @@ APPRISE_CONFIG_MAX_LENGTH = min(
     APPRISE_UPLOAD_MAX_MEMORY_SIZE,
 )
 
-# When set Apprise API Locks itself down so that future (configuration)
+# When set, the server locks itself down so that future (configuration)
 # changes can not be made or accessed.  It disables access to:
 # - the configuration screen: /cfg/{token}
 #    - this in turn makes it so the Apprise CLI tool can not use it's
@@ -472,7 +473,7 @@ APPRISE_USER = (os.environ.get("APPRISE_USER") or "").strip() if APPRISE_AUTH_RE
 APPRISE_PASSWORD = os.environ.get("APPRISE_PASSWORD") if APPRISE_AUTH_REQUIRED else None
 
 # Label shown when a client asks for Basic Auth credentials.
-APPRISE_BASIC_AUTH_REALM = os.environ.get("APPRISE_BASIC_AUTH_REALM", "Apprise API")
+APPRISE_BASIC_AUTH_REALM = os.environ.get("APPRISE_BASIC_AUTH_REALM", "Apprise")
 
 # Prepare the optional administrator login once at startup. Configuration
 # logins can still be used when authentication is required without an admin.
@@ -547,6 +548,10 @@ def _web_auth_secret(config_dir, runtime_secret):
         try:
             with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
                 handle.write(secrets.token_urlsafe(48))
+                # On disk before it takes its name, so a power cut never
+                # leaves a blank key that every later start would keep.
+                handle.flush()
+                sync_file(handle.fileno())
             # Another worker may have saved its key first; keep that one
             with contextlib.suppress(FileExistsError):
                 os.link(temp_path, path)

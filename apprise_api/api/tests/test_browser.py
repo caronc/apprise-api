@@ -685,7 +685,7 @@ class PageBrowserTests(BrowserTestCase):
         self.assertEqual(self.page.locator(".nav-actions").evaluate(names), header)
 
     def test_phone_menu_keeps_logout_beside_the_theme_without_a_name(self):
-        """With no name to show, the phone menu puts logout on the theme's row and the library version last."""
+        """With no name to show, the phone menu puts logout on the theme's row."""
         key = "browser_no_name"
         self.assertTrue(self.cache.put(key, "urls:\n  - json://localhost\n", "yaml"))
         self.assertTrue(self.cache.set_auth(key, "", "secret"))
@@ -703,11 +703,8 @@ class PageBrowserTests(BrowserTestCase):
         page.click("#mobile-menu-open")
         # How far down the page the middle of each control sits
         middle = "s => { const box = document.querySelector(s).getBoundingClientRect(); return box.y + box.height/2; }"
-        theme, logout, version = (
-            page.evaluate(middle, selector) for selector in ("#theme-toggle", ".auth-logout-link", ".apprise-lib-ver")
-        )
+        theme, logout = (page.evaluate(middle, selector) for selector in ("#theme-toggle", ".auth-logout-link"))
         self.assertAlmostEqual(logout, theme, delta=2)
-        self.assertGreater(version, logout)
 
     def test_phone_header_keeps_its_controls_without_javascript(self):
         """Without JavaScript the phone menu cannot open, so the header keeps its controls."""

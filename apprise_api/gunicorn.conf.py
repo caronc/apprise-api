@@ -56,8 +56,14 @@ bind = ["unix:/tmp/apprise/gunicorn.sock"]
 # Define our umask
 umask = 0o117
 
-# Workers are relative to the number of CPU's provided by hosting server
-workers = int(os.environ.get("APPRISE_WORKER_COUNT", multiprocessing.cpu_count() * 2 + 1))
+# The most workers started when APPRISE_WORKER_COUNT is not set. Each worker
+# uses about 80 MB, and a container often sees every CPU of its host.
+WORKER_COUNT_MAX = 12
+
+# Workers are relative to the number of CPU's provided by hosting server. A
+# gevent worker serves many requests at once, so one per CPU (plus one) is
+# enough; more only use memory.
+workers = int(os.environ.get("APPRISE_WORKER_COUNT", min(multiprocessing.cpu_count() + 1, WORKER_COUNT_MAX)))
 
 # Increase worker timeout value to give upstream services time to
 # respond.

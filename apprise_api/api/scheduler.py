@@ -58,6 +58,7 @@ from typing import Any
 from uuid import uuid4
 
 import apprise
+from apprise.apprise import set_pool_size
 from dateblock import dateblock
 from django.conf import settings
 from django.utils import translation
@@ -96,6 +97,11 @@ RECHECK = 60
 # How many sends may wait for a free worker, for each worker. The rest stay
 # due in their files until there is room.
 QUEUE_PER_WORKER = 2
+
+# How many services Apprise may send to at once, for each send thread. One
+# reminder can go to several services, and time a service spends waiting for
+# a free Apprise thread counts against its time limit, so leave room.
+SERVICES_PER_WORKER = 4
 
 # How long, in seconds, the scheduler waits after being told reminders
 # changed before it looks at them. Each save sends its own signal, so a
@@ -385,6 +391,8 @@ class Scheduler:
         """
         self.grace = grace
         self.workers = workers
+        # Let Apprise send to enough services at once for every send thread.
+        set_pool_size(workers * SERVICES_PER_WORKER)
         # Sends handed to the pool and not yet finished, and how many may be.
         self.queued = 0
         self.capacity = workers * (1 + QUEUE_PER_WORKER)
@@ -406,6 +414,14 @@ class Scheduler:
         self.unsaved = set()
         # Set when a due reminder had to wait for room in the pool.
         self.backlog = False
+        # The files left with reminders due while the pool had no room, as
+        # (oldest due time, file, has a configuration), oldest first.
+        self.waiting = []
+        # The soonest time in the files the latest scan found nothing due in,
+        # as for ``soonest``; a recheck starts from it.
+        self.later = None
+        # When the latest scan ran, as a monotonic time.
+        self.scanned = None
         # When reminders last changed, as seen by the latest scan.
         self.seen = 0
         # The signal handler only interrupts while the main thread sleeps.
@@ -511,7 +527,9 @@ class Scheduler:
                     while not self.stopping:
                         self.dirty = False
                         # Send what is due now, and learn when the next one is.
-                        due = self.scan()
+                        # When only room in the pool freed up, just the files
+                        # left waiting are read again.
+                        due = self.recheck() if self.should_recheck() else self.scan()
                         # With the pool full, wait for a send to finish instead.
                         due = None if self.backlog and self.room() <= 0 else due
                         if rest is not None and due is None and not self.backlog:
@@ -742,9 +760,101 @@ class Scheduler:
             # Keep track of the soonest time among what is left.
             soonest = _earliest(soonest, *_entries(_sendable(events, has_config)))
 
+        # Something could not be read; look again soon.
+        if unread:
+            soonest = _earliest(soonest, retry)
+
+        # What the other files hold, for a recheck to start from.
+        self.later = soonest
+        self.scanned = time.monotonic()
         # The file overdue the longest is claimed first, so a busy Config ID
-        # can never keep the others waiting for room in the pool.
-        for _oldest, reminder_file, has_config in sorted(due):
+        # never holds back reminders that fell due before its own.
+        soonest = self.claim_due(sorted(due), now, soonest)
+
+        self.hold(held)
+        # Forget files that are gone, so the set never grows without end.
+        if self.unsaved:
+            self.unsaved &= set(files)
+        self.soonest = soonest
+        if self.unread - failed:
+            logger.debug("REMINDER - %s - Read again what could not be read before", MAIN_ACTOR)
+
+        self.unread = failed
+        return None if soonest is None else soonest[0]
+
+    def should_recheck(self) -> bool:
+        """Return whether ``recheck()`` is enough, instead of a full scan.
+
+        - Some files were left waiting for room in the pool.
+        - No reminder changed since the latest scan, which ran less than
+          ``RECHECK`` seconds ago.
+        - Nothing in the other files has fallen due since.
+        """
+        return (
+            bool(self.waiting)
+            and self.scanned is not None
+            and time.monotonic() - self.scanned < RECHECK
+            and (self.later is None or self.later[0] > time.time())
+            and ConfigCache.reminders_changed() == self.seen
+        )
+
+    def recheck(self) -> int | None:
+        """Claim again only the files the latest scan left waiting for room.
+
+        - Used when a send frees room, so a server with many reminders does
+          not read every file again for each free thread.
+        - The files keep their order, overdue the longest first.
+        - Whether each has a configuration is checked again only when its
+          turn comes, as one may have been saved or removed since.
+        """
+        now = int(time.time())
+        self.backlog = False
+        # None marks the configuration as not checked yet.
+        due = [(oldest, reminder_file, None) for oldest, reminder_file, _configured in self.waiting]
+        self.soonest = self.claim_due(due, now, self.later)
+        if self.scanned is None:
+            # A configuration could not be checked; read every file again.
+            return self.scan()
+
+        return None if self.soonest is None else self.soonest[0]
+
+    def claim_due(self, due: list[tuple], now: int, soonest: tuple | None) -> tuple | None:
+        """Claim each file with something due, in the order given.
+
+        - ``due``: the files, oldest first, as (oldest due time, file, has a
+          configuration). None for the configuration means it is checked
+          when the file's turn comes.
+        - ``soonest``: the soonest time found so far, as in ``scan()``.
+        - Returns the soonest time left. Files still holding due reminders
+          (the pool had no room) are kept in ``waiting``, oldest first.
+        - Once the pool is full, the files left are kept in ``waiting``
+          without being read, as nothing more could be sent from them.
+        - A configuration that cannot be checked stops the claiming and
+          clears ``scanned``, so every file is read again.
+        """
+        # A file to look at again soon, as an entry like ``soonest``.
+        retry = (now + RECHECK, None, None)
+        self.waiting = []
+        for index, (oldest, reminder_file, has_config) in enumerate(due):
+            if self.room() <= 0:
+                # The pool is full, so this file and the ones after it wait,
+                # unread, for a send to finish. They are in order, so its
+                # due time is the soonest of them.
+                self.backlog = True
+                self.waiting.extend(due[index:])
+                soonest = _earliest(soonest, (oldest, None, None))
+                break
+
+            if has_config is None:
+                # A configuration saved or removed since changes what can be sent.
+                has_config = ConfigCache.reminder_has_config(reminder_file)
+                if has_config is None:
+                    # Cannot be told right now, so every file is read again.
+                    self.scanned = None
+                    self.waiting.extend(due[index:])
+                    soonest = _earliest(soonest, (oldest, None, None))
+                    break
+
             # A file that still cannot be saved was reported on an earlier
             # scan, so it is only logged at debug level now.
             quiet = reminder_file in self.unsaved
@@ -769,22 +879,21 @@ class Scheduler:
                 soonest = _earliest(soonest, retry)
                 continue
 
+            # Reminders still due wait for room; only this file is read
+            # again when a send finishes. It waits by the oldest of them, so
+            # a file that was partly sent does not stay ahead of others.
+            left = min(
+                (event["next"] for event in _sendable(claimed, has_config) if event["next"] <= now), default=None
+            )
+            if left is not None:
+                self.waiting.append((left, reminder_file, has_config))
+
             soonest = _earliest(soonest, *_entries(_sendable(claimed, has_config)))
 
-        # Something could not be read; look again soon.
-        if unread:
-            soonest = _earliest(soonest, retry)
-
-        self.hold(held)
-        # Forget files that are gone, so the set never grows without end.
-        if self.unsaved:
-            self.unsaved &= set(files)
-        self.soonest = soonest
-        if self.unread - failed:
-            logger.debug("REMINDER - %s - Read again what could not be read before", MAIN_ACTOR)
-
-        self.unread = failed
-        return None if soonest is None else soonest[0]
+        # Overdue the longest first, as a partly sent file may have moved.
+        # The file breaks a tie, as the last field may be None.
+        self.waiting.sort(key=itemgetter(0, 1))
+        return soonest
 
     def hold(self, held: dict[str, str]) -> None:
         """Log each reminder file newly held back from sending, with why.
@@ -894,6 +1003,8 @@ class Scheduler:
             after = datetime.fromtimestamp(now, UTC)
             # Due events left for a later scan, as the pool has no room.
             waiting = 0
+            # Events moved on to their next time (sent, skipped or stopped).
+            moved = 0
             for event in events:
                 # Leave alone anything paused, finished, not due yet, or
                 # waiting for a configuration.
@@ -910,6 +1021,7 @@ class Scheduler:
                     continue
 
                 # Count this run and move the event on to its next time.
+                moved += 1
                 try:
                     event["runs"] = (event.get("runs") or 0) + 1
                     # Skipped times that have already passed are forgotten.
@@ -968,7 +1080,13 @@ class Scheduler:
                     reminder_file,
                 )
 
-            if not ConfigCache.write_reminders(reminder_file, events, quiet=quiet):
+            if not idle and not moved:
+                # Every due event still waits for room, so nothing changed;
+                # the file is left as it is rather than written again.
+                return events
+
+            # Not marked as a change: this scan already knows what it moved.
+            if not ConfigCache.write_reminders(reminder_file, events, quiet=quiet, wake=False):
                 # Sending now could send it again once the file is readable.
                 logger.log(
                     logging.DEBUG if quiet else logging.WARNING,
@@ -1137,7 +1255,8 @@ class Scheduler:
         if due is not None:
             saved["handled"] = due
 
-        if not ConfigCache.write_reminders(reminder_file, events):
+        # Not marked as a change: a result never moves when anything is due.
+        if not ConfigCache.write_reminders(reminder_file, events, wake=False):
             logger.warning("REMINDER - %s - Could not record how reminder %s went", _actor(), event.get("id"))
 
         return True

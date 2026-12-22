@@ -368,10 +368,6 @@ a:hover {
 Side Nav
 ========================================= */
 :root {
-  --apprise-mini-badge-bg: #2cb6a6;
-  --apprise-mini-badge-ring: #0b3b37;
-  --apprise-mini-badge-horn: #f2f8f8;
-  --apprise-mini-badge-horn-stroke: #c8d6d5;
   --review-priority-badge-bg: #ffd166;
   --review-priority-badge-text: #17181c;
   --review-priority-badge-ring: #ffe7a3;
@@ -401,6 +397,8 @@ Side Nav
   --apprise-logo-body-2: #1f8780;
   --apprise-logo-text-1: #8de8dd;
   --apprise-logo-text-2: #3ab5aa;
+  --apprise-logo-wave-1: #4fc9bc;
+  --apprise-logo-wave-2: #2b5f5b;
   --menu-icon-accent: #2cb6a6;
   --menu-icon-coffee: #c07050;
   --menu-icon-heart: #e05c5c;

@@ -1,4 +1,7 @@
-![Apprise API Logo](https://raw.githubusercontent.com/caronc/apprise-api/master/apprise-api-logo.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/caronc/apprise-api/master/apprise-logo-dark.svg">
+  <img alt="Apprise logo" width="400" src="https://raw.githubusercontent.com/caronc/apprise-api/master/apprise-logo.svg">
+</picture>
 
 <hr/>
 
@@ -6,18 +9,13 @@
 To inform or tell (someone). To make one aware of something.
 <hr/>
 
-Take advantage of [Apprise](https://github.com/caronc/apprise) through your network with a user-friendly API.
+# Apprise
 
-- Send notifications to more than 200 services.
-- An incredibly lightweight gateway to Apprise.
-- A production-ready micro-service at your disposal.
-- A Simple Website to verify and test your configuration with.
-- Group your services with tags, then notify only the ones that need to know.
-- Private by design: messages go straight from your own server to each service, with no third party in between.
-- [Reminders](#reminders) that send a notification later: once, on a repeating schedule, or on a public holiday.
-- An [Android and iOS app](#apprise-mobile) to notify and manage your server from your phone.
+**One private place for every notification.**
 
-Apprise API was designed to easily fit into existing (and new) ecosystems that are looking for a simple notification solution.
+Apprise Server (formerly Apprise API) is a self-hosted notification hub. Keep every notification URL in one private place, let all your tools send through it, and have it send your reminders on a schedule.
+
+Save your notification URLs once, on a server you run. After that, anything that can make an HTTP request (Home Assistant, a cron job, a CI pipeline, a monitoring tool or a short script) can send a notification with a single call, without knowing which services you use or holding any of their passwords. It runs on [Apprise Core](https://github.com/caronc/apprise), so it can reach more than 200 notification services. It can also send scheduled reminders for you: once, on a repeating schedule, or on a public holiday.
 
 [![Paypal](https://img.shields.io/badge/paypal-donate-green.svg)](https://www.paypal.com/donate/?hosted_button_id=CR6YF7KLQWQ5E)
 [![Follow](https://img.shields.io/twitter/follow/l2gnux)](https://twitter.com/l2gnux/)<br/>
@@ -26,35 +24,100 @@ Apprise API was designed to easily fit into existing (and new) ecosystems that a
 [![CodeCov Status](https://codecov.io/github/caronc/apprise-api/branch/master/graph/badge.svg)](https://codecov.io/github/caronc/apprise-api)
 [![Docker Pulls](https://img.shields.io/docker/pulls/caronc/apprise.svg?style=flat-square)](https://hub.docker.com/r/caronc/apprise)
 
-Visit the [Official Documentation](https://appriseit.com/api/) site for more information on the Apprise API.
+## Quick Start
+
+```bash
+mkdir -p config
+docker run --name apprise -p 8000:8000 --user "$(id -u):$(id -g)" -v ./config:/config -e APPRISE_STATEFUL_MODE=simple -e APPRISE_WORKER_COUNT=1 -d caronc/apprise:latest
+```
+
+Then open `http://localhost:8000/` in your browser. See [Installation](#installation) for every option, or read the [server documentation](https://appriseit.com/server/) for a full guide.
+
+## Features
+
+- **More than 200 notification services** through Apprise Core: Telegram, Discord, Slack, email, SMS and many more.
+- **Saved configurations:** store your Apprise URLs under a Configuration ID you choose ([persistent storage](#persistent-stateful-storage-solution)), or pass the URLs with each request ([stateless](#stateless-solution)).
+- **Tags:** group your services with tags, then notify only the ones that need to know ([Tagging](#tagging)).
+- **Web interface:** create and edit configurations, review what was loaded and send test notifications from your browser.
+- **Logins and access control:** an optional administrator login, plus credentials and an access level for each configuration ([Authentication](#authentication)).
+- **Template values:** keep secrets out of a saved configuration and fill them in when a notification is sent ([Template Values](#template-values)).
+- **Scheduled reminders:** send a notification later, once, on a repeating schedule, or on a public holiday ([Reminders](#reminders)).
+- **Attachments:** send uploaded files, or files fetched from a URL, along with a message.
+- **Webhook mapping:** accept payloads from third-party tools and map their fields onto a notification ([Third Party Webhook Support](#third-party-webhook-support)).
+- **Private by design:** messages go straight from your own server to each service, with no third party in between.
+- **Apprise Mobile:** an optional [Android and iOS companion app](#apprise-mobile).
+
+Visit the [server documentation](https://appriseit.com/server/) for guides, every endpoint and every setting.
 
 ## How It Works
 
-Apprise provides one consistent notification interface for your apps, automation, and infrastructure. Generate an Apprise URL, send it through the API or core library, and deliver notifications to a large number of supported services.
+Apprise provides one consistent notification interface for your apps, automation, and infrastructure. Generate an Apprise URL, send it through the Apprise REST API or Apprise Core, and deliver notifications to a large number of supported services.
 
 <a href="https://appriseit.com/getting-started/#how-apprise-fits-together">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/caronc/apprise-api/master/Apprise-Overview-dark.png">
-    <img alt="Apprise overview showing notification sources, API entry points, and supported destinations" src="Apprise-Overview.png">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/caronc/apprise-api/master/Apprise-Overview-dark.svg">
+    <img alt="Apprise overview showing notification sources, API entry points, and supported destinations" src="https://raw.githubusercontent.com/caronc/apprise-api/master/Apprise-Overview.svg">
   </picture>
 </a>
 
+For example, send one message to the `family` tag, and the server delivers it to everyone in the family, on the service each one already uses:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/caronc/apprise-api/master/Apprise-server-dark.svg">
+  <img alt="A person sends Dinner's ready! to the family tag on their Apprise Server, which keeps the configuration and passes the message on to Discord, email, Home Assistant and Signal" src="https://raw.githubusercontent.com/caronc/apprise-api/master/Apprise-server.svg">
+</picture>
+
+Everything you run can share the same server. Each one names a tag, and the server keeps every address and password in one place:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/caronc/apprise-api/master/Apprise-server-hub-dark.svg">
+  <img alt="Home Assistant, Immich, the Apprise CLI and your own scripts all send to one Apprise Server, which delivers to Discord, email, Home Assistant, ntfy and Telegram" src="https://raw.githubusercontent.com/caronc/apprise-api/master/Apprise-server-hub.svg">
+</picture>
+
+It can also remember things for you. Set a [reminder](https://appriseit.com/server/reminders/) once or on a repeat, and the server delivers it on time to everyone who needs it:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/caronc/apprise-api/master/Apprise-server-reminders-dark.svg">
+  <img alt="Four family reminders are saved on an Apprise Server: Date Night every Friday, picking up Kelly from ballet, Danny's overnight bag for a sleepover, and leaving early for Tim's haircut. The server sends each one at its time to ntfy, Signal, Telegram and a Home Assistant speaker" src="https://raw.githubusercontent.com/caronc/apprise-api/master/Apprise-server-reminders.svg">
+</picture>
+
+The [server documentation](https://appriseit.com/server/#use-cases) has more examples, including apps with Apprise built in and machines that share one configuration.
+
 ## Screenshots
 
-There is a small built-in *Configuration Manager* that can be optionally accessed through your web browser allowing you to create and save as many configurations as you'd like. Each configuration is differentiated by a unique _Configuration ID_ that you decide on:<br/>
-![Screenshot of GUI - Configuration](https://raw.githubusercontent.com/caronc/apprise-api/master/Screenshot-1.png)<br/>
+There is a small built-in *Configuration Manager* that can be optionally accessed through your web browser allowing you to create and save as many configurations as you'd like. Each configuration is differentiated by a unique _Configuration ID_ that you decide on:
 
-Below is a screenshot of the review tab where you can preview what Apprise URL(s) got loaded from your defined configuration. It also allows you to view the tags associated with them (if any). Should you chose to send a test notification via this API, you can select the tags in advance you wish to target from here.<br/>
-![Screenshot of GUI - Review](https://raw.githubusercontent.com/caronc/apprise-api/master/Screenshot-2.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/caronc/apprise-api/master/Screenshot-1-dark.png">
+  <img alt="Configuration tab: set a Configuration ID, write your Apprise URLs, then save" src="https://raw.githubusercontent.com/caronc/apprise-api/master/Screenshot-1.png">
+</picture>
 
-With configuration in place, you'll be able to use the *Notification* tab to send a test message to one or more of the services you defined in your configuration. You can also select from the tags (if any) you pre-assigned to your URLs defined. If you did not define any tags with you configured URLs, then you do not need to identify any here. You can use the tag `all` to notify all of your services regardless of what tag had otherwise been assigned to them (if any at all).<br/>
-![Screenshot of GUI - Notifications](https://raw.githubusercontent.com/caronc/apprise-api/master/Screenshot-3.png)
+Below is a screenshot of the review tab where you can preview what Apprise URL(s) got loaded from your defined configuration. It also allows you to view the tags associated with them (if any). Should you chose to send a test notification through Apprise, you can select the tags in advance you wish to target from here.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/caronc/apprise-api/master/Screenshot-2-dark.png">
+  <img alt="Review tab: see every loaded URL and select the ones to send to by tag" src="https://raw.githubusercontent.com/caronc/apprise-api/master/Screenshot-2.png">
+</picture>
+
+With configuration in place, you'll be able to use the *Notification* tab to send a test message to one or more of the services you defined in your configuration. You can also select from the tags (if any) you pre-assigned to your URLs defined. If you did not define any tags with you configured URLs, then you do not need to identify any here. You can use the tag `all` to notify all of your services regardless of what tag had otherwise been assigned to them (if any at all).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/caronc/apprise-api/master/Screenshot-3-dark.png">
+  <img alt="Notifications tab: pick tags, write a message, then send it now or as a reminder" src="https://raw.githubusercontent.com/caronc/apprise-api/master/Screenshot-3.png">
+</picture>
+
+The same message can be sent later instead, once or on a repeating schedule. Open the *Reminder* section under it, choose when it starts and how it repeats, then save it with *Add Reminder*. The server sends it on time from then on, even with the page closed.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/caronc/apprise-api/master/Screenshot-4-dark.png">
+  <img alt="Reminder section: a message that repeats every Friday at 5:00 PM, with the next send times listed" src="https://raw.githubusercontent.com/caronc/apprise-api/master/Screenshot-4.png">
+</picture>
 
 At the end of the day, the GUI just simply offers a user friendly interface to the same API developers can directly interface with if they wish to.
 
 ## Apprise Mobile
 
-**Apprise Mobile** is the Android and iOS companion app for Apprise API. Send a message, photo, or file to one destination, a group, or every destination you have configured. The app requires access to your running Apprise API server; it is not a standalone notification service.
+**Apprise Mobile** is the Android and iOS companion app for your Apprise Server. Send a message, photo, or file to one destination, a group, or every destination you have configured. The app requires access to your running Apprise Server; it is not a standalone notification service.
 
 <a href="https://apps.apple.com/app/id6821633589"><img height="40" src="https://raw.githubusercontent.com/caronc/apprise-api/master/apprise_api/static/mobile/store-badges/app-store-en.svg" alt="Download on the App Store"></a> <a href="https://play.google.com/store/apps/details?id=com.appriseit.mobile"><img height="40" src="https://raw.githubusercontent.com/caronc/apprise-api/master/apprise_api/static/mobile/store-badges/google-play-en.svg" alt="Get it on Google Play"></a>
 
@@ -239,7 +302,7 @@ The following architectures are supported: `amd64`, `arm/v7`, and `arm64`. The f
 
 ### Container Runtime Model and Filesystem Layout
 
-The Apprise API container is designed to be “container native”:
+The Apprise container is designed to be "container native":
 
 - All logs (nginx, gunicorn, supervisord) are written to `stdout` and `stderr`.
   No files are written under `/var/log`. You should use `docker logs`,
@@ -327,7 +390,7 @@ Some people may wish to only have a sidecar solution that does require use of an
 
 | Path         | Method | Description |
 |------------- | ------ | ----------- |
-| `/notify/` |  POST  | Sends one or more notifications to the URLs identified as part of the payload, or those identified in the environment variable `APPRISE_STATELESS_URLS`. <br/>*Payload Parameters*<br/>📌 **urls**: One or more URLs identifying where the notification should be sent to. If this field isn't specified, a request with an `X-Apprise-Config-ID` header sends through that saved configuration instead; otherwise the `APPRISE_STATELESS_URLS` environment variable is used.<br/>📌 **body**: Your message body. This is a required field.<br/>📌 **title**: Optionally define a title to go along with the *body*.<br/>📌 **type**: Defines the message type you want to send as.  The valid options are `info`, `success`, `warning`, and `failure`. If no *type* is specified then `info` is the default value used.<br/>📌 **format**: Optionally identify the text format of the data you're feeding Apprise. The valid options are `text`, `markdown`, `html`. If nothing is specified, no format is applied and the content is passed through untouched.<br/>📌 Add `?stream=yes` (or `Accept: text/event-stream`) for progress while notification work is still running — see [Live Progress Streaming](#live-progress-streaming) below.<br/>This path does not work if `APPRISE_STATELESS_MODE` is set to `disabled`.
+| `/notify/` |  POST  | Sends one or more notifications to the URLs identified as part of the payload, or those identified in the environment variable `APPRISE_STATELESS_URLS`. <br/>*Payload Parameters*<br/>📌 **urls**: One or more URLs identifying where the notification should be sent to. If this field isn't specified, a request with an `X-Apprise-Config-ID` header sends through that saved configuration instead; otherwise the `APPRISE_STATELESS_URLS` environment variable is used.<br/>📌 **body**: Your message body. This is a required field.<br/>📌 **title**: Optionally define a title to go along with the *body*.<br/>📌 **type**: Defines the message type you want to send as.  The valid options are `info`, `success`, `warning`, and `failure`. If no *type* is specified then `info` is the default value used.<br/>📌 **format**: Optionally identify the text format of the data you're feeding Apprise. The valid options are `text`, `markdown`, `html`. If nothing is specified, no format is applied and the content is passed through untouched.<br/>📌 Add `?stream=yes` (or `Accept: text/event-stream`) for progress while notification work is still running; see [Live Progress Streaming](#live-progress-streaming) below.<br/>This path does not work if `APPRISE_STATELESS_MODE` is set to `disabled`.
 
 Stateless `/notify` calls do not require `/config`, but they do leverage `/attach` for file uploads (assuming `APPRISE_ATTACH_SIZE` is not set to `0` (zero).  You can optionally use `/plugin` if you have custom Apprise plugins you wish to use.
 
@@ -420,7 +483,7 @@ The `/cfg` list requires `APPRISE_STATEFUL_MODE=simple` and is available by defa
 | `/move/{KEY}` |  POST  | Moves the configuration stored at *{KEY}* to a new Config ID.<br/>*Payload Parameters*<br/>📌 **to**: The destination Config ID. It must not already have a configuration. Under `APPRISE_CONFIG_LOCK`, this requires an authenticated administrator.
 | `/cfg/{KEY}` |  POST  | Returns the Apprise Configuration from the persistent store.  This can be directly used with the *Apprise CLI* and/or the *AppriseConfig()* object ([see here for details](https://appriseit.com/getting-started/configuration/)). Under `APPRISE_CONFIG_LOCK`, this requires an authenticated administrator. This is an alias of `/get/{KEY}` (identified next).
 | `/get/{KEY}` |  POST  | Returns the Apprise Configuration from the persistent store.  This can be directly used with the *Apprise CLI* and/or the *AppriseConfig()* object ([see here for details](https://appriseit.com/getting-started/configuration/)). Under `APPRISE_CONFIG_LOCK`, this requires an authenticated administrator. This is also provided via `/cfg/{KEY}` as an alias.
-| `/notify/{KEY}` |  POST  | Sends notification(s) through a saved configuration. `disabled` configurations are available only to the administrator.<br/>*Payload Parameters*<br/>📌 **body**: Your message body.<br/>📌 **title**: An optional title.<br/>📌 **type**: `info`, `success`, `warning`, or `failure`; defaults to `info`.<br/>📌 **tag**: Optionally select destinations by tag. It is required for `locked` and `public` access, where `all` is rejected.<br/>📌 **format**: Optionally use `text`, `markdown`, or `html`.<br/>📌 Add `?stream=yes` (or `Accept: text/event-stream`) for live progress — see [Live Progress Streaming](#live-progress-streaming).<br/>📌 **template**: Values for a configuration written with `${NAME}` markers. Send a JSON object (`"template": {"api_key": "..."}`) or one form field per name (`template[api_key]=...`).
+| `/notify/{KEY}` |  POST  | Sends notification(s) through a saved configuration. `disabled` configurations are available only to the administrator.<br/>*Payload Parameters*<br/>📌 **body**: Your message body.<br/>📌 **title**: An optional title.<br/>📌 **type**: `info`, `success`, `warning`, or `failure`; defaults to `info`.<br/>📌 **tag**: Optionally select destinations by tag. It is required for `locked` and `public` access, where `all` is rejected.<br/>📌 **format**: Optionally use `text`, `markdown`, or `html`.<br/>📌 Add `?stream=yes` (or `Accept: text/event-stream`) for live progress; see [Live Progress Streaming](#live-progress-streaming).<br/>📌 **template**: Values for a configuration written with `${NAME}` markers. Send a JSON object (`"template": {"api_key": "..."}`) or one form field per name (`template[api_key]=...`).
 | `/resolve/{KEY}` |  POST  | Checks Apprise URLs (`{"urls": ...}`) without contacting them. Returns each URL in full, with its secrets hidden, and split into the fields `/details` lists, along with any required field still `missing`. Send fields in place of a URL to put it back together.
 | `/attach/{KEY}` |  POST  | Downloads an attachment web address (`{"url": ...}`) the way a send would and returns the file, or a `424` with `logs` saying why it failed. The same attachment rules as `/notify` apply, and local network addresses are refused unless `APPRISE_ATTACH_PREVIEW_INTERNAL` is set. A refused address also returns `reason`, the `setting` to change and a `help` link.
 | `/json/urls/{KEY}` |  GET  | Returns the URLs and tags associated with the key. Each URL lists its template names. With `privacy=0`, each name carries its configuration default (or `null`). With `privacy=1`, URL secrets are hidden and every name is `null`. Under `APPRISE_CONFIG_LOCK`, an authenticated administrator is required and every name is `null`.
@@ -428,7 +491,7 @@ The `/cfg` list requires `APPRISE_STATEFUL_MODE=simple` and is available by defa
 | `/auth/{KEY}` |  GET  | Opens the access editor, or returns the mode, `access`, and username as JSON. Passwords are never returned.
 | `/auth/{KEY}` |  POST  | Sets credentials and `access`. Administrators may change access; configuration users may change their password.
 | `/auth/{KEY}` |  DELETE | Removes the key's Basic Auth without removing its configuration. Global administrator credentials are required. `/del/{KEY}` removes both.
-| `/reminder/{KEY}` |  GET, POST | Lists or adds [reminders](#reminders). See [Reminders](https://appriseit.com/api/endpoints/#reminders) for every reminder route and its payload.
+| `/reminder/{KEY}` |  GET, POST | Lists or adds [reminders](#reminders). See [Reminders](https://appriseit.com/server/endpoints/#reminders) for every reminder route and its payload.
 | `/details` |  GET  | Opens a page that builds Apprise URLs for the services on this server. Set the `Accept` Header to `application/json` and retrieve a JSON response object that contains all of the supported Apprise URLs. See [here for more details](https://appriseit.com/library/inspection/)
 | `/metrics` |  GET  | Prometheus endpoint for _basic_ Metrics Collection & Analysis and/or Observability.
 
@@ -517,7 +580,7 @@ curl -X POST -H "Content-Type: application/json" \
     http://localhost:8000/reminder/abc123
 ```
 
-See [Reminders](https://appriseit.com/api/endpoints/#reminders) for every option, including attachments, holidays and [troubleshooting](https://appriseit.com/api/reference/reminder-diagnostics/).
+See [Reminders](https://appriseit.com/server/reminders/) for what they can do, and the [API reference](https://appriseit.com/server/endpoints/#reminders) for every option, including attachments, holidays and [troubleshooting](https://appriseit.com/server/reference/reminder-diagnostics/).
 
 After a minute with no reminder waiting to be sent, the scheduler that sends them waits in a small process until reminders change. See [Resource Usage](https://appriseit.com/qa/resource-usage/#reminders) for the memory it uses.
 
@@ -629,7 +692,7 @@ ordinary text.
 
 For the full details -- where each value may be placed, what the API returns,
 and how to fill in markers from your own client -- see
-[appriseit.com](https://appriseit.com/api/usage/#supplying-template-values).
+[appriseit.com](https://appriseit.com/server/usage/#supplying-template-values).
 
 ### Tagging
 
@@ -772,7 +835,7 @@ The use of environment variables allow you to provide overrides to default setti
 | `APPRISE_PRUNE_TIMEOUT_SECONDS` | Maximum time allowed for each automatic prune run. Defaults to `28800` (8 hours) and is shortened automatically when it is not below the prune interval.
 | `APPRISE_PRUNE_ENABLED` | Set to `no` to stop automatic pruning. Manual commands remain available. Defaults to `yes`.
 | `APPRISE_REMINDER_ENABLED` | Set to `no` to turn off reminders (notifications saved now and sent later). Defaults to `yes`.
-| `APPRISE_REMINDER_WORKERS` | The number of reminders that can be sent at the same time. Defaults to `4`.
+| `APPRISE_REMINDER_WORKERS` | The number of reminders that can be sent at the same time. Defaults to `8`.
 | `APPRISE_REMINDER_GRACE` | How many seconds late a reminder may still be sent, for example after a restart. Older ones are skipped. Defaults to `3600` (1 hour).
 | `APPRISE_REMINDER_URLS_MAX` | The most Apprise URLs one reminder can hold. `0` turns them off. Defaults to `100`.
 | `APPRISE_REMINDER_MAX` | The most reminders a Config ID can have, for everyone but the administrator. Defaults to `100`.
@@ -796,7 +859,7 @@ The use of environment variables allow you to provide overrides to default setti
 | `APPRISE_AUTH_REQUIRED` | Enables built-in authentication when set to `yes`. Defaults to `no`. When disabled, `APPRISE_USER`, `APPRISE_PASSWORD`, and saved configuration logins are ignored. See [Authentication](#authentication).
 | `APPRISE_USER` | Optional administrator username used only when `APPRISE_AUTH_REQUIRED=yes`. It requires `APPRISE_PASSWORD`; colons are not allowed.
 | `APPRISE_PASSWORD` | Optional administrator password used only when `APPRISE_AUTH_REQUIRED=yes`. It may be used without a username. Leave it unset to run authentication without an administrator account.
-| `APPRISE_BASIC_AUTH_REALM` | Label shown in Basic Auth prompts. Defaults to `Apprise API`; use a different label for each instance sharing a host.
+| `APPRISE_BASIC_AUTH_REALM` | Label shown in Basic Auth prompts. Defaults to `Apprise`; use a different label for each instance sharing a host.
 | `APPRISE_WEB_AUTH_SECRET` | Optional key used to sign browser logins and the Review page's test sends. When unset, a random key is created once and saved as `.web_auth_secret` in `APPRISE_CONFIG_DIR` while logins are required, or made at each start otherwise. Servers that share one `APPRISE_CONFIG_DIR` need the same value. Changing it signs users out without moving hash-mode configurations.
 | `APPRISE_TRUSTED_ORIGINS` | Origins allowed to make browser writes, separated by commas. Use `scheme://host[:port]`, such as `https://apprise.example.com`. HTTPS deployments should set this because bundled nginx does not forward the original scheme ([issue #275](https://github.com/caronc/apprise-api/issues/275)).
 | `APPRISE_ADMIN` | Shows the configuration list when `APPRISE_STATEFUL_MODE=simple`. Authentication permissions still decide who may use it. Defaults to `yes`; set it to `no` to hide the list.
@@ -815,9 +878,9 @@ The use of environment variables allow you to provide overrides to default setti
 | `SECRET_KEY`       | A Django variable acting as a *salt* for most things that require security. This API uses it for the hash sequences when writing the configuration files to disk (`hash` mode only).
 | `ALLOWED_HOSTS`    | A list of strings representing the host/domain names that this API can serve. This is a security measure to prevent HTTP Host header attacks, which are possible even under many seemingly-safe web server configurations. By default this is set to `*` allowing any host. Use space to delimit more than one host.
 | `APPRISE_PLUGIN_PATHS` | Apprise supports the ability to define your own `schema://` definitions and load them.  To read more about how you can create your own customizations, check out [this link here](https://appriseit.com/library/extending/decorator/). You may define one or more paths (separated by comma `,`) here. By default the `apprise_api/var/plugin` directory is scanned (which does not include anything). Feel free to set this to an empty string to disable any custom plugin loading.
-| `APPRISE_RECURSION_MAX` | This defines the number of times one Apprise API Server can (recursively) call another.  This is to both support and mitigate abuse through [the `apprise://` schema](https://appriseit.com/services/apprise_api/) for those who choose to use it. When leveraged properly, you can increase this (recursion max) value and successfully load balance the handling of many notification requests through many additional API Servers.  By default this value is set to `1` (one).
+| `APPRISE_RECURSION_MAX` | This defines the number of times one Apprise Server can (recursively) call another.  This is to both support and mitigate abuse through [the `apprise://` schema](https://appriseit.com/services/apprise_api/) for those who choose to use it. When leveraged properly, you can increase this (recursion max) value and successfully load balance the handling of many notification requests through many additional Apprise Servers.  By default this value is set to `1` (one).
 | `APPRISE_WEBHOOK_URL` | Define a Webhook that Apprise should `POST` results to upon each notification call made.  This must be in the format of an `http://` or `https://` URI.  By default no URL is specified and no webhook is actioned.
-| `APPRISE_WORKER_COUNT` | Over-ride the number of workers to run.  by default this is calculated `(2 * CPUS_DETECTED) + 1` [as advised by Gunicorn's website](https://gunicorn.org/design/#how-many-workers). Hobby enthusiasts and/or users who are simply setting up Apprise to support their home (light-weight usage) may wish to set this value to `1` to limit the resources the Apprise server prepares for itself.
+| `APPRISE_WORKER_COUNT` | Over-ride the number of workers to run.  by default this is calculated `CPUS_DETECTED + 1`, to a maximum of `12`. Hobby enthusiasts and/or users who are simply setting up Apprise to support their home (light-weight usage) may wish to set this value to `1` to limit the resources the Apprise Server prepares for itself.
 | `APPRISE_WORKER_TIMEOUT` | Over-ride the worker timeout value (in seconds); by default this is `300` (5 min) which should be more than enough time to send all pending notifications.
 | `APPRISE_BASE_URL`    | Those who are hosting the API behind a proxy that requires a subpath to gain access to this API should specify this path here as well.  By default this is not set at all.
 | `LOG_LEVEL`    | Adjust the log level to the console. Possible values are `CRITICAL`, `ERROR`, `WARNING`, `INFO`, and `DEBUG`.
@@ -828,13 +891,13 @@ The use of environment variables allow you to provide overrides to default setti
 ## Nginx Overrides
 
 The 2 files you can override are:
-1. `/etc/nginx/location-override.conf` which is included within all of the Apprise API NginX `location` references.
-1. `/etc/nginx/server-override.conf` which is included within Apprise API `server` reference.
+1. `/etc/nginx/location-override.conf` which is included within all of the Apprise NginX `location` references.
+1. `/etc/nginx/server-override.conf` which is included within the Apprise `server` reference.
 
 ### Authentication
 
 #### Built-in Basic Auth
-Apprise API can protect its endpoints with HTTP Basic Auth. Enable it with `APPRISE_AUTH_REQUIRED=yes`. Unauthenticated requests receive `401` unless an administrator explicitly marks a Config ID as public for tagged notifications:
+Apprise can protect its endpoints with HTTP Basic Auth. Enable it with `APPRISE_AUTH_REQUIRED=yes`. Unauthenticated requests receive `401` unless an administrator explicitly marks a Config ID as public for tagged notifications:
 ```bash
 docker run --name apprise \
    -p 8000:8000 \
@@ -855,7 +918,7 @@ Global mode switches always win: no caller, including the administrator, can use
 
 `APPRISE_USER` without `APPRISE_PASSWORD` produces a warning and leaves the administrator account disabled. This is useful when each person should use only their assigned Config ID.
 
-Set `APPRISE_BASIC_AUTH_REALM` to give each instance a recognizable label in login prompts. It defaults to `Apprise API`.
+Set `APPRISE_BASIC_AUTH_REALM` to give each instance a recognizable label in login prompts. It defaults to `Apprise`.
 
 Basic Auth does not encrypt credentials. Use HTTPS whenever the server is reachable outside a trusted network.
 
@@ -954,12 +1017,12 @@ curl -X POST -H "Content-Type: application/json" \
 ```
 
 #### Reverse-proxy (NginX) Basic Auth
-Under the hood, Apprise-API is running a small NginX instance.  It allows for you to inject your own configuration into it. One thing you may wish to add is basic authentication.
+Under the hood, the Apprise container runs a small NginX instance.  It allows for you to inject your own configuration into it. One thing you may wish to add is basic authentication.
 
-Below we create ourselves some nginx directives we'd like to apply to our Apprise API:
+Below we create ourselves some nginx directives we'd like to apply to our Apprise Server:
 ```nginx
 # Our override.conf file:
-auth_basic            "Apprise API Restricted Area";
+auth_basic            "Apprise Restricted Area";
 auth_basic_user_file  /etc/nginx/.htpasswd;
 ```
 
@@ -1039,7 +1102,7 @@ metadata:
   namespace: apprise
 data:
   location-override.conf: |
-    auth_basic            "Apprise API Restricted Area";
+    auth_basic            "Apprise Restricted Area";
     auth_basic_user_file  /etc/nginx/.htpasswd;
 ---
 apiVersion: v1
@@ -1158,7 +1221,7 @@ spec:
 
 ### Hardened Kubernetes Deployment (Rootless and Read Only)
 
-For a more security conscious setup, you can run Apprise API as a non-root
+For a more security conscious setup, you can run Apprise as a non-root
 user with a read only root filesystem and explicit ephemeral volumes.
 
 The following example assumes you already created persistent volume claims
@@ -1254,7 +1317,7 @@ tox -e runserver -- "localhost:8080"
 tox -e runserver -- "0.0.0.0:8080"
 ```
 
-To test Apprise API against a specific Apprise core branch:
+To test the server against a specific Apprise Core branch:
 
 ```bash
 tox -e runserver -- --branch=1341-retries-and-priorities
@@ -1376,7 +1439,7 @@ Alternatively we can set this up in a configuration file and even tie our local 
 devteam=apprise://localhost:8000/{KEY}?tags=devteam
 
 # the only catch is you need to map your tags on the local server to the tags
-# you want to pass upstream to your Apprise server using this method.
+# you want to pass upstream to your Apprise Server using this method.
 # In the above we tied the local keyword `devteam` to the apprise server using the tag `devteam`
 ```
 
@@ -1433,7 +1496,7 @@ We would want to map `subject` to `title` in this case and `payload` to `body`. 
 ```bash
 # Note the keyword arguments prefixed with a `:` (colon).   These
 # instruct the API to map the payload (which we may not have control over)
-# to align with what the Apprise API expects.
+# to align with what Apprise expects.
 #
 # We also convert `subject` to `title` too:
 curl -X POST \
@@ -1492,11 +1555,11 @@ Basic Prometheus support added through `/metrics` reference point.
 
 ## OpenAPI / Swagger Specification
 
-Apprise API includes an OpenAPI 3 specification in `swagger.yaml` at the root
+This repository includes an OpenAPI 3 specification in `swagger.yaml` at the root
 of the repository.
 
 For local development you can bring up a standalone Swagger UI that reads the
-checked-in spec file without changing how Apprise API runs:
+checked-in spec file without changing how Apprise runs:
 
 ```bash
 docker compose -f docker-compose.swagger.yml up -d
@@ -1507,7 +1570,7 @@ docker compose -f docker-compose.swagger.yml up -d
 # Want To Learn More?
 
 If you're interested in reading more about this and other methods on how to customize your own notifications, please check out the following links:
-* 🌎 [Apprise API/Web Interface](https://appriseit.com/api/)
+* 🌎 [Server and Web Interface](https://appriseit.com/server/)
 * 🛠️ [Development API](https://appriseit.com/library/)
 * ⚙️ [Configuration File Help](https://appriseit.com/getting-started/configuration/)
 * ⚡ [Create Your Own Custom Notifications](https://appriseit.com/library/extending/decorator/)

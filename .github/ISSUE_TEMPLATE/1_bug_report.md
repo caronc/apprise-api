@@ -1,6 +1,6 @@
 ---
 name: 🐛 Bug Report
-about: Report errors and problems with the Apprise API
+about: Report errors and problems with Apprise Server
 title: ''
 labels: 'bug'
 assignees: ''
@@ -16,8 +16,8 @@ assignees: ''
 3.
 
 ## Environment
-- Apprise API version: <!-- git log -1 --format="%H" or image tag -->
-- Apprise version: <!-- pip show apprise -->
+- Apprise version: <!-- bottom of the Services page (/details), or the image tag -->
+- Apprise Core version: <!-- bottom of the Services page (/details), or pip show apprise -->
 - Python version: <!-- python --version -->
 - OS and distribution: <!-- e.g. Ubuntu 24.04, Rocky Linux 9, Windows 11 -->
 - Install method: <!-- pip, docker, source -->

@@ -59,7 +59,7 @@ def env_renamed(name: str, old_name: str, default: str) -> str:
 
 
 def env_bool(name, default=False):
-    """Read a value using Apprise API's first-character boolean rules."""
+    """Read a value using the server's first-character boolean rules."""
     # Missing variables inherit the documented default.
     return parse_bool(os.environ.get(name), default=default)
 
