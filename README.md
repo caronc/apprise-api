@@ -28,7 +28,7 @@ Save your notification URLs once, on a server you run. After that, anything that
 
 ```bash
 mkdir -p config
-docker run --name apprise -p 8000:8000 --user "$(id -u):$(id -g)" -v ./config:/config -e APPRISE_STATEFUL_MODE=simple -d caronc/apprise:latest
+docker run --name apprise -p 8000:8000 --user "$(id -u):$(id -g)" -v ./config:/config -e APPRISE_STATEFUL_MODE=simple -e APPRISE_WORKER_COUNT=1 -d caronc/apprise:latest
 ```
 
 Then open `http://localhost:8000/` in your browser. See [Installation](#installation) for every option, or read the [server documentation](https://appriseit.com/server/) for a full guide.
@@ -81,7 +81,7 @@ It can also remember things for you. Set a [reminder](https://appriseit.com/serv
   <img alt="Four family reminders are saved on an Apprise Server: Date Night every Friday, picking up Kelly from ballet, Danny's overnight bag for a sleepover, and leaving early for Tim's haircut. The server sends each one at its time to ntfy, Signal, Telegram and a Home Assistant speaker" src="https://raw.githubusercontent.com/caronc/apprise-api/master/Apprise-server-reminders.svg">
 </picture>
 
-The [server documentation](https://appriseit.com/server/#how-people-use-it) has more examples, including apps with Apprise built in and machines that share one configuration.
+The [server documentation](https://appriseit.com/server/#use-cases) has more examples, including apps with Apprise built in and machines that share one configuration.
 
 ## Screenshots
 

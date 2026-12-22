@@ -17,7 +17,7 @@ Guarde sus URL de notificación una sola vez, en un servidor que usted administr
 
 ```bash
 mkdir -p config
-docker run --name apprise -p 8000:8000 --user "$(id -u):$(id -g)" -v ./config:/config -e APPRISE_STATEFUL_MODE=simple -d caronc/apprise:latest
+docker run --name apprise -p 8000:8000 --user "$(id -u):$(id -g)" -v ./config:/config -e APPRISE_STATEFUL_MODE=simple -e APPRISE_WORKER_COUNT=1 -d caronc/apprise:latest
 ```
 
 Luego abra `http://localhost:8000/` en su navegador. Consulte [Instalación](#instalación) para ver todas las opciones, o lea la [documentación del servidor](https://appriseit.com/server/) para una guía completa.
@@ -60,7 +60,7 @@ También puede recordar cosas por usted. Cree un [recordatorio](https://apprisei
   <img alt="Cuatro recordatorios familiares están guardados en un Apprise Server: la noche de pareja cada viernes, recoger a Kelly del ballet, la bolsa de Danny para dormir en casa de un amigo y salir temprano para el corte de pelo de Tim. El servidor envía cada uno a su hora a ntfy, Signal, Telegram y un altavoz de Home Assistant" src="https://raw.githubusercontent.com/caronc/apprise-api/master/Apprise-server-reminders.svg">
 </picture>
 
-La [documentación del servidor](https://appriseit.com/server/#how-people-use-it) tiene más ejemplos, como aplicaciones que ya incluyen Apprise y máquinas que comparten una sola configuración.
+La [documentación del servidor](https://appriseit.com/server/#use-cases) tiene más ejemplos, como aplicaciones que ya incluyen Apprise y máquinas que comparten una sola configuración.
 
 ## Apprise Mobile
 
