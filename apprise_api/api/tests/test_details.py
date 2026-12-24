@@ -382,3 +382,10 @@ class DetailTests(SimpleTestCase):
 
         # Each is still turned off, should Apprise know it
         self.assertEqual(names, list(settings.DEFAULT_DENY_SERVICES))
+
+    def test_desktop_services_denied_by_default(self):
+        """Services that pop up on the server's own desktop are off by default."""
+        default = ",".join(settings.DEFAULT_DENY_SERVICES)
+        with override_settings(APPRISE_ALLOW_SERVICES="", APPRISE_DENY_SERVICES=default):
+            for schema in ("windows", "dbus", "gnome", "macosx", "swiftdialog"):
+                self.assertTrue(service_turned_off([schema]), schema)
