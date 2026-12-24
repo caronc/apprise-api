@@ -424,6 +424,21 @@ class PageBrowserTests(BrowserTestCase):
         self.assertNotEqual(focused, "schema")
         self.assertTrue(self.page.locator("[data-field=schema] input").evaluate("i => i.readOnly"))
 
+    def test_details_incomplete_url_cannot_be_copied(self):
+        """A loadable URL with missing fields cannot be copied from either builder entry point."""
+        self.open("/details")
+        self.page.fill("#details-paste-url", "viber://token")
+        self.page.click("#details-parse")
+        expect(self.page.locator("#details-url-missing")).to_be_visible()
+        expect(self.page.locator("#details-copy")).to_be_disabled()
+        expect(self.page.locator("#details-url")).to_have_value("")
+        with self.page.expect_response(RESOLVE):
+            self.page.locator("[data-field=token] input").fill("other-token")
+        expect(self.page.locator("#details-copy")).to_be_disabled()
+        with self.page.expect_response(RESOLVE):
+            self.page.locator("[data-field=targets] input").fill("abc")
+        expect(self.page.locator("#details-copy")).to_be_enabled()
+
     def test_details_parse_is_ready_again_after_the_page_changes(self):
         """
         Parse reads the same pasted URL again once:

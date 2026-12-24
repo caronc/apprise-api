@@ -143,6 +143,22 @@ class ResolveTests(SimpleTestCase):
         self.assertEqual([answer["privacy_url"] for answer in answers], ["", "nope://", "", "nope://"])
         self.assertEqual([answer["valid"] for answer in answers], [False] * 4)
 
+    def test_ambiguous_cloud_key_and_viber_round_trip(self):
+        """A cloud key stays private and query recipients survive a field round trip."""
+        key = "spt_live_" + "a" * 43
+        cloud, viber = self.resolve(
+            [f"sparetexts://{key}/12025550123/12025550124", "viber://token/?to=abc,def"]
+        ).json()["urls"]
+        self.assertTrue(cloud["valid"])
+        self.assertNotIn("host", cloud["fields"])
+        self.assertEqual(cloud["fields"]["apikey"], key)
+        self.assertNotIn(key, cloud["privacy_url"])
+        self.assertNotIn(key, dumps(cloud["privacy_fields"]))
+        self.assertTrue(viber["valid"])
+        self.assertEqual(viber["fields"]["targets"], ["abc", "def"])
+        rebuilt = self.resolve([cloud["fields"], viber["fields"]]).json()["urls"]
+        self.assertEqual([entry["fields"] for entry in rebuilt], [cloud["fields"], viber["fields"]])
+
     def test_urls_and_fields_turn_into_each_other(self):
         """A URL comes back as fields, and those fields come back as the same URL."""
         url = "mailtos://user:hunter2@example.com?to=a@example.com,b@example.com"

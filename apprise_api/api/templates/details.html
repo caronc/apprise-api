@@ -941,7 +941,7 @@
       function (holder) { return detailsValue(holder) === undefined; }
     ).map(function (holder) { return holder.dataset.field; });
     detailsShowMissing(Array.isArray(answer.missing) ? answer.missing : empty);
-    if (empty.length) {
+    if (empty.length || (Array.isArray(answer.missing) && answer.missing.length)) {
       // No URL while a part it needs is still empty, and no error either
       detailsFull = '';
       detailsHidden = '';
@@ -995,8 +995,9 @@
     detailsShowError('details-paste-error', null);
     detailsShowError('details-url-error', null);
     detailsWaiting = false;
-    detailsFull = answer.valid ? answer.url : '';
-    detailsHidden = answer.valid ? answer.privacy_url : '';
+    const complete = answer.valid && !(Array.isArray(answer.missing) && answer.missing.length);
+    detailsFull = complete ? answer.url : '';
+    detailsHidden = complete ? answer.privacy_url : '';
     detailsChoose(index, answer.fields || {schema: schema});
     detailsShowMissing(Array.isArray(answer.missing) ? answer.missing : []);
     if (!answer.valid) {
