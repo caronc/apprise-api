@@ -424,6 +424,36 @@ class PageBrowserTests(BrowserTestCase):
         self.assertNotEqual(focused, "schema")
         self.assertTrue(self.page.locator("[data-field=schema] input").evaluate("i => i.readOnly"))
 
+    def test_details_long_value_is_not_checked_against_its_pattern(self):
+        """A field marks a short value that breaks its pattern, but takes a longer one than 256 unchecked."""
+        self.open("/details")
+        self.page.fill("#details-search", "ryver")
+        self.page.locator(".details-service:visible").first.click()
+        field = self.page.locator("[data-field=organization] input")
+
+        marked = re.compile(r"\bis-invalid\b")
+        field.fill("!")
+        expect(field).to_have_class(marked)
+        field.fill("!" * 257)
+        expect(field).not_to_have_class(marked)
+        field.fill("!" * 256)
+        expect(field).to_have_class(marked)
+
+    def test_details_incomplete_url_cannot_be_copied(self):
+        """A loadable URL with missing fields cannot be copied from either builder entry point."""
+        self.open("/details")
+        self.page.fill("#details-paste-url", "viber://token")
+        self.page.click("#details-parse")
+        expect(self.page.locator("#details-url-missing")).to_be_visible()
+        expect(self.page.locator("#details-copy")).to_be_disabled()
+        expect(self.page.locator("#details-url")).to_have_value("")
+        with self.page.expect_response(RESOLVE):
+            self.page.locator("[data-field=token] input").fill("other-token")
+        expect(self.page.locator("#details-copy")).to_be_disabled()
+        with self.page.expect_response(RESOLVE):
+            self.page.locator("[data-field=targets] input").fill("abc")
+        expect(self.page.locator("#details-copy")).to_be_enabled()
+
     def test_details_parse_is_ready_again_after_the_page_changes(self):
         """
         Parse reads the same pasted URL again once:
