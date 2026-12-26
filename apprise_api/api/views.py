@@ -22,14 +22,16 @@
 # THE SOFTWARE.
 from collections import deque
 from collections.abc import Iterator
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack, contextmanager, suppress
 from datetime import UTC, datetime, timedelta
 import functools
 import hashlib
 import hmac
 from io import StringIO
+import itertools
 import json
 import logging
+import operator
 import queue
 import re
 import struct
@@ -46,6 +48,7 @@ from apprise.attachment.http import AttachHTTP
 from apprise.config.base import ConfigBase
 from apprise.fields import fields_to_url, hide_fields, parse_fields
 from apprise.utils.parse import parse_urls
+from core.middleware.locale import supported_language
 from core.utils import parse_bool, parse_log_level
 from dateblock import DRIFT_MAX, DRIFT_MIN
 from django.conf import settings
@@ -99,6 +102,7 @@ from .schedule import (
     DAMAGED_ERRORS,
     EVERY_UNITS,
     HOLIDAY_YEARS,
+    REMINDER_TIME_MAX,
     SCHEDULE_ERRORS,
     find_zone,
     format_moment,
@@ -107,13 +111,21 @@ from .schedule import (
     holiday_dates,
     holiday_language,
     holiday_start,
+    is_drift,
+    is_moment,
     is_one_off,
     local_moment,
     log_time,
     needs_config,
     new_start,
+    next_nudge,
     next_run,
+    note_passed_time,
+    nudges_of,
     parse_time_of_day,
+    parts,
+    plan_nudges,
+    send_gaps,
     shortest_gap,
     until_passed,
     upcoming,
@@ -161,13 +173,13 @@ _missing_fields = getattr(apprise.fields, "missing_fields", None)
 logger = logging.getLogger("django")
 
 
-def _request_language(request):
+def get_request_language(request):
     """Return the normalized language selected by locale middleware."""
     # Middleware sets this for web requests; direct callers fall back to English.
     return getattr(request, "LANGUAGE_CODE", settings.LANGUAGE_CODE)
 
 
-def _apprise_asset(request: HttpRequest, **kwargs: Any) -> apprise.AppriseAsset:
+def build_request_asset(request: HttpRequest, **kwargs: Any) -> apprise.AppriseAsset:
     """Create an asset carrying the request language for core localization."""
     # Load custom plugins so every view can read URLs that use them, not
     # just the notify views.
@@ -176,13 +188,13 @@ def _apprise_asset(request: HttpRequest, **kwargs: Any) -> apprise.AppriseAsset:
     # The asset validates the code as it is created and stores it in Apprise's
     # own spelling, so a de-DE request becomes de_DE here. An asset language
     # cannot be changed afterwards, which is why it is passed in here.
-    return new_asset(language=_request_language(request), **kwargs)
+    return new_asset(language=get_request_language(request), **kwargs)
 
 
-def _apprise_object(request, asset=None):
+def build_request_apprise(request, asset=None):
     """Create an Apprise object prepared for the request language."""
     # Reuse one asset so every Apprise component sees the same settings.
-    asset = asset or _apprise_asset(request)
+    asset = asset or build_request_asset(request)
 
     # Apprise resolves the asset language on its own, preferring a regional
     # catalog, then its plain language, and finally English.
@@ -218,7 +230,7 @@ NOTIFY_INVALID_PERCENT_ESCAPE_RE = re.compile(r"%(?![0-9A-Fa-f]{2})")
 _EVENT_SIZE = struct.Struct("!Q")
 
 
-def _is_string_or_string_list(value):
+def is_string_or_string_list(value):
     """Return whether a JSON field is one string or a list of strings."""
     return isinstance(value, str) or (isinstance(value, list) and all(isinstance(item, str) for item in value))
 
@@ -250,7 +262,7 @@ _STREAM_STORAGE_WARNING = (
 )
 
 
-def _safe_stream_log(level, message, *args, exc_info=None):
+def write_stream_log_safely(level, message, *args, exc_info=None):
     """Write an operational log without affecting notification delivery."""
     try:  # noqa: SIM105 - keep the reason for suppressing handler failures clear.
         logger.log(level, message, *args, exc_info=exc_info)
@@ -343,7 +355,7 @@ class _SpooledEventQueue:
             else:
                 if not self._disk_byte_limit:
                     # Both limits are zero, so backlog retention is disabled.
-                    self._record_storage_limit("Notification stream buffering is disabled.")
+                    self.record_storage_limit("Notification stream buffering is disabled.")
                     self._unavailable_count += 1
 
                     return _STREAM_PUT_FAILED
@@ -361,7 +373,7 @@ class _SpooledEventQueue:
                 record = _EVENT_SIZE.pack(len(payload)) + payload
 
                 if previous_offset + len(record) > self._disk_byte_limit:
-                    self._record_storage_limit("Notification stream reached its configured temporary storage limit.")
+                    self.record_storage_limit("Notification stream reached its configured temporary storage limit.")
                     self._unavailable_count += 1
 
                     return _STREAM_PUT_FAILED
@@ -375,7 +387,7 @@ class _SpooledEventQueue:
                         )
                     except OSError as error:
                         # Creation failure leaves existing memory untouched.
-                        self._record_storage_failure("creation", error)
+                        self.record_storage_failure("creation", error)
                         self._unavailable_count += 1
 
                         return _STREAM_PUT_FAILED
@@ -396,12 +408,12 @@ class _SpooledEventQueue:
                         # The original write error remains the useful failure.
                         pass
 
-                    self._record_storage_failure("write", error)
+                    self.record_storage_failure("write", error)
                     self._unavailable_count += 1
 
                     if not self._disk_count:
                         # No valid disk events remain for a reader to collect.
-                        self._close_spool()
+                        self.close_spool()
 
                     return _STREAM_PUT_FAILED
 
@@ -485,14 +497,14 @@ class _SpooledEventQueue:
 
                 except (OSError, UnicodeError, ValueError) as error:
                     # Drop unreadable disk entries but keep delivery running.
-                    self._record_storage_failure("read", error)
+                    self.record_storage_failure("read", error)
 
                     # Every remaining disk event is now unavailable.
                     self._unavailable_count += self._disk_count
                     self._backlog -= self._disk_count
                     self._disk_count = 0
 
-                    self._close_spool()
+                    self.close_spool()
 
                     raise queue.Empty from None
 
@@ -501,7 +513,7 @@ class _SpooledEventQueue:
 
                 if not self._disk_count:
                     # Release disk space as soon as the final event is read.
-                    self._close_spool()
+                    self.close_spool()
 
             # This event is no longer waiting for the client.
             self._backlog -= 1
@@ -518,7 +530,7 @@ class _SpooledEventQueue:
         with self._condition:
             return self._storage_failed
 
-    def _record_storage_failure(self, operation, error):
+    def record_storage_failure(self, operation, error):
         """Record and report the first temporary-storage failure."""
         if not self._disk_unavailable:
             # Set this before logging because a custom handler may also fail.
@@ -527,22 +539,22 @@ class _SpooledEventQueue:
             # Future events can still use free memory, but no more disk writes.
             self._disk_unavailable = True
 
-            _safe_stream_log(
+            write_stream_log_safely(
                 logging.ERROR,
                 "Notification stream temporary storage %s failed; notification processing will continue.",
                 operation,
                 exc_info=(type(error), error, error.__traceback__),
             )
 
-    def _record_storage_limit(self, message):
+    def record_storage_limit(self, message):
         """Report the first configured storage limit reached by a stream."""
         if not self._storage_failed:
             # The response generator turns this into one client-facing warning.
             self._storage_failed = True
 
-            _safe_stream_log(logging.WARNING, message)
+            write_stream_log_safely(logging.WARNING, message)
 
-    def _close_spool(self):
+    def close_spool(self):
         """Close temporary storage without allowing cleanup to escape."""
         # Detach first so another cleanup attempt cannot reuse this handle.
         spool, self._spool = self._spool, None
@@ -557,7 +569,7 @@ class _SpooledEventQueue:
                 spool.close()
 
             except (OSError, ValueError) as error:
-                self._record_storage_failure("cleanup", error)
+                self.record_storage_failure("cleanup", error)
 
     def close(self):
         """Release temporary storage and return backlog statistics."""
@@ -576,7 +588,7 @@ class _SpooledEventQueue:
             self._memory_bytes = 0
 
             # Closing the queue also removes its anonymous temporary file.
-            self._close_spool()
+            self.close_spool()
 
             # The closed queue has no remaining deliverable events.
             self._backlog = 0
@@ -635,7 +647,7 @@ def parse_tag_expression(tag):
     return tags
 
 
-def _tag_expression_items(tag):
+def flatten_tag_expression(tag):
     """Flatten a bounded tag selection without recursive processing."""
     pending = [tag]
     seen = set()
@@ -660,13 +672,13 @@ def _tag_expression_items(tag):
 
 def tag_expression_uses_all(tag):
     """Return whether a parsed tag selection contains the special ``all`` tag."""
-    items = _tag_expression_items(tag)
+    items = flatten_tag_expression(tag)
     return bool(items and any(tag_detail(item)["name"].casefold() == "all" for item in items))
 
 
 def tag_expression_is_specific(tag):
     """Return whether every supplied item is a valid tag other than ``all``."""
-    items = _tag_expression_items(tag)
+    items = flatten_tag_expression(tag)
     return bool(items and all(TAG_TOKEN_RE.match(item) for item in items) and not tag_expression_uses_all(items))
 
 
@@ -742,7 +754,7 @@ def service_optional(notification, url):
     return bool(optional)
 
 
-def _notify_log_asctime(entry, zone=None):
+def format_notify_log_time(entry, zone=None):
     """Format a notification log time as ``YYYY-MM-DD HH:MM:SS,mmm``.
 
     - ``zone``: the timezone name to show it in; the server's own when left out.
@@ -760,7 +772,7 @@ def render_notify_logs(entries, json_response, content_type, zone=None):
     Entries are read only as the response needs them, including logs stored on
     disk.
 
-    - ``zone``: the timezone name their times are shown in; see ``_notify_log_asctime()``.
+    - ``zone``: the timezone name their times are shown in; see ``format_notify_log_time()``.
     """
     if json_response:
         # Open the details array before reading its first log entry.
@@ -771,7 +783,7 @@ def render_notify_logs(entries, json_response, content_type, zone=None):
             # Encode one entry at a time.
             yield separator
             yield json.dumps(
-                [entry.level, _notify_log_asctime(entry, zone), entry.message],
+                [entry.level, format_notify_log_time(entry, zone), entry.message],
                 cls=JSONEncoder,
                 separators=(",", ":"),
             )
@@ -793,7 +805,7 @@ def render_notify_logs(entries, json_response, content_type, zone=None):
                 '<div class="log_msg">{message}</div></li>'
             ).format(
                 level=entry.level,
-                time=_notify_log_asctime(entry, zone),
+                time=format_notify_log_time(entry, zone),
                 message=escape(entry.message),
             )
 
@@ -804,7 +816,7 @@ def render_notify_logs(entries, json_response, content_type, zone=None):
     separator = ""
     for entry in entries:
         yield separator
-        yield "{} - {} - {}".format(_notify_log_asctime(entry, zone), entry.level, entry.message)
+        yield "{} - {} - {}".format(format_notify_log_time(entry, zone), entry.level, entry.message)
         separator = "\n"
 
 
@@ -953,14 +965,14 @@ def send_notify_webhook(source, result):
         except Exception:
             # Expected URL and network failures are logged by send_webhook.
             # This final guard covers an unexpected library or handler error.
-            _safe_stream_log(
+            write_stream_log_safely(
                 logging.ERROR,
                 "Unexpected error while sending the completion webhook.",
                 exc_info=True,
             )
 
 
-def _stream_requested(request):
+def is_stream_requested(request):
     """
     Return whether the caller requested a live event stream.
 
@@ -972,7 +984,7 @@ def _stream_requested(request):
     return parse_bool(request.GET.get("stream"), default=False)
 
 
-def _sse_event(event, data):
+def format_sse_event(event, data):
     """Format one Server-Sent Event: a named event plus a JSON data line."""
     return "event: {}\ndata: {}\n\n".format(event, json.dumps(data, cls=JSONEncoder))
 
@@ -1034,7 +1046,7 @@ def stream_notify_response(
     stream_closed = threading.Event()
     admission_lock = threading.Lock()
     admission_released = [False]
-    final_event = [_sse_event("error", {"message": "Notification processing failed."})]
+    final_event = [format_sse_event("error", {"message": "Notification processing failed."})]
     # The caller reserves this slot before building the streaming response.
     # Heartbeats prevent proxies from closing a healthy but quiet stream.
     heartbeat_seconds = settings.APPRISE_STREAM_HEARTBEAT_SECONDS
@@ -1054,11 +1066,11 @@ def stream_notify_response(
     def log_callback(entry, service):
         # Apprise requires a synchronous callback; the queue safely passes
         # each entry to the response generator.
-        event = _sse_event(
+        event = format_sse_event(
             "log",
             {
                 "level": entry.level,
-                "asctime": _notify_log_asctime(entry, zone),
+                "asctime": format_notify_log_time(entry, zone),
                 "message": entry.message,
                 # Include the service type, never its sensitive target URL.
                 "service": getattr(service, "service_name", None),
@@ -1067,7 +1079,7 @@ def stream_notify_response(
         queue_status = events.put(event)
         if queue_status == _STREAM_PUT_SPOOLED:
             # Record slow readers without delaying notification delivery.
-            _safe_stream_log(
+            write_stream_log_safely(
                 logging.WARNING,
                 "Notification stream backlog moved to temporary storage.",
             )
@@ -1092,7 +1104,7 @@ def stream_notify_response(
                 log_level=log_level,
                 log_callback=log_callback,
             )
-            final_event[0] = _sse_event(
+            final_event[0] = format_sse_event(
                 "result",
                 {"status": result.status.name if result.status is not None else None},
             )
@@ -1102,7 +1114,7 @@ def stream_notify_response(
 
         except Exception:
             # Log internal details without exposing them to the caller.
-            _safe_stream_log(
+            write_stream_log_safely(
                 logging.ERROR,
                 "Notification streaming failed.",
                 exc_info=True,
@@ -1116,7 +1128,7 @@ def stream_notify_response(
                 try:
                     result.close()
                 except Exception:
-                    _safe_stream_log(
+                    write_stream_log_safely(
                         logging.ERROR,
                         "Notification result storage failed to close.",
                         exc_info=True,
@@ -1132,7 +1144,7 @@ def stream_notify_response(
     try:
         threading.Thread(target=run, daemon=True).start()
     except RuntimeError:
-        _safe_stream_log(
+        write_stream_log_safely(
             logging.ERROR,
             "Notification streaming could not start.",
             exc_info=True,
@@ -1146,26 +1158,26 @@ def stream_notify_response(
         pending, max_backlog, spooled, unavailable = events.close()
         if not finished.is_set():
             # The client is gone, but notification work may still finish.
-            _safe_stream_log(
+            write_stream_log_safely(
                 logging.WARNING,
                 "Notification stream closed before notification processing finished.",
             )
         if pending:
             # The client is gone, so only normal server logging remains.
-            _safe_stream_log(
+            write_stream_log_safely(
                 logging.WARNING,
                 "Notification stream closed with %d pending event(s).",
                 pending,
             )
         if spooled:
-            _safe_stream_log(
+            write_stream_log_safely(
                 logging.INFO,
                 "Notification stream spooled %d event(s); peak backlog was %d.",
                 spooled,
                 max_backlog,
             )
         if unavailable:
-            _safe_stream_log(
+            write_stream_log_safely(
                 logging.WARNING,
                 "Notification stream could not retain %d log event(s).",
                 unavailable,
@@ -1185,11 +1197,11 @@ def stream_notify_response(
                 # This alert bypasses the failed temporary storage.
                 storage_warning_sent = True
                 entry = apprise.NotifyLogEntry(level="ERROR", message=_STREAM_STORAGE_WARNING)
-                yield _sse_event(
+                yield format_sse_event(
                     "log",
                     {
                         "level": entry.level,
-                        "asctime": _notify_log_asctime(entry, zone),
+                        "asctime": format_notify_log_time(entry, zone),
                         "message": entry.message,
                         "service": None,
                     },
@@ -1257,6 +1269,8 @@ class ResponseCode:
     """
 
     okay = 200
+    # Saved, but there is nothing left to send.
+    accepted = 202
     no_content = 204
     bad_request = 400
     unauthorized = 401
@@ -1276,7 +1290,7 @@ class ResponseCode:
     service_unavailable = 503
 
 
-def _key_access_denied_response(request, key):
+def key_access_denied_response(request, key):
     """Return the standard Basic Auth challenge for a protected key."""
     if getattr(request, "apprise_disabled_config_key", None) == key:
         return error_response(
@@ -1304,7 +1318,7 @@ def _key_access_denied_response(request, key):
     )
 
 
-def _per_key_auth_unavailable_response(request):
+def per_key_auth_unavailable_response(request):
     """Return 403 when authentication mode is disabled."""
     return error_response(
         request,
@@ -1313,7 +1327,7 @@ def _per_key_auth_unavailable_response(request):
     )
 
 
-def _stateful_mode_unavailable_response(request):
+def stateful_mode_unavailable_response(request):
     """Return 403 when persistent configuration storage is disabled."""
     return error_response(
         request,
@@ -1322,7 +1336,7 @@ def _stateful_mode_unavailable_response(request):
     )
 
 
-def _missing_key_response(request):
+def missing_key_response(request):
     """Return the standard response when no configuration key was supplied."""
     return error_response(
         request,
@@ -1331,7 +1345,7 @@ def _missing_key_response(request):
     )
 
 
-def _invalid_key_response(request):
+def invalid_key_response(request):
     """Return the standard response for an invalid config ID header.
 
     Invalid values are rejected so routes such as /notify are not silently
@@ -1344,7 +1358,7 @@ def _invalid_key_response(request):
     )
 
 
-def _build_apprise_mobile_url(request, key):
+def build_apprise_mobile_url(request, key):
     """Build a password-safe Apprise Mobile URL for this Config ID.
 
     A configuration login takes priority over the administrator login. Saved
@@ -1356,7 +1370,7 @@ def _build_apprise_mobile_url(request, key):
     scheme = "apprises" if secure else "apprise"
     base = settings.BASE_URL or ""
 
-    username, password_required, _ = _apprise_mobile_credentials(request, key)
+    username, password_required, _ = choose_mobile_credentials(request, key)
 
     if username and password_required:
         userinfo = ":{}@".format(quote(username, safe=""))
@@ -1366,7 +1380,7 @@ def _build_apprise_mobile_url(request, key):
     return "{}://{}{}{}/{}".format(scheme, userinfo, host, base, key)
 
 
-def _apprise_mobile_credentials(request, key):
+def choose_mobile_credentials(request, key):
     """Choose the Config ID login, falling back to admin when unassigned."""
     if not settings.APPRISE_AUTH_REQUIRED:
         return "", False, False
@@ -1381,14 +1395,14 @@ def _apprise_mobile_credentials(request, key):
     return username, password_required, uses_admin_credentials
 
 
-def _get_config_response(request, key):
+def get_config_response(request, key):
     """Return stored configuration for ``/get`` and ``/cfg``.
 
     Bare ``/get`` requests read the key from ``X-Apprise-Config-ID``.
     """
 
     if not stateful_store_enabled():
-        return _stateful_mode_unavailable_response(request)
+        return stateful_mode_unavailable_response(request)
 
     # Detect the format our response should be in.
     json_response = is_json_response(request)
@@ -1396,11 +1410,11 @@ def _get_config_response(request, key):
     key = resolve_config_key(request, key)
     if not key:
         if config_key_header_present_but_invalid(request):
-            return _invalid_key_response(request)
-        return _missing_key_response(request)
+            return invalid_key_response(request)
+        return missing_key_response(request)
 
     if not Authentication.key_ok(request, key):
-        return _key_access_denied_response(request, key)
+        return key_access_denied_response(request, key)
 
     if not Authentication.config_lock_allows(request, key):
         # General Access Control
@@ -1526,7 +1540,7 @@ class WelcomeView(View):
         )
 
 
-def _login_config_key(request, next_url):
+def find_login_config_key(request, next_url):
     """Return the Config ID named by a safe local login destination."""
     if not next_url or not url_has_allowed_host_and_scheme(
         next_url,
@@ -1565,7 +1579,7 @@ class LoginView(View):
         next_url = request.GET.get("next", "")
         key = request.GET.get("key", "").strip()
         if not CONFIG_KEY_PATTERN.match(key):
-            key = _login_config_key(request, next_url)
+            key = find_login_config_key(request, next_url)
         if not key:
             # A Config ID switch stores the destination in the private key
             # cookie so it does not need to appear in the login URL.
@@ -1725,7 +1739,7 @@ _PRIVILEGE_LABELS = {
 }
 
 
-def _health_check_response(request, key=None):
+def health_check_response(request, key=None):
     """Return status for keyed and keyless requests.
 
     ``config_lock`` says whether this caller may read configuration
@@ -1768,7 +1782,7 @@ def _health_check_response(request, key=None):
                         "reminders_enabled": reminders_allowed(request, key),
                         "scheduler_running": ConfigCache.scheduler_running(),
                         # The most Apprise URLs a reminder may hold; 0 when it may hold none.
-                        "reminder_urls_max": _reminder_urls_max(),
+                        "reminder_urls_max": get_reminder_urls_max(),
                     }
                     if reminders_enabled()
                     else {}
@@ -1793,11 +1807,11 @@ class HealthCheckView(View):
         if raw_config_key:
             config_key = resolve_config_key(request, "")
             if not config_key:
-                return _invalid_key_response(request)
+                return invalid_key_response(request)
             if not Authentication.key_ok(request, config_key):
-                return _key_access_denied_response(request, config_key)
+                return key_access_denied_response(request, config_key)
 
-        return _health_check_response(request, config_key if raw_config_key else None)
+        return health_check_response(request, config_key if raw_config_key else None)
 
 
 @method_decorator((gzip_page, never_cache), name="dispatch")
@@ -1811,12 +1825,12 @@ class KeyedHealthCheckView(View):
         """
         key = resolve_config_key(request, key)
         if not key:
-            return _invalid_key_response(request)
+            return invalid_key_response(request)
 
         if not Authentication.key_ok(request, key):
-            return _key_access_denied_response(request, key)
+            return key_access_denied_response(request, key)
 
-        return _health_check_response(request, key)
+        return health_check_response(request, key)
 
 
 @method_decorator((gzip_page, never_cache), name="dispatch")
@@ -1826,10 +1840,10 @@ class CurrentHealthCheckView(View):
     def get(self, request):
         """Use the browser's current key without exposing it in the URL."""
         if not is_html_response(request):
-            return _missing_key_response(request)
+            return missing_key_response(request)
 
-        key = _current_browser_config_key(request)
-        return KeyedHealthCheckView.as_view()(request, key=key) if key else _missing_key_response(request)
+        key = get_browser_config_key(request)
+        return KeyedHealthCheckView.as_view()(request, key=key) if key else missing_key_response(request)
 
 
 @method_decorator((gzip_page, never_cache), name="dispatch")
@@ -1852,7 +1866,7 @@ class DetailsView(View):
         user = getattr(request, "apprise_auth_permission", None) == Authentication.ROLE_USER
         # The Config ID the page is for, when one is given or signed in to.
         if user or request.headers.get(CONFIG_KEY_HEADER, "").strip():
-            _key, refused = _config_id_gate(request, "@")
+            _key, refused = check_config_id_access(request, "@")
             if refused is not None:
                 return refused
 
@@ -1876,7 +1890,7 @@ class DetailsView(View):
         apply_global_filters()
 
         # Create an Apprise Object
-        a_obj = _apprise_object(request)
+        a_obj = build_request_apprise(request)
 
         # Load our details; the asset language decides what they read as.
         # The page also explains why a turned-off service is unavailable.
@@ -1936,17 +1950,17 @@ class ConfigView(View):
         key = resolve_config_key(request, key)
         if not key:
             if config_key_header_present_but_invalid(request):
-                return _invalid_key_response(request)
-            return _missing_key_response(request)
+                return invalid_key_response(request)
+            return missing_key_response(request)
 
         # Protect the editor page even though configuration loads separately.
         if not Authentication.key_ok(request, key):
-            return _key_access_denied_response(request, key)
+            return key_access_denied_response(request, key)
 
         auth_state = Authentication.config_state(key, request)
         auth_username = auth_state.username
         # Times on the page are shown in the configuration's own timezone, when it sets one.
-        config_timezone = _config_timezone(*ConfigCache.get(key))
+        config_timezone = find_config_timezone(*ConfigCache.get(key))
         config_created, config_mtime = ConfigCache.get_file_times(key, config_timezone)
 
         return render(
@@ -1976,6 +1990,9 @@ class ConfigView(View):
                 # The drift range dateblock accepts.
                 "reminder_drift_min": DRIFT_MIN,
                 "reminder_drift_max": DRIFT_MAX,
+                # How many nudges a reminder can hold, and the fewest seconds between them.
+                "reminder_nudges_max": REMINDER_NUDGES_MAX,
+                "reminder_nudge_gap": nudge_gap_limit(request),
                 # The last year a holiday can be looked up, like the holidays endpoint.
                 "reminder_holiday_last": datetime.now(ZoneInfo(settings.TIME_ZONE)).year + HOLIDAY_YEARS - 1,
                 # A notice shows when nothing is running to send reminders.
@@ -1985,10 +2002,10 @@ class ConfigView(View):
 
     def post(self, request, key):
         """Return stored configuration through the web UI alias."""
-        return _get_config_response(request, key)
+        return get_config_response(request, key)
 
 
-def _current_browser_config_key(request):
+def get_browser_config_key(request):
     """Return the configuration remembered by an authenticated browser."""
     has_browser_login = bool(request.COOKIES.get(Authentication.WEB_COOKIE))
     has_open_key = not settings.APPRISE_AUTH_REQUIRED and bool(request.COOKIES.get("key"))
@@ -2012,19 +2029,19 @@ class CurrentConfigView(View):
         """Resolve the browser key and show its editor."""
         if not is_html_response(request):
             # API clients retain the explicit URL/header contract.
-            return _missing_key_response(request)
+            return missing_key_response(request)
 
-        key = _current_browser_config_key(request)
-        return ConfigView.as_view()(request, key=key) if key else _missing_key_response(request)
+        key = get_browser_config_key(request)
+        return ConfigView.as_view()(request, key=key) if key else missing_key_response(request)
 
     def post(self, request):
         """Select another Config ID while keeping it out of the address bar."""
         if not is_html_response(request):
-            return _missing_key_response(request)
+            return missing_key_response(request)
 
         form = ConfigKeyForm(request.POST)
         if not form.is_valid():
-            return _invalid_key_response(request)
+            return invalid_key_response(request)
 
         key = form.cleaned_data["key"]
         # The selector is shared by the configuration and authentication pages.
@@ -2201,7 +2218,7 @@ def own_logs(level: int, fmt: str = "%(message)s") -> Iterator[StringIO]:
         _CAPTURE_LEVELS.remove(level)
 
 
-def _yaml_refused(content, asset):
+def is_yaml_refused(content, asset):
     """Whether Apprise would refuse this YAML configuration as a whole.
 
     Reject syntax, structure, and section errors that discard the entire file.
@@ -2235,7 +2252,7 @@ def _yaml_refused(content, asset):
     return bool(logs.getvalue())
 
 
-def _config_timezone(content: str | None, config_format: str | None) -> str:
+def find_config_timezone(content: str | None, config_format: str | None) -> str:
     """Return the timezone a configuration's times are shown and read in.
 
     - ``content`` and ``config_format``: the configuration as ``ConfigCache.get()``
@@ -2265,11 +2282,11 @@ def _config_timezone(content: str | None, config_format: str | None) -> str:
     if not isinstance(zone, str) or len(zone := zone.strip()) > 64 or not zone.isprintable():
         return settings.TIME_ZONE
 
-    return _apprise_timezone(zone) or settings.TIME_ZONE
+    return find_apprise_timezone(zone) or settings.TIME_ZONE
 
 
 @functools.lru_cache(maxsize=256)
-def _apprise_timezone(zone: str) -> str | None:
+def find_apprise_timezone(zone: str) -> str | None:
     """Return the timezone Apprise reads ``zone`` as, or ``None`` when it reads none.
 
     - Remembered, names it does not know included, as Apprise may search the
@@ -2287,17 +2304,17 @@ def _apprise_timezone(zone: str) -> str | None:
     return None if asset.tzinfo is unset else str(asset.tzinfo)
 
 
-def _reminder_zone(key: str, content: Any) -> str | None:
+def find_reminder_timezone(key: str, content: Any) -> str | None:
     """Return the timezone a reminder is read in when its ``when`` names none.
 
     - ``None`` when it names one, so the configuration is only read when needed.
     - Call it before taking the reminder lock, as reading the configuration
-      can be slow; see ``_config_timezone()``.
+      can be slow; see ``find_config_timezone()``.
     """
     when = content.get("when") if isinstance(content, dict) else None
     if isinstance(when, dict) and when.get("tz"):
         return None
-    return _config_timezone(*ConfigCache.get(key))
+    return find_config_timezone(*ConfigCache.get(key))
 
 
 @method_decorator(never_cache, name="dispatch")
@@ -2309,7 +2326,7 @@ class AddView(View):
     def post(self, request, key=None):
         """Store configuration using a URL or header key."""
         if not stateful_store_enabled():
-            return _stateful_mode_unavailable_response(request)
+            return stateful_mode_unavailable_response(request)
 
         # Detect the format of the incoming payload.
         json_payload = MIME_IS_JSON.match(request.content_type or request.headers.get("content-type", "")) is not None
@@ -2320,11 +2337,11 @@ class AddView(View):
         key = resolve_config_key(request, key)
         if not key:
             if config_key_header_present_but_invalid(request):
-                return _invalid_key_response(request)
-            return _missing_key_response(request)
+                return invalid_key_response(request)
+            return missing_key_response(request)
 
         if not Authentication.key_ok(request, key):
-            return _key_access_denied_response(request, key)
+            return key_access_denied_response(request, key)
 
         if not Authentication.config_lock_allows(request, key):
             # General Access Control
@@ -2358,7 +2375,7 @@ class AddView(View):
                 return parse_error
 
             urls = content.get("urls")
-            if "urls" in content and not _is_string_or_string_list(urls):
+            if "urls" in content and not is_string_or_string_list(urls):
                 return error_response(
                     request,
                     _("The urls field must be a string or list of strings"),
@@ -2406,7 +2423,7 @@ class AddView(View):
             )
 
         # Create ourselves an apprise object to work with
-        a_obj = _apprise_object(request)
+        a_obj = build_request_apprise(request)
         if "urls" in content:
             # Load our content
             a_obj.add(content["urls"])
@@ -2504,7 +2521,7 @@ class AddView(View):
                 )
 
             # Prepare our apprise config object
-            asset = _apprise_asset(request, allow_templates=settings.APPRISE_ALLOW_TEMPLATES)
+            asset = build_request_asset(request, allow_templates=settings.APPRISE_ALLOW_TEMPLATES)
             ac_obj = apprise.AppriseConfig(asset=asset, recursion=settings.APPRISE_RECURSION_MAX)
 
             if fmt == AUTO_DETECT_CONFIG_KEYWORD:
@@ -2543,7 +2560,7 @@ class AddView(View):
                 if (
                     len(ac_obj)
                     and ac_obj[0].config_format == apprise.ConfigFormat.YAML
-                    and _yaml_refused(content["config"], asset)
+                    and is_yaml_refused(content["config"], asset)
                 ):
                     # A typo must never replace a working configuration
                     logger.warning(
@@ -2633,7 +2650,7 @@ class AddView(View):
             )
         )
         # The timezone of what was just saved, without reading it back
-        config_timezone = _config_timezone(*stored)
+        config_timezone = find_config_timezone(*stored)
         config_created, config_mtime = ConfigCache.get_file_times(key, config_timezone)
         if config_created is not None:
             response["X-Apprise-Config-Created"] = config_created.isoformat(timespec="seconds")
@@ -2652,7 +2669,7 @@ class MoveView(View):
     def post(self, request, key=None):
         """Move a configuration from one configuration ID to another."""
         if not stateful_store_enabled():
-            return _stateful_mode_unavailable_response(request)
+            return stateful_mode_unavailable_response(request)
 
         # Resolve response format and payload format
         json_payload = (
@@ -2668,11 +2685,11 @@ class MoveView(View):
         key = resolve_config_key(request, key)
         if not key:
             if config_key_header_present_but_invalid(request):
-                return _invalid_key_response(request)
-            return _missing_key_response(request)
+                return invalid_key_response(request)
+            return missing_key_response(request)
 
         if not Authentication.key_ok(request, key):
-            return _key_access_denied_response(request, key)
+            return key_access_denied_response(request, key)
 
         if not Authentication.can_move_or_delete(request):
             # A locked site permits this only for an authenticated administrator.
@@ -2687,7 +2704,7 @@ class MoveView(View):
         shared_user = request.apprise_auth_permission == Authentication.ROLE_USER
 
         if json_payload:
-            from_config_id, to_config_id, parse_error = self._parse_json_payload(
+            from_config_id, to_config_id, parse_error = self.parse_json_payload(
                 request,
                 key,
             )
@@ -2695,7 +2712,7 @@ class MoveView(View):
                 return parse_error
 
         else:
-            from_config_id, to_config_id, parse_error = self._parse_form_payload(
+            from_config_id, to_config_id, parse_error = self.parse_form_payload(
                 request,
                 key,
                 shared_user,
@@ -2705,7 +2722,7 @@ class MoveView(View):
 
         # The from_config_id must match the key or the caller must have access to it.
         if from_config_id != key and not Authentication.key_ok(request, from_config_id):
-            return _key_access_denied_response(request, from_config_id)
+            return key_access_denied_response(request, from_config_id)
 
         if not settings.APPRISE_CONFIG_LOCK:
             # CONFIG_LOCK reports a read-only store, but administrators may
@@ -2721,9 +2738,9 @@ class MoveView(View):
                 msg = _("The configuration store is not currently writable")
                 return error_response(request, msg, status)
 
-        return self._perform_move(request, from_config_id, to_config_id, json_response)
+        return self.perform_move(request, from_config_id, to_config_id, json_response)
 
-    def _parse_json_payload(self, request, key):
+    def parse_json_payload(self, request, key):
         """Return the move IDs and any JSON validation error."""
         content, parse_error = parse_json_object_body(request, "MOVE", key)
         if parse_error is not None:
@@ -2737,7 +2754,7 @@ class MoveView(View):
 
         return key, to_config_id, None
 
-    def _parse_form_payload(self, request, key, shared_user):
+    def parse_form_payload(self, request, key, shared_user):
         """Return the move IDs and any form validation error."""
         form = MoveConfigForm(request.POST, restricted=shared_user, current_from=key)
         if not form.is_valid():
@@ -2748,7 +2765,7 @@ class MoveView(View):
 
         return form.cleaned_data["from"], form.cleaned_data["to"], None
 
-    def _perform_move(self, request, from_config_id, to_config_id, json_response):
+    def perform_move(self, request, from_config_id, to_config_id, json_response):
         """Move the configuration and return the matching response."""
         result = ConfigCache.move(from_config_id, to_config_id)
 
@@ -2828,7 +2845,7 @@ class DelView(View):
     def post(self, request, key=None):
         """Delete configuration using a URL or header key."""
         if not stateful_store_enabled():
-            return _stateful_mode_unavailable_response(request)
+            return stateful_mode_unavailable_response(request)
 
         # Detect the format our response should be in. An explicit Accept
         # wins; a missing/wildcard Accept falls back to Content-Type so a
@@ -2838,11 +2855,11 @@ class DelView(View):
         key = resolve_config_key(request, key)
         if not key:
             if config_key_header_present_but_invalid(request):
-                return _invalid_key_response(request)
-            return _missing_key_response(request)
+                return invalid_key_response(request)
+            return missing_key_response(request)
 
         if not Authentication.key_ok(request, key):
-            return _key_access_denied_response(request, key)
+            return key_access_denied_response(request, key)
 
         if not Authentication.config_lock_allows(request, key):
             # Only normal user access or an administrator may remove content.
@@ -2923,7 +2940,7 @@ class ReminderLockError(Exception):
 
 
 @contextmanager
-def _reminder_lock() -> Iterator[None]:
+def hold_reminder_lock() -> Iterator[None]:
     """Hold the reminder lock, raising ``ReminderLockError`` when it cannot be taken.
 
     - A view based on ``ReminderLockView`` answers that with a 500.
@@ -2951,7 +2968,7 @@ class ReminderLockView(View):
 
         except ReminderLockError:
             # Nothing was changed under the lock, since it was never held.
-            return _reminders_unsaved(request)
+            return reminders_unsaved_error(request)
 
 
 class AuthView(ReminderLockView):
@@ -2966,21 +2983,21 @@ class AuthView(ReminderLockView):
             return Error421View.as_view()(request)
 
         if not stateful_store_enabled():
-            return _stateful_mode_unavailable_response(request)
+            return stateful_mode_unavailable_response(request)
 
         if not settings.APPRISE_AUTH_REQUIRED:
             if is_html_response(request):
                 return render(request, "auth_disabled.html")
-            return _per_key_auth_unavailable_response(request)
+            return per_key_auth_unavailable_response(request)
 
         key = resolve_config_key(request, key)
         if not key:
             if config_key_header_present_but_invalid(request):
-                return _invalid_key_response(request)
-            return _missing_key_response(request)
+                return invalid_key_response(request)
+            return missing_key_response(request)
 
         if not Authentication.key_ok(request, key):
-            return _key_access_denied_response(request, key)
+            return key_access_denied_response(request, key)
 
         auth_state = Authentication.config_state(key, request)
         # Only a saved per-key username belongs in this editor. The global
@@ -3052,7 +3069,7 @@ class AuthView(ReminderLockView):
         json_response = is_json_response(request)
 
         if not stateful_store_enabled():
-            return _stateful_mode_unavailable_response(request)
+            return stateful_mode_unavailable_response(request)
 
         # Require JSON so a plain cross-site HTML form cannot alter access.
         # OriginValidationMiddleware provides the broader CSRF check.
@@ -3064,22 +3081,22 @@ class AuthView(ReminderLockView):
             )
 
         if not settings.APPRISE_AUTH_REQUIRED:
-            return _per_key_auth_unavailable_response(request)
+            return per_key_auth_unavailable_response(request)
 
         key = resolve_config_key(request, key)
         if not key:
             if config_key_header_present_but_invalid(request):
-                return _invalid_key_response(request)
-            return _missing_key_response(request)
+                return invalid_key_response(request)
+            return missing_key_response(request)
 
         auth_state = Authentication.config_state(key, request)
         # Only the global administrator may create a key's first access record.
         # Existing credentials accept either the admin or their current user.
         if not auth_state.configured:
             if not getattr(request, "globally_authenticated", False):
-                return _key_access_denied_response(request, key)
+                return key_access_denied_response(request, key)
         elif not Authentication.key_ok(request, key):
-            return _key_access_denied_response(request, key)
+            return key_access_denied_response(request, key)
 
         content, parse_error = parse_json_object_body(request, "AUTH", key)
         if parse_error is not None:
@@ -3226,19 +3243,19 @@ class AuthView(ReminderLockView):
         json_response = is_json_response(request)
 
         if not stateful_store_enabled():
-            return _stateful_mode_unavailable_response(request)
+            return stateful_mode_unavailable_response(request)
 
         if not settings.APPRISE_AUTH_REQUIRED:
-            return _per_key_auth_unavailable_response(request)
+            return per_key_auth_unavailable_response(request)
 
         key = resolve_config_key(request, key)
         if not key:
             if config_key_header_present_but_invalid(request):
-                return _invalid_key_response(request)
-            return _missing_key_response(request)
+                return invalid_key_response(request)
+            return missing_key_response(request)
 
         if not Authentication.key_ok(request, key):
-            return _key_access_denied_response(request, key)
+            return key_access_denied_response(request, key)
 
         # Configuration users may rotate their password, but only the global
         # administrator can remove their account.
@@ -3274,13 +3291,13 @@ class AuthView(ReminderLockView):
         before, after = released
         # Then remove the login itself.
         result = ConfigCache.clear_auth(key)
-        with _reminder_lock():
+        with hold_reminder_lock():
             if result is False:
                 # Put the user's reminders back beside the login that is still
                 # there, keeping any change someone made meanwhile.
                 current = ConfigCache.read_reminders(reminder_file)
                 if current is not None:
-                    ConfigCache.write_reminders(reminder_file, _undo_release(before, after, current))
+                    ConfigCache.write_reminders(reminder_file, undo_reminder_release(before, after, current))
 
             else:
                 # Files only the removed reminders used can go now.
@@ -3298,7 +3315,7 @@ class AuthView(ReminderLockView):
                 )
 
             else:
-                with _reminder_lock():
+                with hold_reminder_lock():
                     ConfigCache.drop_unused_reminder_files(reminder_file_names(late[0]))
 
         if result is False:
@@ -3337,24 +3354,24 @@ class AuthView(ReminderLockView):
 class CurrentAuthView(View):
     """Manage the remembered configuration without exposing its ID in the URL."""
 
-    def _key(self, request):
+    def find_current_key(self, request):
         """Return the current browser key for every supported method."""
-        return _current_browser_config_key(request)
+        return get_browser_config_key(request)
 
     def get(self, request):
         """Show the current configuration's authentication editor."""
-        key = self._key(request)
-        return AuthView.as_view()(request, key=key) if key else _missing_key_response(request)
+        key = self.find_current_key(request)
+        return AuthView.as_view()(request, key=key) if key else missing_key_response(request)
 
     def post(self, request):
         """Update credentials for the current configuration."""
-        key = self._key(request)
-        return AuthView.as_view()(request, key=key) if key else _missing_key_response(request)
+        key = self.find_current_key(request)
+        return AuthView.as_view()(request, key=key) if key else missing_key_response(request)
 
     def delete(self, request):
         """Remove credentials from the current configuration."""
-        key = self._key(request)
-        return AuthView.as_view()(request, key=key) if key else _missing_key_response(request)
+        key = self.find_current_key(request)
+        return AuthView.as_view()(request, key=key) if key else missing_key_response(request)
 
 
 @method_decorator(never_cache, name="dispatch")
@@ -3364,19 +3381,19 @@ class MobileQrView(View):
     def get(self, request, key=None):
         """Return the URL as JSON for the page's QR code icon to render."""
         if not stateful_store_enabled():
-            return _stateful_mode_unavailable_response(request)
+            return stateful_mode_unavailable_response(request)
 
         key = resolve_config_key(request, key)
         if not key:
             if config_key_header_present_but_invalid(request):
-                return _invalid_key_response(request)
-            return _missing_key_response(request)
+                return invalid_key_response(request)
+            return missing_key_response(request)
 
         if not Authentication.key_ok(request, key):
-            return _key_access_denied_response(request, key)
+            return key_access_denied_response(request, key)
 
-        url = _build_apprise_mobile_url(request, key)
-        _, password_required, uses_admin_credentials = _apprise_mobile_credentials(request, key)
+        url = build_apprise_mobile_url(request, key)
+        _, password_required, uses_admin_credentials = choose_mobile_credentials(request, key)
         return JsonResponse(
             {
                 "url": url,
@@ -3395,8 +3412,8 @@ class CurrentMobileQrView(View):
 
     def get(self, request):
         """Resolve the remembered Config ID, then reuse MobileQrView."""
-        key = _current_browser_config_key(request)
-        return MobileQrView.as_view()(request, key=key) if key else _missing_key_response(request)
+        key = get_browser_config_key(request)
+        return MobileQrView.as_view()(request, key=key) if key else missing_key_response(request)
 
 
 @method_decorator((gzip_page, never_cache), name="dispatch")
@@ -3407,10 +3424,10 @@ class GetView(View):
 
     def post(self, request, key=None):
         """Return a configuration, using the header key on bare ``/get``."""
-        return _get_config_response(request, key)
+        return get_config_response(request, key)
 
 
-def _notify_log_level(request: HttpRequest, key: str | None = None) -> int:
+def choose_notify_log_level(request: HttpRequest, key: str | None = None) -> int:
     """Return the log level a notification may report back to its caller.
 
     - Debug and trace logs show a saved configuration's URLs, passwords
@@ -3441,7 +3458,7 @@ def _notify_log_level(request: HttpRequest, key: str | None = None) -> int:
     return level if role in {Authentication.ROLE_ADMIN, Authentication.ROLE_USER} else logging.INFO
 
 
-def _deliver_notification(request, a_obj, content, attach, json_response, stream_response, tag, key=None, stored=None):
+def deliver_notification(request, a_obj, content, attach, json_response, stream_response, tag, key=None, stored=None):
     """Run and render the common stateful/stateless notification path.
 
     - ``stored``: the configuration and its format that were sent through, as
@@ -3456,7 +3473,7 @@ def _deliver_notification(request, a_obj, content, attach, json_response, stream
         )
         content_type = "text/html" if re.search(r"text\/(\*|html)", accept, re.IGNORECASE) else "text/plain"
 
-    level = _notify_log_level(request, key)
+    level = choose_notify_log_level(request, key)
     selected_tag = content.get("tag") or ("all" if key is None else None)
     notify_kwargs = {
         "title": content.get("title", ""),
@@ -3486,7 +3503,7 @@ def _deliver_notification(request, a_obj, content, attach, json_response, stream
     # send has none, so the server's is used. A refused stream never reads
     # it, and a stream gives its slot back if reading it fails.
     try:
-        zone = None if stored is None else _config_timezone(*stored)
+        zone = None if stored is None else find_config_timezone(*stored)
 
     except Exception:
         if stream_response:
@@ -3567,7 +3584,7 @@ def _deliver_notification(request, a_obj, content, attach, json_response, stream
     )
 
 
-def _template_defaults(notification) -> dict:
+def list_template_defaults(notification) -> dict:
     """Return each template name an entry uses, with its configured default (or ``None``)."""
     return {
         name: notification.template_schema.variables[name].default
@@ -3575,10 +3592,10 @@ def _template_defaults(notification) -> dict:
     }
 
 
-def _entry_fingerprint(url: str, defaults: dict) -> str:
+def fingerprint_entry(url: str, defaults: dict) -> str:
     """Return a fixed-length value that changes whenever an entry's full URL or template defaults do.
 
-    - ``url``: the entry's full URL; ``defaults``: from ``_template_defaults()``.
+    - ``url``: the entry's full URL; ``defaults``: from ``list_template_defaults()``.
     - Signed with a key made for this server alone, so nobody can work it
       out from a guess at a hidden value.
     """
@@ -3586,7 +3603,7 @@ def _entry_fingerprint(url: str, defaults: dict) -> str:
     return hmac.new(settings.APPRISE_WEB_AUTH_SECRET.encode("utf-8"), entry.encode("utf-8"), hashlib.sha256).hexdigest()
 
 
-def _select_notify_entry(request, a_obj: apprise.Apprise, content: dict) -> tuple:
+def select_notify_entry(request, a_obj: apprise.Apprise, content: dict) -> tuple:
     """Keep only the loaded entry a Review card asked to test.
 
     - The request header carries the card's position in the loaded entries.
@@ -3625,7 +3642,7 @@ def _select_notify_entry(request, a_obj: apprise.Apprise, content: dict) -> tupl
     if selected is None or (
         fingerprint is not None
         and not hmac.compare_digest(
-            fingerprint, _entry_fingerprint(selected.url(privacy=False), _template_defaults(selected))
+            fingerprint, fingerprint_entry(selected.url(privacy=False), list_template_defaults(selected))
         )
     ):
         # A card may have been removed or moved since the Review tab was opened.
@@ -3644,7 +3661,7 @@ def _select_notify_entry(request, a_obj: apprise.Apprise, content: dict) -> tupl
     return a_obj, None
 
 
-def _load_notify_content(request, form_class, key=None):
+def load_notify_content(request, form_class, key=None):
     """Load and remap one notification payload for either notify endpoint."""
     json_response = is_json_response(request)
     json_payload = MIME_IS_JSON.match(request.content_type or request.headers.get("content-type", "")) is not None
@@ -3710,7 +3727,7 @@ def _load_notify_content(request, form_class, key=None):
 
         # A ?format= value still takes priority over the media type.
         content = {"body": body, "format": request.GET.get("format") or raw_format}
-        invalid = _apply_notify_headers(request, content)
+        invalid = apply_notify_headers(request, content)
         return (None, json_response, invalid) if invalid is not None else (content, json_response, None)
 
     if json_payload:
@@ -3758,7 +3775,7 @@ def _load_notify_content(request, form_class, key=None):
 
         # urls is parsed for stateless notifications only
         urls = content.get("urls")
-        if "urls" in form_class.base_fields and "urls" in content and not _is_string_or_string_list(urls):
+        if "urls" in form_class.base_fields and "urls" in content and not is_string_or_string_list(urls):
             return (
                 None,
                 json_response,
@@ -3771,7 +3788,7 @@ def _load_notify_content(request, form_class, key=None):
             )
 
         if "template" in content:
-            template, error = _notify_template(request, content["template"])
+            template, error = clean_notify_template(request, content["template"])
             if error is not None:
                 return None, json_response, error
 
@@ -3785,7 +3802,7 @@ def _load_notify_content(request, form_class, key=None):
             content.pop("type", None)
 
     if content:
-        invalid = _apply_notify_headers(request, content)
+        invalid = apply_notify_headers(request, content)
         if invalid is not None:
             return None, json_response, invalid
 
@@ -3807,7 +3824,7 @@ def _load_notify_content(request, form_class, key=None):
     )
 
 
-def _notify_template(request, template):
+def clean_notify_template(request, template):
     """Validate JSON template values without revealing required names.
 
     Return ``(values, None)`` on success or ``(None, response)`` on error.
@@ -3829,7 +3846,7 @@ def _notify_template(request, template):
     return (values or None), None
 
 
-def _notify_header(request, name: str) -> str:
+def read_notify_header(request, name: str) -> str:
     """Return a header value, reading UTF-8 text that arrived as Latin-1."""
     value = request.headers.get(name, "").strip()
     try:
@@ -3841,7 +3858,7 @@ def _notify_header(request, name: str) -> str:
         return value
 
 
-def _apply_notify_headers(request, content: dict) -> HttpResponse | None:
+def apply_notify_headers(request, content: dict) -> HttpResponse | None:
     """Fill in fields the payload left out from ``X-Apprise-*`` headers.
 
     - A payload field always wins over its header.
@@ -3850,11 +3867,11 @@ def _apply_notify_headers(request, content: dict) -> HttpResponse | None:
     Return ``None`` on success or an error response.
     """
     for name, header in NOTIFY_HEADER_FIELDS:
-        value = _notify_header(request, header)
+        value = read_notify_header(request, header)
         if value and not content.get(name) and not (name == "tag" and content.get("tags")):
             content[name] = value
 
-    raw_template = _notify_header(request, NOTIFY_TEMPLATE_HEADER)
+    raw_template = read_notify_header(request, NOTIFY_TEMPLATE_HEADER)
     if not raw_template or content.get("template"):
         return None
 
@@ -3887,7 +3904,7 @@ def _apply_notify_headers(request, content: dict) -> HttpResponse | None:
     return None
 
 
-def _notify_tag(request, content, key=None, require_specific=False):
+def clean_notify_tag(request, content, key=None, require_specific=False):
     """Normalize a notification tag and optionally require a non-``all`` tag."""
     tag = content.get("tag") or content.get("tags")
     if not tag:
@@ -3897,7 +3914,7 @@ def _notify_tag(request, content, key=None, require_specific=False):
         if isinstance(tag, str):
             normalized = parse_tag_expression(tag)
         elif isinstance(tag, list | set | tuple):
-            items = _tag_expression_items(tag)
+            items = flatten_tag_expression(tag)
             if not items or any(not TAG_TOKEN_RE.match(item) for item in items):
                 raise AppriseAPIImproperlyConfigured("Invalid tag token")
             normalized = tag
@@ -3936,7 +3953,7 @@ def _notify_tag(request, content, key=None, require_specific=False):
     return tag, None
 
 
-def _notify_attachments(request, content, key=None):
+def build_notify_attachments(request, content, key=None):
     """Normalize attachment aliases and build the common attachment objects."""
     post_key = next(
         (name for name in ("attach", "attachment", "attachments") if name in request.POST),
@@ -3972,14 +3989,14 @@ def _notify_attachments(request, content, key=None):
         )
 
 
-def _apply_notify_query_overrides(request, content):
+def apply_notify_query_overrides(request, content):
     """Apply the three notification fields supported through the query string."""
     for name in ("format", "type", "title"):
         if not content.get(name) and name in request.GET:
             content[name] = request.GET[name]
 
 
-def _notify_body_format(request, content, key=None):
+def clean_notify_body_format(request, content, key=None):
     """Normalize and validate the requested message format."""
     if "format" not in content:
         body_format = settings.APPRISE_DEFAULT_FORMAT
@@ -4004,7 +4021,7 @@ def _notify_body_format(request, content, key=None):
     )
 
 
-def _notify_asset(request, body_format, persistent):
+def build_notify_asset(request, body_format, persistent):
     """Build the common Apprise asset and validate recursion once."""
     kwargs = notify_asset_kwargs(body_format, persistent)
 
@@ -4043,7 +4060,7 @@ def _notify_asset(request, body_format, persistent):
         kwargs["_uid"] = uid
     apply_global_filters()
     try:
-        return _apprise_asset(request, **kwargs), None
+        return build_request_asset(request, **kwargs), None
 
     except apprise.exception.AppriseException as e:
         logger.error("NOTIFY - %s - Could not prepare Apprise asset: %s", request.META["REMOTE_ADDR"], e)
@@ -4063,14 +4080,14 @@ class StatefulNotifyView(View):
     def post(self, request, key):
         """Send through a stored configuration, preferring the header key."""
         if not stateful_store_enabled():
-            return _stateful_mode_unavailable_response(request)
+            return stateful_mode_unavailable_response(request)
 
         key = resolve_config_key(request, key)
         if not key:
-            return _invalid_key_response(request)
+            return invalid_key_response(request)
 
         if not Authentication.key_ok(request, key, allow_public=True):
-            return _key_access_denied_response(request, key)
+            return key_access_denied_response(request, key)
 
         # Public and locked callers may send only to a tag they already know.
         # Administrators keep unrestricted access to every destination.
@@ -4080,18 +4097,18 @@ class StatefulNotifyView(View):
         )
 
         # Event streams use their own format instead of JSON, HTML, or text.
-        stream_response = _stream_requested(request)
-        content, json_response, invalid = _load_notify_content(request, NotifyForm, key)
+        stream_response = is_stream_requested(request)
+        content, json_response, invalid = load_notify_content(request, NotifyForm, key)
         if invalid is not None:
             return invalid
 
         # Check restricted routing before attachments can trigger file or
         # network IO. Unrestricted callers follow the same normalization once.
-        tag, invalid = _notify_tag(request, content, key, require_specific=tag_only_access)
+        tag, invalid = clean_notify_tag(request, content, key, require_specific=tag_only_access)
         if invalid is not None:
             return invalid
 
-        attach, invalid = _notify_attachments(request, content, key)
+        attach, invalid = build_notify_attachments(request, content, key)
         if invalid is not None:
             return invalid
 
@@ -4107,7 +4124,7 @@ class StatefulNotifyView(View):
         # Allow 'format' value to be specified as part of the URL
         # parameters if not found otherwise defined.
         #
-        _apply_notify_query_overrides(request, content)
+        apply_notify_query_overrides(request, content)
 
         # Some basic error checking
         # An empty type counts as not sent, so it falls back to "info"
@@ -4135,7 +4152,7 @@ class StatefulNotifyView(View):
                 )
             )
 
-        body_format, invalid = _notify_body_format(request, content, key)
+        body_format, invalid = clean_notify_body_format(request, content, key)
         if invalid is not None:
             return invalid
 
@@ -4182,12 +4199,12 @@ class StatefulNotifyView(View):
                 )
             )
 
-        asset, invalid = _notify_asset(request, body_format, persistent=True)
+        asset, invalid = build_notify_asset(request, body_format, persistent=True)
         if invalid is not None:
             return invalid
 
         # Prepare our apprise object
-        a_obj = _apprise_object(request, asset=asset)
+        a_obj = build_request_apprise(request, asset=asset)
 
         # Create an apprise config object
         ac_obj = apprise.AppriseConfig(asset=asset, recursion=settings.APPRISE_RECURSION_MAX)
@@ -4199,11 +4216,11 @@ class StatefulNotifyView(View):
         a_obj.add(ac_obj)
 
         # A Review card's test is sent to that one entry and nothing else.
-        a_obj, invalid = _select_notify_entry(request, a_obj, content)
+        a_obj, invalid = select_notify_entry(request, a_obj, content)
         if invalid is not None:
             return invalid
 
-        return _deliver_notification(
+        return deliver_notification(
             request,
             a_obj,
             content,
@@ -4229,9 +4246,9 @@ class StatelessNotifyView(View):
         if raw_config_key:
             config_key = resolve_config_key(request, "")
             if not config_key:
-                return _invalid_key_response(request)
+                return invalid_key_response(request)
 
-        content, json_response, invalid = _load_notify_content(request, NotifyByUrlForm)
+        content, json_response, invalid = load_notify_content(request, NotifyByUrlForm)
         if invalid is not None:
             return invalid
 
@@ -4243,7 +4260,7 @@ class StatelessNotifyView(View):
             return StatefulNotifyView.as_view()(request, key=config_key)
 
         # Event streams use their own format instead of JSON, HTML, or text.
-        stream_response = _stream_requested(request)
+        stream_response = is_stream_requested(request)
 
         if settings.APPRISE_STATELESS_MODE == "disabled":
             # General Access Control
@@ -4266,7 +4283,7 @@ class StatelessNotifyView(View):
                 )
             )
 
-        refused = _stateless_refusal(request, config_key)
+        refused = explain_stateless_refusal(request, config_key)
         if refused is not None:
             return refused
 
@@ -4279,7 +4296,7 @@ class StatelessNotifyView(View):
         # Allow 'tag' value to be specified as part of the URL parameters
         # if not found otherwise defined.
         #
-        tag, invalid = _notify_tag(request, content)
+        tag, invalid = clean_notify_tag(request, content)
         if invalid is not None:
             return invalid
 
@@ -4287,9 +4304,9 @@ class StatelessNotifyView(View):
         # Allow 'format' value to be specified as part of the URL
         # parameters if not found otherwise defined.
         #
-        _apply_notify_query_overrides(request, content)
+        apply_notify_query_overrides(request, content)
 
-        attach, invalid = _notify_attachments(request, content)
+        attach, invalid = build_notify_attachments(request, content)
         if invalid is not None:
             return invalid
 
@@ -4320,11 +4337,11 @@ class StatelessNotifyView(View):
                 )
             )
 
-        body_format, invalid = _notify_body_format(request, content)
+        body_format, invalid = clean_notify_body_format(request, content)
         if invalid is not None:
             return invalid
 
-        asset, invalid = _notify_asset(
+        asset, invalid = build_notify_asset(
             request,
             body_format,
             persistent=settings.APPRISE_STATELESS_STORAGE,
@@ -4333,7 +4350,7 @@ class StatelessNotifyView(View):
             return invalid
 
         # Prepare our apprise object
-        a_obj = _apprise_object(request, asset=asset)
+        a_obj = build_request_apprise(request, asset=asset)
 
         # Add URLs
         a_obj.add(content.get("urls"))
@@ -4350,7 +4367,7 @@ class StatelessNotifyView(View):
                 ResponseCode.bad_request,
             )
 
-        return _deliver_notification(
+        return deliver_notification(
             request,
             a_obj,
             content,
@@ -4370,16 +4387,16 @@ class JsonUrlView(View):
     def get(self, request, key=None):
         """List URLs using a URL or header key."""
         if not stateful_store_enabled():
-            return _stateful_mode_unavailable_response(request)
+            return stateful_mode_unavailable_response(request)
 
         key = resolve_config_key(request, key)
         if not key:
             if config_key_header_present_but_invalid(request):
-                return _invalid_key_response(request)
-            return _missing_key_response(request)
+                return invalid_key_response(request)
+            return missing_key_response(request)
 
         if not Authentication.key_ok(request, key):
-            return _key_access_denied_response(request, key)
+            return key_access_denied_response(request, key)
 
         # Only a verified global administrator may inspect a locked entry.
         if not Authentication.config_lock_allows(request, key):
@@ -4446,8 +4463,8 @@ class JsonUrlView(View):
             )
 
         # Use one asset so parsing and reporting share the server toggle.
-        asset = _apprise_asset(request, allow_templates=settings.APPRISE_ALLOW_TEMPLATES)
-        a_obj = _apprise_object(request, asset=asset)
+        asset = build_request_asset(request, allow_templates=settings.APPRISE_ALLOW_TEMPLATES)
+        a_obj = build_request_apprise(request, asset=asset)
 
         # Create an apprise config object
         ac_obj = apprise.AppriseConfig(asset=asset, recursion=settings.APPRISE_RECURSION_MAX)
@@ -4471,7 +4488,7 @@ class JsonUrlView(View):
             retry = service_retry(notification, url)
             optional = service_optional(notification, url)
 
-            defaults = _template_defaults(notification)
+            defaults = list_template_defaults(notification)
             # Each name maps to its YAML default when allowed, otherwise None.
             template = {}
             if expose_template_names:
@@ -4487,7 +4504,7 @@ class JsonUrlView(View):
                     "privacy_url": privacy_url,
                     # Only a listing that already shows the full URL needs
                     # one, so a hidden password is never part of what is sent.
-                    "fingerprint": None if privacy else _entry_fingerprint(url, defaults),
+                    "fingerprint": None if privacy else fingerprint_entry(url, defaults),
                     "retry": retry,
                     "optional": optional,
                     "tags": sorted(tag_names(notification.tags)),
@@ -4503,7 +4520,7 @@ class JsonUrlView(View):
         return JsonResponse(response, encoder=JSONEncoder, safe=False, status=ResponseCode.okay)
 
 
-def _undo_release(before: list[dict], after: list[dict], current: list[dict]) -> list[dict]:
+def undo_reminder_release(before: list[dict], after: list[dict], current: list[dict]) -> list[dict]:
     """Return the reminders as they were before a login's reminders were released.
 
     - ``before`` / ``after``: the reminders just before and after the release.
@@ -4522,7 +4539,7 @@ def _undo_release(before: list[dict], after: list[dict], current: list[dict]) ->
     return restored + [event for event in before if event.get("id") not in present and event.get("id") not in released]
 
 
-def _json_object_body(request, operation: str, key: str | None) -> tuple[dict | None, HttpResponse | None]:
+def read_json_object_body(request, operation: str, key: str | None) -> tuple[dict | None, HttpResponse | None]:
     """Read a JSON object from the request body, refusing any other content type.
 
     - Only JSON is read, so a plain cross-site HTML form cannot reach the view.
@@ -4537,7 +4554,7 @@ def _json_object_body(request, operation: str, key: str | None) -> tuple[dict | 
     return parse_json_object_body(request, operation, key)
 
 
-def _saved_config_missing(request, key: str) -> HttpResponse | None:
+def saved_config_missing_error(request, key: str) -> HttpResponse | None:
     """Return the error to send when no configuration is saved under ``key``.
 
     - 404 when nothing is saved, 500 when it could not be read.
@@ -4554,35 +4571,58 @@ def _saved_config_missing(request, key: str) -> HttpResponse | None:
     return error_response(request, _("An error occurred accessing configuration"), ResponseCode.internal_server_error)
 
 
-def _reminder_targets(event: dict) -> tuple:
-    """Return what decides where a reminder sends: its own URLs and its tag."""
-    return tuple(event.get("urls") or ()), event.get("tag")
+def newly_needed_config_missing(request, key: str, stored: dict, event: dict) -> HttpResponse | None:
+    """Return the error to send when a change starts using a configuration and none is saved.
 
-
-def _reminder_targets_missing(request, key: str, event: dict) -> HttpResponse | None:
-    """Return the error to send when a reminder would reach no service.
-
-    - It reaches its own ``urls``, plus the configuration's URLs its tag
-      picks (the untagged ones when it has no tag), the same as when sent.
-    - Returns ``None`` when it reaches at least one.
+    - ``stored``, ``event``: the reminder as it is saved now, and as it would be.
+    - One that used it already can still be changed or paused without it.
     """
-    if event.get("urls"):
-        # Its own URLs are always sent to.
+    if any(needs_config(part) for part in parts(stored)) or not any(needs_config(part) for part in parts(event)):
+        return None
+
+    return saved_config_missing_error(request, key)
+
+
+def list_reminder_targets(event: dict) -> tuple:
+    """Return what decides where a reminder and its nudges send: their URLs and tags."""
+    return tuple((tuple(part.get("urls") or ()), part.get("tag")) for part in parts(event))
+
+
+def reminder_targets_missing_error(request, key: str, event: dict) -> HttpResponse | None:
+    """Return the error to send when a reminder, or one of its nudges, would reach no service.
+
+    - Each reaches its own ``urls``, plus the configuration's URLs its tag
+      picks (the untagged ones when it has no tag), the same as when sent.
+    - Returns ``None`` when each reaches at least one.
+    """
+    # Own URLs are always sent to, so only parts without any are checked. The
+    # reminder itself comes first.
+    unsure = [part for part in parts(event) if not part.get("urls")]
+    if not unsure:
         return None
 
     config, config_format = ConfigCache.get(key)
     if config is None:
-        # Reported by _saved_config_missing().
+        # Reported by saved_config_missing_error().
         return None
 
     # Loaded the way the scheduler loads it, with the same allowed services.
     apply_global_filters()
     a_obj = config_apprise(config, config_format, new_asset(plugin_paths=settings.APPRISE_PLUGIN_PATHS))
-    # No tag picks the untagged services, the same as a send.
-    tag = parse_tag_expression(event["tag"]) if event.get("tag") else None
-    # One matching service is enough.
-    if next(iter(a_obj.find(tag)), None) is not None:
+    for missed in unsure:
+        # No tag picks the untagged services, the same as a send.
+        tag = parse_tag_expression(missed["tag"]) if missed.get("tag") else None
+        # One matching service is enough.
+        if next(iter(a_obj.find(tag)), None) is None:
+            break
+
+    else:
         return None
+
+    # The field to name: the reminder's own, unless only a nudge misses.
+    field = "nudges"
+    if missed is event:
+        field = "tag" if event.get("tag") else "urls"
 
     return error_response(
         request,
@@ -4591,11 +4631,11 @@ def _reminder_targets_missing(request, key: str, event: dict) -> HttpResponse | 
             "before sending."
         ),
         ResponseCode.bad_request,
-        field="tag" if event.get("tag") else "urls",
+        field=field,
     )
 
 
-def _stateless_refusal(request, key: str | None) -> HttpResponse | None:
+def explain_stateless_refusal(request, key: str | None) -> HttpResponse | None:
     """Return why this caller may not send to Apprise URLs of their own, or ``None``.
 
     - Stateless mode itself is checked by the caller.
@@ -4606,7 +4646,7 @@ def _stateless_refusal(request, key: str | None) -> HttpResponse | None:
         return None
 
     if key is None or not Authentication.key_ok(request, key):
-        return _key_access_denied_response(request, key or "stateless")
+        return key_access_denied_response(request, key or "stateless")
 
     # A successful non-administrator key check identifies the caller as
     # that configuration's user. Only normal ``user`` access grants the
@@ -4623,7 +4663,7 @@ def _stateless_refusal(request, key: str | None) -> HttpResponse | None:
 
 def stateless_allowed(request, key: str | None) -> bool:
     """Return whether this caller may send to Apprise URLs of their own."""
-    return settings.APPRISE_STATELESS_MODE != "disabled" and _stateless_refusal(request, key) is None
+    return settings.APPRISE_STATELESS_MODE != "disabled" and explain_stateless_refusal(request, key) is None
 
 
 # The most Apprise URLs one /resolve request may check.
@@ -4638,7 +4678,7 @@ RESOLVE_OPTIONS_MAX = 32
 SCHEMA_RE = re.compile(r"[a-z0-9]{1,32}", re.I)
 
 
-def _resolve_schema(entry: str | dict) -> str:
+def find_entry_schema(entry: str | dict) -> str:
     """Return the scheme a /resolve entry names (such as ``json://``), or "" when it names none.
 
     - Only a plain schema counts, so nothing else the entry holds (such as a
@@ -4653,7 +4693,7 @@ def _resolve_schema(entry: str | dict) -> str:
     return url_scheme(entry)
 
 
-def _key_gate(request, key: str | None) -> tuple[str | None, HttpResponse | None]:
+def check_key_access(request, key: str | None) -> tuple[str | None, HttpResponse | None]:
     """Find the Config ID a request is for and check the caller may use it.
 
     - ``key``: from the URL; ``@`` or ``None`` reads it from the
@@ -4663,31 +4703,31 @@ def _key_gate(request, key: str | None) -> tuple[str | None, HttpResponse | None
     # A malformed X-Apprise-Config-ID header is refused outright; the
     # header wins over the key in the URL.
     if config_key_header_present_but_invalid(request):
-        return None, _invalid_key_response(request)
+        return None, invalid_key_response(request)
 
     resolved = resolve_config_key(request, "" if key in {None, "@"} else key)
     if not resolved and key == "@":
-        resolved = _current_browser_config_key(request)
+        resolved = get_browser_config_key(request)
 
     if not resolved:
-        return None, _missing_key_response(request)
+        return None, missing_key_response(request)
 
     # The caller must be allowed to use this Config ID, the same as /notify.
     if not Authentication.key_ok(request, resolved):
-        return None, _key_access_denied_response(request, resolved)
+        return None, key_access_denied_response(request, resolved)
 
     return resolved, None
 
 
-def _config_id_gate(request, key: str | None) -> tuple[str | None, HttpResponse | None]:
+def check_config_id_access(request, key: str | None) -> tuple[str | None, HttpResponse | None]:
     """Find the Config ID a /resolve or /details request is for and check its access.
 
-    - ``key``: as ``_key_gate()`` takes it.
+    - ``key``: as ``check_key_access()`` takes it.
     - On a ``public`` or ``disabled`` configuration only the administrator
       may use it.
     - Returns ``(key, None)``, or ``(None, response)`` to send back instead.
     """
-    resolved, refused = _key_gate(request, key)
+    resolved, refused = check_key_access(request, key)
     if refused is not None:
         return None, refused
 
@@ -4703,7 +4743,7 @@ def _config_id_gate(request, key: str | None) -> tuple[str | None, HttpResponse 
     return resolved, None
 
 
-def _short_urls(plugin: Any, asset: apprise.AppriseAsset) -> tuple[str, str]:
+def build_short_urls(plugin: Any, asset: apprise.AppriseAsset) -> tuple[str, str]:
     """Return a plugin's URL, and the same URL with its secrets hidden, without needless options.
 
     - An option is left out only when the URL without it loads to exactly
@@ -4765,12 +4805,12 @@ class ResolveView(View):
         - It works whatever the stateful and stateless modes are. Nothing is
           contacted; the URLs are only read.
         """
-        key, refused = _config_id_gate(request, key)
+        key, refused = check_config_id_access(request, key)
         if refused is not None:
             return refused
 
         # Only a JSON body is read.
-        content, invalid = _json_object_body(request, "RESOLVE", key)
+        content, invalid = read_json_object_body(request, "RESOLVE", key)
         if invalid is not None:
             return invalid
 
@@ -4795,7 +4835,7 @@ class ResolveView(View):
         for entry in entries:
             # Fields are put together into a URL first, then loaded the same
             # way as a URL that was sent.
-            scheme = _resolve_schema(entry)
+            scheme = find_entry_schema(entry)
             url = entry if isinstance(entry, str) else fields_to_url(entry)
             plugin = apprise.Apprise.instantiate(url, asset=asset) if url else None
             if plugin is None:
@@ -4824,7 +4864,7 @@ class ResolveView(View):
 
             # The fields Apprise builds the same URL from, read once.
             fields = plugin.url_fields()
-            url, privacy_url = _short_urls(plugin, asset)
+            url, privacy_url = build_short_urls(plugin, asset)
             resolved.append(
                 {
                     "url": url,
@@ -4852,7 +4892,7 @@ class ResolveView(View):
 MIME_TYPE_RE = re.compile(r"[a-z0-9][a-z0-9!#$&^_.+-]{0,126}/[a-z0-9][a-z0-9!#$&^_.+-]{0,126}")
 
 
-def _plain_mime_type(mimetype: Any) -> str:
+def strip_mime_parameters(mimetype: Any) -> str:
     """Return a file type with anything after its ``;`` removed.
 
     - It comes from the remote server or the attachment address, so anything
@@ -4884,20 +4924,20 @@ class AttachPreviewView(View):
         """
         # Previews belong to a saved configuration, so they need stateful storage.
         if not stateful_store_enabled():
-            return _stateful_mode_unavailable_response(request)
+            return stateful_mode_unavailable_response(request)
 
         # The caller must be allowed to use this Config ID.
         if not Authentication.key_ok(request, key):
-            return _key_access_denied_response(request, key)
+            return key_access_denied_response(request, key)
 
         # Only a saved configuration can preview attachments, so a made-up
         # key cannot be used to download anything.
-        missing = _saved_config_missing(request, key)
+        missing = saved_config_missing_error(request, key)
         if missing is not None:
             return missing
 
         # Only a JSON body is read.
-        content, invalid = _json_object_body(request, "ATTACH", key)
+        content, invalid = read_json_object_body(request, "ATTACH", key)
         if invalid is not None:
             return invalid
 
@@ -4940,7 +4980,7 @@ class AttachPreviewView(View):
         response = FileResponse(open(attachment.path, "rb"), content_type="application/octet-stream")  # noqa: SIM115
         # The real type and name travel in headers, since the body is always
         # sent as plain bytes. Only a plain type is passed on.
-        response["X-Apprise-Content-Type"] = _plain_mime_type(attachment.mimetype)
+        response["X-Apprise-Content-Type"] = strip_mime_parameters(attachment.mimetype)
         response["X-Apprise-Filename"] = quote(attachment.name or "attachment")
         # Never show or sniff it as a page from this site.
         response["Content-Disposition"] = "attachment"
@@ -4951,6 +4991,9 @@ class AttachPreviewView(View):
 
 # A reminder ID, as the server makes them. The URLs accept the same shape.
 REMINDER_ID_RE = re.compile(r"[0-9a-f]{32}")
+
+# The random key a reminder's ``url_refs`` are made with.
+URL_KEY_RE = re.compile(r"[0-9a-f]{32}")
 
 # Fields a caller may set on a reminder. The server keeps the rest.
 REMINDER_FIELDS = (
@@ -4969,7 +5012,15 @@ REMINDER_FIELDS = (
     "skip",
     "attach",
     "urls",
+    "nudges",
 )
+
+# The most nudges one reminder may hold.
+REMINDER_NUDGES_MAX = 10
+
+# The fewest seconds between a reminder and its nudges, whoever sets them. One
+# that repeats more often than this takes none.
+NUDGE_GAP_MIN = 60
 
 # The longest reminder name.
 REMINDER_NAME_MAX = 100
@@ -5007,9 +5058,6 @@ REMINDER_RECHECK = object()
 # The highest send count a reminder may stop after.
 REMINDER_COUNT_MAX = 1000000
 
-# The latest time a reminder can hold: the end of the year 9999 (UTC).
-REMINDER_TIME_MAX = 253402300799
-
 # The most space one saved reminder may take, in bytes of JSON. Every field
 # has its own limit too; this also covers template values and the rest.
 REMINDER_SIZE_MAX = 262144
@@ -5034,12 +5082,29 @@ class ReminderFieldError(ValueError):
         self.field = field
 
 
-def _invalid_reminder_field(field: str) -> ReminderFieldError:
+def invalid_reminder_field_error(field: str) -> ReminderFieldError:
     """Return the error for a reminder field holding an unusable value."""
     return ReminderFieldError(_("The {} field is invalid").format(field), field)
 
 
-def _check_reminder_length(field: str, text: Any, kind: str | None = None) -> None:
+def can_encode_text(text: str) -> bool:
+    """Return whether text can be saved; half of an emoji (a lone surrogate) cannot."""
+    try:
+        text.encode("utf-8")
+
+    except UnicodeEncodeError:
+        return False
+
+    return True
+
+
+def check_text_can_be_saved(field: str, *texts: str) -> None:
+    """Refuse text that cannot be saved."""
+    if not all(can_encode_text(text) for text in texts):
+        raise invalid_reminder_field_error(field)
+
+
+def check_reminder_length(field: str, text: Any, kind: str | None = None) -> None:
     """Refuse text longer than ``REMINDER_TEXT_MAX`` allows.
 
     - ``field``: the field named in the error.
@@ -5049,7 +5114,7 @@ def _check_reminder_length(field: str, text: Any, kind: str | None = None) -> No
         raise ReminderFieldError(_("The {} field is too long").format(field), field)
 
 
-def _clean_reminder_holiday(rule: Any) -> dict:
+def clean_reminder_holiday(rule: Any) -> dict:
     """Check a holiday rule and return it ready to store.
 
     - ``country`` and ``name`` are required; ``region`` is optional.
@@ -5057,7 +5122,7 @@ def _clean_reminder_holiday(rule: Any) -> dict:
       midnight without one. The start's month and day are not used.
     """
     if not isinstance(rule, dict):
-        raise _invalid_reminder_field("when")
+        raise invalid_reminder_field_error("when")
 
     # Every field must be non-empty text; only the region may be left out.
     cleaned = {}
@@ -5067,7 +5132,7 @@ def _clean_reminder_holiday(rule: Any) -> dict:
             continue
 
         if not isinstance(value, str) or not value.strip():
-            raise _invalid_reminder_field("when")
+            raise invalid_reminder_field_error("when")
 
         cleaned[field] = value.strip()
 
@@ -5078,7 +5143,7 @@ def _clean_reminder_holiday(rule: Any) -> dict:
         holiday_dates(cleaned["country"], cleaned.get("region"), datetime.now(UTC).year)
 
     except SCHEDULE_ERRORS:
-        raise _invalid_reminder_field("when") from None
+        raise invalid_reminder_field_error("when") from None
 
     return cleaned
 
@@ -5090,7 +5155,7 @@ REMINDER_INTERVAL_MAX = 999
 REMINDER_DAYS = ("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
 
 
-def _clean_reminder_every(rule: Any) -> dict:
+def clean_reminder_every(rule: Any) -> dict:
     """Check an ``every`` rule and return it ready to store.
 
     - ``unit`` is required; ``interval`` defaults to 1.
@@ -5099,12 +5164,12 @@ def _clean_reminder_every(rule: Any) -> dict:
     - Months suit every unit but years; days suit seconds to weeks.
     """
     if not isinstance(rule, dict) or rule.get("unit") not in EVERY_UNITS:
-        raise _invalid_reminder_field("when")
+        raise invalid_reminder_field_error("when")
 
     # How many units to wait between sends; True/False are not numbers here.
     interval = 1 if rule.get("interval") is None else rule["interval"]
     if isinstance(interval, bool) or not isinstance(interval, int) or not 1 <= interval <= REMINDER_INTERVAL_MAX:
-        raise _invalid_reminder_field("when")
+        raise invalid_reminder_field_error("when")
 
     cleaned = {"interval": interval, "unit": rule["unit"]}
 
@@ -5115,7 +5180,7 @@ def _clean_reminder_every(rule: Any) -> dict:
         or not all(isinstance(month, int) and not isinstance(month, bool) and 1 <= month <= 12 for month in months)
         or (months and rule["unit"] == "years")
     ):
-        raise _invalid_reminder_field("when")
+        raise invalid_reminder_field_error("when")
 
     # Days are named like REMINDER_DAYS, e.g. "Mon".
     days = rule.get("days") or []
@@ -5124,7 +5189,7 @@ def _clean_reminder_every(rule: Any) -> dict:
         or not all(day in REMINDER_DAYS for day in days)
         or (days and rule["unit"] in ("months", "years"))
     ):
-        raise _invalid_reminder_field("when")
+        raise invalid_reminder_field_error("when")
 
     # Store them without duplicates, in calendar order.
     if 0 < len(set(months)) < 12:
@@ -5136,7 +5201,7 @@ def _clean_reminder_every(rule: Any) -> dict:
     return cleaned
 
 
-def _clean_reminder_moment(content: dict, field: str) -> str | None:
+def clean_reminder_moment(content: dict, field: str) -> str | None:
     """Return an optional date and time field in its stored form."""
     # Left out: there is no such time.
     value = content.get(field)
@@ -5148,15 +5213,15 @@ def _clean_reminder_moment(content: dict, field: str) -> str | None:
         return format_moment(value)
 
     except (TypeError, ValueError):
-        raise _invalid_reminder_field(field) from None
+        raise invalid_reminder_field_error(field) from None
 
 
-def _clean_reminder_time(content: dict, now: datetime | None = None, zone: str | None = None) -> dict:
+def clean_reminder_time(content: dict, now: datetime | None = None, zone: str | None = None) -> dict:
     """Check a reminder's ``when``, ``start``, ``until`` and ``count`` fields.
 
     - An ``every`` rule without ``at`` counts from ``start``, or else from now.
     - ``zone``: the timezone used when ``when`` names none; the server's own
-      when left out. See ``_config_timezone()``.
+      when left out. See ``find_config_timezone()``.
     - ``now``: given for a new reminder, which may leave out its schedule
       (a ``when`` holding at most ``tz``). It is then sent once, at
       ``start``, or else at ``new_start()``.
@@ -5175,10 +5240,10 @@ def _clean_reminder_time(content: dict, now: datetime | None = None, zone: str |
             clock = parse_time_of_day(content.get("start"))
 
         except ValueError:
-            raise _invalid_reminder_field("start") from None
+            raise invalid_reminder_field_error("start") from None
 
     # A time of day alone is given a date once the holiday is checked.
-    start = None if clock is not None else _clean_reminder_moment(content, "start")
+    start = None if clock is not None else clean_reminder_moment(content, "start")
 
     # Times are read in the reminder's timezone, or the default when none is set.
     tz = (when.get("tz") if isinstance(when, dict) else None) or zone or settings.TIME_ZONE
@@ -5186,7 +5251,7 @@ def _clean_reminder_time(content: dict, now: datetime | None = None, zone: str |
         zone = find_zone(tz)
 
     except SCHEDULE_ERRORS:
-        raise _invalid_reminder_field("when") from None
+        raise invalid_reminder_field_error("when") from None
 
     # Whether the caller gave a time to start from, rather than "now".
     given = bool(start) or (isinstance(when, dict) and "at" in when)
@@ -5207,7 +5272,7 @@ def _clean_reminder_time(content: dict, now: datetime | None = None, zone: str |
     kinds = [kind for kind in ("at", "cron", "holiday") if isinstance(when, dict) and kind in when]
     if len(kinds) != 1:
         # Exactly one of a single time, a repeating cron or a holiday is needed.
-        raise _invalid_reminder_field("when")
+        raise invalid_reminder_field_error("when")
 
     # Check the one kind given:
     # - "holiday": a holiday rule.
@@ -5217,21 +5282,21 @@ def _clean_reminder_time(content: dict, now: datetime | None = None, zone: str |
     kind = kinds[0]
     isc = when.get("isc", False)
     if kind == "holiday":
-        rule = _clean_reminder_holiday(when["holiday"])
+        rule = clean_reminder_holiday(when["holiday"])
 
     elif not isinstance(when[kind], str) or not when[kind].strip() or not isinstance(isc, bool):
-        raise _invalid_reminder_field("when")
+        raise invalid_reminder_field_error("when")
 
     elif kind == "at":
         try:
             rule = format_moment(when[kind])
 
         except ValueError:
-            raise _invalid_reminder_field("when") from None
+            raise invalid_reminder_field_error("when") from None
 
     else:
         rule = when[kind].strip()
-        _check_reminder_length("when", rule, "cron")
+        check_reminder_length("when", rule, "cron")
 
     # Stored with the timezone it is read in.
     cleaned = {"tz": tz, kind: rule}
@@ -5240,8 +5305,8 @@ def _clean_reminder_time(content: dict, now: datetime | None = None, zone: str |
 
     # Seconds added to every time; only kept when there are some.
     drift = when.get("drift") or 0
-    if isinstance(drift, bool) or not isinstance(drift, int) or not DRIFT_MIN <= drift <= DRIFT_MAX:
-        raise _invalid_reminder_field("drift")
+    if not is_drift(drift):
+        raise invalid_reminder_field_error("drift")
 
     if drift:
         cleaned["drift"] = drift
@@ -5253,12 +5318,12 @@ def _clean_reminder_time(content: dict, now: datetime | None = None, zone: str |
     if "every" in when:
         if kind != "at":
             # A repeating rule counts from a start time.
-            raise _invalid_reminder_field("when")
+            raise invalid_reminder_field_error("when")
 
-        cleaned["every"] = _clean_reminder_every(when["every"])
+        cleaned["every"] = clean_reminder_every(when["every"])
 
     # When to stop: an end date, a number of sends, or neither.
-    until = _clean_reminder_moment(content, "until")
+    until = clean_reminder_moment(content, "until")
 
     # The end cannot come before a start that was given; an "every" rule
     # starts at its own time, and a holiday at the start of its start's
@@ -5281,7 +5346,7 @@ def _clean_reminder_time(content: dict, now: datetime | None = None, zone: str |
     if count is not None and (
         isinstance(count, bool) or not isinstance(count, int) or not 1 <= count <= REMINDER_COUNT_MAX
     ):
-        raise _invalid_reminder_field("count")
+        raise invalid_reminder_field_error("count")
 
     # Times (UNIX timestamps) a repeating reminder passes over.
     skip = content.get("skip") or []
@@ -5290,7 +5355,7 @@ def _clean_reminder_time(content: dict, now: datetime | None = None, zone: str |
         or len(skip) > REMINDER_SKIP_MAX
         or not all(isinstance(due, int) and not isinstance(due, bool) and due <= REMINDER_TIME_MAX for due in skip)
     ):
-        raise _invalid_reminder_field("skip")
+        raise invalid_reminder_field_error("skip")
 
     # Times that have already passed are not kept.
     now = time.time()
@@ -5303,11 +5368,12 @@ def _clean_reminder_time(content: dict, now: datetime | None = None, zone: str |
     }
 
 
-def _clean_reminder_urls(
+def clean_reminder_urls(
     urls: Any,
     kept: list[str] | None = None,
-    known: list[tuple[str, str]] | None = None,
+    known: list[tuple[str, str, str]] | None = None,
     refused: str | None = None,
+    holder: dict | None = None,
 ) -> list[str] | None:
     """Check the Apprise URLs a reminder sends to instead of its configuration's.
 
@@ -5321,22 +5387,28 @@ def _clean_reminder_urls(
     - ``known``: the URLs an entry may name, each with its ID (see
       ``url_ids`` in a reminder read) and hidden form, so a caller that only
       sees hidden URLs can keep some and drop or add others. Defaults to
-      ``kept``. See ``_expand_kept_urls()``.
+      ``kept``. See ``expand_kept_urls()``.
     - ``refused``: why this caller may not add URLs (see
-      ``_reminder_urls_refusal()``).
+      ``explain_reminder_urls_refusal()``).
+    - ``holder``: the reminder or nudge as saved now, whose own URLs are
+      meant first; see ``put_own_urls_first()``.
     - Keeping or dropping URLs it already holds is always allowed, even once
       the server stops taking new ones. Anything else must fit the limit.
     - Known URLs were checked when first saved, so only other URLs are new:
       refused when ``refused`` says so, and loaded to check them.
     """
-    if not _is_string_or_string_list(urls):
+    if not is_string_or_string_list(urls):
         raise ReminderFieldError(_("The urls field must be a string or list of strings"), "urls")
 
-    kept = kept or []
-    known = known if known is not None else _known_urls([{"urls": kept}])
-    entries, named = _expand_kept_urls(parse_urls(urls), known)
-    if not entries:
+    given = parse_urls(urls)
+    if not given:
+        # None were sent, so there is nothing to look up.
         return None
+
+    kept = kept or []
+    known = known if known is not None else list_known_urls([{"urls": kept}])
+    entries, named = expand_kept_urls(given, put_own_urls_first(holder, known))
+    check_text_can_be_saved("urls", *entries)
 
     # Only keeping or dropping what it already holds.
     if set(entries) <= set(kept):
@@ -5359,16 +5431,16 @@ def _clean_reminder_urls(
     apply_global_filters()
     a_obj = apprise.Apprise(asset=new_asset(plugin_paths=settings.APPRISE_PLUGIN_PATHS))
     if not all(a_obj.add(url) for url in new):
-        raise _invalid_reminder_field("urls")
+        raise invalid_reminder_field_error("urls")
 
     return entries
 
 
-def _url_views(urls: list[str]) -> dict:
+def build_url_views(urls: list[str]) -> dict:
     """Return each of a reminder's URLs by its ID and with its secrets hidden.
 
     - Saved with the reminder as ``url_views``, so reading it never has to
-      load every URL again; see ``_reminder_url_views()``.
+      load every URL again; see ``get_reminder_url_views()``.
     - ``apprise``: the Apprise version that worked them out. A newer one may
       hide more, so they are worked out again after an upgrade.
     - A URL that no longer loads (for example its service was turned off
@@ -5393,13 +5465,19 @@ def _url_views(urls: list[str]) -> dict:
     }
 
 
-def _url_views_current(event: dict) -> bool:
+def undamaged_urls(holder: dict) -> list[str]:
+    """Return the URLs a reminder or nudge holds, leaving out any damaged on disk."""
+    urls = holder.get("urls")
+    return [url for url in (urls if isinstance(urls, list) else ()) if isinstance(url, str) and can_encode_text(url)]
+
+
+def are_url_views_current(event: dict) -> bool:
     """Return whether a reminder's saved ``url_views`` still fit its URLs.
 
     - They must come from this Apprise version and list every URL.
     - A reminder without URLs needs none.
     """
-    urls = event.get("urls") or []
+    urls = undamaged_urls(event)
     if not urls:
         return True
 
@@ -5411,55 +5489,146 @@ def _url_views_current(event: dict) -> bool:
     )
 
 
-def _reminder_url_views(event: dict) -> dict | None:
+def get_reminder_url_views(event: dict) -> dict | None:
     """Return a reminder's URL IDs and hidden URLs, or ``None`` without URLs.
 
     - The saved ones are used while current; otherwise they are worked out
-      now (``_refresh_url_views()`` saves them again, so this stays rare).
+      now (``refresh_url_views()`` saves them again, so this stays rare).
     """
-    if not event.get("urls"):
+    urls = undamaged_urls(event)
+    if not urls:
         return None
 
-    return event["url_views"] if _url_views_current(event) else _url_views(event["urls"])
+    return event["url_views"] if are_url_views_current(event) else build_url_views(urls)
 
 
-def _known_urls(events: list[dict]) -> list[tuple[str, str, str]]:
-    """Return every URL the reminders hold, each with its ID and hidden form.
+def list_url_holders(events: list[dict]) -> list[dict]:
+    """Return everything that can hold URLs of its own: each reminder, then its nudges."""
+    return [holder for event in events for holder in (event, *nudges_of(event))]
+
+
+def put_own_urls_first(holder: dict | None, known: list[tuple[str, str, str]]) -> list[tuple[str, str, str]]:
+    """Return ``known`` with ``holder``'s own URLs first.
+
+    - Two URLs that differ only in a secret can share an ID or hidden form.
+      The one ``holder`` has is meant then, so the others answer only to the
+      URL itself.
+    """
+    own = list_known_urls([holder]) if holder else []
+    names = {name for _url, *shown in own for name in shown}
+    return own + [entry if names.isdisjoint(entry[1:]) else (entry[0],) * 3 for entry in known]
+
+
+def list_known_urls(events: list[dict]) -> list[tuple[str, str, str]]:
+    """Return every URL the reminders (or nudges) given hold, each with its ID and hidden form.
 
     - ``@<id>`` names a URL by its ID; a read with privacy shows its hidden form.
     """
     known = []
     for event in events:
-        views = _reminder_url_views(event)
+        views = get_reminder_url_views(event)
         if views is not None:
-            known.extend(zip(event["urls"], views["ids"], views["hidden"], strict=True))
+            known.extend(zip(undamaged_urls(event), views["ids"], views["hidden"], strict=True))
 
     return known
 
 
-def _refresh_url_views(reminder_file: str, events: list[dict]) -> list[dict]:
+def usable_url_key(event: dict) -> str | None:
+    """Return the key a reminder's ``url_refs`` are made with, or ``None`` when it has no usable one."""
+    url_key = event.get("url_key")
+    return url_key if isinstance(url_key, str) and URL_KEY_RE.fullmatch(url_key) else None
+
+
+def make_url_refs(urls: list[str], url_key: str) -> list[str]:
+    """Return a name for each of a reminder's URLs that only ever means that exact URL.
+
+    - Unlike an ID, it tells apart two URLs that differ only in a secret.
+    - ``url_key``: the reminder's own random key. It is never shown, so a
+      secret cannot be guessed from the name.
+    """
+    return [hmac.new(url_key.encode(), url.encode("utf-8"), hashlib.sha256).hexdigest()[:32] for url in urls]
+
+
+def replace_url_refs(content: dict, events: list[dict]) -> dict:
+    """Return a reminder's fields with each URL named by ``@<ref>`` filled in.
+
+    - ``<ref>`` comes from ``url_refs`` in a reminder read; see ``make_url_refs()``.
+    - Read from the reminder's own URLs and its nudges'.
+    - ``events``: the reminders whose URLs (or nudges' URLs) may be named.
+    - One that names nothing there is left as it is, and refused later like an
+      unknown ``@<id>``. So a URL removed meanwhile is never taken for another.
+    """
+
+    def given(holder: Any) -> list[str]:
+        """Return the URLs sent for a reminder or nudge; anything else is refused later."""
+        urls = holder.get("urls") if isinstance(holder, dict) else None
+        return parse_urls(urls) if urls and is_string_or_string_list(urls) else []
+
+    nudges = content.get("nudges")
+    sent = [content, *(nudges if isinstance(nudges, list) else ())]
+    if not any(url.startswith("@") for holder in sent for url in given(holder)):
+        # Nothing is named, so nothing is looked up.
+        return content
+
+    held = {}
+    for event in events:
+        url_key = usable_url_key(event)
+        for holder in list_url_holders([event]) if url_key else ():
+            urls = undamaged_urls(holder)
+            held.update(zip((f"@{ref}" for ref in make_url_refs(urls, url_key)), urls, strict=True))
+
+    def fill(holder: Any) -> Any:
+        """Return a reminder or nudge with its URLs filled in."""
+        urls = given(holder)
+        return {**holder, "urls": [held.get(url, url) for url in urls]} if urls else holder
+
+    content = fill(content)
+    if isinstance(content.get("nudges"), list):
+        content = {**content, "nudges": [fill(nudge) for nudge in content["nudges"]]}
+
+    return content
+
+
+def are_url_names_current(events: list[dict]) -> bool:
+    """Return whether everything saved to name the reminders' URLs is there and up to date."""
+    return all(
+        are_url_views_current(holder) and (usable_url_key(event) or not undamaged_urls(holder))
+        for event in events
+        for holder in list_url_holders([event])
+    )
+
+
+def refresh_url_views(reminder_file: str, events: list[dict]) -> list[dict]:
     """Save current ``url_views`` on reminders whose saved ones are missing or old.
 
+    - A reminder with URLs and no usable ``url_key`` is given one too.
     - Only needed once after an Apprise upgrade, so later reads stay quick.
     - Returns the reminders to use; ``events`` itself when nothing was old.
     """
-    if all(_url_views_current(event) for event in events):
+    if are_url_names_current(events):
         return events
 
     try:
         # Read again under the lock, so a save made meanwhile is not undone.
-        with _reminder_lock():
+        with hold_reminder_lock():
             current = ConfigCache.read_reminders(reminder_file)
             if current is None:
                 # Unreadable now; the views are worked out for this read instead.
                 return events
 
-            for event in current:
-                if not _url_views_current(event):
-                    event["url_views"] = _url_views(event["urls"])
+            unnamed = [event for event in current if not usable_url_key(event)]
+            for event in unnamed:
+                event["url_key"] = uuid4().hex
+
+            for holder in list_url_holders(current):
+                if not are_url_views_current(holder):
+                    holder["url_views"] = build_url_views(undamaged_urls(holder))
 
             # Not saving only means the views are worked out on each read again.
-            ConfigCache.write_reminders(reminder_file, current)
+            if not ConfigCache.write_reminders(reminder_file, current):
+                # Names made with a key that was not saved would never work.
+                for event in unnamed:
+                    event.pop("url_key")
 
     except ReminderLockError:
         # A store that can't be written is still read, working the views out
@@ -5469,7 +5638,7 @@ def _refresh_url_views(reminder_file: str, events: list[dict]) -> list[dict]:
     return current
 
 
-def _expand_kept_urls(entries: list[str], known: list[tuple[str, str, str]]) -> tuple[list[str], list[str]]:
+def expand_kept_urls(entries: list[str], known: list[tuple[str, str, str]]) -> tuple[list[str], list[str]]:
     """Replace each entry that names a known URL with that URL.
 
     - ``known``: each URL that may be named, with its ID and hidden form.
@@ -5500,7 +5669,7 @@ def _expand_kept_urls(entries: list[str], known: list[tuple[str, str, str]]) -> 
         if found is None:
             # An ID that matches nothing; anything else is a new URL.
             if entry.startswith("@"):
-                raise _invalid_reminder_field("urls")
+                raise invalid_reminder_field_error("urls")
 
             found = [entry]
 
@@ -5515,66 +5684,28 @@ def _expand_kept_urls(entries: list[str], known: list[tuple[str, str, str]]) -> 
     return expanded, named
 
 
-def _clean_reminder(
-    content: dict,
-    attached: bool = False,
-    kept_urls: list[str] | None = None,
-    known_urls: list[tuple[str, str]] | None = None,
-    urls_refused: str | None = None,
-    now: datetime | None = None,
-    zone: str | None = None,
-) -> dict:
-    """Check the reminder fields a caller sent and return them ready to store.
+def clean_reminder_type(content: dict) -> str:
+    """Return the message type (info, success, warning or failure), info by default."""
+    notify_type = content.get("type") or apprise.NotifyType.INFO.value
+    if not isinstance(notify_type, str) or notify_type not in apprise.NOTIFY_TYPES:
+        raise invalid_reminder_field_error("type")
 
-    - ``attached``: attachments were sent, so the body may be empty.
-    - ``kept_urls``: the Apprise URLs the reminder holds now, if any.
-    - ``known_urls``: URLs ``urls`` may name by ``@<id>``, each with its ID;
-      see ``_clean_reminder_urls()``.
-    - ``urls_refused``: why new URLs are refused; see ``_reminder_urls_refusal()``.
-    - ``attach`` is checked separately by ``_reminder_attachments()``.
-    - ``now``: given for a new reminder; see ``_clean_reminder_time()``.
-    - ``zone``: the timezone used when ``when`` names none; see ``_clean_reminder_time()``.
-    - A field set to null is the same as one left out, so it takes its default.
-    """
-    # With its own URLs, a tag given as null or empty also sends to the
-    # configuration's untagged URLs, the way /notify/{KEY} does without a tag.
-    untagged = "tag" in content
-    content = {field: value for field, value in content.items() if value is not None}
-    # The title and body are text, and a body is needed unless files are attached.
+    return notify_type
+
+
+def check_reminder_message(content: dict) -> None:
+    """Refuse a title or body that is not text, or is too long."""
     for field in ("title", "body"):
         if not isinstance(content.get(field, ""), str):
             raise ReminderFieldError(_("The {} field must be a string").format(field), field)
 
-        _check_reminder_length(field, content.get(field, ""))
+        check_reminder_length(field, content.get(field, ""))
+        check_text_can_be_saved(field, content.get(field, ""))
 
-    # A reminder must say something, unless it only sends files.
-    if not content.get("body", "").strip() and not attached:
-        raise ReminderFieldError(_("Payload lacks minimum requirements"), "body")
 
-    name = content.get("name")
-    if name is None or (isinstance(name, str) and not name.strip()):
-        # Like the form, a reminder without a name is named after its title or
-        # the first line of its message.
-        text = content.get("title", "").strip() or content.get("body", "").strip()
-        name = text.splitlines()[0][:REMINDER_NAME_MAX] if text else str(_("Reminder"))
-
-    if not isinstance(name, str) or len(name.strip()) > REMINDER_NAME_MAX:
-        raise _invalid_reminder_field("name")
-
-    # The message type (info, success, warning or failure), info by default.
-    notify_type = content.get("type") or apprise.NotifyType.INFO.value
-    if not isinstance(notify_type, str) or notify_type not in apprise.NOTIFY_TYPES:
-        raise _invalid_reminder_field("type")
-
-    # The body's input format (text, markdown or html); blank means none.
-    body_format = content.get("format", settings.APPRISE_DEFAULT_FORMAT)
-    if isinstance(body_format, str):
-        body_format = body_format.strip() or None
-
-    if body_format is not None and (not isinstance(body_format, str) or body_format not in apprise.NOTIFY_FORMATS):
-        raise ReminderFieldError(_("An invalid body input format was specified"), "format")
-
-    tag = content.get("tag") or None
+def clean_reminder_tag(tag: Any) -> str | None:
+    """Return a tag as the text a reminder saves, or ``None`` when it names none."""
+    tag = tag or None
     if isinstance(tag, list):
         # A list means any of its entries, the same as commas. An entry that is
         # itself a list needs all of its tags, the same as /notify.
@@ -5589,13 +5720,174 @@ def _clean_reminder(
         tag = ", ".join(" ".join(group) for group in groups) or None
 
     if tag is not None:
-        _check_reminder_length("tag", tag)
+        check_reminder_length("tag", tag)
         try:
             # The scheduler turns the saved text into Apprise's tag form.
             tag = tag.strip() if parse_tag_expression(tag) else None
 
         except ValueError:
             raise ReminderFieldError(_("Unsupported characters found in tag definition"), "tag") from None
+
+    return tag
+
+
+def clean_nudge(
+    entry: Any,
+    stored: dict[int, dict],
+    kept_urls: list[str],
+    known_urls: list[tuple[str, str, str]],
+    urls_refused: str | None,
+) -> dict:
+    """Check one nudge and return it ready to store.
+
+    - ``stored``: the nudges the reminder has now, by offset.
+    - Only ``offset`` is needed. A title, body, tag or URLs left out come from
+      the reminder when it is sent, so they are not stored.
+    - The type is always the nudge's own, info by default.
+    """
+    if not isinstance(entry, dict):
+        raise invalid_reminder_field_error("nudges")
+
+    # Seconds from each of the reminder's times: negative before, positive after.
+    offset = entry.get("offset")
+    if not offset or not is_drift(offset):
+        raise invalid_reminder_field_error("offset")
+
+    # Like a reminder's own, a tag may be called ``tags`` too.
+    if "tag" not in entry and "tags" in entry:
+        entry = {**entry, "tag": entry["tags"]}
+
+    # A tag sent as null beside URLs still counts, so note it first.
+    untagged = "tag" in entry
+    entry = {field: value for field, value in entry.items() if value is not None}
+    check_reminder_message(entry)
+    cleaned = {
+        "offset": offset,
+        "type": clean_reminder_type(entry),
+        "last": None,
+        # Tells it from a later one with the same offset, so the result of a
+        # send still going when it is removed is never saved on that one.
+        "revision": uuid4().hex,
+        **{field: entry[field] for field in ("title", "body") if entry.get(field, "").strip()},
+    }
+
+    urls = clean_reminder_urls(entry.get("urls", []), kept_urls, known_urls, urls_refused, stored.get(offset))
+    if urls:
+        cleaned["urls"] = urls
+        cleaned["url_views"] = build_url_views(urls)
+
+    tag = clean_reminder_tag(entry.get("tag"))
+    if tag:
+        cleaned["tag"] = tag
+
+    elif untagged and (urls or "tag" in entry):
+        # Saved as an empty tag: the configuration's untagged services, as
+        # well as any URLs given here.
+        cleaned["tag"] = ""
+
+    return cleaned
+
+
+def clean_nudges(
+    nudges: Any,
+    urls: list[str] | None,
+    known_urls: list[tuple[str, str, str]],
+    urls_refused: str | None,
+    stored: dict | None,
+) -> list[dict]:
+    """Check a reminder's nudges and return them ready to store, earliest first.
+
+    - ``urls``: the reminder's own URLs; its nudges' count toward the same limit.
+    - ``stored``: the reminder as saved now, or ``None`` for a new one.
+    """
+    if nudges is None:
+        nudges = []
+
+    if not isinstance(nudges, list):
+        raise invalid_reminder_field_error("nudges")
+
+    if len(nudges) > REMINDER_NUDGES_MAX:
+        raise ReminderFieldError(_("A reminder can hold at most {} nudges").format(REMINDER_NUDGES_MAX), "nudges")
+
+    # Every URL the reminder and its nudges hold now.
+    kept = [url for holder in list_url_holders([stored] if stored else []) for url in undamaged_urls(holder)]
+    have = {nudge["offset"]: nudge for nudge in nudges_of(stored or {})}
+    try:
+        cleaned = [clean_nudge(entry, have, kept, known_urls, urls_refused) for entry in nudges]
+
+    except ReminderFieldError as e:
+        # The message says what is wrong; the field is the reminder's.
+        raise ReminderFieldError(e.message, "nudges") from None
+
+    # No two at the same time.
+    if len({nudge["offset"] for nudge in cleaned}) < len(cleaned):
+        raise invalid_reminder_field_error("nudges")
+
+    # A URL used more than once counts once. Only keeping or dropping those it
+    # already has is always allowed, whichever of them holds each one.
+    held = {*(urls or []), *(url for nudge in cleaned for url in nudge.get("urls") or [])}
+    limit = settings.APPRISE_REMINDER_URLS_MAX
+    if len(held) > limit and not held <= set(kept):
+        raise ReminderFieldError(_("A reminder can hold at most {} URLs").format(limit), "nudges")
+
+    return sorted(cleaned, key=operator.itemgetter("offset"))
+
+
+def clean_reminder(
+    content: dict,
+    attached: bool = False,
+    stored: dict | None = None,
+    known_urls: list[tuple[str, str, str]] | None = None,
+    urls_refused: str | None = None,
+    now: datetime | None = None,
+    zone: str | None = None,
+) -> dict:
+    """Check the reminder fields a caller sent and return them ready to store.
+
+    - ``attached``: attachments were sent, so the body may be empty.
+    - ``stored``: the reminder as saved now, or ``None`` for a new one.
+    - ``known_urls``: URLs ``urls`` may name by ``@<id>``, each with its ID;
+      see ``clean_reminder_urls()``.
+    - ``urls_refused``: why new URLs are refused; see ``explain_reminder_urls_refusal()``.
+    - ``attach`` is checked separately by ``prepare_reminder_attachments()``.
+    - ``now``: given for a new reminder; see ``clean_reminder_time()``.
+    - ``zone``: the timezone used when ``when`` names none; see ``clean_reminder_time()``.
+    - A field set to null is the same as one left out, so it takes its default.
+    """
+    # With its own URLs, a tag given as null or empty also sends to the
+    # configuration's untagged URLs, the way /notify/{KEY} does without a tag.
+    untagged = "tag" in content
+    content = {field: value for field, value in content.items() if value is not None}
+    # The title and body are text, and a body is needed unless files are attached.
+    check_reminder_message(content)
+
+    # A reminder must say something, unless it only sends files.
+    if not content.get("body", "").strip() and not attached:
+        raise ReminderFieldError(_("Payload lacks minimum requirements"), "body")
+
+    name = content.get("name")
+    if name is None or (isinstance(name, str) and not name.strip()):
+        # Like the form, a reminder without a name is named after its title or
+        # the first line of its message.
+        text = content.get("title", "").strip() or content.get("body", "").strip()
+        name = text.splitlines()[0][:REMINDER_NAME_MAX] if text else str(_("Reminder"))
+
+    if not isinstance(name, str) or len(name.strip()) > REMINDER_NAME_MAX:
+        raise invalid_reminder_field_error("name")
+
+    check_text_can_be_saved("name", name)
+
+    notify_type = clean_reminder_type(content)
+
+    # The body's input format (text, markdown or html); blank means none.
+    body_format = content.get("format", settings.APPRISE_DEFAULT_FORMAT)
+    if isinstance(body_format, str):
+        body_format = body_format.strip() or None
+
+    if body_format is not None and (not isinstance(body_format, str) or body_format not in apprise.NOTIFY_FORMATS):
+        raise ReminderFieldError(_("An invalid body input format was specified"), "format")
+
+    tag = clean_reminder_tag(content.get("tag"))
 
     # No more template values than /notify reads from a form.
     entries = content.get("template")
@@ -5610,10 +5902,24 @@ def _clean_reminder(
     except TemplateValueError:
         raise ReminderFieldError(_("The template field must be an object of name/value pairs"), "template") from None
 
+    check_text_can_be_saved("template", *(template or {}).values())
+
     # A paused reminder is kept but not sent.
     enabled = content.get("enabled", True)
     if not isinstance(enabled, bool):
-        raise _invalid_reminder_field("enabled")
+        raise invalid_reminder_field_error("enabled")
+
+    # What its nudges are written in; blank is the same as left out.
+    language = content.get("language", "")
+    if not isinstance(language, str) or language.strip():
+        language = supported_language(language)
+        if language is None:
+            raise invalid_reminder_field_error("language")
+
+    # Its own URLs, and any the nudges may name.
+    kept_urls = undamaged_urls(stored or {})
+    known_urls = known_urls or []
+    urls = clean_reminder_urls(content.get("urls", []), kept_urls, known_urls, urls_refused, stored)
 
     # Everything the reminder will store, checked.
     cleaned = {
@@ -5625,12 +5931,17 @@ def _clean_reminder(
         "format": body_format,
         "tag": tag,
         "template": template,
-        "urls": _clean_reminder_urls(content.get("urls", []), kept_urls, known_urls, urls_refused),
-        **_clean_reminder_time(content, now, zone),
+        "urls": urls,
+        "nudges": clean_nudges(content.get("nudges"), urls, known_urls, urls_refused, stored),
+        **clean_reminder_time(content, now, zone),
     }
     # Its URLs by ID and with their secrets hidden, saved so reads stay quick.
     if cleaned["urls"]:
-        cleaned["url_views"] = _url_views(cleaned["urls"])
+        cleaned["url_views"] = build_url_views(cleaned["urls"])
+
+    # Left out when none was sent, so the caller's or the saved one is used.
+    if language.strip():
+        cleaned["language"] = language
 
     if cleaned["urls"] and untagged and not cleaned["tag"]:
         # Saved as an empty tag, unlike a reminder sending to its URLs alone.
@@ -5639,7 +5950,7 @@ def _clean_reminder(
     return cleaned
 
 
-def _stored_fields(stored: dict) -> dict:
+def get_editable_fields(stored: dict) -> dict:
     """Return the fields a caller may set from a saved reminder, for a PATCH to change.
 
     - A field saved as null was never set, so it is left out rather than read
@@ -5659,7 +5970,7 @@ def _stored_fields(stored: dict) -> dict:
     return fields
 
 
-def _reminder_occurrences(event: dict, start: int, end: int, paused: bool = False) -> list[int]:
+def list_reminder_occurrences(event: dict, start: int, end: int, paused: bool = False) -> list[int]:
     """Return when a reminder is due between ``start`` and ``end``, from now on.
 
     - ``paused``: also list the times a paused reminder would be due.
@@ -5680,45 +5991,58 @@ def _reminder_occurrences(event: dict, start: int, end: int, paused: bool = Fals
     return [due for due in times if start <= due < end]
 
 
-def _never_sent(event: dict, after: datetime) -> ReminderFieldError:
-    """Return why a reminder has no time to send, naming the end date when it is the cause."""
+def explain_nothing_to_send(event: dict, after: datetime) -> dict:
+    """Return why a reminder has nothing left to send, for its answer.
+
+    - ``warning``: the reason, in words.
+    - ``field``: the field that is the cause.
+    """
+    if is_one_off(event["when"]) and next_run({**event, "runs": 0}, after) is not None:
+        return {"warning": _("This time has already passed, so the reminder will not be sent."), "field": "when"}
+
+    if until_passed(event, after):
+        return {"warning": _("The end date has already passed, so this reminder will not be sent."), "field": "until"}
+
     # Would it be sent without the end date? Then the end date is the problem.
     if event.get("until") is not None:
         try:
             if next_run({**event, "until": None}, after) is not None:
-                return ReminderFieldError(_("Nothing would be sent before the end date"), "until")
+                return {"warning": _("Nothing would be sent before the end date"), "field": "until"}
 
         except SCHEDULE_ERRORS:
             pass
 
-    return ReminderFieldError(_("This reminder would never be sent"), "when")
+    return {"warning": _("This reminder would never be sent"), "field": "when"}
 
 
-def _plan_reminder(event: dict, now: int) -> int | None:
-    """Return when a reminder is next due, refusing one that can never be sent.
+def refuse_unknown_holiday(event: dict, after: datetime) -> None:
+    """Refuse a holiday that falls on no date, such as a misspelled name.
 
-    - Returns ``None`` for one whose time has already passed: a one-off set in
-      the past, or a repeating one past its end date. It is saved but never
-      sent, and the form warns about it.
+    - Its end date, its count and the times it skips are set aside, so none of
+      them hides a holiday that does not exist.
+    """
+    endless = {**event, "until": None, "count": None, "skip": []}
+    if "holiday" in event["when"] and next_run(endless, after) is None:
+        raise ReminderFieldError(_("This reminder would never be sent"), "when")
+
+
+def plan_reminder(event: dict, now: int) -> int | None:
+    """Return when a reminder is next due, refusing a schedule that cannot be read.
+
+    - Returns ``None`` for one with nothing to send, such as a one-off set in
+      the past or a repeating one past its end date. It is saved all the
+      same, and the answer says why; see ``explain_nothing_to_send()``.
     """
     try:
         due = next_run(event, datetime.fromtimestamp(now, UTC))
+        if due is None:
+            refuse_unknown_holiday(event, datetime.fromtimestamp(now, UTC))
 
     except SCHEDULE_ERRORS:
-        raise _invalid_reminder_field("when") from None
+        raise invalid_reminder_field_error("when") from None
 
-    # No time left at all; fine only when its end date has gone by.
-    if due is None:
-        if until_passed(event, datetime.fromtimestamp(now, UTC)):
-            return None
-
-        raise _never_sent(event, datetime.fromtimestamp(now, UTC))
-
-    # A one-off set in the past.
-    if due < now:
-        return None
-
-    return due
+    # No time left at all, or a one-off set in the past.
+    return None if due is None or due < now else due
 
 
 def reminder_gap_limit(request) -> int:
@@ -5734,7 +6058,15 @@ def reminder_gap_limit(request) -> int:
     return settings.APPRISE_REMINDER_USER_MIN_INTERVAL
 
 
-def _check_reminder_gap(request, event: dict, now: int, stored: dict | None = None) -> None:
+def nudge_gap_limit(request) -> int:
+    """Return the fewest seconds the caller must leave between a reminder and its nudges.
+
+    - The same limit as repeating a reminder, but never under NUDGE_GAP_MIN.
+    """
+    return max(NUDGE_GAP_MIN, reminder_gap_limit(request))
+
+
+def check_reminder_gap(request, event: dict, now: int, stored: dict | None = None) -> None:
     """Refuse a reminder that repeats more often than the caller may set.
 
     - ``stored``: the reminder being changed. Its own times may repeat more
@@ -5753,7 +6085,7 @@ def _check_reminder_gap(request, event: dict, now: int, stored: dict | None = No
         gap = shortest_gap(event, after)
 
     except SCHEDULE_ERRORS:
-        raise _invalid_reminder_field("when") from None
+        raise invalid_reminder_field_error("when") from None
 
     if gap is None or gap >= limit:
         return
@@ -5770,25 +6102,81 @@ def _check_reminder_gap(request, event: dict, now: int, stored: dict | None = No
         raise ReminderFieldError(_("A reminder cannot repeat more often than every {} seconds").format(limit), "when")
 
 
-def _reminder_gate(request, key):
+def check_nudges_fit(request, event: dict, now: int, stored: dict | None = None) -> None:
+    """Refuse nudges that do not fit between the times a reminder is sent.
+
+    - Each must be closer to its reminder than the next time it repeats.
+    - Every send, nudge or not, must be at least ``nudge_gap_limit()`` apart.
+    - ``stored``: the reminder being changed, or the series a one-off stands
+      in for. Nudges it already has are kept as they are.
+    - Raises ``ReminderFieldError``.
+    """
+    offsets = {nudge["offset"] for nudge in event["nudges"]}
+    if not offsets:
+        return
+
+    once = is_one_off(event["when"])
+    if (
+        stored is not None
+        and offsets <= {nudge["offset"] for nudge in nudges_of(stored)}
+        and (once or event["when"] == stored.get("when"))
+    ):
+        return
+
+    try:
+        gaps = set() if once else send_gaps(event, datetime.fromtimestamp(now, UTC))
+
+    except SCHEDULE_ERRORS:
+        raise invalid_reminder_field_error("when") from None
+
+    # Where each send falls around one of the reminder's times, at 0.
+    sends = [0, *offsets]
+    least = nudge_gap_limit(request)
+    if gaps:
+        if min(gaps) < least:
+            raise ReminderFieldError(
+                _("A reminder that repeats more often than every {} seconds cannot have nudges").format(least),
+                "nudges",
+            )
+
+        if any(abs(offset) >= min(gaps) for offset in offsets):
+            raise ReminderFieldError(
+                _("A nudge must be closer to its reminder than the next time it repeats"), "nudges"
+            )
+
+    # Around that time and the one after it, for each length of time between
+    # the two. One sent once has only the first.
+    if any(
+        later - earlier < least
+        for gap in gaps or {None}
+        for earlier, later in itertools.pairwise(
+            sorted(sends if gap is None else [*sends, *(send + gap for send in sends)])
+        )
+    ):
+        raise ReminderFieldError(
+            _("A reminder and its nudges must be at least {} seconds apart").format(least), "nudges"
+        )
+
+
+def check_reminder_access(request, key):
     """Find the Config ID a reminder request is for and check its access.
 
     - ``key``: from the URL; ``@`` or ``None`` reads it from the
       X-Apprise-Config-ID header, and ``@`` falls back to the browser login.
     - Every reminder request needs what /status reports as
-      ``reminders_enabled``; see ``_reminder_refusal()``.
+      ``reminders_enabled``; see ``explain_reminder_refusal()``.
     - Returns ``(key, None)``, or ``(None, response)`` to send back instead.
     """
     if not reminders_enabled():
         # Without reminders the API looks the same as before they existed.
         raise Http404()
 
-    resolved, refused = _key_gate(request, key)
+    resolved, refused = check_key_access(request, key)
     if refused is not None:
         return None, refused
 
     # Then they must also be allowed to use its reminders.
-    refusal = _reminder_refusal(request, resolved)
+    refusal = explain_reminder_refusal(request, resolved)
     if refusal is not None:
         return None, error_response(request, refusal, ResponseCode.no_access)
 
@@ -5802,7 +6190,7 @@ REMINDER_ADMIN_ONLY = _("Only an administrator may manage reminders for this con
 REMINDER_DISABLED = _("Reminders are turned off while this configuration is disabled")
 
 
-def _reminder_refusal(request, key: str) -> str | None:
+def explain_reminder_refusal(request, key: str) -> str | None:
     """Return why a caller already let in to a Config ID cannot use its reminders.
 
     - Nobody may while the configuration is disabled, not even the
@@ -5824,7 +6212,7 @@ def _reminder_refusal(request, key: str) -> str | None:
     return None
 
 
-def _reminder_user_gone(request, key: str) -> HttpResponse | None:
+def reminder_user_gone_error(request, key: str) -> HttpResponse | None:
     """Return the error to send when a configuration user lost reminders meanwhile.
 
     - Read fresh, with the reminder lock held, so a login removed (or its
@@ -5866,7 +6254,7 @@ def reminders_allowed(request, key: str | None) -> bool:
 
     - Reminders must be turned on for the server.
     - With a Config ID the caller was let in to, the same rules apply as for
-      every reminder route; see ``_reminder_refusal()``.
+      every reminder route; see ``explain_reminder_refusal()``.
     - Without one, only the administrator may (or anyone, without logins).
     """
     if not reminders_enabled():
@@ -5876,10 +6264,10 @@ def reminders_allowed(request, key: str | None) -> bool:
     if key is None:
         return not settings.APPRISE_AUTH_REQUIRED or getattr(request, "globally_authenticated", False)
 
-    return _reminder_refusal(request, key) is None
+    return explain_reminder_refusal(request, key) is None
 
 
-def _reminder_urls_refusal() -> str | None:
+def explain_reminder_urls_refusal() -> str | None:
     """Return why a reminder may not be given new Apprise URLs, or ``None``.
 
     - The server must save URLs with reminders (APPRISE_REMINDER_URLS_MAX).
@@ -5895,17 +6283,17 @@ def _reminder_urls_refusal() -> str | None:
     return None
 
 
-def _reminder_urls_max() -> int:
+def get_reminder_urls_max() -> int:
     """Return the most URLs a reminder may be given, as /status reports it.
 
     - 0 whenever new URLs are refused, so a client never offers a field the
       server would turn down.
     """
-    return 0 if _reminder_urls_refusal() is not None else settings.APPRISE_REMINDER_URLS_MAX
+    return 0 if explain_reminder_urls_refusal() is not None else settings.APPRISE_REMINDER_URLS_MAX
 
 
 # Reminder fields a form or query string sends as text, taken as they are.
-REMINDER_FLAT_TEXT = ("id", "name", "title", "body", "type", "format", "tag", "tags", "start", "until")
+REMINDER_FLAT_TEXT = ("id", "name", "title", "body", "type", "format", "tag", "tags", "start", "until", "language")
 
 # Fields a form may send more than once: Apprise URLs and attachment web addresses.
 REMINDER_FLAT_LISTS = ("urls", "attach", "attachment", "attachments")
@@ -5918,25 +6306,25 @@ REMINDER_FLAT_BOOLS = {
 }
 
 
-def _flat_bool(data: dict, name: str) -> bool:
+def parse_flat_bool(data: dict, name: str) -> bool:
     """Return a yes or no sent as text, or refuse the field for anything else."""
     try:
         return REMINDER_FLAT_BOOLS[data[name].strip().lower()]
 
     except KeyError:
-        raise _invalid_reminder_field(name) from None
+        raise invalid_reminder_field_error(name) from None
 
 
-def _flat_number(data: dict, name: str) -> int:
+def parse_flat_number(data: dict, name: str) -> int:
     """Return a whole number sent as text, or refuse the field for anything else."""
     try:
         return int(data[name])
 
     except ValueError:
-        raise _invalid_reminder_field(name) from None
+        raise invalid_reminder_field_error(name) from None
 
 
-def _flat_reminder(form) -> dict:
+def read_flat_reminder(form) -> dict:
     """Read a reminder sent as flat fields, from a form or a query string.
 
     - ``at``, ``cron`` or ``holiday`` (with ``country`` and ``region``), plus
@@ -5958,7 +6346,7 @@ def _flat_reminder(form) -> dict:
 
     when = {name: data[name] for name in ("tz", "at", "cron") if name in data}
     # ``isc`` marks a 5-field crontab entry rather than dateblock's 6 fields.
-    if "isc" in data and _flat_bool(data, "isc"):
+    if "isc" in data and parse_flat_bool(data, "isc"):
         when["isc"] = True
 
     # An ``every`` rule: its unit and interval, and any months and weekdays.
@@ -5972,11 +6360,11 @@ def _flat_reminder(form) -> dict:
             }
 
         except ValueError:
-            raise _invalid_reminder_field("when") from None
+            raise invalid_reminder_field_error("when") from None
 
     # Seconds added to every time; a negative drift sends early.
     if "drift" in data:
-        when["drift"] = _flat_number(data, "drift")
+        when["drift"] = parse_flat_number(data, "drift")
 
     # A public holiday by name, in a country and an optional region.
     if "holiday" in data:
@@ -5990,11 +6378,11 @@ def _flat_reminder(form) -> dict:
 
     # ``count``: stop after this many sends.
     if "count" in data:
-        content["count"] = _flat_number(data, "count")
+        content["count"] = parse_flat_number(data, "count")
 
     # A paused reminder is kept but not sent.
     if "enabled" in data:
-        content["enabled"] = _flat_bool(data, "enabled")
+        content["enabled"] = parse_flat_bool(data, "enabled")
 
     try:
         # Read from the form itself, so a value sent twice is refused.
@@ -6009,7 +6397,7 @@ def _flat_reminder(form) -> dict:
     return content
 
 
-def _reminder_notify_fields(request, content: dict) -> HttpResponse | None:
+def read_reminder_notify_fields(request, content: dict) -> HttpResponse | None:
     """Read a reminder's message fields the same way /notify reads them.
 
     - ``tags`` is the same as ``tag``, and ``attachment`` or ``attachments``
@@ -6033,11 +6421,11 @@ def _reminder_notify_fields(request, content: dict) -> HttpResponse | None:
             content["attach"] = attachments
 
     # Headers fill in what the payload left out, then the URL query does.
-    invalid = _apply_notify_headers(request, content)
+    invalid = apply_notify_headers(request, content)
     if invalid is not None:
         return invalid
 
-    _apply_notify_query_overrides(request, content)
+    apply_notify_query_overrides(request, content)
     if not content.get("tag"):
         tag = request.GET.get("tag") or request.GET.get("tags")
         if tag:
@@ -6046,7 +6434,7 @@ def _reminder_notify_fields(request, content: dict) -> HttpResponse | None:
     return None
 
 
-def _reminder_payload(request, key, plain: bool = True):
+def read_reminder_payload(request, key, plain: bool = True):
     """Read a reminder, or return the response explaining why it cannot be read.
 
     - JSON bodies hold the reminder itself.
@@ -6054,10 +6442,10 @@ def _reminder_payload(request, key, plain: bool = True):
       the uploaded files.
     - ``plain``: without that field, a form (``multipart/form-data`` or
       ``application/x-www-form-urlencoded``) sends the reminder as plain
-      fields; see ``_flat_reminder()``. Turned off, only JSON is read.
+      fields; see ``read_flat_reminder()``. Turned off, only JSON is read.
     - The origin checks stop cross-site forms here.
     - Message fields are then read the same way as /notify; see
-      ``_reminder_notify_fields()``.
+      ``read_reminder_notify_fields()``.
     - Returns ``(content, files, None)``, or ``(None, None, response)``.
     """
     forms = ("multipart/form-data", "application/x-www-form-urlencoded") if plain else ("multipart/form-data",)
@@ -6076,7 +6464,9 @@ def _reminder_payload(request, key, plain: bool = True):
 
             # The reminder itself is JSON text in the "reminder" field, or
             # else the form's own fields.
-            content = _flat_reminder(form) if plain and "reminder" not in form else json.loads(form.get("reminder", ""))
+            content = (
+                read_flat_reminder(form) if plain and "reminder" not in form else json.loads(form.get("reminder", ""))
+            )
 
         except RequestDataTooBig:
             return (
@@ -6108,19 +6498,19 @@ def _reminder_payload(request, key, plain: bool = True):
                 error_response(request, _("The JSON payload must be an object"), ResponseCode.bad_request),
             )
 
-        invalid = _reminder_notify_fields(request, content)
+        invalid = read_reminder_notify_fields(request, content)
         return (None, None, invalid) if invalid is not None else (content, files, None)
 
     # Anything else must be JSON. A JSON body never has uploaded files, so an
     # empty set is returned.
-    content, invalid = _json_object_body(request, "REMINDER", key)
+    content, invalid = read_json_object_body(request, "REMINDER", key)
     if invalid is None:
-        invalid = _reminder_notify_fields(request, content)
+        invalid = read_reminder_notify_fields(request, content)
 
     return (None, None, invalid) if invalid is not None else (content, MultiValueDict(), None)
 
 
-def _reminder_attachments(request, content, kept, files):
+def prepare_reminder_attachments(request, content, kept, files):
     """Prepare the attachments a reminder will save.
 
     - ``{"file": ...}`` entries keep a file from ``kept``, the attachments the
@@ -6128,7 +6518,7 @@ def _reminder_attachments(request, content, kept, files):
       being checked again, the same as its own URLs.
     - ``files``: the files uploaded with the request.
     - Other entries and uploaded files are checked the same way as /notify.
-      New files are only hashed here; ``_store_reminder_uploads()`` copies
+      New files are only hashed here; ``store_reminder_uploads()`` copies
       them into the reminder file store once the save is allowed.
     - Returns ``(attachments, uploads, None)``, or ``(None, None, response)``
       to send back. ``uploads`` holds the new files still to be stored, each
@@ -6148,14 +6538,14 @@ def _reminder_attachments(request, content, kept, files):
     # - ``uploads``: how many files came with the request.
     have = {entry["file"]: entry for entry in kept if isinstance(entry.get("file"), str)}
     addresses = [entry for entry in kept if isinstance(entry.get("url"), str)]
-    held = {_private_attachment(entry)["url"]: entry["url"] for entry in addresses}
+    held = {hide_attachment_secrets(entry)["url"]: entry["url"] for entry in addresses}
     # An address as saved always means itself.
     held.update({entry["url"]: entry["url"] for entry in addresses})
     uploads = sum(len(items) for _, items in files.lists())
 
     # Too many attachments in total (0 means no limit).
     if 0 < settings.APPRISE_MAX_ATTACHMENTS < len(entries) + uploads:
-        return None, None, _bad_attachment(request)
+        return None, None, bad_attachment_error(request)
 
     prepared = []
     try:
@@ -6201,7 +6591,7 @@ def _reminder_attachments(request, content, kept, files):
 
     except AppriseAPIError as e:
         logger.warning("REMINDER - %s - Bad attachment: %s", request.META["REMOTE_ADDR"], e)
-        return None, None, _bad_attachment(request)
+        return None, None, bad_attachment_error(request)
 
     # Web addresses and kept files are saved as they are. New files are only
     # hashed for now, which gives the name and size they will be stored under.
@@ -6215,15 +6605,24 @@ def _reminder_attachments(request, content, kept, files):
         # Its SHA-256 (the name it is stored under) and its size.
         digest = ConfigCache.reminder_file_digest(item.path)
         if digest is None:
-            return None, None, _reminders_unsaved(request)
+            return None, None, reminders_unsaved_error(request)
 
         saved.append({"file": digest[0], "filename": item.filename, "size": digest[1]})
         uploads.append({"file": digest[0], "size": digest[1], "item": item})
 
+    try:
+        # Filenames and addresses, which are saved with the reminder.
+        check_text_can_be_saved(
+            "attach", *(text for entry in saved for text in entry.values() if isinstance(text, str))
+        )
+
+    except ReminderFieldError:
+        return None, None, bad_attachment_error(request)
+
     return saved, uploads, None
 
 
-def _store_reminder_uploads(request, uploads: list, missing_only: bool = False) -> HttpResponse | None:
+def store_reminder_uploads(request, uploads: list, missing_only: bool = False) -> HttpResponse | None:
     """Copy new attachment files into the reminder file store.
 
     - Call it without the reminder lock, since large files take a while.
@@ -6240,15 +6639,15 @@ def _store_reminder_uploads(request, uploads: list, missing_only: bool = False) 
             if not missing_only:
                 # Files already stored for this request are of no use now.
                 # Under the lock, the caller does this itself.
-                with _reminder_lock():
-                    _drop_refused_uploads(uploads)
+                with hold_reminder_lock():
+                    drop_refused_uploads(uploads)
 
-            return _reminders_unsaved(request)
+            return reminders_unsaved_error(request)
 
     return None
 
 
-def _server_room(request, limits: dict, uploads: list, stored: bool = False) -> HttpResponse | None:
+def check_server_room(request, limits: dict, uploads: list, stored: bool = False) -> HttpResponse | None:
     """Return why new files do not fit APPRISE_REMINDER_STORE_MAX, or ``None``.
 
     - Only callers held to limits are checked, and only for files not stored yet.
@@ -6284,7 +6683,7 @@ def _server_room(request, limits: dict, uploads: list, stored: bool = False) -> 
     )
 
 
-def _drop_refused_uploads(uploads: list) -> None:
+def drop_refused_uploads(uploads: list) -> None:
     """Remove files this request stored once its save is refused, unless something uses them.
 
     Hold the reminder lock while calling.
@@ -6292,7 +6691,7 @@ def _drop_refused_uploads(uploads: list) -> None:
     ConfigCache.drop_unused_reminder_files(upload["file"] for upload in uploads)
 
 
-def _attachments_stored(attach: list) -> bool:
+def are_attachments_stored(attach: list) -> bool:
     """Return whether every stored file a reminder uses is still in the store.
 
     Prune removes unused files while holding the reminder lock, so check this
@@ -6301,23 +6700,23 @@ def _attachments_stored(attach: list) -> bool:
     return all(ConfigCache.reminder_file_stored(entry["file"]) for entry in attach if "file" in entry)
 
 
-def _bad_attachment(request) -> HttpResponse:
+def bad_attachment_error(request) -> HttpResponse:
     """Return the error for an attachment that cannot be used."""
     return error_response(request, _("Bad Attachment"), ResponseCode.bad_request, field="attach")
 
 
-def _stand_in_refusal(request, events: list, event: dict, content: dict, now: int) -> HttpResponse | None:
+def apply_stand_in(request, events: list, event: dict, content: dict, now: int) -> HttpResponse | None:
     """Mark the time a one-off stands in for as skipped on its repeating reminder.
 
     - Does nothing for a reminder that is not a stand-in.
-    - Changes ``events`` and ``event``; see ``_replace_occurrence()``.
+    - Changes ``events`` and ``event``; see ``replace_occurrence()``.
     - Returns ``None``, or the response to send back when it cannot stand in.
     """
     if "series" not in event:
         return None
 
     try:
-        _replace_occurrence(events, event, content.get("occurrence"), now)
+        replace_occurrence(events, event, content.get("occurrence"), now)
 
     except ReminderFieldError as e:
         return error_response(request, e.message, ResponseCode.bad_request, field=e.field)
@@ -6325,20 +6724,25 @@ def _stand_in_refusal(request, events: list, event: dict, content: dict, now: in
     return None
 
 
-def _reminder_too_large(request, event: dict) -> HttpResponse | None:
+def reminder_too_large_error(request, event: dict) -> HttpResponse | None:
     """Return the error for a reminder too large to save, or ``None``.
 
     - ``url_views`` are left out: they are worked out from the URLs, which
-      count, so what fits does not change with how they are written.
+      count, so what fits does not change with how they are written. So is
+      ``url_key``, which a reminder may be given later.
     """
-    counted = {name: value for name, value in event.items() if name != "url_views"}
-    if len(json.dumps(counted, ensure_ascii=False).encode()) <= REMINDER_SIZE_MAX:
+    counted = {name: value for name, value in event.items() if name not in ("url_views", "url_key")}
+    counted["nudges"] = [
+        {name: value for name, value in nudge.items() if name != "url_views"} for nudge in nudges_of(event)
+    ]
+    # Text damaged on disk may not be UTF-8; it is only measured here.
+    if len(json.dumps(counted, ensure_ascii=False).encode(errors="surrogatepass")) <= REMINDER_SIZE_MAX:
         return None
 
     return error_response(request, _("The reminder is too large to save"), ResponseCode.bad_request)
 
 
-def _reminder_room(request, limits: dict, events: list, event: dict, previous: list | None) -> HttpResponse | None:
+def check_reminder_room(request, limits: dict, events: list, event: dict, previous: list | None) -> HttpResponse | None:
     """Return why a reminder does not fit the caller's limits, or ``None``.
 
     - ``previous``: the attachments the reminder had before this change, or
@@ -6366,24 +6770,24 @@ def _reminder_room(request, limits: dict, events: list, event: dict, previous: l
         )
 
     # The files must also fit in the Config ID's attachment quota.
-    if not _attachments_fit(limits, events, event, previous or []):
-        return _no_attachment_room(request)
+    if not do_attachments_fit(limits, events, event, previous or []):
+        return no_attachment_room_error(request)
 
     return None
 
 
-def _attachment_sizes(events, skip=None):
+def measure_attachments(events, skip=None):
     """Return the size of each stored file the reminders use, by name."""
     return {
         entry["file"]: entry.get("size") or 0
         for event in events
         if event.get("id") != skip
-        for entry in event.get("attach") or []
+        for entry in undamaged_attachments(event)
         if isinstance(entry.get("file"), str)
     }
 
 
-def _attachments_fit(limits, events, event, previous):
+def do_attachments_fit(limits, events, event, previous):
     """Return whether a reminder's stored files fit the configuration's quota.
 
     - Only new files are checked, so a lowered quota never blocks other edits.
@@ -6394,7 +6798,7 @@ def _attachments_fit(limits, events, event, previous):
     # - ``known``: those plus the files this reminder had before the change.
     # - ``wanted``: the files this reminder will store.
     quota = limits.get("attach_size")
-    used = _attachment_sizes(events, skip=event["id"])
+    used = measure_attachments(events, skip=event["id"])
     known = {**used, **{entry["file"]: entry.get("size") or 0 for entry in previous if entry.get("file")}}
     wanted = {entry["file"]: entry["size"] for entry in event.get("attach") or [] if entry.get("file")}
 
@@ -6405,17 +6809,17 @@ def _attachments_fit(limits, events, event, previous):
     return sum({**used, **wanted}.values()) <= quota
 
 
-def _reminders_unreadable(request):
+def reminders_unreadable_error(request):
     """Return the error for a reminder file that could not be read."""
     return error_response(request, _("The reminders could not be read"), ResponseCode.internal_server_error)
 
 
-def _reminders_unsaved(request):
+def reminders_unsaved_error(request):
     """Return the error for a reminder file that could not be written."""
     return error_response(request, _("The reminders could not be saved"), ResponseCode.internal_server_error)
 
 
-def _reminder_missing(request):
+def reminder_missing_error(request):
     """Return the error for a reminder ID that does not exist."""
     return error_response(request, _("The reminder was not found"), ResponseCode.not_found)
 
@@ -6425,7 +6829,76 @@ def find_reminder(events, rid):
     return next((event for event in events if event.get("id") == rid), None)
 
 
-def _replace_occurrence(events: list, event: dict, occurrence: Any, now: int) -> None:
+def undamaged_attachments(event: dict) -> list[dict]:
+    """Return the attachments a reminder holds, leaving out any damaged on disk."""
+    attach = event.get("attach")
+    return [
+        entry
+        for entry in (attach if isinstance(attach, list) else ())
+        if isinstance(entry, dict) and isinstance(entry.get("file") or entry.get("url"), str)
+    ]
+
+
+def repair_reminder(event: dict, now: int) -> bool:
+    """Put right what the server keeps about a reminder, when damaged on disk.
+
+    - Nothing changes on a reminder that is not damaged. Returns whether it was.
+    - Its next time is worked out again, and its nudges' with it; anything
+      else is forgotten.
+    - What a caller sets (such as ``when``) is checked elsewhere, except for
+      ``skip`` and ``attach``, which only lose the entries that are damaged.
+    """
+    before = dict(event)
+    if event.get("attach"):
+        event["attach"] = undamaged_attachments(event)
+
+    skip = event.get("skip")
+    if skip is not None and not (isinstance(skip, list) and all(is_moment(due) for due in skip)):
+        event["skip"] = [due for due in skip if is_moment(due)] if isinstance(skip, list) else []
+
+    if event.get("runs") is not None and not isinstance(event["runs"], int):
+        event["runs"] = 0
+
+    if event.get("occurred") is not None and not is_moment(event["occurred"]):
+        event.pop("occurred")
+
+    moved = event.get("next") is not None and not is_moment(event["next"])
+    if moved:
+        try:
+            due = next_run(event, datetime.fromtimestamp(now, UTC))
+            event["next"] = due if due is not None and due >= now else None
+
+        except DAMAGED_ERRORS:
+            event["next"] = None
+
+    def _kept(nudge: dict) -> bool:
+        """Return whether a nudge's next time can be trusted."""
+        due = nudge.get("next")
+        if moved:
+            # The reminder may have moved on, so only one that follows a time
+            # already sent still belongs to anything.
+            return is_moment(due) and event.get("occurred") is not None and due == event["occurred"] + nudge["offset"]
+
+        return due is None or is_moment(due)
+
+    nudges = nudges_of(event)
+    if not all(_kept(nudge) for nudge in nudges):
+        # One without a next time is given one when the reminder is saved.
+        event["nudges"] = [
+            nudge if _kept(nudge) else {name: value for name, value in nudge.items() if name != "next"}
+            for nudge in nudges
+        ]
+
+    return event != before
+
+
+def repair_and_log_reminder(event: dict, now: int) -> None:
+    """Repair a reminder about to be saved, and log it when it was damaged."""
+    if repair_reminder(event, now):
+        logger.warning("REMINDER - Reminder %s was damaged on disk; repairing it", event.get("id"))
+
+
+def replace_occurrence(events: list, event: dict, occurrence: Any, now: int) -> None:
     """Skip one time of a repeating reminder, which ``event`` is sent in place of.
 
     - ``event["series"]``: the ID of the repeating reminder.
@@ -6434,39 +6907,48 @@ def _replace_occurrence(events: list, event: dict, occurrence: Any, now: int) ->
     """
     # The series must be a repeating reminder of this same configuration.
     series = find_reminder(events, event["series"])
-    if series is None or is_one_off(series["when"]):
-        raise _invalid_reminder_field("series")
+    if series is None or not isinstance(series.get("when"), dict) or is_one_off(series["when"]):
+        raise invalid_reminder_field_error("series")
+
+    repair_and_log_reminder(series, now)
 
     # The time replaced must be a whole number still in the future, and no
     # later than a reminder can hold (past that it is not a date at all).
-    if isinstance(occurrence, bool) or not isinstance(occurrence, int) or not now < occurrence <= REMINDER_TIME_MAX:
-        raise _invalid_reminder_field("occurrence")
+    if not is_moment(occurrence) or occurrence <= now:
+        raise invalid_reminder_field_error("occurrence")
 
     # A time a one-off stood in for stays skipped once the one-off is removed.
     # A series already skipping more times than a caller may set, besides
     # those its one-offs stand in for, takes no more, so they cannot pile up.
-    replaced = {other.get("occurrence") for other in events if other.get("series") == series["id"]}
+    replaced = {
+        other["occurrence"]
+        for other in events
+        if other.get("series") == series["id"] and is_moment(other.get("occurrence"))
+    }
     if sum(1 for due in series.get("skip") or () if due > now and due not in replaced) > REMINDER_SKIP_MAX:
-        raise _invalid_reminder_field("skip")
+        raise invalid_reminder_field_error("skip")
 
     try:
         # The time must be one the reminder is due at, skipped or not.
         due = next_run({**series, "skip": []}, datetime.fromtimestamp(occurrence - 1, UTC))
         if due != occurrence:
-            raise _invalid_reminder_field("occurrence")
+            raise invalid_reminder_field_error("occurrence")
 
         # The series passes over that time from now on.
         series["skip"] = sorted({*(series.get("skip") or ()), occurrence})
         series["next"] = next_run(series, datetime.fromtimestamp(now, UTC))
+        # The nudges of the time passed over go with it.
+        plan_nudges(series, now)
 
-    except SCHEDULE_ERRORS:
-        raise _invalid_reminder_field("occurrence") from None
+    # The series was damaged on disk, or cannot be sent then.
+    except DAMAGED_ERRORS:
+        raise invalid_reminder_field_error("occurrence") from None
 
     series["updated"] = now
     event["occurrence"] = occurrence
 
 
-def _reminder_limits(request, key: str) -> dict | None:
+def get_reminder_limits(request, key: str) -> dict | None:
     """Return the limits that hold back the caller, or ``None`` when they cannot be read.
 
     Everyone but the administrator is limited: the configuration's own user,
@@ -6478,10 +6960,10 @@ def _reminder_limits(request, key: str) -> dict | None:
         return {}
 
     limits = ConfigCache.get_limits(key)
-    return None if limits is None else {**_default_limits(), **limits}
+    return None if limits is None else {**get_default_limits(), **limits}
 
 
-def _default_limits() -> dict:
+def get_default_limits() -> dict:
     """Return the limits a Config ID has until the administrator sets its own.
 
     - ``reminders``: the most reminders it can have.
@@ -6490,12 +6972,12 @@ def _default_limits() -> dict:
     return {"reminders": settings.APPRISE_REMINDER_MAX, "attach_size": settings.APPRISE_REMINDER_ATTACH_QUOTA}
 
 
-def _limits_unreadable(request):
+def limits_unreadable_error(request):
     """Return the error for a limits file that could not be read."""
     return error_response(request, _("An error occurred accessing configuration"), ResponseCode.internal_server_error)
 
 
-def _no_attachment_room(request):
+def no_attachment_room_error(request):
     """Return the error for attachments that do not fit the configuration's quota."""
     return error_response(
         request,
@@ -6505,31 +6987,64 @@ def _no_attachment_room(request):
     )
 
 
-def _reminder_response(name, value):
+def build_reminder_response(name, value):
     """Return one reminder value as JSON."""
     return JsonResponse({name: value}, encoder=JSONEncoder, safe=False, status=ResponseCode.okay)
 
 
 # Saved with a reminder but never shown to a caller:
 # - ``url_views``: its URLs by ID and hidden, kept so reads stay quick.
+# - ``url_key``: what its ``url_refs`` are made with.
 # - ``revision`` and ``handled``: what the scheduler keeps to tell its own
 #   sends apart.
-REMINDER_HIDDEN_FIELDS = ("url_views", "revision", "handled")
+# - ``occurred``: its latest time, which its nudges may still follow.
+# - ``language``: shown for the reminder alone; see ``apply_reminder_privacy()``.
+REMINDER_HIDDEN_FIELDS = ("url_views", "url_key", "revision", "handled", "occurred", "language")
 
 
-def _reminder_privacy(request, events: list[dict], key: str | None = None, private: bool = False) -> list[dict]:
+def hide_private_fields(holder: dict, private: bool, url_key: str | None) -> dict:
+    """Return a copy of a reminder, or one of its nudges, as a caller may see it.
+
+    - ``url_key``: the reminder's; see ``make_url_refs()``. Without one saved yet,
+      its URLs have no ``url_refs``.
+    - ``private``: hide the secrets in its URLs.
+    """
+    public = {name: value for name, value in holder.items() if name not in REMINDER_HIDDEN_FIELDS}
+    if public.get("next") is not None and not is_moment(public["next"]):
+        # Damaged on disk; it is worked out again when the reminder is saved.
+        public["next"] = None
+
+    if public.get("urls"):
+        public["urls"] = undamaged_urls(holder) or None
+
+    views = get_reminder_url_views(holder)
+    if views is not None:
+        public["url_ids"] = views["ids"]
+        if url_key:
+            public["url_refs"] = make_url_refs(undamaged_urls(holder), url_key)
+
+        if private:
+            public["urls"] = views["hidden"]
+
+    return public
+
+
+def apply_reminder_privacy(request, events: list[dict], key: str | None = None, private: bool = False) -> list[dict]:
     """Add each reminder's URL IDs, and hide its URLs' secrets when needed.
 
     - ``url_ids`` lists one ID per URL, in the same order (see
-      ``_url_views()``), so a caller can match them with its
+      ``build_url_views()``), so a caller can match them with its
       configuration's URLs and keep them on an edit as ``@<id>``.
+    - ``url_refs`` lists a name per URL that never means another one, to keep
+      it as ``@<ref>``.
     - Secrets are hidden, the way /json/urls hides them, when ``private`` is
       set, when ``?privacy=`` asks for it, or when the configuration lock
       keeps ``key``'s content from this caller.
     - Attachment web addresses have their passwords hidden too, the way
       Apprise hides them.
     - The saved ``url_views`` are what make this quick; they are never shown.
-      Nor are ``revision`` and ``handled``, which only the scheduler uses.
+      Nor is anything else in ``REMINDER_HIDDEN_FIELDS``.
+    - Its nudges are shown the same way, in ``nudges``.
     - Each reminder is copied first, so a stored one is never changed.
     """
     private = (
@@ -6541,22 +7056,21 @@ def _reminder_privacy(request, events: list[dict], key: str | None = None, priva
     shown = []
     for event in events:
         # Everything a caller may see; see REMINDER_HIDDEN_FIELDS.
-        public = {name: value for name, value in event.items() if name not in REMINDER_HIDDEN_FIELDS}
-        views = _reminder_url_views(event)
-        if views is not None:
-            public["url_ids"] = views["ids"]
-            if private:
-                public["urls"] = views["hidden"]
+        url_key = usable_url_key(event)
+        public = hide_private_fields(event, private, url_key)
+        public["nudges"] = [hide_private_fields(nudge, private, url_key) for nudge in nudges_of(event)]
+        # What its nudges are written in; null when none that can be used is saved.
+        public["language"] = supported_language(event.get("language"))
 
         if private and isinstance(event.get("attach"), list):
-            public["attach"] = [_private_attachment(entry) for entry in event["attach"]]
+            public["attach"] = [hide_attachment_secrets(entry) for entry in event["attach"]]
 
         shown.append(public)
 
     return shown
 
 
-def _private_attachment(entry: Any) -> Any:
+def hide_attachment_secrets(entry: Any) -> Any:
     """Return a saved attachment with the secrets in its web address hidden.
 
     - Hides the password, every header value (``+name=``) and every query
@@ -6583,7 +7097,7 @@ def _private_attachment(entry: Any) -> Any:
     return {**entry, "url": attachment.url(privacy=True)}
 
 
-def _log_reminder_saved(request, key: str, event: dict, action: str) -> None:
+def log_reminder_saved(request, key: str, event: dict, action: str) -> None:
     """Log a saved reminder and when it is next sent.
 
     - ``action``: what was done, e.g. ``Added`` or ``Updated``.
@@ -6611,17 +7125,29 @@ def _log_reminder_saved(request, key: str, event: dict, action: str) -> None:
         )
 
 
-def _reminder_saved(request, key: str, event: dict) -> HttpResponse:
+def answer_reminder_saved(request, key: str, event: dict) -> HttpResponse:
     """Answer a saved reminder the way /add answers a saved configuration.
 
     - JSON callers get the reminder; others get a short message.
     - The ``X-Apprise-Reminder-ID`` header names the reminder either way.
+    - One never sent that has nothing left to send is answered with a 202 and
+      a ``warning`` saying why.
     """
-    response = (
-        _reminder_response("reminder", _reminder_privacy(request, [event], key)[0])
-        if is_json_response(request)
-        else HttpResponse(_("Successfully saved reminder"), status=ResponseCode.okay, content_type="text/plain")
-    )
+    unsent = {}
+    if event.get("next") is None and not event.get("runs"):
+        # One damaged on disk may not be readable enough to say.
+        with suppress(*DAMAGED_ERRORS):
+            unsent = explain_nothing_to_send(event, datetime.now(UTC))
+
+    status = ResponseCode.accepted if unsent else ResponseCode.okay
+    if is_json_response(request):
+        reminder = apply_reminder_privacy(request, [event], key)[0]
+        response = JsonResponse({"reminder": reminder, **unsent}, encoder=JSONEncoder, safe=False, status=status)
+
+    else:
+        lines = [_("Successfully saved reminder"), *([unsent["warning"]] if unsent else [])]
+        response = HttpResponse("\n".join(str(line) for line in lines), status=status, content_type="text/plain")
+
     # Lets a caller that took the short message still find the reminder.
     response["X-Apprise-Reminder-ID"] = event["id"]
     return response
@@ -6639,7 +7165,7 @@ class ReminderListView(ReminderLockView):
         A paused reminder lists none, unless ``?disabled=show`` asks for the
         times it would be due.
         """
-        key, invalid = _reminder_gate(request, key)
+        key, invalid = check_reminder_access(request, key)
         if invalid is not None:
             return invalid
 
@@ -6667,26 +7193,26 @@ class ReminderListView(ReminderLockView):
 
         events = ConfigCache.read_reminders(ConfigCache.reminder_path(key))
         if events is None:
-            return _reminders_unreadable(request)
+            return reminders_unreadable_error(request)
 
         # The saved IDs and hidden forms of their URLs, brought up to date when old.
-        events = _refresh_url_views(ConfigCache.reminder_path(key), events)
+        events = refresh_url_views(ConfigCache.reminder_path(key), events)
 
         # Add each reminder's due times inside the window.
         if window is not None:
             paused = request.GET.get("disabled", "").strip().lower() == "show"
             for event in events:
-                event["occurrences"] = _reminder_occurrences(event, *window, paused=paused)
+                event["occurrences"] = list_reminder_occurrences(event, *window, paused=paused)
 
-        return _reminder_response("reminders", _reminder_privacy(request, events, key))
+        return build_reminder_response("reminders", apply_reminder_privacy(request, events, key))
 
     def post(self, request, key=None):
         """Add a reminder and return it with its new ID and next due time."""
-        key, invalid = _reminder_gate(request, key)
+        key, invalid = check_reminder_access(request, key)
         if invalid is not None:
             return invalid
 
-        content, files, invalid = _reminder_payload(request, key)
+        content, files, invalid = read_reminder_payload(request, key)
         if invalid is not None:
             return invalid
 
@@ -6712,33 +7238,43 @@ class ReminderListView(ReminderLockView):
         reminder_file = ConfigCache.reminder_path(key)
         events = ConfigCache.read_reminders(reminder_file)
         if events is None:
-            return _reminders_unreadable(request)
+            return reminders_unreadable_error(request)
 
         # The saved IDs and hidden forms of their URLs, brought up to date when old.
-        events = _refresh_url_views(reminder_file, events)
+        events = refresh_url_views(reminder_file, events)
 
         # Already added by an earlier try: answer with it, unchanged. Without
         # a chosen ID there is nothing to look for.
         added = find_reminder(events, chosen) if chosen else None
         if added is not None:
-            return _reminder_saved(request, key, added)
+            return answer_reminder_saved(request, key, added)
 
         # Like its files, a new reminder may keep by ID URLs this
         # configuration's reminders already hold: a copy, or one standing in
         # for a time of a series.
-        known = _known_urls(events)
+        known = list_known_urls(list_url_holders(events))
+        # A one-off standing in for a time of a series keeps the series'
+        # nudges and their language, unless it is sent some (or none) of its own.
+        series = find_reminder(events, content["series"]) if content.get("series") else None
+        if series is not None and "nudges" not in content:
+            content = {**content, "nudges": nudges_of(series)}
+            if not content.get("language"):
+                content["language"] = supported_language(series.get("language"))
+
         try:
             event = {
                 "id": chosen or uuid4().hex,
                 # Removing the configuration's user also removes what they added.
                 "owner": "user" if request.apprise_auth_permission == Authentication.ROLE_USER else "admin",
-                **_clean_reminder(
-                    content,
+                # Its nudges are written in the caller's language unless it names another.
+                "language": get_request_language(request),
+                **clean_reminder(
+                    replace_url_refs(content, events),
                     attached=bool(content.get("attach") or files),
                     known_urls=known,
-                    urls_refused=_reminder_urls_refusal(),
+                    urls_refused=explain_reminder_urls_refusal(),
                     now=datetime.fromtimestamp(now, UTC),
-                    zone=_reminder_zone(key, content),
+                    zone=find_reminder_timezone(key, content),
                 ),
                 "runs": 0,
                 "last": None,
@@ -6748,46 +7284,48 @@ class ReminderListView(ReminderLockView):
                 # with the same ID; the scheduler checks it before saving a
                 # send's result. A new time or start gives it a new one.
                 "revision": uuid4().hex,
+                # Names its URLs; see make_url_refs().
+                "url_key": uuid4().hex,
             }
             # When it is first due, and whether it repeats too often for this caller.
-            event["next"] = _plan_reminder(event, now)
-            _check_reminder_gap(request, event, now)
+            event["next"] = plan_reminder(event, now)
+            check_reminder_gap(request, event, now)
+            # Nudges whose time has gone by are saved, but wait for the next one.
+            check_nudges_fit(request, event, now, series)
+            note_passed_time(event, now)
+            plan_nudges(event, now)
 
             # A one-off may replace one time of a repeating reminder.
             if content.get("series") is not None or content.get("occurrence") is not None:
                 # Only a one-off can stand in for one time of a repeating reminder.
                 if not isinstance(content.get("series"), str) or not is_one_off(event["when"]):
-                    raise _invalid_reminder_field("series")
+                    raise invalid_reminder_field_error("series")
 
+                check_text_can_be_saved("series", content["series"])
                 event["series"] = content["series"]
 
         except ReminderFieldError as e:
             return error_response(request, e.message, ResponseCode.bad_request, field=e.field)
 
         # A reminder needs at least one service to send to, and a saved
-        # configuration unless it is sent to its own URLs alone.
-        alone = not needs_config(event)
-        missing = (None if alone else _saved_config_missing(request, key)) or _reminder_targets_missing(
+        # configuration unless it (and each nudge) is sent to its own URLs alone.
+        alone = not any(needs_config(part) for part in parts(event))
+        missing = (None if alone else saved_config_missing_error(request, key)) or reminder_targets_missing_error(
             request, key, event
         )
         if missing is not None:
             return missing
 
         # The administrator's limits for this Config ID.
-        limits = _reminder_limits(request, key)
+        limits = get_reminder_limits(request, key)
         if limits is None:
-            return _limits_unreadable(request)
+            return limits_unreadable_error(request)
 
         # A new reminder may keep files and web addresses this configuration's
         # reminders already hold, such as one standing in for a time of a
         # series, or a copy.
-        kept = [
-            entry
-            for stored in events
-            for entry in stored.get("attach") or []
-            if isinstance(entry, dict) and isinstance(entry.get("file") or entry.get("url"), str)
-        ]
-        event["attach"], uploads, invalid = _reminder_attachments(request, content, kept, files)
+        kept = [entry for stored in events for entry in undamaged_attachments(stored)]
+        event["attach"], uploads, invalid = prepare_reminder_attachments(request, content, kept, files)
         if invalid is not None:
             return invalid
 
@@ -6799,64 +7337,64 @@ class ReminderListView(ReminderLockView):
 
         # The stand-in check changes what it is given, so it gets copies here.
         refused = (
-            _reminder_too_large(request, event)
-            or _reminder_room(request, limits, events, event, None)
-            or _server_room(request, limits, uploads)
-            or _stand_in_refusal(request, [dict(stored) for stored in events], dict(event), content, now)
+            reminder_too_large_error(request, event)
+            or check_reminder_room(request, limits, events, event, None)
+            or check_server_room(request, limits, uploads)
+            or apply_stand_in(request, [dict(stored) for stored in events], dict(event), content, now)
         )
         if refused is not None:
             return refused
 
         # Everything fits, so the new files can be copied into the store.
-        invalid = _store_reminder_uploads(request, uploads)
+        invalid = store_reminder_uploads(request, uploads)
         if invalid is not None:
             return invalid
 
         # Then hold the lock while reading, checking and saving again, so two
         # saves at once cannot undo each other.
-        with _reminder_lock():
+        with hold_reminder_lock():
             events = ConfigCache.read_reminders(reminder_file)
             refused = (
-                _reminders_unreadable(request)
+                reminders_unreadable_error(request)
                 if events is None
                 # The login or configuration may have gone while this waited.
                 # This refuses a retry too.
-                else _reminder_user_gone(request, key)
+                else reminder_user_gone_error(request, key)
             )
 
             # Another try of the same request may have added it while this waited.
             added = find_reminder(events, chosen) if refused is None and chosen else None
             if added is not None:
-                _drop_refused_uploads(uploads)
-                return _reminder_saved(request, key, added)
+                drop_refused_uploads(uploads)
+                return answer_reminder_saved(request, key, added)
 
             refused = (
                 refused
-                or (None if alone else _saved_config_missing(request, key))
-                or _reminder_room(request, limits, events, event, None)
+                or (None if alone else saved_config_missing_error(request, key))
+                or check_reminder_room(request, limits, events, event, None)
                 # The series' next time is worked out from the time now, read
                 # under the lock so a send the scheduler just claimed is not
                 # made due again.
-                or _stand_in_refusal(request, events, event, content, int(time.time()))
+                or apply_stand_in(request, events, event, content, int(time.time()))
                 # Put back any file uploaded here that another save removed meanwhile.
-                or _store_reminder_uploads(request, uploads, missing_only=True)
-                or _server_room(request, limits, uploads, stored=True)
+                or store_reminder_uploads(request, uploads, missing_only=True)
+                or check_server_room(request, limits, uploads, stored=True)
             )
-            if refused is None and not _attachments_stored(event["attach"]):
+            if refused is None and not are_attachments_stored(event["attach"]):
                 # A kept file may have been pruned since it was checked.
-                refused = _bad_attachment(request)
+                refused = bad_attachment_error(request)
 
             # Save the list with the new reminder added at the end.
             if refused is None and not ConfigCache.write_reminders(reminder_file, [*events, event]):
-                refused = _reminders_unsaved(request)
+                refused = reminders_unsaved_error(request)
 
             if refused is not None:
                 # Nothing was saved, so files only this request stored can go.
-                _drop_refused_uploads(uploads)
+                drop_refused_uploads(uploads)
                 return refused
 
-        _log_reminder_saved(request, key, event, "Added")
-        return _reminder_saved(request, key, event)
+        log_reminder_saved(request, key, event, "Added")
+        return answer_reminder_saved(request, key, event)
 
 
 @method_decorator((gzip_page, never_cache), name="dispatch")
@@ -6897,18 +7435,20 @@ class ReminderOverviewView(View):
             events = ConfigCache.read_reminders(ConfigCache.reminder_path(key)) or []
             found.extend({"key": key, **event} for event in events)
 
-        # Soonest first; finished reminders (no next time) go last.
-        found.sort(key=lambda event: (event.get("next") is None, event.get("next") or 0, event["key"]))
+        # Soonest first; those without a next time, or a damaged one, go last.
+        found.sort(
+            key=lambda event: (0, event["next"], event["key"]) if is_moment(event.get("next")) else (1, 0, event["key"])
+        )
         if json_response:
             # Secrets are hidden when ?privacy= asks, as for one Config ID.
-            return _reminder_response("reminders", _reminder_privacy(request, found))
+            return build_reminder_response("reminders", apply_reminder_privacy(request, found))
 
         # The page never shows a reminder's URLs, so their secrets are
         # always hidden rather than left in the page source.
         return render(
             request,
             self.template_name,
-            {"reminders": _reminder_privacy(request, found, private=True), "config_timezone": settings.TIME_ZONE},
+            {"reminders": apply_reminder_privacy(request, found, private=True), "config_timezone": settings.TIME_ZONE},
             status=ResponseCode.okay,
         )
 
@@ -6919,94 +7459,97 @@ class ReminderView(ReminderLockView):
 
     def get(self, request, key, rid):
         """Return one reminder."""
-        key, invalid = _reminder_gate(request, key)
+        key, invalid = check_reminder_access(request, key)
         if invalid is not None:
             return invalid
 
         # Only this configuration's own reminders are searched.
         events = ConfigCache.read_reminders(ConfigCache.reminder_path(key))
         if events is None:
-            return _reminders_unreadable(request)
+            return reminders_unreadable_error(request)
 
         # The saved IDs and hidden forms of their URLs, brought up to date when old.
-        events = _refresh_url_views(ConfigCache.reminder_path(key), events)
+        events = refresh_url_views(ConfigCache.reminder_path(key), events)
 
         # A reminder ID from another Config ID is never found here.
         event = find_reminder(events, rid)
         return (
-            _reminder_missing(request)
+            reminder_missing_error(request)
             if event is None
-            else _reminder_response("reminder", _reminder_privacy(request, [event], key)[0])
+            else build_reminder_response("reminder", apply_reminder_privacy(request, [event], key)[0])
         )
 
     def put(self, request, key, rid):
         """Replace every field a caller may set."""
-        return self._save(request, key, rid, merge=False)
+        return self.save_reminder_changes(request, key, rid, merge=False)
 
     def patch(self, request, key, rid):
         """Change only the fields sent, keeping the rest."""
-        return self._save(request, key, rid, merge=True)
+        return self.save_reminder_changes(request, key, rid, merge=True)
 
-    def _save(self, request, key, rid, merge):
+    def save_reminder_changes(self, request, key, rid, merge):
         """Save new values for a reminder and work out its next due time."""
-        key, invalid = _reminder_gate(request, key)
+        key, invalid = check_reminder_access(request, key)
         if invalid is not None:
             return invalid
 
         # The fields sent, and any files uploaded with them.
-        content, files, invalid = _reminder_payload(request, key)
+        content, files, invalid = read_reminder_payload(request, key)
         if invalid is not None:
             return invalid
 
         # The time now, for the checks made before taking the lock.
         now = int(time.time())
         reminder_file = ConfigCache.reminder_path(key)
-        limits = _reminder_limits(request, key)
+        limits = get_reminder_limits(request, key)
         if limits is None:
-            return _limits_unreadable(request)
+            return limits_unreadable_error(request)
 
         # Check the change once without the lock first, so a large upload never
         # holds up other saves or the scheduler, and a refused change stores
         # nothing. The file is replaced in one step, so this read is safe.
         events = ConfigCache.read_reminders(reminder_file)
         if events is None:
-            return _reminders_unreadable(request)
+            return reminders_unreadable_error(request)
 
         # The saved IDs and hidden forms of their URLs, brought up to date when old.
-        events = _refresh_url_views(reminder_file, events)
+        events = refresh_url_views(reminder_file, events)
 
         stored = find_reminder(events, rid)
         if stored is None:
-            return _reminder_missing(request)
+            return reminder_missing_error(request)
+
+        repair_reminder(stored, now)
 
         # PATCH: start from the saved values, then lay the new ones on top.
         # The fields sent are kept apart, to lay them over the reminder again
         # once it is read under the lock.
         changes = content
         if merge:
-            content = {**_stored_fields(stored), **changes}
+            content = {**get_editable_fields(stored), **changes}
 
         # The files it had may be kept.
-        attach, uploads, invalid = _reminder_attachments(request, content, stored.get("attach") or [], files)
+        attach, uploads, invalid = prepare_reminder_attachments(request, content, stored.get("attach") or [], files)
         if invalid is not None:
             return invalid
 
         # The timezone it is read in when it names none, found once and
         # before the lock, as reading the configuration can be slow.
-        zone = _reminder_zone(key, content)
+        zone = find_reminder_timezone(key, content)
 
         # The reminder as it would be saved, checked against the limits and the server's room.
-        changed, refused = self._changed(request, zone, events, stored, content, attach, limits, now)
+        changed, refused = self.build_changed_reminder(request, zone, events, stored, content, attach, limits, now)
         # Whether it reaches a service, by what decides that. Only ever worked
         # out without the lock, since loading the configuration may download
         # the files it includes.
         reached = {}
         if refused is None:
-            reached[_reminder_targets(changed)] = _reminder_targets_missing(request, key, changed)
+            reached[list_reminder_targets(changed)] = reminder_targets_missing_error(request, key, changed)
             refused = (
-                reached[_reminder_targets(changed)]
-                or _server_room(request, limits, uploads)
-                or _store_reminder_uploads(request, uploads)
+                newly_needed_config_missing(request, key, stored, changed)
+                or reached[list_reminder_targets(changed)]
+                or check_server_room(request, limits, uploads)
+                or store_reminder_uploads(request, uploads)
             )
 
         if refused is not None:
@@ -7018,8 +7561,8 @@ class ReminderView(ReminderLockView):
         attempt = 0
         while True:
             attempt += 1
-            with _reminder_lock():
-                event, refused = self._commit(
+            with hold_reminder_lock():
+                event, refused = self.commit_reminder_changes(
                     request,
                     key,
                     reminder_file,
@@ -7033,31 +7576,33 @@ class ReminderView(ReminderLockView):
                 )
                 if refused is REMINDER_RECHECK and attempt == REMINDER_SAVE_TRIES:
                     # It kept changing meanwhile; stop rather than keep trying.
-                    refused = _reminders_unsaved(request)
+                    refused = reminders_unsaved_error(request)
 
                 if refused is not None and refused is not REMINDER_RECHECK:
                     # Nothing was saved, so files only this request stored can go.
-                    _drop_refused_uploads(uploads)
+                    drop_refused_uploads(uploads)
                     return refused
 
             if refused is None:
                 break
 
             # Where it sends now, checked without the lock before trying again.
-            reached[_reminder_targets(event)] = _reminder_targets_missing(request, key, event)
+            reached[list_reminder_targets(event)] = reminder_targets_missing_error(request, key, event)
 
-        _log_reminder_saved(request, key, event, "Updated")
-        return _reminder_saved(request, key, event)
+        log_reminder_saved(request, key, event, "Updated")
+        return answer_reminder_saved(request, key, event)
 
     @classmethod
-    def _commit(cls, request, key, reminder_file, rid, content, attachments, limits, reached, zone, merge=False):
+    def commit_reminder_changes(
+        cls, request, key, reminder_file, rid, content, attachments, limits, reached, zone, merge=False
+    ):
         """Check a change again and save it. Hold the reminder lock while calling.
 
         - ``content``: every field for PUT, or only the fields sent for PATCH.
-        - ``attachments``: the attachments and new uploads from ``_reminder_attachments()``.
+        - ``attachments``: the attachments and new uploads from ``prepare_reminder_attachments()``.
         - ``reached``: whether each set of targets reaches a service, worked
-          out without the lock; see ``_reminder_targets()``.
-        - ``zone``: from ``_reminder_zone()``, found before the lock.
+          out without the lock; see ``list_reminder_targets()``.
+        - ``zone``: from ``find_reminder_timezone()``, found before the lock.
         - ``merge``: PATCH, so ``content`` is laid over the reminder as it is now.
         - Returns ``(event, None)`` once saved, or ``(None, response)`` to send
           back. Returns ``(event, REMINDER_RECHECK)`` when a save made meanwhile
@@ -7070,14 +7615,16 @@ class ReminderView(ReminderLockView):
         attach, uploads = attachments
         events = ConfigCache.read_reminders(reminder_file)
         if events is None:
-            return None, _reminders_unreadable(request)
+            return None, reminders_unreadable_error(request)
 
         stored = find_reminder(events, rid)
         if stored is None:
-            return None, _reminder_missing(request)
+            return None, reminder_missing_error(request)
+
+        repair_and_log_reminder(stored, now)
 
         # The login may have gone while this waited.
-        refused = _reminder_user_gone(request, key)
+        refused = reminder_user_gone_error(request, key)
         if refused is not None:
             return None, refused
 
@@ -7088,10 +7635,10 @@ class ReminderView(ReminderLockView):
                 # has now, plus any uploaded here (always the last ones prepared).
                 attach = (stored.get("attach") or []) + attach[len(attach) - len(uploads) :]
 
-            content = {**_stored_fields(stored), **content}
+            content = {**get_editable_fields(stored), **content}
 
-        event, refused = cls._changed(request, zone, events, stored, content, attach, limits, now)
-        if refused is None and _reminder_targets(event) not in reached:
+        event, refused = cls.build_changed_reminder(request, zone, events, stored, content, attach, limits, now)
+        if refused is None and list_reminder_targets(event) not in reached:
             # A change saved meanwhile changed where it sends.
             return event, REMINDER_RECHECK
 
@@ -7099,14 +7646,17 @@ class ReminderView(ReminderLockView):
         # another save removed meanwhile.
         refused = (
             refused
-            or reached[_reminder_targets(event)]
-            or _store_reminder_uploads(request, uploads, missing_only=True)
-            or _server_room(request, limits, uploads, stored=True)
+            or newly_needed_config_missing(request, key, stored, event)
+            or reached[list_reminder_targets(event)]
+            or store_reminder_uploads(request, uploads, missing_only=True)
+            or check_server_room(request, limits, uploads, stored=True)
         )
-        if refused is None and (not _attachments_stored(attach) or 0 < settings.APPRISE_MAX_ATTACHMENTS < len(attach)):
+        if refused is None and (
+            not are_attachments_stored(attach) or 0 < settings.APPRISE_MAX_ATTACHMENTS < len(attach)
+        ):
             # A kept file may have been pruned since it was checked, or one
             # added meanwhile may leave too many.
-            refused = _bad_attachment(request)
+            refused = bad_attachment_error(request)
 
         if refused is not None:
             return None, refused
@@ -7114,25 +7664,29 @@ class ReminderView(ReminderLockView):
         # Put the changed reminder back in its place and save.
         events[events.index(stored)] = event
         if not ConfigCache.write_reminders(reminder_file, events):
-            return None, _reminders_unsaved(request)
+            return None, reminders_unsaved_error(request)
 
         # Files it no longer uses can go now, unless another reminder uses them.
         ConfigCache.drop_unused_reminder_files(reminder_file_names([stored]))
         return event, None
 
     @staticmethod
-    def _changed(request, zone, events, stored, content, attach, limits, now):
+    def build_changed_reminder(request, zone, events, stored, content, attach, limits, now):
         """Return the reminder as it will be saved, without changing anything given.
 
-        - ``zone``: the timezone used when ``when`` names none; see ``_reminder_zone()``.
+        - ``zone``: the timezone used when ``when`` names none; see ``find_reminder_timezone()``.
         - ``stored``: the reminder as it is saved now.
         - ``content``: the fields to save, already laid over ``stored`` for PATCH.
-        - ``attach``: its attachments, from ``_reminder_attachments()``.
+        - ``attach``: its attachments, from ``prepare_reminder_attachments()``.
         - Returns ``(event, None)``, or ``(None, response)`` to send back.
         """
         # Times that one-offs stand in for always stay skipped. They are added
         # back after the check, so they never count toward the skip limit.
-        replaced = {e["occurrence"] for e in events if e.get("series") == stored["id"] and e["occurrence"] > now}
+        replaced = {
+            e["occurrence"]
+            for e in events
+            if e.get("series") == stored["id"] and is_moment(e.get("occurrence")) and e["occurrence"] > now
+        }
         held = set()
         if isinstance(content.get("skip"), list):
             # Anything but a whole number is left for the check to refuse.
@@ -7147,22 +7701,31 @@ class ReminderView(ReminderLockView):
 
             content = {**content, "skip": own}
 
+        # A PUT from a client that knows nothing of nudges keeps them; null or
+        # an empty list removes them.
+        if "nudges" not in content:
+            content = {**content, "nudges": nudges_of(stored)}
+
         try:
             # Every field checked; new URLs follow the same rules as a stateless send.
-            cleaned = _clean_reminder(
-                content,
+            cleaned = clean_reminder(
+                replace_url_refs(content, [stored]),
                 attached=bool(attach),
-                kept_urls=stored.get("urls"),
-                known_urls=_known_urls([stored]),
-                urls_refused=_reminder_urls_refusal(),
+                stored=stored,
+                known_urls=list_known_urls(list_url_holders([stored])),
+                urls_refused=explain_reminder_urls_refusal(),
                 zone=zone,
             )
             cleaned["skip"] = sorted({*cleaned["skip"], *replaced, *held})
             # The saved reminder with the checked fields laid over it.
             event = {**stored, **cleaned, "attach": attach, "updated": now}
+            event["url_key"] = usable_url_key(stored) or uuid4().hex
             if not event.get("urls"):
                 # Without URLs, views saved for the ones it had no longer apply.
                 event.pop("url_views", None)
+            if supported_language(event.get("language")) is None:
+                # None was saved, or it was damaged on disk.
+                event["language"] = get_request_language(request)
             if "series" in event and not is_one_off(cleaned["when"]):
                 # Made to repeat, it is no longer one time of its series and
                 # stands on its own. The series still skips the time it replaced.
@@ -7178,6 +7741,16 @@ class ReminderView(ReminderLockView):
                 event["last"] = None
                 event["revision"] = uuid4().hex
                 event.pop("handled", None)
+                event.pop("occurred", None)
+
+            else:
+                # A nudge that stays keeps its next time and how its last send went.
+                had = {nudge["offset"]: nudge for nudge in nudges_of(stored)}
+                for nudge in event["nudges"]:
+                    before = had.get(nudge["offset"], {})
+                    nudge.update(
+                        {name: before[name] for name in ("next", "last", "handled", "revision") if name in before}
+                    )
 
             if "last" in content:
                 # Null forgets how the last send went. The result as it was
@@ -7185,7 +7758,7 @@ class ReminderView(ReminderLockView):
                 # newer one is never cleared unseen.
                 shown = content["last"]
                 if shown is not None and not isinstance(shown, dict):
-                    raise _invalid_reminder_field("last")
+                    raise invalid_reminder_field_error("last")
 
                 if shown is not None and shown != stored.get("last"):
                     raise ReminderFieldError(_("A newer result has been saved since this one was shown"), "last")
@@ -7195,16 +7768,36 @@ class ReminderView(ReminderLockView):
             # Work out the next time again when the timing changed or it was
             # just resumed; otherwise keep the one already planned.
             retimed = any(cleaned[field] != stored.get(field) for field in ("when", "start", "until", "count", "skip"))
-            if retimed or (cleaned["enabled"] and stored.get("enabled") is False):
-                event["next"] = _plan_reminder(event, now)
+            replan = retimed or (cleaned["enabled"] and stored.get("enabled") is False)
+            if replan:
+                # One already finished can be resumed for the nudges that follow it.
+                finished = not retimed and event.get("next") is None
+                if not (finished and any(next_nudge(event, nudge["offset"], now) for nudge in event["nudges"])):
+                    event["next"] = plan_reminder(event, now)
 
-            _check_reminder_gap(request, event, now, stored)
+                # The only time it has left cannot be skipped; it is paused or removed instead.
+                skipped = event["next"] is None and cleaned["skip"] != stored.get("skip")
+                if skipped and plan_reminder({**event, "skip": []}, now) is not None:
+                    unsent = explain_nothing_to_send(event, datetime.fromtimestamp(now, UTC))
+                    raise ReminderFieldError(unsent["warning"], unsent["field"])
+
+            note_passed_time(event, now)
+            if replan:
+                plan_nudges(event, now)
+
+            for nudge in event["nudges"]:
+                if "next" not in nudge:
+                    # A new one; a time already gone by is passed over.
+                    nudge["next"] = next_nudge(event, nudge["offset"], now)
+
+            check_reminder_gap(request, event, now, stored)
+            check_nudges_fit(request, event, now, stored)
 
         except ReminderFieldError as e:
             return None, error_response(request, e.message, ResponseCode.bad_request, field=e.field)
 
         # It must still fit the caller's limits; the files it had are free.
-        return event, _reminder_too_large(request, event) or _reminder_room(
+        return event, reminder_too_large_error(request, event) or check_reminder_room(
             request, limits, events, event, stored.get("attach") or []
         )
 
@@ -7214,23 +7807,23 @@ class ReminderView(ReminderLockView):
         Removing a repeating reminder also removes the one-offs that replaced
         some of its times.
         """
-        key, invalid = _reminder_gate(request, key)
+        key, invalid = check_reminder_access(request, key)
         if invalid is not None:
             return invalid
 
         # Read, checked and saved under the lock, so nothing changes in between.
         reminder_file = ConfigCache.reminder_path(key)
-        with _reminder_lock():
+        with hold_reminder_lock():
             events = ConfigCache.read_reminders(reminder_file)
             if events is None:
-                return _reminders_unreadable(request)
+                return reminders_unreadable_error(request)
 
             stored = find_reminder(events, rid)
             if stored is None:
-                return _reminder_missing(request)
+                return reminder_missing_error(request)
 
             # The login may have gone while this waited.
-            refused = _reminder_user_gone(request, key)
+            refused = reminder_user_gone_error(request, key)
             if refused is not None:
                 return refused
 
@@ -7238,7 +7831,7 @@ class ReminderView(ReminderLockView):
             removed = [event for event in events if event is stored or event.get("series") == rid]
             events = [event for event in events if event is not stored and event.get("series") != rid]
             if not ConfigCache.write_reminders(reminder_file, events):
-                return _reminders_unsaved(request)
+                return reminders_unsaved_error(request)
 
             # Their files can go now, unless another reminder uses them.
             ConfigCache.drop_unused_reminder_files(reminder_file_names(removed))
@@ -7259,25 +7852,25 @@ class ReminderDiagnosticsView(ReminderLockView):
           title, body and Config ID, and hide its URLs' passwords and tokens.
         - ``?privacy=yes`` hides its name and tag too, and all but each URL's scheme.
         """
-        key, invalid = _reminder_gate(request, key)
+        key, invalid = check_reminder_access(request, key)
         if invalid is not None:
             return invalid
 
         reminder_file = ConfigCache.reminder_path(key)
         events = ConfigCache.read_reminders(reminder_file)
         if events is None:
-            return _reminders_unreadable(request)
+            return reminders_unreadable_error(request)
 
         # The saved hidden forms of its URLs, brought up to date when old.
-        event = find_reminder(_refresh_url_views(reminder_file, events), rid)
+        event = find_reminder(refresh_url_views(reminder_file, events), rid)
         if event is None:
-            return _reminder_missing(request)
+            return reminder_missing_error(request)
 
-        return _reminder_response(
+        return build_reminder_response(
             "diagnostics",
             reminder_diagnostics(
                 reminder_file,
-                _reminder_privacy(request, [event], key, private=True)[0],
+                apply_reminder_privacy(request, [event], key, private=True)[0],
                 int(time.time()),
                 privacy=parse_bool(request.GET.get("privacy"), default=False),
             ),
@@ -7290,7 +7883,7 @@ class ReminderTestView(View):
 
     def post(self, request, key, rid):
         """Send the reminder once and report whether it went out."""
-        key, invalid = _reminder_gate(request, key)
+        key, invalid = check_reminder_access(request, key)
         if invalid is not None:
             return invalid
 
@@ -7298,14 +7891,14 @@ class ReminderTestView(View):
         reminder_file = ConfigCache.reminder_path(key)
         events = ConfigCache.read_reminders(reminder_file)
         if events is None:
-            return _reminders_unreadable(request)
+            return reminders_unreadable_error(request)
 
         event = find_reminder(events, rid)
         if event is None:
-            return _reminder_missing(request)
+            return reminder_missing_error(request)
 
         # The login may have been removed since this request was let in.
-        refused = _reminder_user_gone(request, key)
+        refused = reminder_user_gone_error(request, key)
         if refused is not None:
             return refused
 
@@ -7333,13 +7926,13 @@ class ReminderTestView(View):
             "tag": kwargs["tag"],
             "template": kwargs["template"],
         }
-        return _deliver_notification(
+        return deliver_notification(
             request,
             a_obj,
             content,
             kwargs["attach"],
             is_json_response(request),
-            _stream_requested(request),
+            is_stream_requested(request),
             event.get("tag"),
             key=key,
             stored=stored,
@@ -7362,32 +7955,35 @@ class ReminderPreviewView(View):
         - With no schedule, it previews what adding one would save: a
           one-off at ``start``, or else at ``new_start()``.
         """
-        key, invalid = _reminder_gate(request, key)
+        key, invalid = check_reminder_access(request, key)
         if invalid is not None:
             return invalid
 
         query = request.GET
         try:
             # The reminder rebuilt from the query string, as a form sends it.
-            content = _flat_reminder(query)
+            content = read_flat_reminder(query)
             # ``limit``: how many upcoming times to list; for this preview only.
-            limit = _flat_number(query, "limit") if query.get("limit", "").strip() else REMINDER_PREVIEW_DEFAULT
+            limit = parse_flat_number(query, "limit") if query.get("limit", "").strip() else REMINDER_PREVIEW_DEFAULT
             if not 1 <= limit <= REMINDER_PREVIEW_MAX:
-                raise _invalid_reminder_field("limit")
+                raise invalid_reminder_field_error("limit")
 
             # Checked the same way as a save, then the next times are listed.
             now = datetime.now(UTC)
-            cleaned = _clean_reminder_time(content, now, _reminder_zone(key, content))
+            cleaned = clean_reminder_time(content, now, find_reminder_timezone(key, content))
             times = upcoming(cleaned, now, limit)
             # Too short a gap between times is refused the same way a save refuses it.
             # A saved reminder being changed may keep a gap it already had.
             stored = None
             if query.get("id"):
                 stored = find_reminder(ConfigCache.read_reminders(ConfigCache.reminder_path(key)) or [], query["id"])
-            _check_reminder_gap(request, cleaned, int(now.timestamp()), stored)
-            # Nothing ahead is an error, unless its time or end date has passed.
-            if not times and not is_one_off(cleaned["when"]) and not until_passed(cleaned, now):
-                raise _never_sent(cleaned, now)
+            check_reminder_gap(request, cleaned, int(now.timestamp()), stored)
+            # A one-off whose time has passed has nothing left to show.
+            times = [due for due in times if due >= now.timestamp()]
+            unsent = {}
+            if not times:
+                refuse_unknown_holiday(cleaned, now)
+                unsent = explain_nothing_to_send(cleaned, now)
 
         except ReminderFieldError as e:
             return error_response(request, e.message, ResponseCode.bad_request, field=e.field)
@@ -7397,8 +7993,7 @@ class ReminderPreviewView(View):
                 request, _("The {} field is invalid").format("when"), ResponseCode.bad_request, field="when"
             )
 
-        # A one-off whose time has passed has nothing left to show.
-        return _reminder_response("next", [due for due in times if due >= now.timestamp()])
+        return JsonResponse({"next": times, **unsent}, status=ResponseCode.accepted if unsent else ResponseCode.okay)
 
 
 @method_decorator((gzip_page, never_cache), name="dispatch")
@@ -7414,14 +8009,14 @@ class ReminderHolidaysView(View):
         - Each holiday's ``name`` is what a holiday reminder saves, and
           ``label`` is the same holiday in the page language when known.
         """
-        key, invalid = _reminder_gate(request, key)
+        key, invalid = check_reminder_access(request, key)
         if invalid is not None:
             return invalid
 
         # No country: list the countries to choose from.
         country = request.GET.get("country", "").strip().upper()
         if not country:
-            return _reminder_response("countries", holiday_countries())
+            return build_reminder_response("countries", holiday_countries())
 
         # By default, the next 12 months, which can span two calendar years.
         # An optional part of the country, such as a province or state.
@@ -7466,14 +8061,14 @@ class ReminderHolidaysView(View):
                 request, _("The {} field is invalid").format(field), ResponseCode.bad_request, field=field
             )
 
-        return _reminder_response("holidays", found)
+        return build_reminder_response("holidays", found)
 
 
 # The limits an administrator may set on a Config ID, and the lowest value each takes.
 LIMIT_FIELDS = {"reminders": 1, "attach_size": 0}
 
 
-def _limits_summary(limits, events):
+def summarize_limits(limits, events):
     """Return a Config ID's limits beside how much of each it uses.
 
     - ``reminders`` / ``reminders_used``: the most reminders, and how many there are.
@@ -7485,12 +8080,12 @@ def _limits_summary(limits, events):
     """
     # Limits not set fall back to the server's defaults.
     custom = sorted(name for name in LIMIT_FIELDS if limits.get(name) is not None)
-    limits = {**_default_limits(), **limits}
+    limits = {**get_default_limits(), **limits}
     return {
         "reminders": limits["reminders"],
         "reminders_used": len(events),
         "attach_size": limits["attach_size"],
-        "attach_used": sum(_attachment_sizes(events).values()),
+        "attach_used": sum(measure_attachments(events).values()),
         "custom": custom,
     }
 
@@ -7501,7 +8096,7 @@ class ReminderLimitsView(ReminderLockView):
 
     def get(self, request, key):
         """Return the limits and how much of each is used."""
-        key, invalid = _reminder_gate(request, key)
+        key, invalid = check_reminder_access(request, key)
         if invalid is not None:
             return invalid
 
@@ -7509,10 +8104,10 @@ class ReminderLimitsView(ReminderLockView):
         limits = ConfigCache.get_limits(key)
         events = ConfigCache.read_reminders(ConfigCache.reminder_path(key))
         if limits is None:
-            return _limits_unreadable(request)
+            return limits_unreadable_error(request)
 
         if events is None:
-            return _reminders_unreadable(request)
+            return reminders_unreadable_error(request)
 
         # The rules a reminder must follow ride along, so an app can check a
         # reminder before saving it:
@@ -7523,17 +8118,22 @@ class ReminderLimitsView(ReminderLockView):
         #   configuration's own when it sets one, or else the server's.
         # - ``preview_max``: the most times one preview can list.
         # - ``urls_max``: the most ``urls`` a reminder can hold (0 is none).
+        # - ``nudges_max``: the most nudges a reminder can hold.
+        # - ``nudge_min_interval``: the fewest seconds between a reminder and
+        #   its nudges; one that repeats more often than this cannot have any.
         rules = {
             "min_interval": reminder_gap_limit(request),
             "drift_min": DRIFT_MIN,
             "drift_max": DRIFT_MAX,
             "holiday_last_year": datetime.now(ZoneInfo(settings.TIME_ZONE)).year + HOLIDAY_YEARS - 1,
-            "timezone": _config_timezone(*ConfigCache.get(key)),
+            "timezone": find_config_timezone(*ConfigCache.get(key)),
             "preview_max": REMINDER_PREVIEW_MAX,
-            "urls_max": _reminder_urls_max(),
+            "urls_max": get_reminder_urls_max(),
+            "nudges_max": REMINDER_NUDGES_MAX,
+            "nudge_min_interval": nudge_gap_limit(request),
         }
         return JsonResponse(
-            {"limits": _limits_summary(limits, events), "rules": rules},
+            {"limits": summarize_limits(limits, events), "rules": rules},
             encoder=JSONEncoder,
             safe=False,
             status=ResponseCode.okay,
@@ -7546,7 +8146,7 @@ class ReminderLimitsView(ReminderLockView):
         reminders, and APPRISE_REMINDER_ATTACH_QUOTA for attachments. An
         ``attach_size`` of 0 turns uploads off.
         """
-        key, invalid = _reminder_gate(request, key)
+        key, invalid = check_reminder_access(request, key)
         if invalid is not None:
             return invalid
 
@@ -7558,7 +8158,7 @@ class ReminderLimitsView(ReminderLockView):
                 ResponseCode.no_access,
             )
 
-        content, _files, invalid = _reminder_payload(request, key, plain=False)
+        content, _files, invalid = read_reminder_payload(request, key, plain=False)
         if invalid is not None:
             return invalid
 
@@ -7570,11 +8170,11 @@ class ReminderLimitsView(ReminderLockView):
                     request, _("The {} field is invalid").format(name), ResponseCode.bad_request, field=name
                 )
 
-        with _reminder_lock():
+        with hold_reminder_lock():
             # Read under the lock, so two changes can't overwrite each other.
             limits = ConfigCache.get_limits(key)
             if limits is None:
-                return _limits_unreadable(request)
+                return limits_unreadable_error(request)
 
             # Change only the limits sent; null removes one so its default applies.
             for name in LIMIT_FIELDS:
@@ -7589,7 +8189,7 @@ class ReminderLimitsView(ReminderLockView):
             # Read again to report how much of each limit is used.
             events = ConfigCache.read_reminders(ConfigCache.reminder_path(key))
             if events is None:
-                return _reminders_unreadable(request)
+                return reminders_unreadable_error(request)
 
         logger.info("REMINDER - %s - Updated limits using KEY: %s", request.META["REMOTE_ADDR"], key)
-        return _reminder_response("limits", _limits_summary(limits, events))
+        return build_reminder_response("limits", summarize_limits(limits, events))

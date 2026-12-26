@@ -32,7 +32,7 @@ from apprise.manager_plugins import NotificationManager
 from django.test import RequestFactory, SimpleTestCase
 from django.test.utils import override_settings
 
-from ..views import _apprise_asset
+from ..views import build_request_asset
 
 # Apprise keeps loaded plugins in one shared manager per process
 N_MGR = NotificationManager()
@@ -53,7 +53,7 @@ class PluginPathsTests(SimpleTestCase):
             override_settings(APPRISE_PLUGIN_PATHS=paths),
             mock.patch("apprise.AppriseAsset", SpyAsset),
         ):
-            _apprise_asset(request)
+            build_request_asset(request)
 
         self.assertEqual(captured.get("plugin_paths"), paths)
 

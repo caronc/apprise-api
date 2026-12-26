@@ -36,6 +36,7 @@ sleeps until then with dateblock. A small thread pool does the sending.
   time, so a failed save never sends it twice.
 - ``SIGTERM`` or ``SIGINT`` stops it after in-flight sends finish.
 - Reminders on a disabled configuration are paused when due.
+- Each reminder's nudges are sent the same way, at their own times.
 - With ``APPRISE_REMINDER_IDLE_DAYS`` set, a configuration nobody has used
   for that long has every reminder paused, and is sent one notice saying so.
 - Once no reminder has been waiting to be sent for ``RECHECK`` seconds, it
@@ -58,14 +59,26 @@ from typing import Any
 from uuid import uuid4
 
 import apprise
+from core.middleware.locale import supported_language
 from dateblock import dateblock
 from django.conf import settings
 from django.utils import translation
-from django.utils.translation import gettext as _
+from django.utils.translation import gettext as _, npgettext, pgettext
 
 from .auth import AuthStorageError
 from .exceptions import AppriseAPIError, AppriseAPIImproperlyConfigured
-from .schedule import DAMAGED_ERRORS, PAUSED_ACCESS, log_time, needs_config, next_run
+from .schedule import (
+    DAMAGED_ERRORS,
+    PAUSED_ACCESS,
+    REMINDER_TIME_MAX,
+    log_time,
+    needs_config,
+    next_nudge,
+    next_run,
+    nudge_part,
+    nudges_of,
+    parts,
+)
 
 # The signals the main thread acts on:
 # - SIGUSR1: reminders changed, so look again.
@@ -191,6 +204,84 @@ def reminder_attachments(event: dict, who: str | None = None) -> list:
             attach.extend(parse_attachments([entry], None))
 
     return attach
+
+
+def written_duration(seconds: int) -> str:
+    """Write a length of time in words, in the active language.
+
+    - e.g. ``2 days``, ``1 hour and 30 minutes``, or
+      ``3 days, 2 minutes, and 31 seconds``.
+    """
+    minutes, seconds = divmod(seconds, 60)
+    hours, minutes = divmod(minutes, 60)
+    days, hours = divmod(hours, 24)
+    # Units that count nothing are left out.
+    units = [
+        text.format(number)
+        for number, text in (
+            (days, npgettext("nudge", "{} day", "{} days", days)),
+            (hours, npgettext("nudge", "{} hour", "{} hours", hours)),
+            (minutes, npgettext("nudge", "{} minute", "{} minutes", minutes)),
+            (seconds, npgettext("nudge", "{} second", "{} seconds", seconds)),
+        )
+        if number
+    ]
+    if len(units) == 1:
+        return units[0]
+
+    if len(units) == 2:
+        return pgettext("nudge", "{} and {}").format(*units)
+
+    # Three or more: separators, then "and" before the last one.
+    return pgettext("nudge", "{}, and {}").format(pgettext("nudge", ", ").join(units[:-1]), units[-1])
+
+
+def nudge_event(event: dict, nudge: dict) -> dict:
+    """Return what is sent for one of a reminder's nudges.
+
+    - Its own title or body is used over the reminder's. Without its own
+      title, the reminder's starts with how far off it is, such as
+      ``[In 2 days] Vacation``, in the language it was saved in, so a nudge
+      is never mistaken for the reminder.
+    - It never sends the reminder's attachments.
+    - ``nudge`` holds its offset, and ``nudge_revision`` its revision, so its
+      result is saved on it.
+    """
+    title, body = nudge.get("title"), nudge.get("body")
+    if not title:
+        offset = nudge["offset"]
+        # One damaged on disk, or no longer offered, gives way to the server's.
+        with translation.override(supported_language(event.get("language")) or settings.LANGUAGE_CODE):
+            wording = pgettext("nudge", "[In {}] {}") if offset < 0 else pgettext("nudge", "[{} ago] {}")
+            name = event.get("title") or event.get("name") or _("Reminder")
+            title = wording.format(written_duration(abs(offset)), name)
+
+    return {
+        **nudge_part(event, nudge),
+        "title": title,
+        "body": body or event.get("body"),
+        "type": nudge.get("type"),
+        "attach": [],
+        "nudge": nudge["offset"],
+        "nudge_revision": nudge.get("revision"),
+    }
+
+
+def plan_next_nudge(event: dict, nudge: dict, now: int) -> int | None:
+    """Return when a nudge is next due after ``now``.
+
+    - One that cannot be worked out, as its reminder was damaged on disk, is
+      stopped by returning ``None``. The reminder itself carries on.
+    """
+    try:
+        return next_nudge(event, nudge["offset"], now)
+
+    except DAMAGED_ERRORS as e:
+        logger.warning(
+            "REMINDER - %s - Stopped a nudge of reminder %s; its time is invalid", MAIN_ACTOR, event.get("id")
+        )
+        logger.debug("Nudge time error: %s", e)
+        return None
 
 
 def _failed(outcome: dict | None, reason: str) -> None:
@@ -343,16 +434,19 @@ def access_allows(reminder_file: str) -> bool | None:
 def _pending(event: dict) -> bool:
     """Return whether an event is switched on and still has a time to send."""
     # A missing "enabled" counts as on; "next" is None once nothing is left.
-    return event.get("enabled", True) is not False and isinstance(event.get("next"), int)
+    due = event.get("next")
+    return event.get("enabled", True) is not False and isinstance(due, int) and due <= REMINDER_TIME_MAX
 
 
 def _sendable(events: list[dict], configured: bool) -> Iterator[dict]:
-    """Yield the events that are waiting to be sent.
+    """Yield the events, and their nudges, that are waiting to be sent.
 
     - Without a configuration (``configured``), only reminders sent to their
       own URLs alone have somewhere to go; the rest wait for one to be saved.
     """
-    return (event for event in events if _pending(event) and (configured or not needs_config(event)))
+    return (
+        part for event in events for part in parts(event) if _pending(part) and (configured or not needs_config(part))
+    )
 
 
 def _zone(event: dict) -> Any:
@@ -721,12 +815,14 @@ class Scheduler:
                 continue
 
             if not allowed:
-                if any(_pending(event) for event in events):
+                if any(_pending(part) for event in events for part in parts(event)):
                     held[reminder_file] = "its configuration is disabled"
 
                 continue
 
-            if not has_config and any(_pending(event) and needs_config(event) for event in events):
+            if not has_config and any(
+                _pending(part) and needs_config(part) for event in events for part in parts(event)
+            ):
                 # These send through a configuration that is not saved.
                 held[reminder_file] = "they wait for a configuration to be saved"
 
@@ -909,6 +1005,8 @@ class Scheduler:
                     waiting += 1
                     continue
 
+                # Its nudges sent afterwards are counted from this time.
+                event["occurred"] = was_due
                 # Count this run and move the event on to its next time.
                 try:
                     event["runs"] = (event.get("runs") or 0) + 1
@@ -933,6 +1031,12 @@ class Scheduler:
                         logger.info(
                             "REMINDER - %s - Reminder %s has no more times to send", MAIN_ACTOR, event.get("id")
                         )
+
+                    # A nudge that ran out of times while its reminder waited for
+                    # a configuration follows it again.
+                    for nudge in nudges_of(event):
+                        if nudge.get("next") is None:
+                            nudge["next"] = plan_next_nudge(event, nudge, now)
 
                 if late > self.grace:
                     logger.warning(
@@ -960,6 +1064,8 @@ class Scheduler:
                 # A copy, so later changes to the file cannot alter what is sent.
                 jobs.append((dict(event), was_due))
 
+            # The reminders themselves come first when the pool is short of room.
+            waiting += self.claim_nudges(events, now, configured, room, jobs)
             if waiting:
                 logger.debug(
                     "REMINDER - %s - %d due reminders in %s wait for a free send thread",
@@ -999,6 +1105,56 @@ class Scheduler:
             self.submit(self.send_idle_notice, reminder_file, stored)
 
         return events
+
+    def claim_nudges(self, events: list[dict], now: int, configured: bool, room: int, jobs: list) -> int:
+        """Move each due nudge on to its next time, and add it to ``jobs`` to send.
+
+        - One overdue by more than the grace time is skipped, and so is one
+          meant to be sent before a time that has already come.
+        - Returns how many were left due, as the pool has no room for them.
+        """
+        waiting = 0
+        for event in events:
+            for nudge in nudges_of(event):
+                part = nudge_part(event, nudge)
+                if not _pending(part) or part["next"] > now or (not configured and needs_config(part)):
+                    continue
+
+                offset, was_due = nudge["offset"], part["next"]
+                late = now - was_due
+                skipped = late > self.grace or (offset < 0 and late >= -offset)
+                if not skipped and len(jobs) >= room:
+                    # No room in the pool; leave it due for the next scan.
+                    self.backlog = True
+                    waiting += 1
+                    continue
+
+                nudge["next"] = plan_next_nudge(event, nudge, now)
+                if skipped:
+                    logger.warning(
+                        "REMINDER - %s - Skipped the %d second nudge of reminder %s; it was %d seconds late, next %s",
+                        MAIN_ACTOR,
+                        offset,
+                        event.get("id"),
+                        late,
+                        log_time(nudge["next"], _zone(event)),
+                    )
+                    nudge["last"] = {"at": now, "ok": False, "reason": "late", "due": was_due}
+                    nudge["handled"] = was_due
+                    continue
+
+                logger.log(
+                    logging.INFO if late > RECHECK else logging.DEBUG,
+                    "REMINDER - %s - Sending the %d second nudge of reminder %s, %d seconds after its time; next %s",
+                    MAIN_ACTOR,
+                    offset,
+                    event.get("id"),
+                    late,
+                    log_time(nudge["next"], _zone(event)),
+                )
+                jobs.append((nudge_event(event, nudge), was_due))
+
+        return waiting
 
     @staticmethod
     def idle(reminder_file: str, now: int) -> bool:
@@ -1118,6 +1274,16 @@ class Scheduler:
         # these is not saved.
         if saved.get("revision") != event.get("revision"):
             return True
+
+        # A nudge keeps its own result, unless it was removed meanwhile, even
+        # if another with the same offset was added since.
+        if "nudge" in event:
+            sent = (event["nudge"], event.get("nudge_revision"))
+            saved = next(
+                (nudge for nudge in nudges_of(saved) if (nudge["offset"], nudge.get("revision")) == sent), None
+            )
+            if saved is None:
+                return True
 
         # ``handled`` is the latest time of this schedule sent or skipped. A
         # slow send for that time or before is not saved. Clearing the result

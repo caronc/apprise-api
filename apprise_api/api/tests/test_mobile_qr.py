@@ -36,7 +36,7 @@ from django.test.utils import override_settings
 
 from ..auth import Authentication
 from ..utils import ConfigCache
-from ..views import _build_apprise_mobile_url
+from ..views import build_apprise_mobile_url
 
 
 def _basic(user, password):
@@ -57,14 +57,14 @@ class BuildAppriseMobileUrlTests(SimpleTestCase):
         """No auth means no credentials, only host and config ID."""
         request = self.factory.get("/qr/mykey")
         with override_settings(APPRISE_AUTH_REQUIRED=False):
-            url = _build_apprise_mobile_url(request, "mykey")
+            url = build_apprise_mobile_url(request, "mykey")
         self.assertEqual(url, "apprise://testserver/mykey")
 
     def test_secure_request_uses_apprises_scheme(self):
         """An HTTPS request builds an apprises:// URL."""
         request = self.factory.get("/qr/mykey", secure=True)
         with override_settings(APPRISE_AUTH_REQUIRED=False):
-            url = _build_apprise_mobile_url(request, "mykey")
+            url = build_apprise_mobile_url(request, "mykey")
         self.assertEqual(url, "apprises://testserver/mykey")
 
     @override_settings(
@@ -75,7 +75,7 @@ class BuildAppriseMobileUrlTests(SimpleTestCase):
         """A trusted public HTTPS origin keeps the Mobile URL secure."""
         request = self.factory.get("/qr/mykey")
         self.assertEqual(
-            _build_apprise_mobile_url(request, "mykey"),
+            build_apprise_mobile_url(request, "mykey"),
             "apprises://testserver/mykey",
         )
 
@@ -84,7 +84,7 @@ class BuildAppriseMobileUrlTests(SimpleTestCase):
         """A reverse-proxy base path sits between the host and the config ID."""
         request = self.factory.get("/qr/mykey")
         with override_settings(APPRISE_AUTH_REQUIRED=False):
-            url = _build_apprise_mobile_url(request, "mykey")
+            url = build_apprise_mobile_url(request, "mykey")
         self.assertEqual(url, "apprise://testserver/apprise/mykey")
 
     @override_settings(
@@ -96,7 +96,7 @@ class BuildAppriseMobileUrlTests(SimpleTestCase):
         """An unassigned configuration falls back to the administrator login."""
         request = self.factory.get("/qr/mykey")
         request.globally_authenticated = True
-        url = _build_apprise_mobile_url(request, "mykey")
+        url = build_apprise_mobile_url(request, "mykey")
         self.assertEqual(url, "apprise://:admin@testserver/mykey")
 
     @override_settings(
@@ -112,7 +112,7 @@ class BuildAppriseMobileUrlTests(SimpleTestCase):
 
         request = self.factory.get("/qr/{}".format(key))
         request.globally_authenticated = True
-        url = _build_apprise_mobile_url(request, key)
+        url = build_apprise_mobile_url(request, key)
         self.assertEqual(url, "apprise://:alice@testserver/{}".format(key))
 
     @override_settings(
@@ -124,7 +124,7 @@ class BuildAppriseMobileUrlTests(SimpleTestCase):
         """A password-only administrator login keeps its required-password marker."""
         request = self.factory.get("/qr/mykey")
         request.globally_authenticated = True
-        url = _build_apprise_mobile_url(request, "mykey")
+        url = build_apprise_mobile_url(request, "mykey")
         self.assertEqual(url, "apprise://@testserver/mykey")
 
     @override_settings(
@@ -136,7 +136,7 @@ class BuildAppriseMobileUrlTests(SimpleTestCase):
         """Even unusual administrator passwords remain absent from regular QR URLs."""
         request = self.factory.get("/qr/mykey")
         request.globally_authenticated = True
-        url = _build_apprise_mobile_url(request, "mykey")
+        url = build_apprise_mobile_url(request, "mykey")
         self.assertEqual(url, "apprise://:admin@testserver/mykey")
 
     @override_settings(APPRISE_AUTH_REQUIRED=True, APPRISE_USER="admin", APPRISE_PASSWORD="s3cr3t")
@@ -148,7 +148,7 @@ class BuildAppriseMobileUrlTests(SimpleTestCase):
 
         request = self.factory.get("/qr/{}".format(key))
         request.globally_authenticated = False
-        url = _build_apprise_mobile_url(request, key)
+        url = build_apprise_mobile_url(request, key)
         self.assertEqual(url, "apprise://:alice@testserver/{}".format(key))
 
     @override_settings(APPRISE_AUTH_REQUIRED=True, APPRISE_USER="admin", APPRISE_PASSWORD="s3cr3t")
@@ -160,7 +160,7 @@ class BuildAppriseMobileUrlTests(SimpleTestCase):
 
         request = self.factory.get("/qr/{}".format(key))
         request.globally_authenticated = False
-        url = _build_apprise_mobile_url(request, key)
+        url = build_apprise_mobile_url(request, key)
         self.assertEqual(url, "apprise://@testserver/{}".format(key))
 
 

@@ -4,6 +4,8 @@
 # This code is licensed under the MIT License.
 """Choose one supported language for each incoming request."""
 
+from typing import Any
+
 from django.conf import settings
 from django.middleware.locale import LocaleMiddleware
 from django.utils import translation
@@ -67,6 +69,18 @@ def _best_configured_language(languages):
         if language := configured.get(candidate.casefold()):
             return language
     return None
+
+
+def supported_language(language: Any) -> str | None:
+    """Return the configured language closest to a code, or None without one.
+
+    - Letter case does not matter, and a region falls back to its language,
+      so ``FR``, ``fr-CA`` and ``fr_CA`` all give ``fr``.
+    """
+    if not isinstance(language, str):
+        return None
+
+    return _best_configured_language((language.strip().replace("_", "-"),))
 
 
 class AcceptLanguageLocaleMiddleware(LocaleMiddleware):

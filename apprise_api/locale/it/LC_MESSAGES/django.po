@@ -1271,7 +1271,11 @@ msgstr "Ore"
 
 #: apprise_api/api/templates/components/config_reminders.html:196
 #: apprise_api/api/templates/components/config_reminders.html:225
+msgid "Days"
+msgstr "Giorni"
+
 #: apprise_api/api/templates/components/config_reminders.html:236
+msgctxt "weekday"
 msgid "Days"
 msgstr "Giorni"
 
@@ -1299,6 +1303,10 @@ msgstr "Personalizzato (crontab)"
 msgid "Drift"
 msgstr "Scostamento"
 
+#: apprise_api/api/templates/components/config_reminders_script.html:625
+msgid "Offset"
+msgstr "Scostamento"
+
 #: apprise_api/api/templates/components/config_reminders.html:252
 msgid "Crontab entry"
 msgstr "Voce crontab"
@@ -1310,6 +1318,48 @@ msgstr "Cinque campi: minuto, ora, giorno del mese, mese e giorno della settiman
 #: apprise_api/api/templates/components/config_reminders.html:258
 msgid "Upcoming"
 msgstr "Prossimi"
+
+#: apprise_api/api/templates/components/config_reminders.html:274
+msgid "Nudges"
+msgstr "Avvisi"
+
+#: apprise_api/api/templates/components/config_reminders.html:289
+msgid "Send a short message before or after the reminder."
+msgstr "Invia un breve messaggio prima o dopo il promemoria."
+
+#: apprise_api/api/templates/components/config_reminders.html:283
+msgid "Remind me"
+msgstr "Ricordamelo"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:509
+#, python-brace-format
+msgctxt "nudge"
+msgid "{} before"
+msgstr "{} prima"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:509
+#, python-brace-format
+msgctxt "nudge"
+msgid "{} after"
+msgstr "{} dopo"
+
+#: apprise_api/api/templates/components/config_reminders.html:294
+msgid "Add Nudge"
+msgstr "Aggiungi avviso"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:688
+msgid "Remove Nudge"
+msgstr "Rimuovi avviso"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:668
+msgctxt "nudge"
+msgid "Before"
+msgstr "Prima"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:668
+msgctxt "nudge"
+msgid "After"
+msgstr "Dopo"
 
 #: apprise_api/api/templates/components/config_reminders_script.html:365
 #: apprise_api/api/views.py:5274
@@ -1429,6 +1479,14 @@ msgstr "Copiato in un nuovo promemoria. Cambia ciò che vuoi, poi scegli Aggiung
 #: apprise_api/api/views.py:6412
 msgid "The reminders could not be saved"
 msgstr "Impossibile salvare i promemoria"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:2223
+msgid "This reminder could not be saved. Reload the page, then try again."
+msgstr "Impossibile salvare questo promemoria. Ricarica la pagina, quindi riprova."
+
+#: apprise_api/api/templates/components/config_reminders_script.html:2133
+msgid "Unsaved changes"
+msgstr "Modifiche non salvate"
 
 #: apprise_api/api/templates/components/config_reminders_script.html:1699
 #: apprise_api/api/templates/components/config_reminders_script.html:1976
@@ -1912,6 +1970,10 @@ msgstr "Promemoria rimosso."
 #: apprise_api/api/templates/components/reminder_shared_script.html:627
 msgid "Finished"
 msgstr "Terminato"
+
+#: apprise_api/api/templates/components/reminder_state_filter.html:7
+msgid "Status"
+msgstr "Stato"
 
 #: apprise_api/api/templates/components/reminder_shared_script.html:632
 msgid "Repeat"
@@ -3635,6 +3697,89 @@ msgstr "Il campo {} è troppo lungo"
 #, python-brace-format
 msgid "A reminder can hold at most {} URLs"
 msgstr "Un promemoria può contenere al massimo {} URL"
+
+#: apprise_api/api/scheduler.py:220
+#, python-brace-format
+msgctxt "nudge"
+msgid "{} day"
+msgid_plural "{} days"
+msgstr[0] "{} giorno"
+msgstr[1] "{} giorni"
+
+#: apprise_api/api/scheduler.py:221
+#, python-brace-format
+msgctxt "nudge"
+msgid "{} hour"
+msgid_plural "{} hours"
+msgstr[0] "{} ora"
+msgstr[1] "{} ore"
+
+#: apprise_api/api/scheduler.py:222
+#, python-brace-format
+msgctxt "nudge"
+msgid "{} minute"
+msgid_plural "{} minutes"
+msgstr[0] "{} minuto"
+msgstr[1] "{} minuti"
+
+#: apprise_api/api/scheduler.py:223
+#, python-brace-format
+msgctxt "nudge"
+msgid "{} second"
+msgid_plural "{} seconds"
+msgstr[0] "{} secondo"
+msgstr[1] "{} secondi"
+
+#: apprise_api/api/scheduler.py:231
+#, python-brace-format
+msgctxt "nudge"
+msgid "{} and {}"
+msgstr "{} e {}"
+
+#: apprise_api/api/scheduler.py:234
+#, python-brace-format
+msgctxt "nudge"
+msgid "{}, and {}"
+msgstr "{} e {}"
+
+#: apprise_api/api/scheduler.py:234
+msgctxt "nudge"
+msgid ", "
+msgstr ", "
+
+#: apprise_api/api/scheduler.py:250
+#, python-brace-format
+msgctxt "nudge"
+msgid "[In {}] {}"
+msgstr "[Tra {}] {}"
+
+#: apprise_api/api/scheduler.py:250
+#, python-brace-format
+msgctxt "nudge"
+msgid "[{} ago] {}"
+msgstr "[{} fa] {}"
+
+#: apprise_api/api/views.py:5680
+#, python-brace-format
+msgid "A reminder can hold at most {} nudges"
+msgstr "Un promemoria può contenere al massimo {} avvisi"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:446
+#: apprise_api/api/views.py:5971
+#, python-brace-format
+msgid "A reminder that repeats more often than every {} seconds cannot have nudges"
+msgstr "Un promemoria che si ripete più spesso di ogni {} secondi non può avere avvisi"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:453
+#: apprise_api/api/views.py:5977
+msgid "A nudge must be closer to its reminder than the next time it repeats"
+msgstr "Un avviso deve essere più vicino al suo promemoria della ripetizione successiva"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:468
+#: apprise_api/api/views.py:5986
+#, python-brace-format
+msgid "A reminder and its nudges must be at least {} seconds apart"
+msgstr "Un promemoria e i suoi avvisi devono essere distanti almeno {} secondi"
 
 #: apprise_api/api/views.py:5686
 msgid "Nothing would be sent before the end date"

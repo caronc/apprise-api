@@ -16,7 +16,7 @@ from django.utils import translation
 from django.utils.translation import trans_real
 import polib
 
-from ..views import _apprise_asset, _apprise_object
+from ..views import build_request_apprise, build_request_asset
 
 # Values the API parses off the wire. They read the same in every language,
 # so the guide must never present a translated form of one.
@@ -461,8 +461,8 @@ class LocalizationTests(SimpleTestCase):
         request = RequestFactory().get("/notify")
         request.LANGUAGE_CODE = "de-DE"
 
-        asset = _apprise_asset(request)
-        instance = _apprise_object(request, asset=asset)
+        asset = build_request_asset(request)
+        instance = build_request_apprise(request, asset=asset)
 
         # Apprise stores a region with an underscore, so de-DE becomes de_DE.
         self.assertEqual(asset.language, "de_DE")
@@ -528,7 +528,7 @@ class LocalizationTests(SimpleTestCase):
                 request.LANGUAGE_CODE = code
 
                 # Apprise spells a region its own way, so compare languages.
-                language = _apprise_asset(request).language
+                language = build_request_asset(request).language
                 self.assertEqual(language.split("_")[0], code.split("-")[0])
 
     def test_language_selector_works_before_login(self):

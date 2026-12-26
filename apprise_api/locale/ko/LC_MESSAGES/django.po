@@ -1271,7 +1271,11 @@ msgstr "시간"
 
 #: apprise_api/api/templates/components/config_reminders.html:196
 #: apprise_api/api/templates/components/config_reminders.html:225
+msgid "Days"
+msgstr "일"
+
 #: apprise_api/api/templates/components/config_reminders.html:236
+msgctxt "weekday"
 msgid "Days"
 msgstr "요일"
 
@@ -1299,6 +1303,10 @@ msgstr "사용자 지정 (crontab)"
 msgid "Drift"
 msgstr "지연"
 
+#: apprise_api/api/templates/components/config_reminders_script.html:625
+msgid "Offset"
+msgstr "오프셋"
+
 #: apprise_api/api/templates/components/config_reminders.html:252
 msgid "Crontab entry"
 msgstr "crontab 항목"
@@ -1310,6 +1318,48 @@ msgstr "다섯 개 필드: 분, 시, 일, 월, 요일."
 #: apprise_api/api/templates/components/config_reminders.html:258
 msgid "Upcoming"
 msgstr "예정"
+
+#: apprise_api/api/templates/components/config_reminders.html:274
+msgid "Nudges"
+msgstr "추가 알림"
+
+#: apprise_api/api/templates/components/config_reminders.html:289
+msgid "Send a short message before or after the reminder."
+msgstr "리마인더 전이나 후에 짧은 메시지를 보냅니다."
+
+#: apprise_api/api/templates/components/config_reminders.html:283
+msgid "Remind me"
+msgstr "알림 받기"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:509
+#, python-brace-format
+msgctxt "nudge"
+msgid "{} before"
+msgstr "{} 전"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:509
+#, python-brace-format
+msgctxt "nudge"
+msgid "{} after"
+msgstr "{} 후"
+
+#: apprise_api/api/templates/components/config_reminders.html:294
+msgid "Add Nudge"
+msgstr "추가 알림 추가"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:688
+msgid "Remove Nudge"
+msgstr "추가 알림 제거"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:668
+msgctxt "nudge"
+msgid "Before"
+msgstr "전"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:668
+msgctxt "nudge"
+msgid "After"
+msgstr "후"
 
 #: apprise_api/api/templates/components/config_reminders_script.html:365
 #: apprise_api/api/views.py:5274
@@ -1429,6 +1479,14 @@ msgstr "새 리마인더로 복사했습니다. 원하는 내용을 바꾼 다�
 #: apprise_api/api/views.py:6412
 msgid "The reminders could not be saved"
 msgstr "리마인더를 저장할 수 없습니다"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:2223
+msgid "This reminder could not be saved. Reload the page, then try again."
+msgstr "이 리마인더를 저장할 수 없습니다. 페이지를 새로 고친 후 다시 시도하세요."
+
+#: apprise_api/api/templates/components/config_reminders_script.html:2133
+msgid "Unsaved changes"
+msgstr "저장되지 않은 변경 사항"
 
 #: apprise_api/api/templates/components/config_reminders_script.html:1699
 #: apprise_api/api/templates/components/config_reminders_script.html:1976
@@ -1912,6 +1970,10 @@ msgstr "리마인더를 삭제했습니다."
 #: apprise_api/api/templates/components/reminder_shared_script.html:627
 msgid "Finished"
 msgstr "완료됨"
+
+#: apprise_api/api/templates/components/reminder_state_filter.html:7
+msgid "Status"
+msgstr "상태"
 
 #: apprise_api/api/templates/components/reminder_shared_script.html:632
 msgid "Repeat"
@@ -3635,6 +3697,85 @@ msgstr "{} 필드가 너무 깁니다"
 #, python-brace-format
 msgid "A reminder can hold at most {} URLs"
 msgstr "알림 하나에는 URL을 최대 {}개까지 넣을 수 있습니다"
+
+#: apprise_api/api/scheduler.py:220
+#, python-brace-format
+msgctxt "nudge"
+msgid "{} day"
+msgid_plural "{} days"
+msgstr[0] "{}일"
+
+#: apprise_api/api/scheduler.py:221
+#, python-brace-format
+msgctxt "nudge"
+msgid "{} hour"
+msgid_plural "{} hours"
+msgstr[0] "{}시간"
+
+#: apprise_api/api/scheduler.py:222
+#, python-brace-format
+msgctxt "nudge"
+msgid "{} minute"
+msgid_plural "{} minutes"
+msgstr[0] "{}분"
+
+#: apprise_api/api/scheduler.py:223
+#, python-brace-format
+msgctxt "nudge"
+msgid "{} second"
+msgid_plural "{} seconds"
+msgstr[0] "{}초"
+
+#: apprise_api/api/scheduler.py:231
+#, python-brace-format
+msgctxt "nudge"
+msgid "{} and {}"
+msgstr "{} {}"
+
+#: apprise_api/api/scheduler.py:234
+#, python-brace-format
+msgctxt "nudge"
+msgid "{}, and {}"
+msgstr "{} {}"
+
+#: apprise_api/api/scheduler.py:234
+msgctxt "nudge"
+msgid ", "
+msgstr " "
+
+#: apprise_api/api/scheduler.py:250
+#, python-brace-format
+msgctxt "nudge"
+msgid "[In {}] {}"
+msgstr "[{} 후] {}"
+
+#: apprise_api/api/scheduler.py:250
+#, python-brace-format
+msgctxt "nudge"
+msgid "[{} ago] {}"
+msgstr "[{} 전] {}"
+
+#: apprise_api/api/views.py:5680
+#, python-brace-format
+msgid "A reminder can hold at most {} nudges"
+msgstr "리마인더 하나에는 추가 알림을 최대 {}개까지 넣을 수 있습니다"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:446
+#: apprise_api/api/views.py:5971
+#, python-brace-format
+msgid "A reminder that repeats more often than every {} seconds cannot have nudges"
+msgstr "{}초마다보다 더 자주 반복되는 리마인더에는 추가 알림을 넣을 수 없습니다"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:453
+#: apprise_api/api/views.py:5977
+msgid "A nudge must be closer to its reminder than the next time it repeats"
+msgstr "추가 알림은 다음 반복 시간보다 해당 리마인더에 더 가까워야 합니다"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:468
+#: apprise_api/api/views.py:5986
+#, python-brace-format
+msgid "A reminder and its nudges must be at least {} seconds apart"
+msgstr "리마인더와 추가 알림은 최소 {}초 간격이어야 합니다"
 
 #: apprise_api/api/views.py:5686
 msgid "Nothing would be sent before the end date"

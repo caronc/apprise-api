@@ -57,6 +57,7 @@ from .schedule import (
     log_time,
     needs_config,
     next_run,
+    nudges_of,
     until_passed,
     upcoming,
 )
@@ -92,6 +93,9 @@ DIAGNOSTICS_FIELDS = (
 # Reminder fields saved as a UNIX timestamp, written out as a date and time.
 # ``skip`` (a list of them) is too, and ``LAST_TIME_FIELDS`` in ``last``.
 TIME_FIELDS = ("next", "occurrence", "created", "updated")
+
+# The fields copied from each nudge. Its title and body are left out too.
+NUDGE_FIELDS = ("offset", "type", "tag", "urls", "next", "last")
 
 # The times in ``last``: when it was handled, and when it was due.
 LAST_TIME_FIELDS = ("at", "due")
@@ -190,6 +194,14 @@ def _read_time(value: Any) -> int | None:
     return int(moment.timestamp()) if moment.tzinfo else None
 
 
+def format_last_result(last: Any) -> Any:
+    """Write the times in how a send went as dates and times."""
+    if not isinstance(last, dict):
+        return last
+
+    return {**last, **{name: _written(last[name]) for name in LAST_TIME_FIELDS if name in last}}
+
+
 def _scheme(url: Any) -> str:
     """Return just the scheme of an address, e.g. ``json://``, or REDACTED when it has none."""
     # Pasted or damaged reminders may hold anything here, not only text.
@@ -236,12 +248,20 @@ def reminder_diagnostics(reminder_file: str, event: dict, now: int, privacy: boo
     if isinstance(reminder.get("skip"), list):
         reminder["skip"] = [_written(due) for due in reminder["skip"]]
 
-    last = reminder.get("last")
-    if isinstance(last, dict):
-        reminder["last"] = {**last, **{name: _written(last[name]) for name in LAST_TIME_FIELDS if name in last}}
+    if "last" in reminder:
+        reminder["last"] = format_last_result(reminder["last"])
 
+    reminder["nudges"] = [
+        {
+            **{name: nudge[name] for name in NUDGE_FIELDS if name in nudge},
+            "next": _written(nudge.get("next")),
+            "last": format_last_result(nudge.get("last")),
+        }
+        for nudge in nudges_of(event)
+    ]
     if privacy:
-        _redact(reminder)
+        for holder in (reminder, *reminder["nudges"]):
+            _redact(holder)
 
     try:
         coming = [_written(due) for due in upcoming(event, datetime.fromtimestamp(now, UTC), DIAGNOSTICS_UPCOMING)]
@@ -329,9 +349,14 @@ def _read(text: str) -> dict:
 
     skips = event.get("skip") if isinstance(event.get("skip"), list) else []
     event["skip"] = [due for due in map(_read_time, skips) if due is not None]
-    if isinstance(event.get("last"), dict):
-        for name in LAST_TIME_FIELDS:
-            event["last"][name] = _read_time(event["last"].get(name))
+    event["nudges"] = nudges_of(event)
+    for nudge in event["nudges"]:
+        nudge["next"] = _read_time(nudge.get("next"))
+
+    for holder in (event, *event["nudges"]):
+        if isinstance(holder.get("last"), dict):
+            for name in LAST_TIME_FIELDS:
+                holder["last"][name] = _read_time(holder["last"].get(name))
 
     if isinstance(bundle.get("upcoming"), list):
         bundle["upcoming"] = [_read_time(due) for due in bundle["upcoming"]]
@@ -411,6 +436,13 @@ def check_diagnostics(text: str) -> list[str]:
         f"Limits     {limits or 'none'}; {len(skips)} skipped times",
         f"Next       {show(event.get('next'))} (as saved)",
     ]
+    for nudge in event["nudges"]:
+        sent = nudge.get("last")
+        result = ""
+        if isinstance(sent, dict):
+            result = f"; last {show(sent.get('at'))} {'sent' if sent.get('ok') else 'not sent'}"
+
+        report.append(f"Nudge      {nudge['offset']} seconds, next {show(nudge['next'])}{result}")
 
     # Worked out again here, from the moment it was copied.
     after = datetime.fromtimestamp(copied, UTC)

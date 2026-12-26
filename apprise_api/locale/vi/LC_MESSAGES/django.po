@@ -1271,7 +1271,11 @@ msgstr "Giờ"
 
 #: apprise_api/api/templates/components/config_reminders.html:196
 #: apprise_api/api/templates/components/config_reminders.html:225
+msgid "Days"
+msgstr "Các ngày"
+
 #: apprise_api/api/templates/components/config_reminders.html:236
+msgctxt "weekday"
 msgid "Days"
 msgstr "Các ngày"
 
@@ -1299,6 +1303,10 @@ msgstr "Tùy chỉnh (crontab)"
 msgid "Drift"
 msgstr "Độ lệch"
 
+#: apprise_api/api/templates/components/config_reminders_script.html:625
+msgid "Offset"
+msgstr "Độ lệch"
+
 #: apprise_api/api/templates/components/config_reminders.html:252
 msgid "Crontab entry"
 msgstr "Mục crontab"
@@ -1310,6 +1318,48 @@ msgstr "Năm trường: phút, giờ, ngày trong tháng, tháng và ngày trong
 #: apprise_api/api/templates/components/config_reminders.html:258
 msgid "Upcoming"
 msgstr "Sắp tới"
+
+#: apprise_api/api/templates/components/config_reminders.html:274
+msgid "Nudges"
+msgstr "Thông báo kèm theo"
+
+#: apprise_api/api/templates/components/config_reminders.html:289
+msgid "Send a short message before or after the reminder."
+msgstr "Gửi một tin nhắn ngắn trước hoặc sau lời nhắc."
+
+#: apprise_api/api/templates/components/config_reminders.html:283
+msgid "Remind me"
+msgstr "Nhắc tôi"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:509
+#, python-brace-format
+msgctxt "nudge"
+msgid "{} before"
+msgstr "Trước {}"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:509
+#, python-brace-format
+msgctxt "nudge"
+msgid "{} after"
+msgstr "Sau {}"
+
+#: apprise_api/api/templates/components/config_reminders.html:294
+msgid "Add Nudge"
+msgstr "Thêm thông báo"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:688
+msgid "Remove Nudge"
+msgstr "Xóa thông báo"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:668
+msgctxt "nudge"
+msgid "Before"
+msgstr "Trước"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:668
+msgctxt "nudge"
+msgid "After"
+msgstr "Sau"
 
 #: apprise_api/api/templates/components/config_reminders_script.html:365
 #: apprise_api/api/views.py:5274
@@ -1429,6 +1479,14 @@ msgstr "Đã sao chép thành lời nhắc mới. Thay đổi những gì bạn 
 #: apprise_api/api/views.py:6412
 msgid "The reminders could not be saved"
 msgstr "Không thể lưu các lời nhắc"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:2223
+msgid "This reminder could not be saved. Reload the page, then try again."
+msgstr "Không thể lưu lời nhắc này. Hãy tải lại trang, rồi thử lại."
+
+#: apprise_api/api/templates/components/config_reminders_script.html:2133
+msgid "Unsaved changes"
+msgstr "Thay đổi chưa lưu"
 
 #: apprise_api/api/templates/components/config_reminders_script.html:1699
 #: apprise_api/api/templates/components/config_reminders_script.html:1976
@@ -1912,6 +1970,10 @@ msgstr "Đã xóa lời nhắc."
 #: apprise_api/api/templates/components/reminder_shared_script.html:627
 msgid "Finished"
 msgstr "Đã xong"
+
+#: apprise_api/api/templates/components/reminder_state_filter.html:7
+msgid "Status"
+msgstr "Trạng thái"
 
 #: apprise_api/api/templates/components/reminder_shared_script.html:632
 msgid "Repeat"
@@ -3635,6 +3697,85 @@ msgstr "Trường {} quá dài"
 #, python-brace-format
 msgid "A reminder can hold at most {} URLs"
 msgstr "Một lời nhắc có thể chứa tối đa {} URL"
+
+#: apprise_api/api/scheduler.py:220
+#, python-brace-format
+msgctxt "nudge"
+msgid "{} day"
+msgid_plural "{} days"
+msgstr[0] "{} ngày"
+
+#: apprise_api/api/scheduler.py:221
+#, python-brace-format
+msgctxt "nudge"
+msgid "{} hour"
+msgid_plural "{} hours"
+msgstr[0] "{} giờ"
+
+#: apprise_api/api/scheduler.py:222
+#, python-brace-format
+msgctxt "nudge"
+msgid "{} minute"
+msgid_plural "{} minutes"
+msgstr[0] "{} phút"
+
+#: apprise_api/api/scheduler.py:223
+#, python-brace-format
+msgctxt "nudge"
+msgid "{} second"
+msgid_plural "{} seconds"
+msgstr[0] "{} giây"
+
+#: apprise_api/api/scheduler.py:231
+#, python-brace-format
+msgctxt "nudge"
+msgid "{} and {}"
+msgstr "{} và {}"
+
+#: apprise_api/api/scheduler.py:234
+#, python-brace-format
+msgctxt "nudge"
+msgid "{}, and {}"
+msgstr "{} và {}"
+
+#: apprise_api/api/scheduler.py:234
+msgctxt "nudge"
+msgid ", "
+msgstr ", "
+
+#: apprise_api/api/scheduler.py:250
+#, python-brace-format
+msgctxt "nudge"
+msgid "[In {}] {}"
+msgstr "[Trong {} nữa] {}"
+
+#: apprise_api/api/scheduler.py:250
+#, python-brace-format
+msgctxt "nudge"
+msgid "[{} ago] {}"
+msgstr "[{} trước] {}"
+
+#: apprise_api/api/views.py:5680
+#, python-brace-format
+msgid "A reminder can hold at most {} nudges"
+msgstr "Một lời nhắc có thể chứa tối đa {} thông báo kèm theo"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:446
+#: apprise_api/api/views.py:5971
+#, python-brace-format
+msgid "A reminder that repeats more often than every {} seconds cannot have nudges"
+msgstr "Lời nhắc lặp lại thường xuyên hơn mỗi {} giây không thể có thông báo kèm theo"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:453
+#: apprise_api/api/views.py:5977
+msgid "A nudge must be closer to its reminder than the next time it repeats"
+msgstr "Thông báo kèm theo phải gần lời nhắc của nó hơn lần lặp lại tiếp theo"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:468
+#: apprise_api/api/views.py:5986
+#, python-brace-format
+msgid "A reminder and its nudges must be at least {} seconds apart"
+msgstr "Lời nhắc và các thông báo kèm theo phải cách nhau ít nhất {} giây"
 
 #: apprise_api/api/views.py:5686
 msgid "Nothing would be sent before the end date"

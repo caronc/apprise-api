@@ -7085,6 +7085,55 @@ Reminders
   margin: 0 0 1rem;
 }
 
+/* The search and its Status menu share a row; the note goes under both. */
+#reminders .reminder-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0 0.75rem;
+}
+
+#reminders .reminder-filter-row[hidden] {
+  display: none;
+}
+
+#reminders .reminder-filter-row>.list-search {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+#reminders .reminder-filter-row>.details-no-match {
+  flex: 1 1 100%;
+  order: 1;
+}
+
+#reminders .reminder-state-filter {
+  flex: 0 0 11rem;
+}
+
+#reminders .reminder-state-filter .select-wrapper input.select-dropdown {
+  height: 2.75rem;
+  margin: 0;
+}
+
+#reminders .reminder-calendar-toolbar .reminder-filter-row {
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+#reminders .reminder-calendar-toolbar .reminder-state-filter .select-wrapper {
+  flex: 1 1 6rem;
+  margin: 0;
+}
+
+/* On a phone the menu has a row of its own to fill. */
+@media (max-width: 600px) {
+  #reminders .reminder-calendar-toolbar .reminder-state-filter {
+    flex: 1 1 100%;
+  }
+}
+
+
 #reminders .reminder-empty[hidden] {
   display: none;
 }
@@ -7130,6 +7179,52 @@ Reminders
 #reminders .reminder-card.is-paused .reminder-card-header .reminder-status {
   color: var(--reminder-paused);
   background-color: var(--reminder-paused-soft);
+}
+
+/* The two-letter language of a reminder, beside its status. It is as wide for
+   every language, so the ones above and below line up. */
+#reminders .reminder-language-tag {
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  width: 2.1rem;
+  border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+  border-radius: 1rem;
+  color: var(--reminder-muted);
+  font-size: 0.75rem;
+  line-height: 1.375rem;
+  text-align: center;
+}
+
+/* Both keep to the right, whatever the length of the name. */
+#reminders .reminder-card-header .reminder-status {
+  margin-left: auto;
+}
+
+/* In the week and month views it is only small letters at the end, as there
+   is little room beside the name. */
+#reminders .reminder-calendar-event>.reminder-language-tag {
+  align-self: center;
+  width: auto;
+  margin-left: auto;
+  padding: 0 0.2rem;
+  border: 0;
+  color: inherit;
+  font-size: 0.65rem;
+  line-height: 1;
+  opacity: 0.75;
+}
+
+/* A week's times are blocks, with it in the bottom corner. */
+#reminders .reminder-calendar-week .reminder-calendar-event>.reminder-language-tag {
+  align-self: flex-end;
+  margin-top: auto;
+}
+
+/* On a phone the name needs all of it; picking a day lists the language. */
+@media only screen and (max-width: 600px) {
+  #reminders .reminder-calendar-event>.reminder-language-tag {
+    display: none;
+  }
 }
 
 /* A finished reminder has nothing left to send, so it sits back from the
@@ -7189,6 +7284,14 @@ Reminders
 #reminders .reminder-card-line {
   font-size: 0.9rem;
   overflow-wrap: anywhere;
+}
+
+/* Two details on one line; the second drops to its own when there is no room. */
+#reminders .reminder-shared-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.1rem 1.25rem;
 }
 
 #reminders .reminder-card-label {
@@ -7353,7 +7456,7 @@ Reminders
   background: transparent !important;
 }
 
-.reminder-menu button {
+.reminder-menu li button {
   display: flex;
   align-items: center;
   gap: 0.6rem;
@@ -7370,7 +7473,7 @@ Reminders
   cursor: pointer;
 }
 
-.reminder-menu button i.material-icons {
+.reminder-menu li button i.material-icons {
   font-size: 1.15rem;
   color: inherit;
 }
@@ -7485,7 +7588,8 @@ Reminders
 }
 
 #reminders .reminder-calendar-toolbar .reminder-view-zone,
-#reminders .reminder-calendar-toolbar .list-search {
+#reminders .reminder-calendar-toolbar .list-search,
+#reminders .reminder-calendar-toolbar .reminder-state-filter {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -7495,7 +7599,8 @@ Reminders
 }
 
 #reminders .reminder-calendar-toolbar .reminder-view-zone label,
-#reminders .reminder-calendar-toolbar .list-search label {
+#reminders .reminder-calendar-toolbar .list-search label,
+#reminders .reminder-calendar-toolbar .reminder-state-filter label {
   margin: 0;
   color: var(--section-heading-subtitle);
   font-size: 0.9rem;
@@ -7503,8 +7608,13 @@ Reminders
 
 #reminders .reminder-calendar-toolbar .reminder-view-zone,
 #reminders .reminder-calendar-toolbar #reminder-search-filter {
-  flex: 1 1 24rem;
+  flex: 1 1 20rem;
   min-width: 0;
+}
+
+/* The search needs more of the row, as the Status menu shares its part. */
+#reminders .reminder-calendar-toolbar #reminder-search-filter {
+  flex-basis: 30rem;
 }
 
 /* Each field fills what its label leaves, so the search ends in line with
@@ -7517,7 +7627,8 @@ Reminders
 
 #reminders .reminder-calendar-toolbar .reminder-view-zone input,
 #reminders .reminder-calendar-toolbar .reminder-view-zone-reset,
-#reminders .reminder-calendar-toolbar .list-search input {
+#reminders .reminder-calendar-toolbar .list-search input,
+#reminders .reminder-calendar-toolbar .reminder-state-filter input.select-dropdown {
   min-height: 2.4rem;
   height: 2.4rem;
 }
@@ -7657,9 +7768,9 @@ Reminders
   min-width: 0;
 }
 
-/* Rows act only through their buttons. */
+/* Rows open the reminder when clicked. */
 #reminders .reminder-calendar-list .reminder-calendar-event {
-  cursor: default;
+  cursor: pointer;
 }
 
 #reminders .reminder-calendar-list .reminder-calendar-event:hover {
@@ -7725,7 +7836,7 @@ Reminders
 }
 
 /* A small tag after a reminder's details naming the timezone its times are
-   shown in, when that is not its own. The form's upcoming times use it too. */
+   shown in, when they are told in its own. The form's upcoming times use it too. */
 #reminders .reminder-zone-tag,
 #reminder-form .reminder-zone-tag {
   display: inline-flex;
@@ -7979,6 +8090,26 @@ Reminders
   font-size: 1rem;
 }
 
+/* The name, then its language: a two-letter code, in only the room that needs. */
+#reminder-form .reminder-name-row {
+  display: flex;
+  width: 100%;
+}
+
+#reminder-form .reminder-name-row>.input-field {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-left: 0;
+}
+
+#reminder-form .reminder-name-row>#reminder-language-field {
+  flex: 0 0 auto;
+}
+
+#reminder-language-field .select-wrapper {
+  width: 5rem;
+}
+
 /* The start's picker, with a holiday's year buttons beside it. */
 #reminder-form .reminder-start-row {
   display: flex;
@@ -8086,13 +8217,13 @@ Reminders
   display: inline-flex;
 }
 
-#reminder-form .reminder-days-list [type="checkbox"] {
+#reminder-form .reminder-days-list input {
   position: absolute;
   opacity: 0;
   pointer-events: none;
 }
 
-#reminder-form .reminder-days-list [type="checkbox"]+span {
+#reminder-form .reminder-days-list input+span {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -8110,20 +8241,20 @@ Reminders
   transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
 }
 
-/* Materialize draws its own check box before the text; pills do not need it. */
-#reminder-form .reminder-days-list [type="checkbox"]+span::before,
-#reminder-form .reminder-days-list [type="checkbox"]+span::after {
+/* Materialize draws its own box or circle before the text; pills do not need it. */
+#reminder-form .reminder-days-list input+span::before,
+#reminder-form .reminder-days-list input+span::after {
   display: none;
 }
 
-#reminder-form .reminder-days-list [type="checkbox"]:checked+span {
+#reminder-form .reminder-days-list input:checked+span {
   color: var(--mobile-app-accent);
   font-weight: 600;
   background: var(--reminder-accent-soft);
   border-color: var(--mobile-app-accent);
 }
 
-#reminder-form .reminder-days-list [type="checkbox"]:focus-visible+span {
+#reminder-form .reminder-days-list input:focus-visible+span {
   box-shadow: 0 0 0 3px var(--select-focus-ring);
 }
 
@@ -8245,6 +8376,170 @@ Reminders
 #reminder-form .reminder-drift .reminder-unit {
   flex-basis: 9rem;
   width: 9rem;
+}
+
+/* The nudges are set apart from the schedule above by a line. */
+#reminder-form .reminder-nudges {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--reminder-card-border);
+}
+
+/* The cards share the heading's line. The heading is a button across all of
+   it, so a click beside the cards opens it too. */
+#reminder-form .reminder-nudges-head {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  padding-right: 2.25rem;
+}
+
+#reminder-form .reminder-nudges-head .reminder-toggle {
+  flex: 0 0 auto;
+  width: auto;
+  min-height: 2.1rem;
+}
+
+#reminder-form .reminder-nudges-head .reminder-toggle::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+#reminder-form .reminder-nudges-head .reminder-toggle-arrow {
+  position: absolute;
+  top: 0.3rem;
+  right: 0;
+}
+
+/* Above the heading's click area, with the space between cards left to it. */
+#reminder-form .reminder-nudge-quick {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 1 1 20rem;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.6rem;
+  color: var(--reminder-muted);
+  font-size: 0.9rem;
+  pointer-events: none;
+}
+
+/* The cards follow "Remind me" like words in a sentence. */
+#reminder-form .reminder-nudge-quick .reminder-days-list {
+  display: contents;
+}
+
+#reminder-form .reminder-nudge-quick label {
+  position: relative;
+  pointer-events: auto;
+}
+
+#reminder-form .reminder-nudge-quick input+span {
+  gap: 0.25rem;
+  padding: 0 0.7rem 0 0.45rem;
+  font-size: 0.85rem;
+}
+
+/* A suggestion is a grey outline until it is pointed at or picked. */
+#reminder-form .reminder-nudge-quick input:not(:checked)+span {
+  color: var(--reminder-muted);
+  background: transparent;
+  border-style: dashed;
+}
+
+#reminder-form .reminder-nudge-quick label:hover input+span {
+  color: var(--mobile-app-accent);
+  border-color: var(--mobile-app-accent);
+}
+
+#reminder-form .reminder-nudge-quick i.material-icons {
+  color: inherit;
+  font-size: 1rem;
+}
+
+/* Add Nudge moves under the description when both do not fit. */
+#reminder-form .reminder-nudges .notify-section-heading {
+  flex-wrap: wrap;
+}
+
+#reminder-form .reminder-nudges .notify-section-heading p {
+  flex: 1 1 11rem;
+}
+
+/* A nudge: its icon, how far off, before or after, then its remove button. */
+#reminder-form .reminder-nudge-row {
+  grid-template-columns: auto auto minmax(0, 1fr) 2.5rem;
+  align-items: center;
+  gap: 0.55rem 0.75rem;
+  padding: 0.4rem 0;
+}
+
+#reminder-form .reminder-nudge-icon {
+  color: var(--mobile-app-accent);
+  font-size: 1.25rem;
+}
+
+#reminder-form .reminder-nudge-row .reminder-unit {
+  flex-basis: 9rem;
+  width: 9rem;
+}
+
+/* Before and After are the day pills joined into one, with one always lit. They are as
+   tall as the fields beside them, with the same corners. */
+#reminder-form .reminder-nudge-choices {
+  flex-wrap: nowrap;
+  justify-self: start;
+  gap: 0;
+  margin: 0;
+  background: var(--select-bg);
+  border: 1px solid var(--select-border);
+  border-radius: 7px;
+}
+
+/* The hidden circles stay under their words, so they never widen the page. */
+#reminder-form .reminder-nudge-choices label {
+  position: relative;
+}
+
+#notify #reminder-form .reminder-nudge-choices input {
+  inset: 0;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+}
+
+#reminder-form .reminder-nudge-choices input+span {
+  min-width: 5.5rem;
+  height: 2.75rem;
+  margin: -1px;
+  padding: 0 1rem;
+  font-size: 1rem;
+  background: transparent;
+  border-color: transparent;
+  border-radius: 7px;
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+
+  /* On a phone, Before and After go on a line of their own under the number. */
+  #reminder-form .reminder-nudge-row {
+    grid-template-columns: auto minmax(0, 1fr) 2.5rem;
+  }
+
+  #reminder-form .reminder-nudge-row .notify-template-remove {
+    grid-column: 3;
+    align-self: center;
+  }
+
+  #reminder-form .reminder-nudge-choices {
+    grid-column: 2 / -1;
+    grid-row: 2;
+  }
 }
 
 /* Rows laid out with flex still hide when the schedule does not use them. */

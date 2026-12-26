@@ -26,12 +26,23 @@
     {# Name, Country or Region, but leaves alone a value it does not know, so those use one. #}
     {# The fields wrap like words in a sentence, in the same order as Tab moves through them. #}
     <div id="reminder-form" class="row reminder-form">
-      <div class="input-field col s12">
-        <label for="reminder-name">{% trans "Name" %}:</label>
-        <input id="reminder-name"
-               type="text"
-               maxlength="100"
-               autocomplete="apprise-none">
+      {# The name takes the line, but for its language at the end: a code, as in the page header. #}
+      <div class="reminder-name-row">
+        <div class="input-field col">
+          <label for="reminder-name">{% trans "Name" %}:</label>
+          <input id="reminder-name"
+                 type="text"
+                 maxlength="100"
+                 autocomplete="apprise-none">
+        </div>
+        <div id="reminder-language-field" class="input-field col">
+          <label for="reminder-language">{% trans "Language" %}:</label>
+          <select id="reminder-language" class="reminder-select">
+            {% for code, name in LANGUAGES %}
+              <option value="{{ code }}" {% if code == LANGUAGE_CODE %}selected{% endif %}>{{ code|upper }}</option>
+            {% endfor %}
+          </select>
+        </div>
       </div>
       {# Send on a date, or on a holiday each year. #}
       <div class="input-field col s12 m6">
@@ -233,7 +244,7 @@
       <div class="col s12 l5 reminder-days"
            data-reminder-repeat
            data-reminder-units="seconds minutes hours days weeks">
-        <span class="reminder-field-label">{% trans "Days" %}:
+        <span class="reminder-field-label">{% trans "Days" context "weekday" %}:
           {% include "components/reminder_pick_actions.html" with target="reminder-days" %}
         </span>
         <span id="reminder-days" class="reminder-days-list"></span>
@@ -260,6 +271,46 @@
             class="reminder-upcoming-list"
             aria-live="polite">
         </ul>
+      </div>
+      {# Extra messages sent before or after the reminder; the heading opens and closes them. #}
+      <div class="col s12 reminder-nudges">
+        <div class="reminder-nudges-head">
+          <button id="reminder-nudges-toggle"
+                  type="button"
+                  class="reminder-toggle"
+                  aria-expanded="false"
+                  aria-controls="reminder-nudges-panel">
+            <span class="notify-section-title">
+              <i class="material-icons" aria-hidden="true">notifications_active</i>
+              <span class="notify-section-heading-label">{% trans "Nudges" %}</span>
+            </span>
+            <i class="material-icons reminder-toggle-arrow" aria-hidden="true">expand_more</i>
+          </button>
+          {# A card for each nudge, lit, and one for each suggestion, grey until it is picked. #}
+          <div class="reminder-nudge-quick"
+               role="group"
+               aria-labelledby="reminder-nudge-lead"
+               hidden>
+            <span id="reminder-nudge-lead">{% trans "Remind me" %}:</span>
+            <span id="reminder-nudge-cards" class="reminder-days-list"></span>
+          </div>
+        </div>
+        <div id="reminder-nudges-panel" class="reminder-panel" hidden>
+          <div class="notify-section-heading">
+            <p>{% trans "Send a short message before or after the reminder." %}</p>
+            <button id="reminder-nudge-add"
+                    type="button"
+                    class="btn-flat btn-secondary notify-template-add">
+              <i class="material-icons" aria-hidden="true">add</i>
+              <span>{% trans "Add Nudge" %}</span>
+            </button>
+          </div>
+          {# One row per nudge, in the order they are sent. #}
+          <div id="reminder-nudge-rows"
+               class="notify-template-rows"
+               data-nudges-max="{{ reminder_nudges_max }}"
+               data-nudge-gap="{{ reminder_nudge_gap }}"></div>
+        </div>
       </div>
     </div>
   </div>

@@ -105,6 +105,15 @@ class TemplateTests(SimpleTestCase):
         base = (css_path / "base.css").read_text(encoding="utf-8")
         assert "word-break: break-all !important;" in base
 
+    def test_the_reminder_edit_menu_has_a_background(self):
+        """The calendar's edit menu is drawn like the other dropdowns, in both themes."""
+        css_path = Path(settings.BASE_DIR) / "static" / "css"
+        for theme in ("theme-light.css", "theme-dark.css"):
+            content = (css_path / theme).read_text(encoding="utf-8")
+            assert ".dropdown-content[popover],\n.reminder-menu {\n  background-color: #" in content
+            # Materialize colours a menu's buttons too, so ours must be as specific
+            assert ".reminder-menu li button {\n  color: #" in content
+
     def test_small_icon_buttons_share_colour_and_alignment(self):
         """Drawn icons (QR, dice) take the font icons' colours, and every icon sits centred in its button."""
         css_path = Path(settings.BASE_DIR) / "static" / "css"
@@ -1559,10 +1568,10 @@ class NotifyLogLevelTests(SimpleTestCase):
         """Return the log level chosen for a request."""
         from django.test import RequestFactory
 
-        from ..views import _notify_log_level
+        from ..views import choose_notify_log_level
 
         request = RequestFactory().post("/notify/" + self.key, headers=headers)
-        return request, _notify_log_level
+        return request, choose_notify_log_level
 
     def test_debug_without_auth(self):
         """A simple single-user server behaves as it always did."""

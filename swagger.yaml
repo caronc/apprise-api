@@ -1278,6 +1278,28 @@ paths:
               schema:
                 type: string
                 example: Successfully saved reminder
+        '202':
+          description: >
+            Saved, but the reminder has nothing left to send, such as a one-off
+            in the past. Its `next` is null, and `warning` says why. Nudges
+            still ahead are sent.
+          headers:
+            X-Apprise-Reminder-ID:
+              description: The reminder's ID.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ReminderResponse'
+                  - $ref: '#/components/schemas/ReminderUnsent'
+            text/plain:
+              schema:
+                type: string
+                example: |-
+                  Successfully saved reminder
+                  This time has already passed, so the reminder will not be sent.
         '400':
           description: Bad Request. JSON errors name the problem `field`.
           content:
@@ -1428,7 +1450,7 @@ paths:
           description: How many upcoming times to list.
       responses:
         '200':
-          description: Upcoming times as UNIX timestamps. Empty when a one-off's time has passed.
+          description: Upcoming times as UNIX timestamps.
           content:
             application/json:
               schema:
@@ -1439,11 +1461,26 @@ paths:
                     type: array
                     items:
                       type: integer
+        '202':
+          description: >
+            Nothing would be sent. `next` is empty, and `warning` says why. It
+            can still be saved.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - type: object
+                    required: [next]
+                    properties:
+                      next:
+                        type: array
+                        items:
+                          type: integer
+                        maxItems: 0
+                  - $ref: '#/components/schemas/ReminderUnsent'
         '400':
           description: >
-            Bad Request. JSON errors name the problem `field`. A repeating
-            reminder with nothing to send is an error too: on `until` when the
-            end date is the cause, otherwise on `when`.
+            Bad Request. JSON errors name the problem `field`.
           content:
             application/json:
               schema:
@@ -1732,6 +1769,28 @@ paths:
               schema:
                 type: string
                 example: Successfully saved reminder
+        '202':
+          description: >
+            Saved, but the reminder has nothing left to send, such as a one-off
+            in the past. Its `next` is null, and `warning` says why. Nudges
+            still ahead are sent.
+          headers:
+            X-Apprise-Reminder-ID:
+              description: The reminder's ID.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ReminderResponse'
+                  - $ref: '#/components/schemas/ReminderUnsent'
+            text/plain:
+              schema:
+                type: string
+                example: |-
+                  Successfully saved reminder
+                  This time has already passed, so the reminder will not be sent.
         '400':
           description: Bad Request. JSON errors name the problem `field`.
           content:
@@ -1747,7 +1806,9 @@ paths:
             own user only while its access is `user` (the same rule /status
             reports as `reminders_enabled`).
         '404':
-          description: Not Found. Reminders are turned off, or the reminder does not exist.
+          description: >
+            Not Found. Reminders are turned off, the reminder does not exist,
+            or the change needs a configuration and none is saved.
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '413':
@@ -1807,6 +1868,28 @@ paths:
               schema:
                 type: string
                 example: Successfully saved reminder
+        '202':
+          description: >
+            Saved, but the reminder has nothing left to send, such as a one-off
+            in the past. Its `next` is null, and `warning` says why. Nudges
+            still ahead are sent.
+          headers:
+            X-Apprise-Reminder-ID:
+              description: The reminder's ID.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ReminderResponse'
+                  - $ref: '#/components/schemas/ReminderUnsent'
+            text/plain:
+              schema:
+                type: string
+                example: |-
+                  Successfully saved reminder
+                  This time has already passed, so the reminder will not be sent.
         '400':
           description: Bad Request. JSON errors name the problem `field`.
           content:
@@ -1822,7 +1905,9 @@ paths:
             own user only while its access is `user` (the same rule /status
             reports as `reminders_enabled`).
         '404':
-          description: Not Found. Reminders are turned off, or the reminder does not exist.
+          description: >
+            Not Found. Reminders are turned off, the reminder does not exist,
+            or the change needs a configuration and none is saved.
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '413':
@@ -2078,6 +2163,28 @@ paths:
               schema:
                 type: string
                 example: Successfully saved reminder
+        '202':
+          description: >
+            Saved, but the reminder has nothing left to send, such as a one-off
+            in the past. Its `next` is null, and `warning` says why. Nudges
+            still ahead are sent.
+          headers:
+            X-Apprise-Reminder-ID:
+              description: The reminder's ID.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ReminderResponse'
+                  - $ref: '#/components/schemas/ReminderUnsent'
+            text/plain:
+              schema:
+                type: string
+                example: |-
+                  Successfully saved reminder
+                  This time has already passed, so the reminder will not be sent.
         '400':
           description: Bad Request. JSON errors name the problem `field`.
           content:
@@ -3141,6 +3248,9 @@ components:
             drop others and add new ones; an ID it doesn't hold is refused. A
             new reminder (a copy, or one standing in for a time of a series)
             may name that way any URL this configuration's reminders hold.
+            Two URLs can share an ID, and `@<id>` names them all. `@<ref>`
+            (from `url_refs`) names exactly one, and is refused once that URL
+            is removed.
             URLs named this way count toward APPRISE_REMINDER_URLS_MAX like
             any other.
           nullable: true
@@ -3180,8 +3290,10 @@ components:
           nullable: true
           description: >
             A local date and time after which nothing more is sent. One before
-            the start (a holiday's start year) is refused. A reminder whose until, or whose one-off time,
-            has passed is saved with next set to null and never sent.
+            the start (a holiday's start year) is refused. A reminder with
+            nothing left to send, such as a one-off in the past, is saved with
+            next set to null and answered with a 202. A schedule that falls on
+            no date at all, such as February 30, is refused.
         count:
           type: integer
           nullable: true
@@ -3220,6 +3332,118 @@ components:
             oneOf:
               - type: string
               - type: object
+        nudges:
+          type: array
+          nullable: true
+          maxItems: 10
+          description: >
+            Extra messages sent before or after each time the reminder is
+            sent. They follow it when it is moved, are paused and removed with
+            it, and skip the times it skips. When a PUT leaves `nudges` out,
+            the reminder keeps the ones it has; null or an empty list removes
+            them. A one-off that stands in for a time of a series takes the
+            series' nudges unless it is sent some of its own.
+          items:
+            $ref: '#/components/schemas/ReminderNudgeInput'
+        language:
+          type: string
+          nullable: true
+          example: fr
+          description: >
+            The reminder's language, which the titles of its nudges are written
+            in, as a language code the server has: ar, de, en, es, fr, hi, id, it, ja, ko, ms, nl, pl,
+            pt, ru, th, tl, tr, vi or zh. A region such as `fr-CA` is read as
+            its language. Left out, null or blank, a new reminder uses the
+            Accept-Language header, or else English, and a saved one keeps its
+            own. Any other code is refused.
+
+    ReminderNudgeInput:
+      type: object
+      description: >
+        Only `offset` is needed. Without a `title`, the reminder's is used and
+        starts with how far off it is (such as `[In 2 days] Vacation`), in the
+        reminder's `language`. A `title` given is sent as is.
+        Without a `body`, the reminder's is used. The reminder's `format` and
+        `template` apply; its attachments are never sent.
+      required: [offset]
+      properties:
+        offset:
+          type: integer
+          minimum: -2147483647
+          maximum: 2147483647
+          description: >
+            Seconds from when the reminder is sent (its own `drift` included);
+            negative is before, positive is after, and 0 is refused. No two may
+            be the same. On a repeating reminder, it must be shorter than the
+            time between two sends. Nudges must be at least 60 seconds from
+            the reminder and from each other, or for everyone but the
+            administrator, APPRISE_REMINDER_USER_MIN_INTERVAL seconds when that
+            is longer. A reminder that repeats more often than this takes no
+            nudges. A time already gone by is saved but not sent.
+        title:
+          type: string
+          maxLength: 250
+        body:
+          type: string
+          maxLength: 32768
+        type:
+          allOf:
+            - $ref: '#/components/schemas/NotificationType'
+          default: info
+          description: Always the nudge's own; the reminder's type is not used.
+        tag:
+          nullable: true
+          description: >
+            Which services to send to, written like a reminder's. A nudge with
+            a `tag` or `urls` uses only those; one with neither goes where its
+            reminder does. An empty string means the configuration's untagged
+            services. On its own, null counts as left out. `tags` is accepted
+            the same way.
+          oneOf:
+            - type: string
+            - type: array
+              items:
+                oneOf:
+                  - type: string
+                  - type: array
+                    items:
+                      type: string
+        urls:
+          nullable: true
+          description: >
+            Apprise URLs to send to, written like a reminder's, so `@<id>` and
+            `@<ref>` can name one the reminder or its nudges hold. Without a `tag` they are sent to alone; with `tag` set to null
+            or empty, the configuration's untagged services are as well. They
+            count toward APPRISE_REMINDER_URLS_MAX with the reminder's own.
+          oneOf:
+            - type: string
+            - type: array
+              items:
+                type: string
+
+    ReminderNudge:
+      allOf:
+        - $ref: '#/components/schemas/ReminderNudgeInput'
+        - type: object
+          properties:
+            url_ids:
+              type: array
+              items:
+                type: string
+              description: One ID per entry in `urls`, as for a reminder. Only present when it holds URLs.
+            url_refs:
+              type: array
+              items:
+                type: string
+              description: One reference per entry in `urls`, as for a reminder. Only present when it holds URLs.
+            next:
+              type: integer
+              nullable: true
+              description: When it is next due, as a UNIX timestamp. Null when nothing is left.
+            last:
+              type: object
+              nullable: true
+              description: How its most recent send went, with the same fields as a reminder's `last`.
 
     ReminderInput:
       description: A whole reminder, as replaced.
@@ -3385,6 +3609,14 @@ components:
         urls_max:
           type: integer
           description: The most `urls` a reminder can hold; 0 when a reminder can be given no new URLs.
+        nudges_max:
+          type: integer
+          description: The most `nudges` a reminder can hold.
+        nudge_min_interval:
+          type: integer
+          description: >
+            The fewest seconds between a reminder and its nudges. A reminder
+            that repeats more often than this cannot have any.
 
     Reminder:
       allOf:
@@ -3407,6 +3639,16 @@ components:
                 gives the same URL in a configuration (its options aside), so a
                 caller can tell which of its URLs a reminder holds, and keep one
                 on a change as `@<id>`. Only present when it holds URLs.
+            url_refs:
+              type: array
+              items:
+                type: string
+              description: >
+                One reference per entry in `urls`, in the same order. Unlike an
+                ID, no two URLs share one, so `@<ref>` keeps exactly that URL on
+                a change. Only present when it holds URLs. One saved by an
+                older server has none in /reminders until its own
+                configuration's reminders are listed.
             runs:
               type: integer
               description: How many times it has been due.
@@ -3447,6 +3689,11 @@ components:
               type: array
               items:
                 $ref: '#/components/schemas/ReminderAttachment'
+            nudges:
+              type: array
+              description: Its nudges, earliest first; an empty list without any.
+              items:
+                $ref: '#/components/schemas/ReminderNudge'
             occurrences:
               type: array
               description: >
@@ -3465,6 +3712,19 @@ components:
       properties:
         reminder:
           $ref: '#/components/schemas/Reminder'
+
+    ReminderUnsent:
+      type: object
+      description: Why a reminder has nothing left to send.
+      required: [warning, field]
+      properties:
+        warning:
+          type: string
+          example: This time has already passed, so the reminder will not be sent.
+        field:
+          type: string
+          description: The field that is the cause.
+          enum: [when, until]
 
     ReminderDiagnostics:
       type: object
@@ -3534,7 +3794,8 @@ components:
           description: >
             The reminder's `id`, `name`, `enabled`, `when`, `start`, `until`,
             `count`, `skip`, `runs`, `next`, `last`, `series`, `occurrence`,
-            `owner`, `created`, `updated`, `tag`, `urls` and `attach` as saved,
+            `owner`, `created`, `updated`, `tag`, `urls` and `attach` as saved, and
+            each of its `nudges` without its title and body,
             with its URLs' passwords and tokens hidden. Redacted, `name` and a
             set `tag` read `(redacted)`, each URL keeps only its scheme (such as
             `json://`), and each attachment only its `size` or its address's

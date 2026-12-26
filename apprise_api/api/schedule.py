@@ -51,6 +51,10 @@ start date with a negative drift is still sent early. ``until`` stops it after
 that time, ``count`` ends it after that many times, and ``skip`` lists times
 (UNIX timestamps) it is not sent at.
 
+A reminder may also hold ``nudges``: extra messages sent a set number of
+seconds (their own ``offset``) before or after each of its times, once the
+reminder's own ``drift`` is added.
+
 Dates and times are read as ``YYYY-MM-DD`` followed by an optional ``hh``,
 ``hh:mm`` or ``hh:mm:ss``, joined by a space or ``T``. A missing time is
 midnight, and an ISO offset such as ``+00:00`` may follow.
@@ -59,12 +63,12 @@ midnight, and an ISO offset such as ``+00:00`` may follow.
 from collections.abc import Callable
 from datetime import UTC, date, datetime, time, timedelta
 from functools import cache, lru_cache
-from itertools import pairwise
+import json
 import re
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from dateblock import dateblock
+from dateblock import DRIFT_MAX, DRIFT_MIN, dateblock
 from django.conf import settings
 import holidays
 
@@ -81,6 +85,9 @@ SCHEDULE_ERRORS = (SyntaxError, ValueError, TypeError, OverflowError, ZoneInfoNo
 # Errors from a reminder damaged on disk or edited by hand, where a field
 # can also be missing or the wrong shape.
 DAMAGED_ERRORS = (*SCHEDULE_ERRORS, AttributeError, KeyError)
+
+# The latest time a reminder or a nudge can be due: the end of the year 9999 (UTC).
+REMINDER_TIME_MAX = 253402300799
 
 # How many years of holidays the calendar and holiday lists offer.
 HOLIDAY_YEARS = 5
@@ -99,8 +106,22 @@ FIXED_UNITS = {"seconds": 1, "minutes": 60, "hours": 3600}
 # How many candidate times to try before deciding an ``every`` rule never matches.
 EVERY_SEARCH_MAX = 500
 
-# How many upcoming times are compared to find how often a reminder repeats.
-GAP_RUNS = 10
+# How far ahead a reminder's times are compared to find how often it repeats:
+# a year, so every month and clock change is seen.
+GAP_DAYS = 366
+
+# The fewest times compared, for a reminder sent less than once a month.
+GAP_RUNS = 13
+
+# The most times compared, so one sent every few seconds is not searched for long.
+GAP_SEARCH_MAX = 5000
+
+# How many schedules' gaps are remembered, so one being saved is searched only once.
+GAP_CACHE_MAX = 128
+
+# How many of a reminder's times to try before deciding a nudge has none left.
+# A nudge is always closer than the next time, so only a few are ever needed.
+NUDGE_SEARCH_MAX = 100
 
 # Cron shorthands that send at a set time of day (unlike @hourly).
 CRON_CLOCK_SHORTHANDS = frozenset({"@yearly", "@annually", "@monthly", "@weekly", "@daily", "@midnight"})
@@ -660,6 +681,10 @@ def next_run(event: dict, after: datetime) -> int | None:
     else:
         raise ValueError("No schedule time was given")
 
+    if due > REMINDER_TIME_MAX:
+        # Its drift or timezone moved it past the last time supported.
+        return None
+
     # Nothing is sent after the end date.
     until = event.get("until")
     if until is not None and due > local_moment(until, tz).timestamp():
@@ -681,6 +706,121 @@ def needs_config(event: dict) -> bool:
       untagged URLs.
     """
     return not event.get("urls") or event.get("tag") is not None
+
+
+def is_drift(value: Any) -> bool:
+    """Return whether a value is a drift dateblock accepts: whole seconds within its range."""
+    return isinstance(value, int) and not isinstance(value, bool) and DRIFT_MIN <= value <= DRIFT_MAX
+
+
+def is_moment(value: Any) -> bool:
+    """Return whether a saved value is a UNIX timestamp a reminder can hold."""
+    return isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= REMINDER_TIME_MAX
+
+
+def nudges_of(event: dict) -> list[dict]:
+    """Return a reminder's nudges, leaving out any damaged on disk.
+
+    - An offset of 0 is damage too: that is the reminder itself.
+    """
+    nudges = event.get("nudges")
+    return [
+        nudge
+        for nudge in (nudges if isinstance(nudges, list) else ())
+        if isinstance(nudge, dict) and nudge.get("offset") and is_drift(nudge["offset"])
+    ]
+
+
+def last_offset(event: dict) -> int:
+    """Return how many seconds after a reminder its last nudge is sent, or 0 when none follow it."""
+    return max((0, *(nudge["offset"] for nudge in nudges_of(event))))
+
+
+def nudge_part(event: dict, nudge: dict) -> dict:
+    """Return a reminder as one of its nudges is sent: when, and where to.
+
+    - A nudge with a tag or URLs of its own uses only those; any other goes
+      everywhere its reminder does.
+    """
+    source = nudge if nudge.get("urls") or nudge.get("tag") is not None else event
+    return {**event, "urls": source.get("urls"), "tag": source.get("tag"), "next": nudge.get("next")}
+
+
+def parts(event: dict) -> list[dict]:
+    """Return everything a reminder sends: itself, then each of its nudges."""
+    return [event, *(nudge_part(event, nudge) for nudge in nudges_of(event))]
+
+
+def next_nudge(event: dict, offset: int, now: int) -> int | None:
+    """Return the next time after ``now`` that a nudge is due, as a UNIX timestamp.
+
+    - ``offset``: seconds from each of the reminder's times; negative is before.
+    - It may follow the reminder's latest time (``occurred``), or belong to
+      ``next`` or any time after it. A time already gone by is passed over.
+    - One past ``REMINDER_TIME_MAX`` is never due.
+    """
+    occurred = event.get("occurred")
+    if occurred is not None and occurred + offset > now:
+        return occurred + offset if occurred + offset <= REMINDER_TIME_MAX else None
+
+    due = event.get("next")
+    runs = event.get("runs") or 0
+    for _ in range(NUDGE_SEARCH_MAX):
+        if due is None:
+            break
+
+        if due + offset > now:
+            return due + offset if due + offset <= REMINDER_TIME_MAX else None
+
+        # Pretend that time was sent, so ``count`` is honoured. A reminder left
+        # waiting for its configuration can be far behind; without a count,
+        # the times it missed are jumped over rather than tried one by one.
+        runs += 1
+        after = due if event.get("count") else max(due, min(now, now - offset))
+        due = next_run({**event, "runs": runs}, datetime.fromtimestamp(after, UTC))
+
+    return None
+
+
+def note_passed_time(event: dict, now: int) -> None:
+    """Note the latest time of a reminder that had passed before it was saved.
+
+    - Only for one with nothing left to send that was never sent. Its nudges
+      may still follow that time.
+    - A one-off reads as skipped, since its only time has gone by.
+    """
+    if event.get("next") is not None or event.get("runs") or event.get("occurred") is not None:
+        return
+
+    if is_one_off(event["when"]):
+        due = next_run(event, datetime.fromtimestamp(now, UTC))
+        if due is not None and due <= now:
+            event["occurred"] = due
+            event["last"] = {"at": now, "ok": False, "reason": "late", "due": due}
+
+        return
+
+    # Only a time its longest nudge can still follow matters. The part of that
+    # window holding the latest one is halved until it is found.
+    low = max(0, now - last_offset(event))
+    high = now
+    while low < high:
+        middle = (low + high) // 2
+        due = next_run(event, datetime.fromtimestamp(middle, UTC))
+        if due is None or due > now:
+            high = middle
+
+        else:
+            event["occurred"] = low = due
+
+
+def plan_nudges(event: dict, now: int) -> None:
+    """Work out again when each of a reminder's nudges is next due.
+
+    - Each nudge is copied, so one shared with a copy of the reminder is not changed.
+    """
+    if event.get("nudges"):
+        event["nudges"] = [{**nudge, "next": next_nudge(event, nudge["offset"], now)} for nudge in nudges_of(event)]
 
 
 def until_passed(event: dict, after: datetime) -> bool:
@@ -716,13 +856,109 @@ def upcoming(event: dict, after: datetime, limit: int, before: int | None = None
 
 
 def shortest_gap(event: dict, after: datetime) -> int | None:
-    """Return the fewest seconds between a reminder's next few times.
+    """Return the fewest seconds between any two of a reminder's times in the year ahead.
 
-    - Skipped times, ``until`` and ``count`` are left out, so they cannot
-      hide how often the reminder repeats.
     - Returns ``None`` for a reminder sent only once.
     """
-    # A copy of the reminder without its start, end, count or skipped times.
-    times = upcoming({**event, "skip": [], "start": None, "until": None, "count": None, "runs": 0}, after, GAP_RUNS)
-    # Compare each time with the one after it and keep the smallest gap.
-    return min((later - earlier for earlier, later in pairwise(times)), default=None)
+    return min(send_gaps(event, after), default=None)
+
+
+def send_gaps(event: dict, after: datetime) -> frozenset[int]:
+    """Return each different number of seconds between a reminder's times in the year ahead.
+
+    - Skipped times, ``until`` and ``count`` are left out, so they cannot
+      hide how often the reminder repeats. A drift moves every time alike.
+    - Empty for a reminder sent only once.
+    - Counted from the start of the day ``after`` is in, so checking the same
+      schedule again that day, such as while saving it, takes no more work.
+    """
+    when = {name: value for name, value in event["when"].items() if name != "drift"}
+    if is_one_off(when):
+        return frozenset()
+
+    rule = when.get("every")
+    if rule and rule["unit"] in FIXED_UNITS and not rule.get("months") and not rule.get("days"):
+        # Real time, whatever the clocks do, so every gap is the same.
+        return frozenset({FIXED_UNITS[rule["unit"]] * int(rule.get("interval") or 1)})
+
+    return find_send_gaps(json.dumps(when, sort_keys=True), after.astimezone(UTC).date())
+
+
+@lru_cache(maxsize=GAP_CACHE_MAX)
+def find_send_gaps(rule: str, day: date) -> frozenset[int]:
+    """Return the gaps ``send_gaps()`` answers with, by going through a year of times.
+
+    - ``rule``: the reminder's ``when`` as JSON, so the result can be remembered.
+    - Covers what a few times would miss: months of different lengths, clock
+      changes, and a crontab entry with one time closer than the rest.
+    - At least ``GAP_RUNS`` times are compared, for one sent less than
+      monthly, unless the calendar ends first (the year 9999).
+    - A crontab entry has the same times on every day it is sent. Once a whole
+      day was seen, the middle of a day like it is passed over. So is the
+      middle of a day for a rule in real time, where every gap is the same.
+    """
+    when = json.loads(rule)
+    plain = {"when": when}
+    tz = find_zone(when.get("tz"))
+    every = when.get("every")
+    step = FIXED_UNITS[every["unit"]] * (every.get("interval") or 1) if every and every["unit"] in FIXED_UNITS else None
+
+    gaps: set[int] = set()
+    # A schedule that cannot be read fails here.
+    due = next_run(plain, datetime.combine(day, time(), UTC))
+    if due is None:
+        return frozenset()
+
+    end = due + GAP_DAYS * 86400
+    local = datetime.fromtimestamp(due, tz)
+    # The first and last time of day of a whole day seen, and the first of the
+    # day being looked at (not known for the one this starts in).
+    seen: tuple[time, time] | None = None
+    first: time | None = None
+    try:
+        for run in range(1, GAP_SEARCH_MAX):
+            later = next_run(plain, datetime.fromtimestamp(due, UTC))
+            if later is None:
+                break
+
+            gaps.add(later - due)
+            if later - due <= 1 or (later > end and run >= GAP_RUNS):
+                # Nothing can be closer, or the year is over.
+                break
+
+            before, local, due = local, datetime.fromtimestamp(later, tz), later
+            if step is not None:
+                # On to the last time of this day; ``fold`` is the later of the two
+                # when the clocks go back over midnight.
+                last = datetime.combine(local.date(), time(23, 59, 59, fold=1), tz)
+                passed = max(0, int(last.timestamp()) - due) // step
+                if passed:
+                    gaps.add(step)
+                    due += passed * step
+                    local = datetime.fromtimestamp(due, tz)
+
+                continue
+
+            if "cron" not in when or local.date() == before.date():
+                continue
+
+            # A new day. A day the clocks change on is always looked at in full.
+            if first is not None and not clocks_change_on_day(before):
+                seen = (first, before.time())
+
+            first = local.time()
+            if seen is not None and first == seen[0] and not clocks_change_on_day(local):
+                local = datetime.combine(local.date(), seen[1], tz)
+                due = int(local.timestamp())
+
+    except (ValueError, OverflowError):
+        # The next one would be after the year 9999, so every gap was seen.
+        pass
+
+    return frozenset(gaps)
+
+
+def clocks_change_on_day(moment: datetime) -> bool:
+    """Return whether the clocks change on the local day of ``moment``."""
+    midnight = datetime.combine(moment.date(), time(), moment.tzinfo)
+    return midnight.utcoffset() != (midnight + timedelta(days=1)).utcoffset()

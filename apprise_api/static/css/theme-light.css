@@ -696,7 +696,8 @@ Dropdowns & Selects
 }
 
 /* Dropdown list container */
-.dropdown-content[popover] {
+.dropdown-content[popover],
+.reminder-menu {
   background-color: #ffffff;
   border: 1px solid #c1c3c9;
   border-radius: 0.4rem;
@@ -1036,6 +1037,14 @@ Buttons & Chips
   background-image: var(--primary-gradient-hover) !important;
 }
 
+/* A main button with changes waiting to be saved turns amber. */
+.btn.btn-primary.is-unsaved {
+  --primary-gradient: linear-gradient(135deg, #f8c65c, #eba92c);
+  --primary-gradient-hover: linear-gradient(135deg, #fbd077, #f0b23c);
+  --primary-text: #3d2800;
+  --primary-border: #c98a1a;
+}
+
 .btn-secondary,
 .swal2-popup .swal2-cancel.swal2-styled {
   color: #148c80 !important;
@@ -1168,12 +1177,12 @@ Buttons & Chips
 }
 
 /* The calendar's edit menu matches the other dropdowns. */
-.reminder-menu button {
+.reminder-menu li button {
   color: #34383f;
 }
 
-.reminder-menu button:hover,
-.reminder-menu button:focus-visible {
+.reminder-menu li button:hover,
+.reminder-menu li button:focus-visible {
   color: #0f5f57;
   background-color: #edeef3;
   outline: none;

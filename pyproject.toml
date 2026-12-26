@@ -65,7 +65,7 @@ dev = [
   "pytest-cov",
   "pytest-django",
   "ruff==0.15.8",
-  "djlint",
+  "djlint==1.54.17",
   "jsbeautifier",
   "openapi-spec-validator",
   "tox",

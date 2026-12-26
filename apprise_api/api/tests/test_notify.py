@@ -47,14 +47,14 @@ from ..views import (
     _EVENT_SIZE,
     _STREAM_PUT_FAILED,
     _STREAM_PUT_SPOOLED,
-    _safe_stream_log,
     _SpooledEventQueue,
-    _sse_event,
+    format_sse_event,
     parse_tag_expression,
     render_notify_logs,
     render_notify_response,
     stream_notify_response,
     stream_result_response,
+    write_stream_log_safely,
 )
 from .helpers import notify_result
 
@@ -203,7 +203,7 @@ class NotifyTests(SimpleTestCase):
         assert full_manager.try_admit()
         with (
             mock.patch("api.views._STREAM_MANAGER", full_manager),
-            mock.patch("api.views._config_timezone") as lookup,
+            mock.patch("api.views.find_config_timezone") as lookup,
             self.assertLogs("django", level="WARNING"),
         ):
             refused = self.client.post(
@@ -251,7 +251,7 @@ class NotifyTests(SimpleTestCase):
         manager = StreamManager(capacity=1, queue_size=0)
         with (
             mock.patch("api.views._STREAM_MANAGER", manager),
-            mock.patch("api.views._config_timezone", side_effect=RuntimeError("unreadable")),
+            mock.patch("api.views.find_config_timezone", side_effect=RuntimeError("unreadable")),
             self.assertRaises(RuntimeError),
         ):
             self.client.post("/notify/{}".format(key), {"body": "test"}, headers={"Accept": "text/event-stream"})
@@ -262,7 +262,7 @@ class NotifyTests(SimpleTestCase):
         # A plain send has no slot to give back; the failure is still raised
         with (
             mock.patch("api.views._STREAM_MANAGER", manager),
-            mock.patch("api.views._config_timezone", side_effect=RuntimeError("unreadable")),
+            mock.patch("api.views.find_config_timezone", side_effect=RuntimeError("unreadable")),
             mock.patch.object(manager, "release_admission") as release,
             self.assertRaises(RuntimeError),
         ):
@@ -680,11 +680,11 @@ class NotifyTests(SimpleTestCase):
     def test_stream_contains_logging_failure(self):
         """A broken server log handler cannot stop notification work."""
         with mock.patch.object(
-            _safe_stream_log.__globals__["logger"],
+            write_stream_log_safely.__globals__["logger"],
             "log",
             side_effect=RuntimeError("handler failed"),
         ):
-            _safe_stream_log(logging.ERROR, "test")
+            write_stream_log_safely(logging.ERROR, "test")
             events = _SpooledEventQueue(memory_bytes=0, disk_bytes=1024)
             with mock.patch(
                 "api.views.tempfile.TemporaryFile",
@@ -1104,7 +1104,7 @@ class NotifyTests(SimpleTestCase):
             assert next(iterator) == b": connected\n\n"
 
             # Queue an event that get() receives immediately.
-            events.put(_sse_event("log", {"level": "INFO", "asctime": "", "message": "late", "service": None}))
+            events.put(format_sse_event("log", {"level": "INFO", "asctime": "", "message": "late", "service": None}))
             assert b"late" in next(iterator)
 
             release.set()

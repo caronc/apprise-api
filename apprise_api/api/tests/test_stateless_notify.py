@@ -33,7 +33,7 @@ from django.test.utils import override_settings
 import requests
 
 from ..forms import NotifyByUrlForm
-from ..views import NOTIFY_TEMPLATE_MAX_FIELDS, _apprise_asset
+from ..views import NOTIFY_TEMPLATE_MAX_FIELDS, build_request_asset
 from .helpers import NotifyAttachmentSecurityMixin, notify_result
 
 # Grant access to our Notification Manager Singleton
@@ -1337,7 +1337,7 @@ class StatelessAttachmentSecurityTests(NotifyAttachmentSecurityMixin, SimpleTest
 
 
 @override_settings(APPRISE_STATELESS_URLS="json://localhost")
-@mock.patch("api.views._apprise_asset", wraps=_apprise_asset)
+@mock.patch("api.views.build_request_asset", wraps=build_request_asset)
 @mock.patch("apprise.Apprise.notify")
 class SimpleNotifyInputTests(SimpleTestCase):
     """Check raw message bodies, X-Apprise-* headers and field precedence."""
