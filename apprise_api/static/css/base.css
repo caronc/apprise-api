@@ -7211,7 +7211,11 @@ Reminders
   color: inherit;
   font-size: 0.65rem;
   line-height: 1;
-  opacity: 0.75;
+}
+
+/* On a filled block it takes the same colour as the name beside it. */
+#reminders .reminder-calendar-block>.reminder-language-tag {
+  color: var(--fc-event-contrast-color);
 }
 
 /* A week's times are blocks, with it in the bottom corner. */

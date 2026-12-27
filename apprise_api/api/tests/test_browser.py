@@ -1583,6 +1583,23 @@ class PageBrowserTests(BrowserTestCase):
             listed = self.page.locator("#reminder-calendar .reminder-calendar-event")
             expect(listed).to_have_count(1)
             expect(listed.locator(".reminder-language-tag [aria-hidden]")).to_have_text("EN")
+            if view == "timeGridWeek":
+                # On a filled block it is as easy to read as the name, in both themes
+                for theme in ("light", "dark"):
+                    self.page.goto("about:blank")
+                    self.open(f"/cfg/{KEY}?theme={theme}#reminders")
+                    self.page.evaluate(
+                        "([view, at]) => reminderCalendar.changeView(view, new Date(at * 1000))",
+                        [view, events[0]["next"]],
+                    )
+                    expect(listed).to_have_count(1)
+                    look = listed.evaluate("""event => {
+                      const tag = getComputedStyle(event.querySelector('.reminder-language-tag'));
+                      const time = getComputedStyle(event.querySelector('.reminder-event-time'));
+                      return {tag: tag.color, time: time.color, opacity: tag.opacity};
+                    }""")
+                    self.assertEqual(look["tag"], look["time"])
+                    self.assertEqual(look["opacity"], "1")
         # The form is back to the page's own for the next one
         self.open(f"/cfg/{KEY}#notify")
         self.page.click("#notify-add-reminder")
