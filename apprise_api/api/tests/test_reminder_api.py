@@ -107,7 +107,7 @@ class ReminderTestCase(SimpleTestCase):
 
     def shown(self):
         """Return the reminders saved on disk as the API shows them, without what only the scheduler keeps."""
-        hidden = runtime_views.REMINDER_HIDDEN_FIELDS
+        hidden = {*runtime_views.REMINDER_HIDDEN_FIELDS} - {"language"}
         return [{name: value for name, value in event.items() if name not in hidden} for event in self.stored()]
 
     def age_url_views(self):
@@ -915,7 +915,7 @@ class ReminderUrlTests(ReminderTestCase):
           request landed just then; ``calls`` lists whether the reminder lock
           was held during each.
         """
-        real = runtime_views._reminder_targets_missing
+        real = runtime_views.reminder_targets_missing_error
         calls = []
 
         def check(*args):
@@ -946,7 +946,7 @@ class ReminderUrlTests(ReminderTestCase):
 
         # Another save drops its URLs while this one sets a tag nothing has
         check, calls = self.save_meanwhile(rid, [{"urls": None, "tag": "ops"}])
-        with patch("api.views._reminder_targets_missing", side_effect=check):
+        with patch("api.views.reminder_targets_missing_error", side_effect=check):
             response = self.send("patch", f"/reminder/{self.key}/{rid}/", {"tag": "nothing"})
 
         self.assertEqual(response.status_code, 400)
@@ -960,7 +960,7 @@ class ReminderUrlTests(ReminderTestCase):
         rid = loads(self.add({**_DAILY, "urls": ["json://one.example"]}).content)["reminder"]["id"]
 
         check, calls = self.save_meanwhile(rid, [{"urls": None, "tag": "ops"}])
-        with patch("api.views._reminder_targets_missing", side_effect=check):
+        with patch("api.views.reminder_targets_missing_error", side_effect=check):
             response = self.send("patch", f"/reminder/{self.key}/{rid}/", {"name": "Renamed"})
 
         self.assertEqual(response.status_code, 200)
@@ -975,7 +975,7 @@ class ReminderUrlTests(ReminderTestCase):
 
         # Each save meanwhile picks a tag not checked yet
         check, calls = self.save_meanwhile(rid, [{"tag": tag} for tag in tags[1:]])
-        with patch("api.views._reminder_targets_missing", side_effect=check):
+        with patch("api.views.reminder_targets_missing_error", side_effect=check):
             response = self.send("patch", f"/reminder/{self.key}/{rid}/", {"name": "Renamed"})
 
         self.assertEqual(response.status_code, 500)
@@ -1099,8 +1099,8 @@ class ReminderDefaultTests(ReminderTestCase):
         self.assertTrue(ConfigCache.put(self.key, config, "yaml"))
         held = []
         seen = []
-        real_lock = runtime_views._reminder_lock
-        real_zone = runtime_views._config_timezone
+        real_lock = runtime_views.hold_reminder_lock
+        real_zone = runtime_views.find_config_timezone
 
         @contextmanager
         def lock():
@@ -1116,7 +1116,10 @@ class ReminderDefaultTests(ReminderTestCase):
             seen.append(bool(held))
             return real_zone(content, config_format)
 
-        with patch.object(runtime_views, "_reminder_lock", lock), patch.object(runtime_views, "_config_timezone", zone):
+        with (
+            patch.object(runtime_views, "hold_reminder_lock", lock),
+            patch.object(runtime_views, "find_config_timezone", zone),
+        ):
             added = loads(self.add({"body": "Hi", "when": {"tz": "Etc/UTC", "at": "2099-01-01"}}).content)["reminder"]
             path = f"/reminder/{self.key}/{added['id']}/"
             for change in ({"name": "Renamed"}, {"when": {"tz": "Etc/UTC", "at": "2099-03-01"}}):
@@ -1360,24 +1363,41 @@ class ReminderValidationTests(ReminderTestCase):
         self.assertEqual(loads(response.content)["field"], "until")
 
     def test_end_date_that_leaves_nothing_is_named(self):
-        """When only the end date stops every send, the error names that field."""
+        """When only the end date stops every send, the warning names that field."""
         # Mondays only, from a Thursday to the Saturday after it
         mondays = {**_DAILY, "when": {"tz": "Etc/UTC", "cron": "0 0 9 * * Mon"}, "start": "2099-01-01"}
         response = self.add({**mondays, "until": "2099-01-03"})
-        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.status_code, 202)
         self.assertEqual(loads(response.content)["field"], "until")
 
         query = "cron=0+0+9+*+*+Mon&tz=Etc/UTC&start=2099-01-01"
         json_only = {"Accept": "application/json"}
         response = self.client.get(f"/reminder/{self.key}/preview/?{query}&until=2099-01-03", headers=json_only)
-        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.status_code, 202)
         self.assertEqual(loads(response.content)["field"], "until")
 
-        # A rule that can never match is still blamed on its time
-        never = "every=months&months=2&at=2099-01-30T09:00:00&tz=Etc/UTC"
-        response = self.client.get(f"/reminder/{self.key}/preview/?{never}&until=2100-01-01", headers=json_only)
-        self.assertEqual(response.status_code, 400)
-        self.assertEqual(loads(response.content)["field"], "when")
+        # A rule or holiday that falls on no date is refused, and blamed on its time
+        for never in (
+            "every=months&months=2&at=2099-01-30T09:00:00&until=2100-01-01",
+            "holiday=Not+A+Holiday&country=CA",
+        ):
+            response = self.client.get(f"/reminder/{self.key}/preview/?{never}&tz=Etc/UTC", headers=json_only)
+            self.assertEqual(response.status_code, 400)
+            self.assertEqual(loads(response.content)["field"], "when")
+
+    def test_an_unknown_holiday_is_refused_whatever_else_stops_it(self):
+        """A past end date does not hide a misspelled name, while a real holiday is saved with a warning."""
+        for name, status, field in (("Not A Holiday", 400, "when"), (_CHRISTMAS["name"], 202, "until")):
+            holiday = {**_CHRISTMAS, "name": name}
+            with self.subTest(name=name):
+                response = self.add({**_DAILY, "when": {"holiday": holiday}, "until": "2000-01-01"})
+                self.assertEqual((response.status_code, loads(response.content)["field"]), (status, field))
+                response = self.client.get(
+                    f"/reminder/{self.key}/preview/",
+                    {"holiday": name, "country": _CHRISTMAS["country"], "until": "2000-01-01"},
+                    headers={"Accept": "application/json"},
+                )
+                self.assertEqual((response.status_code, loads(response.content)["field"]), (status, field))
 
     def test_end_before_start_is_refused(self):
         """An end before the start is refused, whether the start is its own field or the rule's time."""
@@ -1420,14 +1440,17 @@ class ReminderValidationTests(ReminderTestCase):
             {**_DAILY, "when": starting_now, "until": "2000-01-01T00:00:00"},
         ):
             response = self.add(payload)
-            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.status_code, 202)
             self.assertIsNone(loads(response.content)["reminder"]["next"])
+
+        # The one-off reads as skipped
+        self.assertEqual([(event["last"] or {}).get("reason") for event in self.stored()], ["late", None, None])
 
         # The preview lists nothing for them, without an error
         json_only = {"Accept": "application/json"}
         for query in ("at=2000-01-01T09:00:00&tz=Etc/UTC", "cron=0+0+9&tz=Etc/UTC&until=2000-01-01"):
             response = self.client.get(f"/reminder/{self.key}/preview/?{query}", headers=json_only)
-            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.status_code, 202)
             self.assertEqual(loads(response.content)["next"], [])
 
         # Moved to the future, a passed one-off is sent again
@@ -1435,13 +1458,71 @@ class ReminderValidationTests(ReminderTestCase):
         changed = self.send("patch", f"/reminder/{self.key}/{rid['id']}/", {"when": {"at": "2099-01-01T09:00:00"}})
         self.assertGreater(loads(changed.content)["reminder"]["next"], time.time())
 
-    def test_never_sent_stays_on_the_time(self):
-        """When even without its end date nothing could be sent, the error stays on the time."""
-        for effect in ([None, None], [None, ValueError()]):
-            with patch("api.views.next_run", side_effect=effect):
-                response = self.add({**_DAILY, "until": "2099-01-01"})
+    def test_a_reminder_with_nothing_to_send_is_saved_with_a_warning(self):
+        """It is answered with a 202 naming the cause, by the preview too, and is sent once put right."""
+        ends = {"tz": "Etc/UTC", "cron": "0 0 9 * * Mon"}
+        for fields, query, field, reason in (
+            ({"when": {"tz": "Etc/UTC", "at": "2000-01-01 09:00"}}, "at=2000-01-01+09:00", "when", "This time has"),
+            ({"until": "2000-01-01"}, "cron=0+0+9&until=2000-01-01", "until", "The end date has"),
+            (
+                {"when": ends, "start": "2099-01-01", "until": "2099-01-03"},
+                "cron=0+0+9+*+*+Mon&start=2099-01-01&until=2099-01-03",
+                "until",
+                "Nothing would be sent before",
+            ),
+            (
+                {"when": {"tz": "Etc/UTC", "at": "9999-12-31 23:59", "drift": 60}},
+                "at=9999-12-31+23:59&drift=60",
+                "when",
+                "This reminder would never",
+            ),
+            # Its end date is not the reason
+            (
+                {"when": {"tz": "Etc/UTC", "at": "9999-12-31 23:59", "drift": 60}, "until": "9999-12-31 23:59"},
+                "at=9999-12-31+23:59&drift=60&until=9999-12-31+23:59",
+                "when",
+                "This reminder would never",
+            ),
+        ):
+            with self.subTest(fields=fields):
+                response = self.add({**_DAILY, **fields})
+                self.assertEqual(response.status_code, 202, response.content)
+                answer = loads(response.content)
+                self.assertEqual((answer["reminder"]["next"], answer["field"]), (None, field))
+                self.assertTrue(answer["warning"].startswith(reason), answer["warning"])
 
-            self.assertEqual(loads(response.content)["field"], "when")
+                preview = self.client.get(
+                    f"/reminder/{self.key}/preview/?tz=Etc/UTC&{query}", headers={"Accept": "application/json"}
+                )
+                self.assertEqual(preview.status_code, 202, preview.content)
+                self.assertEqual(
+                    loads(preview.content), {"next": [], "warning": answer["warning"], "field": answer["field"]}
+                )
+
+                # A caller asking for text gets the reason as well
+                path = f"/reminder/{self.key}/{answer['reminder']['id']}/"
+                response = self.client.patch(
+                    path, dumps({"name": "x"}), content_type="application/json", headers={"Accept": "text/plain"}
+                )
+                self.assertEqual(response.status_code, 202)
+                self.assertEqual(response.content.decode(), f"Successfully saved reminder\n{answer['warning']}")
+
+                later = {"when": _DAILY["when"], "start": None, "until": None}
+                response = self.send("patch", path, later)
+                self.assertEqual(response.status_code, 200, response.content)
+                self.assertNotIn("warning", loads(response.content))
+                self.assertGreater(loads(response.content)["reminder"]["next"], time.time())
+
+    def test_a_sent_reminder_changed_later_has_no_warning(self):
+        """One that was sent did what it was for, so changing its name is a plain 200."""
+        rid = loads(self.add({**_DAILY, "when": {"tz": "Etc/UTC", "at": "2099-01-01"}}).content)["reminder"]["id"]
+        path = ConfigCache.reminder_path(self.key)
+        with ConfigCache.reminder_guard():
+            events = ConfigCache.read_reminders(path)
+            events[0].update({"runs": 1, "next": None})
+            ConfigCache.write_reminders(path, events)
+
+        self.assertEqual(self.send("patch", f"/reminder/{self.key}/{rid}/", {"name": "x"}).status_code, 200)
 
     def test_repeating_rule_without_a_start_counts_from_now(self):
         """An every rule with no time starts at its start, or else the minute it is saved."""
@@ -2035,6 +2116,28 @@ class ReminderOverviewTests(ReminderTestCase):
         return self.client.get("/reminders/", headers={"Accept": "application/json", **headers})
 
     @override_settings(APPRISE_ADMIN=True, APPRISE_STATEFUL_MODE="simple")
+    def test_a_damaged_next_time_is_listed_last(self):
+        """It shows no next time, and never stops the others being listed."""
+        nudges = {"nudges": [{"offset": 60}]}
+        damaged = loads(self.add({**_DAILY, **nudges}).content)["reminder"]
+        healthy = loads(self.add().content)["reminder"]
+        path = ConfigCache.reminder_path(self.key)
+        for bad in ("x", {"a": 1}, [1], 1e30, -5, True):
+            with self.subTest(bad=bad):
+                with ConfigCache.reminder_guard():
+                    events = ConfigCache.read_reminders(path)
+                    broken = next(event for event in events if event["id"] == damaged["id"])
+                    broken["next"] = broken["nudges"][0]["next"] = bad
+                    ConfigCache.write_reminders(path, events)
+
+                with patch("api.views.ConfigCache.keys", return_value=[self.key]):
+                    found = loads(self.overview().content)["reminders"]
+                    self.assertEqual(self.client.get("/reminders/").status_code, 200)
+
+                self.assertEqual([event["id"] for event in found], [healthy["id"], damaged["id"]])
+                self.assertEqual((found[1]["next"], found[1]["nudges"][0]["next"]), (None, None))
+
+    @override_settings(APPRISE_ADMIN=True, APPRISE_STATEFUL_MODE="simple")
     def test_every_reminder_with_its_key(self):
         """Reminders from every Config ID are listed soonest first."""
         later = loads(self.add({**_DAILY, "when": {"at": "2099-01-01T10:00:00"}}).content)["reminder"]
@@ -2264,7 +2367,7 @@ class ReminderAccessTests(ReminderTestCase):
         request = RequestFactory().get("/")
         request.apprise_auth_permission = views.Authentication.ROLE_USER
         with patch("api.views.ConfigCache.get_auth_record", side_effect=views.AuthStorageError("damaged")):
-            self.assertEqual(views._reminder_user_gone(request, self.key).status_code, 403)
+            self.assertEqual(views.reminder_user_gone_error(request, self.key).status_code, 403)
 
     def test_a_retry_after_the_login_is_removed_is_refused(self):
         """A retry that finds its reminder only once it holds the lock is refused if the login went meanwhile."""
@@ -2296,7 +2399,7 @@ class ReminderAccessTests(ReminderTestCase):
     def test_a_login_change_waits_for_a_reminder_change_in_progress(self):
         """Removing a login or changing its access waits until a user's save or delete is done."""
         views = runtime_views
-        real_check = views._reminder_user_gone
+        real_check = views.reminder_user_gone_error
 
         for method, status, revoke in (
             ("patch", 200, lambda: ConfigCache.clear_auth(self.key)),
@@ -2316,7 +2419,7 @@ class ReminderAccessTests(ReminderTestCase):
                 waited.append(revoking.is_alive())
                 return found
 
-            with patch("api.views._reminder_user_gone", side_effect=checked):
+            with patch("api.views.reminder_user_gone_error", side_effect=checked):
                 response = self.send(method, f"/reminder/{self.key}/{rid}/", {"name": "Changed"}, headers=_USER)
 
             revoking.join(10)
@@ -2491,7 +2594,7 @@ class ReminderAccessTests(ReminderTestCase):
         self.assertTrue(ConfigCache.set_access(self.key, "disabled"))
         request = RequestFactory().get("/")
         request.apprise_auth_permission = runtime_views.Authentication.ROLE_ADMIN
-        self.assertEqual(runtime_views._reminder_user_gone(request, self.key).status_code, 403)
+        self.assertEqual(runtime_views.reminder_user_gone_error(request, self.key).status_code, 403)
 
     def test_browser_user_reaches_current_reminders(self):
         """A signed-in configuration user manages reminders through '@' routes."""
@@ -2999,7 +3102,7 @@ class ReminderLimitsTests(ReminderTestCase):
             return loads(self.limits().content)["rules"]["timezone"]
 
         # Start with nothing remembered from other tests
-        runtime_views._apprise_timezone.cache_clear()
+        runtime_views.find_apprise_timezone.cache_clear()
         urls = "urls:\n  - json://localhost\n"
         self.assertEqual(zone("asset:\n  timezone: America/Toronto\n" + urls), "America/Toronto")
         # The tz alias, and the UTC spellings Apprise accepts
@@ -3835,7 +3938,7 @@ class ReminderPageTests(ReminderTestCase):
         self.assertIn("flex: 1 1 100%;", row[: row.index("}")])
         halves = "#reminders .reminder-calendar-toolbar .reminder-view-zone,\n"
         halves += "#reminders .reminder-calendar-toolbar #reminder-search-filter {"
-        self.assertIn(halves + "\n  flex: 1 1 24rem;", css)
+        self.assertIn(halves + "\n  flex: 1 1 20rem;", css)
         # Rows and days are spaced only between each other, not above the first or below the last
         days = "#reminders .reminder-calendar-day-body {"
         self.assertIn(days + "\n  display: flex;\n  flex-direction: column;\n  gap: 0.35rem;", css)
@@ -4014,11 +4117,11 @@ class ReminderPageTests(ReminderTestCase):
         self.assertIn("font-size: 1.45rem;\n  transform: none;", css)
 
     def test_times_in_another_timezone_are_tagged(self):
-        """A reminder in another timezone than "Show times in" gets a tag naming the one its times use."""
+        """A reminder told in its own timezone gets a tag naming the one its times use, when they differ."""
         page = self.page()
         self.assertIn("const reminderShownIn = 'Shown in {}';", page)
-        own = "if (reminderViewZone === ((reminder.when || {}).tz || reminderServerZone)) {\n      return null;"
-        self.assertIn(own, page)
+        own = "if (reminderViewZone === (when.tz || reminderServerZone) || !reminderKeepsOwnZone(when)) {\n"
+        self.assertIn(own + "      return null;", page)
         # At the end of a calendar row's last line
         self.assertIn("const shown = reminderShownInTag(reminder);\n    if (shown) {\n      who.append(shown);", page)
         # On a card's Next line, which spans the card, even when it has no next time
@@ -4268,7 +4371,7 @@ class ReminderDiagnosticsTests(ReminderTestCase):
             self.assertEqual(self.client.get(f"/reminder/{self.key}/{rid}/diagnostics/").status_code, 500)
 
         # Refused to anyone who may not use the configuration's reminders
-        with patch("api.views._reminder_refusal", return_value="No"):
+        with patch("api.views.explain_reminder_refusal", return_value="No"):
             self.assertEqual(self.client.get(f"/reminder/{self.key}/{rid}/diagnostics/").status_code, 403)
 
     def test_each_reminder_offers_its_diagnostics(self):
@@ -4281,8 +4384,8 @@ class ReminderDiagnosticsTests(ReminderTestCase):
         # Every past row uses the card's own buttons; a reminder with times
         # still to come clears just that result instead of being deleted
         self.assertIn("const actions = reminderActions(reminder, reminderPage, clear);", html)
-        # A double click on a past row, away from its buttons, opens the reminder
-        self.assertIn("if (!e.target.closest('button')) {\n          reminderPage.onEdit(reminder);", html)
+        # A click on a row, away from its buttons, opens the reminder
+        self.assertIn("if (!info.jsEvent.target.closest('button')) {\n      reminderPage.onEdit(", html)
         self.assertIn("if (!remove && (reminder.enabled === false || reminder.next)) {", html)
         # Coloured by the page's highlighter, keeping its indentation
         self.assertIn("code.innerHTML = hljs.highlight(shown, {language: 'json'}).value;", html)

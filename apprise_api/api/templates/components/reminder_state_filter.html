@@ -1,0 +1,18 @@
+{% load i18n %}
+
+{# A menu beside a reminder search that lists only the reminders in one state. #}
+{# The words match those on the cards; appriseWireListSearch() in base.html does the filtering. #}
+<div class="details-step-field reminder-state-filter">
+  <label for="reminder-state">{% trans "Status" %}</label>
+  <select id="reminder-state">
+    <option value="">{% trans "All" %}</option>
+    {# What the reminder is doing now. #}
+    <option value="active">{% trans "Active" %}</option>
+    <option value="paused">{% trans "Paused" %}</option>
+    <option value="finished">{% trans "Finished" %}</option>
+    {# How its last send went. #}
+    <option value="sent">{% trans "Sent" %}</option>
+    <option value="skipped">{% trans "Skipped" %}</option>
+    <option value="failed">{% trans "Failed" %}</option>
+  </select>
+</div>

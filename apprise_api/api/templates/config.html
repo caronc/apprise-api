@@ -39,684 +39,684 @@
                   lock
                 {% endif %}
               </i><span class="config-tab-label">{% trans "Configuration" %}</span></a>
+          </li>
+          <li class="tab {% if CONFIG_LOCK %}disabled {% endif %}col s3">
+            <a href="#review" aria-label="{% trans "Review" %}">
+              <i class="material-icons">
+                {% if not CONFIG_LOCK %}
+                  web
+                {% else %}
+                  lock
+                {% endif %}
+              </i><span class="config-tab-label">{% trans "Review" %}</span></a>
+          </li>
+          <li class="tab col s3">
+            <a href="#notify" aria-label="{% trans "Notifications" %}"><i class="material-icons">announcement</i>
+              <span class="config-tab-label">{% trans "Notifications" %}</span>
+              {% if not CONFIG_LOCK %}<span class="card-count"></span>{% endif %}
+            </a>
+          </li>
+          {# The Reminders tab, only for callers who may use reminders here. #}
+          {% if reminders_allowed %}
+            <li class="tab col s3">
+              {# The count matches the reminders in the tab's All view. #}
+              <a href="#reminders" aria-label="{% trans "Reminders" %}"><i class="material-icons">alarm</i>
+                <span class="config-tab-label">{% trans "Reminders" %}</span>
+                <span class="reminder-tab-count"></span>
+              </a>
             </li>
-            <li class="tab {% if CONFIG_LOCK %}disabled {% endif %}col s3">
-              <a href="#review" aria-label="{% trans "Review" %}">
-                <i class="material-icons">
-                  {% if not CONFIG_LOCK %}
-                    web
-                  {% else %}
-                    lock
-                  {% endif %}
-                </i><span class="config-tab-label">{% trans "Review" %}</span></a>
-              </li>
-              <li class="tab col s3">
-                <a href="#notify" aria-label="{% trans "Notifications" %}"><i class="material-icons">announcement</i>
-                  <span class="config-tab-label">{% trans "Notifications" %}</span>
-                  {% if not CONFIG_LOCK %}<span class="card-count"></span>{% endif %}
-                </a>
-              </li>
-              {# The Reminders tab, only for callers who may use reminders here. #}
-              {% if reminders_allowed %}
-                <li class="tab col s3">
-                  {# The count matches the reminders in the tab's All view. #}
-                  <a href="#reminders" aria-label="{% trans "Reminders" %}"><i class="material-icons">alarm</i>
-                    <span class="config-tab-label">{% trans "Reminders" %}</span>
-                    <span class="reminder-tab-count"></span>
-                  </a>
-                </li>
-              {% endif %}
-            </ul>
-          </div>
-          <div id="overview" class="col s12">
-            {% if not CONFIG_LOCK %}
-              <div class="section getting-started">
-                <div class="getting-started-grid">
-                  <section class="getting-started-card">
-                    <div class="page-section-heading page-section-heading--card">
-                      <h5>{% trans "Getting Started" %}</h5>
-                    </div>
-                    <ol>
-                      <li>
-                        <span>
-                          {% trans "Verify your Apprise API Status:" %}
-                          <span id="api-status-icon"
-                                class="api-status-icon status-icon-stack status-loading"
-                                aria-hidden="true">
-                            <span class="status-icon status-icon-loading">
-                              {% include "icons/status-loading.svg" %}
-                            </span>
-                            <span class="status-icon status-icon-ok">
-                              {% include "icons/status-ok.svg" %}
-                            </span>
-                            <span class="status-icon status-icon-error">
-                              {% include "icons/status-error.svg" %}
-                            </span>
-                            <span class="status-icon status-icon-disabled">
-                              {% include "icons/status-disabled.svg" %}
-                            </span>
-                          </span>
+          {% endif %}
+        </ul>
+      </div>
+      <div id="overview" class="col s12">
+        {% if not CONFIG_LOCK %}
+          <div class="section getting-started">
+            <div class="getting-started-grid">
+              <section class="getting-started-card">
+                <div class="page-section-heading page-section-heading--card">
+                  <h5>{% trans "Getting Started" %}</h5>
+                </div>
+                <ol>
+                  <li>
+                    <span>
+                      {% trans "Verify your Apprise API Status:" %}
+                      <span id="api-status-icon"
+                            class="api-status-icon status-icon-stack status-loading"
+                            aria-hidden="true">
+                        <span class="status-icon status-icon-loading">
+                          {% include "icons/status-loading.svg" %}
                         </span>
-                        <div id="api-status-details" class="api-status-details"></div>
-                      </li>
-                      <li>
-                        <p>
-                          {% trans "The following is your Apprise Configuration ID:" %}
-                          <div class="code-snippet"
-                               data-copy-label='{% trans "Apprise configuration ID copied to clipboard" %}'
-                               data-copy-text='{{ key }}'>
-                            <pre><code class="nohighlight"><span data-snippet-config-id>{{ key }}</span></code></pre>
-                          </div>
-                          {% trans "For some examples on how to build a development environment around this:" %} <a href="{% url 'welcome' %}?key={{ key }}">{% trans "click here" %}</a>.
-                        </p>
-                      </li>
-                      <li>
-                        {% blocktrans %}
+                        <span class="status-icon status-icon-ok">
+                          {% include "icons/status-ok.svg" %}
+                        </span>
+                        <span class="status-icon status-icon-error">
+                          {% include "icons/status-error.svg" %}
+                        </span>
+                        <span class="status-icon status-icon-disabled">
+                          {% include "icons/status-disabled.svg" %}
+                        </span>
+                      </span>
+                    </span>
+                    <div id="api-status-details" class="api-status-details"></div>
+                  </li>
+                  <li>
+                    <p>
+                      {% trans "The following is your Apprise Configuration ID:" %}
+                      <div class="code-snippet"
+                           data-copy-label='{% trans "Apprise configuration ID copied to clipboard" %}'
+                           data-copy-text='{{ key }}'>
+                        <pre><code class="nohighlight"><span data-snippet-config-id>{{ key }}</span></code></pre>
+                      </div>
+                      {% trans "For some examples on how to build a development environment around this:" %} <a href="{% url 'welcome' %}?key={{ key }}">{% trans "click here" %}</a>.
+                    </p>
+                  </li>
+                  <li>
+                    {% blocktrans %}
               In the future you can return to this configuration screen at any time by placing the following into your browser:
               {% endblocktrans %}
-                        <div class="code-snippet"
-                             data-copy-label='{% trans "Apprise Configuration URL copied to clipboard" %}'
-                             data-copy-text='{{ request.scheme }}://{% if AUTH_ENABLED and auth_username %}{{ auth_username|urlencode }}@{% endif %}{{ request.META.HTTP_HOST }}{{ BASE_URL }}/cfg/{{ key }}'>
-                          <pre><code class="nohighlight">{{ request.scheme }}://{% if AUTH_ENABLED and auth_username %}{{ auth_username|urlencode }}@{% endif %}{{ request.META.HTTP_HOST }}{{ BASE_URL }}/cfg/<span data-snippet-config-id>{{ key }}</span></code></pre>
-                        </div>
-                      </li>
-                      <li>
-                        <div>
-                          {% blocktrans with config_chip='<a href="#config" class="tab-chip tab-chip-link"><i class="material-icons">settings</i> '|add:config_label|add:'</a>'|safe %}
+                    <div class="code-snippet"
+                         data-copy-label='{% trans "Apprise Configuration URL copied to clipboard" %}'
+                         data-copy-text='{{ request.scheme }}://{% if AUTH_ENABLED and auth_username %}{{ auth_username|urlencode }}@{% endif %}{{ request.META.HTTP_HOST }}{{ BASE_URL }}/cfg/{{ key }}'>
+                      <pre><code class="nohighlight">{{ request.scheme }}://{% if AUTH_ENABLED and auth_username %}{{ auth_username|urlencode }}@{% endif %}{{ request.META.HTTP_HOST }}{{ BASE_URL }}/cfg/<span data-snippet-config-id>{{ key }}</span></code></pre>
+                    </div>
+                  </li>
+                  <li>
+                    <div>
+                      {% blocktrans with config_chip='<a href="#config" class="tab-chip tab-chip-link"><i class="material-icons">settings</i> '|add:config_label|add:'</a>'|safe %}
               Use the {{ config_chip }} section to prepare and save your Apprise configuration.
               {% endblocktrans %}
-                        </div>
-                        <div>
-                          {% blocktrans with builder_chip='<a target="_blank" href="https://appriseit.com/url-builder/" rel="nofollow noopener noreferrer" class="tab-chip tab-chip-link tab-chip-external"><i class="material-icons">build</i> '|add:builder_label|add:'</a>'|safe %}
+                    </div>
+                    <div>
+                      {% blocktrans with builder_chip='<a target="_blank" href="https://appriseit.com/url-builder/" rel="nofollow noopener noreferrer" class="tab-chip tab-chip-link tab-chip-external"><i class="material-icons">build</i> '|add:builder_label|add:'</a>'|safe %}
               <i class="material-icons">lightbulb_outline</i>You can always refer to the
               {{ builder_chip }} if you're having troubles assembling your URL(s).
               {% endblocktrans %}
-                        </div>
-                      </li>
-                      <li>
-                        {% blocktrans with review_chip='<a href="#review" class="tab-chip tab-chip-link"><i class="material-icons">web</i> '|add:review_label|add:'</a>'|safe %}
+                    </div>
+                  </li>
+                  <li>
+                    {% blocktrans with review_chip='<a href="#review" class="tab-chip tab-chip-link"><i class="material-icons">web</i> '|add:review_label|add:'</a>'|safe %}
               Use the {{ review_chip }} section to review what was parsed/detected from your defined configuration.
               {% endblocktrans %}
-                      </li>
-                      <li>
-                        <div>
-                          {% blocktrans with notify_chip='<a href="#notify" class="tab-chip tab-chip-link"><i class="material-icons">announcement</i> '|add:notify_label|add:'</a>'|safe %}
+                  </li>
+                  <li>
+                    <div>
+                      {% blocktrans with notify_chip='<a href="#notify" class="tab-chip tab-chip-link"><i class="material-icons">announcement</i> '|add:notify_label|add:'</a>'|safe %}
               Use the {{ notify_chip }} section to test out your saved configuration.
             {% endblocktrans %}
-                        </div>
-                        <div>
-                          {% blocktrans with notify_chip='<a href="#notify" class="tab-chip tab-chip-link"><i class="material-icons">announcement</i> '|add:notify_label|add:'</a>'|safe %}
+                    </div>
+                    <div>
+                      {% blocktrans with notify_chip='<a href="#notify" class="tab-chip tab-chip-link"><i class="material-icons">announcement</i> '|add:notify_label|add:'</a>'|safe %}
               <i class="material-icons">lightbulb_outline</i>: The number also provided in the {{ notify_chip }}
               tab identifies how many notifications will be sent (based on tags/configuration provided) when using this section.
             {% endblocktrans %}
-                        </div>
-                      </li>
-                    </ol>
-                  </section>
-                  <aside class="getting-started-card mobile-setup-card"
-                         data-mobile-setup-card
-                         data-qr-url="{% if COOKIE_CONFIG_URLS %}{% url 'qr_current' %}{% else %}{% url 'qr' key %}{% endif %}">
-                    <div class="mobile-setup-card__heading page-section-heading page-section-heading--card">
-                      <div class="page-section-heading__copy">
-                        <h5>{% trans "Apprise Mobile Quick Setup" %}</h5>
-                        <p>
-                          {% blocktrans with mobile_app_link='<a href="#mobile-app-dialog" data-mobile-app-open>Apprise Mobile app</a>'|safe %}Reveal and scan this code to easily load this configuration into your {{ mobile_app_link }}.{% endblocktrans %}
-                        </p>
-                      </div>
                     </div>
-                    <div id="overview-mobile-qr"
-                         class="overview-mobile-qr is-concealed"
-                         role="button"
-                         data-privacy-eye
-                         tabindex="0"
-                         aria-pressed="false"
-                         aria-label="{% trans 'Reveal QR Code' %}"
-                         title="{% trans 'Reveal QR Code' %}">
-                      <div class="apprise-qr-art">
-                        <canvas class="apprise-qr-canvas"></canvas>
-                        <span class="apprise-qr-logo" aria-hidden="true">
-                          <img src="{% static 'mobile-icon-flat-whitebg.png' %}" alt="">
-                        </span>
-                      </div>
-                      <div class="overview-mobile-qr__veil" aria-hidden="true">
-                        <i class="material-icons">visibility_off</i>
-                        <span>{% trans "Click here to reveal QR Code" %}</span>
-                      </div>
-                    </div>
-                    <p class="mobile-setup-card__error"
-                       data-mobile-qr-error
-                       hidden>{% trans "The QR code could not be loaded." %}</p>
-                    <p class="apprise-qr-note mobile-setup-card__password-note"
-                       data-mobile-qr-password-note
-                       hidden>
-                      {% include "components/qr_password_note.html" %}
+                  </li>
+                </ol>
+              </section>
+              <aside class="getting-started-card mobile-setup-card"
+                     data-mobile-setup-card
+                     data-qr-url="{% if COOKIE_CONFIG_URLS %}{% url 'qr_current' %}{% else %}{% url 'qr' key %}{% endif %}">
+                <div class="mobile-setup-card__heading page-section-heading page-section-heading--card">
+                  <div class="page-section-heading__copy">
+                    <h5>{% trans "Apprise Mobile Quick Setup" %}</h5>
+                    <p>
+                      {% blocktrans with mobile_app_link='<a href="#mobile-app-dialog" data-mobile-app-open>Apprise Mobile app</a>'|safe %}Reveal and scan this code to easily load this configuration into your {{ mobile_app_link }}.{% endblocktrans %}
                     </p>
-                    <div class="apprise-qr-note apprise-qr-note--warning mobile-setup-card__warning"
-                         data-mobile-qr-warning
-                         hidden>
-                      <span class="apprise-qr-warning-icon">
-                        {% include "icons/status-warning.svg" %}
-                      </span>
-                      <span class="apprise-qr-note-copy">
-                        <strong class="apprise-qr-warning-title" data-mobile-qr-warning-title></strong>
-                        <span class="apprise-qr-note-text" data-mobile-qr-warning-text></span>
-                      </span>
-                    </div>
-                    <p class="mobile-setup-card__footer">
-                      {% blocktrans with mobile_app_link='<a href="#mobile-app-dialog" data-mobile-app-open>Apprise Mobile</a>'|safe %}Need the app? Get {{ mobile_app_link }} for Android or iOS.{% endblocktrans %}
-                    </p>
-                  </aside>
+                  </div>
                 </div>
-              </div>
-            {% else %}
-              <div class="section">
-                <div class="page-section-heading">
-                  <h5>{% trans "Apprise Configuration is Locked" %}</h5>
+                <div id="overview-mobile-qr"
+                     class="overview-mobile-qr is-concealed"
+                     role="button"
+                     data-privacy-eye
+                     tabindex="0"
+                     aria-pressed="false"
+                     aria-label="{% trans 'Reveal QR Code' %}"
+                     title="{% trans 'Reveal QR Code' %}">
+                  <div class="apprise-qr-art">
+                    <canvas class="apprise-qr-canvas"></canvas>
+                    <span class="apprise-qr-logo" aria-hidden="true">
+                      <img src="{% static 'mobile-icon-flat-whitebg.png' %}" alt="">
+                    </span>
+                  </div>
+                  <div class="overview-mobile-qr__veil" aria-hidden="true">
+                    <i class="material-icons">visibility_off</i>
+                    <span>{% trans "Click here to reveal QR Code" %}</span>
+                  </div>
                 </div>
-                <p>
-                  {% blocktrans %}At this time, the administrator of this server has locked down all configuration. This means
+                <p class="mobile-setup-card__error"
+                   data-mobile-qr-error
+                   hidden>{% trans "The QR code could not be loaded." %}</p>
+                <p class="apprise-qr-note mobile-setup-card__password-note"
+                   data-mobile-qr-password-note
+                   hidden>
+                  {% include "components/qr_password_note.html" %}
+                </p>
+                <div class="apprise-qr-note apprise-qr-note--warning mobile-setup-card__warning"
+                     data-mobile-qr-warning
+                     hidden>
+                  <span class="apprise-qr-warning-icon">
+                    {% include "icons/status-warning.svg" %}
+                  </span>
+                  <span class="apprise-qr-note-copy">
+                    <strong class="apprise-qr-warning-title" data-mobile-qr-warning-title></strong>
+                    <span class="apprise-qr-note-text" data-mobile-qr-warning-text></span>
+                  </span>
+                </div>
+                <p class="mobile-setup-card__footer">
+                  {% blocktrans with mobile_app_link='<a href="#mobile-app-dialog" data-mobile-app-open>Apprise Mobile</a>'|safe %}Need the app? Get {{ mobile_app_link }} for Android or iOS.{% endblocktrans %}
+                </p>
+              </aside>
+            </div>
+          </div>
+        {% else %}
+          <div class="section">
+            <div class="page-section-heading">
+              <h5>{% trans "Apprise Configuration is Locked" %}</h5>
+            </div>
+            <p>
+              {% blocktrans %}At this time, the administrator of this server has locked down all configuration. This means
           That pre-created configuration is securely hidden for the purpose of notification transmission only.
 
           New configuration can not be set, and existing configuration can not be modified or viewed.
           {% endblocktrans %}
-                </p>
-              </div>
-            {% endif %}
-            {% if not CONFIG_LOCK %}
-              <div class="section has-config">
-                <div class="page-section-heading">
-                  <h5>{% trans "Working Remotely With Your Configuration" %}</h5>
-                </div>
-                <h6>{% trans "Using The Apprise CLI" %}</h6>
-                <p>
-                  {% blocktrans %}The following command would cause apprise to directly notify all of your services:{% endblocktrans %}
-                </p>
-                <div class="code-snippet"
-                     data-copy-text='apprise --body="Test Message" apprise{% if request.is_secure %}s{% endif %}://{% if AUTH_ENABLED %}{{ auth_username|urlencode }}:****@{% endif %}{{ request.META.HTTP_HOST }}{{ BASE_URL }}/{{ key }}/?tags=all'>
-                  <pre><code class="bash">apprise --body="Test Message" \<br />
+            </p>
+          </div>
+        {% endif %}
+        {% if not CONFIG_LOCK %}
+          <div class="section has-config">
+            <div class="page-section-heading">
+              <h5>{% trans "Working Remotely With Your Configuration" %}</h5>
+            </div>
+            <h6>{% trans "Using The Apprise CLI" %}</h6>
+            <p>
+              {% blocktrans %}The following command would cause apprise to directly notify all of your services:{% endblocktrans %}
+            </p>
+            <div class="code-snippet"
+                 data-copy-text='apprise --body="Test Message" apprise{% if request.is_secure %}s{% endif %}://{% if AUTH_ENABLED %}{{ auth_username|urlencode }}:****@{% endif %}{{ request.META.HTTP_HOST }}{{ BASE_URL }}/{{ key }}/?tags=all'>
+              <pre><code class="bash">apprise --body="Test Message" \<br />
                &nbsp;&nbsp;&nbsp;&nbsp;apprise{% if request.is_secure %}s{% endif %}://{% if AUTH_ENABLED %}{{ auth_username|urlencode }}:****@{% endif %}{{request.META.HTTP_HOST}}{{BASE_URL}}/<em data-snippet-config-id>{{key}}</em>/?tags=all</code></pre>
-                </div>
-                {% blocktrans %}Send one or more attachments like this:{% endblocktrans %}
-                <div class="code-snippet"
-                     data-copy-text='apprise --body="Test Message" apprise{% if request.is_secure %}s{% endif %}://{% if AUTH_ENABLED %}{{ auth_username|urlencode }}:****@{% endif %}{{ request.META.HTTP_HOST }}{{ BASE_URL }}/{{ key }}/?tags=all --attach=https://raw.githubusercontent.com/caronc/apprise/master/apprise/assets/themes/default/apprise-logo.png --attach=/path/to/an/attachment.jpeg'>
-                  <pre><code class="bash">apprise --body=&quot;Test Message&quot; \<br />
+            </div>
+            {% blocktrans %}Send one or more attachments like this:{% endblocktrans %}
+            <div class="code-snippet"
+                 data-copy-text='apprise --body="Test Message" apprise{% if request.is_secure %}s{% endif %}://{% if AUTH_ENABLED %}{{ auth_username|urlencode }}:****@{% endif %}{{ request.META.HTTP_HOST }}{{ BASE_URL }}/{{ key }}/?tags=all --attach=https://raw.githubusercontent.com/caronc/apprise/master/apprise/assets/themes/default/apprise-logo.png --attach=/path/to/an/attachment.jpeg'>
+              <pre><code class="bash">apprise --body=&quot;Test Message&quot; \<br />
                &nbsp;&nbsp;&nbsp;&nbsp;apprise{% if request.is_secure %}s{% endif %}://{% if AUTH_ENABLED %}{{ auth_username|urlencode }}:****@{% endif %}{{request.META.HTTP_HOST}}{{BASE_URL}}/<em data-snippet-config-id>{{key}}</em>/?tags=all \<br />
                &nbsp;&nbsp;&nbsp;&nbsp;--attach=https://raw.githubusercontent.com/caronc/apprise/master/apprise/assets/themes/default/apprise-logo.png<br />
                &nbsp;&nbsp;&nbsp;&nbsp;--attach=/path/to/an/attachment.jpeg<br />
                </code></pre>
-                </div>
-                {% if not CONFIG_LOCK %}
-                  <p>
-                    {% blocktrans %}The following command would cause apprise to retrieve the configuration loaded and
+            </div>
+            {% if not CONFIG_LOCK %}
+              <p>
+                {% blocktrans %}The following command would cause apprise to retrieve the configuration loaded and
           send a test notification to all of your added services:{% endblocktrans %}
-                  </p>
-                  <div class="code-snippet"
-                       data-copy-text='apprise --body="Test Message" --tag="all" --config="{{ request.scheme }}://{% if AUTH_ENABLED %}{{ auth_username|urlencode }}:****@{% endif %}{{ request.META.HTTP_HOST }}{{ BASE_URL }}/cfg/{{ key }}"'>
-                    <pre><code class="bash">apprise --body=&quot;Test Message&quot; --tag=all \<br />
+              </p>
+              <div class="code-snippet"
+                   data-copy-text='apprise --body="Test Message" --tag="all" --config="{{ request.scheme }}://{% if AUTH_ENABLED %}{{ auth_username|urlencode }}:****@{% endif %}{{ request.META.HTTP_HOST }}{{ BASE_URL }}/cfg/{{ key }}"'>
+                <pre><code class="bash">apprise --body=&quot;Test Message&quot; --tag=all \<br />
                &nbsp;&nbsp;&nbsp;&nbsp;--config={{request.scheme}}://{% if AUTH_ENABLED %}{{ auth_username|urlencode }}:****@{% endif %}{{request.META.HTTP_HOST}}{{BASE_URL}}/cfg/<em data-snippet-config-id>{{key}}</em></code></pre>
-                  </div>
-                  {% blocktrans %}You may also create an <a href="https://appriseit.com/cli/usage/#default-configuration-locations" target="_blank" rel="nofollow noopener noreferrer">Apprise configuration file</a> that contains this line somewhere in it:{% endblocktrans %}
-                  {# The message holds quotes of its own, so it is escaped into the attribute. #}
-                  {% trans "Apprise configuration 'include' entry copied to clipboard" as include_copied %}
-                  <div class="code-snippet"
-                       data-copy-text='include {{ request.scheme }}://{% if AUTH_ENABLED %}{{ auth_username|urlencode }}:****@{% endif %}{{ request.META.HTTP_HOST }}{{ BASE_URL }}/cfg/{{ key }}'
-                       data-copy-label="{{ include_copied|force_escape }}">
-                    <pre><code class="bash">include {{request.scheme}}://{% if AUTH_ENABLED %}{{ auth_username|urlencode }}:****@{% endif %}{{request.META.HTTP_HOST}}{{BASE_URL}}/cfg/<em data-snippet-config-id>{{key}}</em></code></pre>
-                  </div>
-                  {% blocktrans %}By leveraging the <em>include</em> directive, it will automatically be referenced for future calls to the <code>apprise</code> tool. All future calls using Apprise now simplify to:{% endblocktrans %}
-                  <div class="code-snippet"
-                       data-copy-text='apprise --body="Test Message" --tag=all'>
-                    <pre><code class="bash">apprise --body=&quot;Test Message&quot; --tag=all</code></pre>
-                  </div>
-                {% endif %}
-                <h6>{% trans "Using CURL" %}</h6>
-                <p>
-                  {% blocktrans %}The following command would cause the Apprise API to notify all of your services:{% endblocktrans %}
-                </p>
-                <div class="code-snippet"
-                     data-copy-text='curl -X POST{% if AUTH_ENABLED %} -u "{{ auth_username }}:****"{% endif %} -F "body=Test Message" -F "tags=all" http{% if request.is_secure %}s{% endif %}://{{ request.META.HTTP_HOST }}{{ BASE_URL }}/notify/{{ key }}'>
-                  <pre><code class="bash">curl&nbsp;-X&nbsp;POST \<br />
+              </div>
+              {% blocktrans %}You may also create an <a href="https://appriseit.com/cli/usage/#default-configuration-locations" target="_blank" rel="nofollow noopener noreferrer">Apprise configuration file</a> that contains this line somewhere in it:{% endblocktrans %}
+              {# The message holds quotes of its own, so it is escaped into the attribute. #}
+              {% trans "Apprise configuration 'include' entry copied to clipboard" as include_copied %}
+              <div class="code-snippet"
+                   data-copy-text='include {{ request.scheme }}://{% if AUTH_ENABLED %}{{ auth_username|urlencode }}:****@{% endif %}{{ request.META.HTTP_HOST }}{{ BASE_URL }}/cfg/{{ key }}'
+                   data-copy-label="{{ include_copied|force_escape }}">
+                <pre><code class="bash">include {{request.scheme}}://{% if AUTH_ENABLED %}{{ auth_username|urlencode }}:****@{% endif %}{{request.META.HTTP_HOST}}{{BASE_URL}}/cfg/<em data-snippet-config-id>{{key}}</em></code></pre>
+              </div>
+              {% blocktrans %}By leveraging the <em>include</em> directive, it will automatically be referenced for future calls to the <code>apprise</code> tool. All future calls using Apprise now simplify to:{% endblocktrans %}
+              <div class="code-snippet"
+                   data-copy-text='apprise --body="Test Message" --tag=all'>
+                <pre><code class="bash">apprise --body=&quot;Test Message&quot; --tag=all</code></pre>
+              </div>
+            {% endif %}
+            <h6>{% trans "Using CURL" %}</h6>
+            <p>
+              {% blocktrans %}The following command would cause the Apprise API to notify all of your services:{% endblocktrans %}
+            </p>
+            <div class="code-snippet"
+                 data-copy-text='curl -X POST{% if AUTH_ENABLED %} -u "{{ auth_username }}:****"{% endif %} -F "body=Test Message" -F "tags=all" http{% if request.is_secure %}s{% endif %}://{{ request.META.HTTP_HOST }}{{ BASE_URL }}/notify/{{ key }}'>
+              <pre><code class="bash">curl&nbsp;-X&nbsp;POST \<br />
                    {% if AUTH_ENABLED %}&nbsp;&nbsp;&nbsp;&nbsp;-u &quot;{{ auth_username }}:****&quot; \<br />{% endif %}
                    &nbsp;&nbsp;&nbsp;&nbsp;-F &quot;body=Test Message&quot; \<br />
                    &nbsp;&nbsp;&nbsp;&nbsp;-F &quot;tags=all&quot; \<br />
                    &nbsp;&nbsp;&nbsp;&nbsp;http{% if request.is_secure %}s{% endif %}://{{request.META.HTTP_HOST}}{{BASE_URL}}/notify/<em data-snippet-config-id>{{key}}</em></code></pre>
-                </div>
-                {% blocktrans %}When sending attachments, <code>curl</code> requires all local files be prefixed with <code>@</code>. You can an add attachment like this:{% endblocktrans %}
-                <div class="code-snippet"
-                     data-copy-text='curl -X POST{% if AUTH_ENABLED %} -u "{{ auth_username }}:****"{% endif %} -F "tags=all" -F "body=Test Message" -F attach=@Screenshot-1.png http{% if request.is_secure %}s{% endif %}://{{ request.META.HTTP_HOST }}{{ BASE_URL }}/notify/{{ key }}'>
-                  <pre><code class="bash">curl&nbsp;-X&nbsp;POST \<br />
+            </div>
+            {% blocktrans %}When sending attachments, <code>curl</code> requires all local files be prefixed with <code>@</code>. You can an add attachment like this:{% endblocktrans %}
+            <div class="code-snippet"
+                 data-copy-text='curl -X POST{% if AUTH_ENABLED %} -u "{{ auth_username }}:****"{% endif %} -F "tags=all" -F "body=Test Message" -F attach=@Screenshot-1.png http{% if request.is_secure %}s{% endif %}://{{ request.META.HTTP_HOST }}{{ BASE_URL }}/notify/{{ key }}'>
+              <pre><code class="bash">curl&nbsp;-X&nbsp;POST \<br />
               {% if AUTH_ENABLED %}&nbsp;&nbsp;&nbsp;&nbsp;-u &quot;{{ auth_username }}:****&quot; \<br />{% endif %}
               &nbsp;&nbsp;&nbsp;&nbsp;-F &quot;tags=all&quot; \<br />
               &nbsp;&nbsp;&nbsp;&nbsp;-F &quot;body=Test Message&quot; \<br />
               &nbsp;&nbsp;&nbsp;&nbsp;-F attach=@Screenshot-1.png \<br />
               &nbsp;&nbsp;&nbsp;&nbsp;http{% if request.is_secure %}s{% endif %}://{{request.META.HTTP_HOST}}{{BASE_URL}}/notify/<em data-snippet-config-id>{{key}}</em></code></pre>
-                </div>
-                {% blocktrans %}When sending more than one attachment, you must uniquely assign each attachment to a new ID.  The example below leverages <code>attach1</code> and <code>attach2</code>:{% endblocktrans %}
-                <div class="code-snippet"
-                     data-copy-text='curl -X POST{% if AUTH_ENABLED %} -u "{{ auth_username }}:****"{% endif %} -F "tags=all" -F "body=Test Message" -F attach1=@Screenshot-1.png -F attach2=@/my/path/to/Apprise.doc http{% if request.is_secure %}s{% endif %}://{{ request.META.HTTP_HOST }}{{ BASE_URL }}/notify/{{ key }}'>
-                  <pre><code class="bash">curl&nbsp;-X&nbsp;POST \<br />
+            </div>
+            {% blocktrans %}When sending more than one attachment, you must uniquely assign each attachment to a new ID.  The example below leverages <code>attach1</code> and <code>attach2</code>:{% endblocktrans %}
+            <div class="code-snippet"
+                 data-copy-text='curl -X POST{% if AUTH_ENABLED %} -u "{{ auth_username }}:****"{% endif %} -F "tags=all" -F "body=Test Message" -F attach1=@Screenshot-1.png -F attach2=@/my/path/to/Apprise.doc http{% if request.is_secure %}s{% endif %}://{{ request.META.HTTP_HOST }}{{ BASE_URL }}/notify/{{ key }}'>
+              <pre><code class="bash">curl&nbsp;-X&nbsp;POST \<br />
               {% if AUTH_ENABLED %}&nbsp;&nbsp;&nbsp;&nbsp;-u &quot;{{ auth_username }}:****&quot; \<br />{% endif %}
               &nbsp;&nbsp;&nbsp;&nbsp;-F &quot;tags=all&quot; \<br />
               &nbsp;&nbsp;&nbsp;&nbsp;-F &quot;body=Test Message&quot; \<br />
               &nbsp;&nbsp;&nbsp;&nbsp;-F attach1=@Screenshot-1.png \<br />
               &nbsp;&nbsp;&nbsp;&nbsp;-F attach2=@/my/path/to/Apprise.doc \<br />
               &nbsp;&nbsp;&nbsp;&nbsp;http{% if request.is_secure %}s{% endif %}://{{request.META.HTTP_HOST}}{{BASE_URL}}/notify/<em data-snippet-config-id>{{key}}</em></code></pre>
-                </div>
-                {% blocktrans %}Sends a notification to our endpoints with an attachment and no body specified:{% endblocktrans %}
-                <div class="code-snippet"
-                     data-copy-text='curl -X POST{% if AUTH_ENABLED %} -u "{{ auth_username }}:****"{% endif %} -F "tags=all" -F "attach=https://raw.githubusercontent.com/caronc/apprise/master/apprise/assets/themes/default/apprise-logo.png" http{% if request.is_secure %}s{% endif %}://{{ request.META.HTTP_HOST }}{{ BASE_URL }}/notify/{{ key }}'>
-                  <pre><code class="bash">curl -X POST \<br />
+            </div>
+            {% blocktrans %}Sends a notification to our endpoints with an attachment and no body specified:{% endblocktrans %}
+            <div class="code-snippet"
+                 data-copy-text='curl -X POST{% if AUTH_ENABLED %} -u "{{ auth_username }}:****"{% endif %} -F "tags=all" -F "attach=https://raw.githubusercontent.com/caronc/apprise/master/apprise/assets/themes/default/apprise-logo.png" http{% if request.is_secure %}s{% endif %}://{{ request.META.HTTP_HOST }}{{ BASE_URL }}/notify/{{ key }}'>
+              <pre><code class="bash">curl -X POST \<br />
                {% if AUTH_ENABLED %}&nbsp;&nbsp;&nbsp;&nbsp;-u &quot;{{ auth_username }}:****&quot; \<br />{% endif %}
                &nbsp;&nbsp;&nbsp;&nbsp;-F &quot;tag=all&quot; \<br />
                &nbsp;&nbsp;&nbsp;&nbsp;-F &quot;attach=https://raw.githubusercontent.com/caronc/apprise/master/apprise/assets/themes/default/apprise-logo.png&quot; \<br />
                &nbsp;&nbsp;&nbsp;&nbsp;{{request.scheme}}://{{request.META.HTTP_HOST}}{{BASE_URL}}/notify/<em data-snippet-config-id>{{key}}</em></code></pre>
-                </div>
-              </div>
-            {% endif %}
+            </div>
           </div>
-          <div id="config" class="col s12">
-            {% if not CONFIG_LOCK %}
-              <div class="section">
-                <div class="page-section-heading">
-                  <div class="page-section-heading__copy">
-                    <h5>{% trans "Configuration" %}</h5>
-                    <p>{% blocktrans %}Define your configuration below:{% endblocktrans %}</p>
-                  </div>
-                  <dl id="config-file-times"
-                      class="config-file-times"
-                      aria-label="{% trans 'Configuration file times' %}"
-                      {% if not config_created and not config_mtime %}hidden{% endif %}>
-                    <div class="config-file-time">
-                      <dt>{% trans "Created" %}</dt>
-                      <dd>
-                        <time data-config-created
-                              datetime="{{ config_created|date:'c' }}">{{ config_created|date:"Y-m-d H:i:s" }}</time>
-                      </dd>
-                    </div>
-                    <div class="config-file-time">
-                      <dt>{% trans "Modified" %}</dt>
-                      <dd>
-                        <time data-config-mtime
-                              datetime="{{ config_mtime|date:'c' }}">{{ config_mtime|date:"Y-m-d H:i:s" }}</time>
-                      </dd>
-                    </div>
-                    <div class="config-file-time">
-                      <dt>{% trans "Timezone" %}</dt>
-                      <dd data-config-timezone>
-                        {{ config_timezone }}
-                      </dd>
-                    </div>
-                  </dl>
+        {% endif %}
+      </div>
+      <div id="config" class="col s12">
+        {% if not CONFIG_LOCK %}
+          <div class="section">
+            <div class="page-section-heading">
+              <div class="page-section-heading__copy">
+                <h5>{% trans "Configuration" %}</h5>
+                <p>{% blocktrans %}Define your configuration below:{% endblocktrans %}</p>
+              </div>
+              <dl id="config-file-times"
+                  class="config-file-times"
+                  aria-label="{% trans 'Configuration file times' %}"
+                  {% if not config_created and not config_mtime %}hidden{% endif %}>
+                <div class="config-file-time">
+                  <dt>{% trans "Created" %}</dt>
+                  <dd>
+                    <time data-config-created
+                          datetime="{{ config_created|date:'c' }}">{{ config_created|date:"Y-m-d H:i:s" }}</time>
+                  </dd>
                 </div>
-                <form id="addconfig" action="{% url "add" key %}" method="post">
-                  {% for hidden in form_cfg.hidden_fields %}{{ hidden }}{% endfor %}
-                  {% for field in form_cfg.visible_fields %}
-                    {% if field.name == "config" %}
-                      <div class="apprise-config-editor">
-                        {{ field }}
-                        <pre aria-hidden="true"
-                             class="apprise-config-highlight"><code class="language-apprise-config" id="config-highlight"></code></pre>
-                      </div>
+                <div class="config-file-time">
+                  <dt>{% trans "Modified" %}</dt>
+                  <dd>
+                    <time data-config-mtime
+                          datetime="{{ config_mtime|date:'c' }}">{{ config_mtime|date:"Y-m-d H:i:s" }}</time>
+                  </dd>
+                </div>
+                <div class="config-file-time">
+                  <dt>{% trans "Timezone" %}</dt>
+                  <dd data-config-timezone>
+                    {{ config_timezone }}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+            <form id="addconfig" action="{% url "add" key %}" method="post">
+              {% for hidden in form_cfg.hidden_fields %}{{ hidden }}{% endfor %}
+              {% for field in form_cfg.visible_fields %}
+                {% if field.name == "config" %}
+                  <div class="apprise-config-editor">
+                    {{ field }}
+                    <pre aria-hidden="true"
+                         class="apprise-config-highlight"><code class="language-apprise-config" id="config-highlight"></code></pre>
+                  </div>
+                  {{ field.errors }}
+                {% elif field.name == "format" %}
+                  <div class="config-toolbar">
+                    <div class="input-field config-format-field">
+                      {{ field.label_tag }}
+                      {{ field }}
                       {{ field.errors }}
-                    {% elif field.name == "format" %}
-                      <div class="config-toolbar">
-                        <div class="input-field config-format-field">
-                          {{ field.label_tag }}
-                          {{ field }}
-                          {{ field.errors }}
-                        </div>
-                        <a href="https://appriseit.com/url-builder/"
-                           target="_blank"
-                           tabindex="-1"
-                           rel="nofollow noopener noreferrer"
-                           title="{% trans "Apprise URL Builder" %}"
-                           class="btn btn-secondary waves-effect waves-light config-url-builder-btn">
-                          <span class="config-url-builder-btn-label">{% trans "Apprise URL Builder" %}</span>
-                          <i class="material-icons right">build</i>
-                        </a>
-                      </div>
-                    {% else %}
-                      <div class="input-field">
-                        {{ field }}
-                        {{ field.label_tag }}
-                        {{ field.errors }}
-                      </div>
-                    {% endif %}
-                  {% endfor %}
-                  <div class="config-form-actions">
-                    {# Reaching this editor means the caller may save changes. #}
-                    <button class="btn btn-primary waves-effect waves-light"
-                            type="submit"
-                            name="action">
-                      {% trans "Save Configuration" %}
-                      <i class="material-icons right">save</i>
-                    </button>
+                    </div>
+                    <a href="https://appriseit.com/url-builder/"
+                       target="_blank"
+                       tabindex="-1"
+                       rel="nofollow noopener noreferrer"
+                       title="{% trans "Apprise URL Builder" %}"
+                       class="btn btn-secondary waves-effect waves-light config-url-builder-btn">
+                      <span class="config-url-builder-btn-label">{% trans "Apprise URL Builder" %}</span>
+                      <i class="material-icons right">build</i>
+                    </a>
                   </div>
-                </form>
+                {% else %}
+                  <div class="input-field">
+                    {{ field }}
+                    {{ field.label_tag }}
+                    {{ field.errors }}
+                  </div>
+                {% endif %}
+              {% endfor %}
+              <div class="config-form-actions">
+                {# Reaching this editor means the caller may save changes. #}
+                <button class="btn btn-primary waves-effect waves-light"
+                        type="submit"
+                        name="action">
+                  {% trans "Save Configuration" %}
+                  <i class="material-icons right">save</i>
+                </button>
               </div>
+            </form>
+          </div>
+        {% else %}
+          <div class="section">
+            <div class="page-section-heading">
+              <div class="page-section-heading__copy">
+                <h5>{% trans "Your Configuration Is Locked" %}</h5>
+                <p>{% blocktrans %}Access to your configuration has been disabled by your administrator.{% endblocktrans %}</p>
+              </div>
+            </div>
+          </div>
+        {% endif %}
+      </div>
+      <div id="review" class="col s12">
+        {% if not CONFIG_LOCK %}
+          <div class="section no-config review-empty-state">
+            <div class="review-empty-card">
+              <div class="review-empty-lead">
+                <i class="material-icons info" aria-hidden="true">info</i>
+                <div class="review-empty-copy">
+                  <p>
+                    {% blocktrans with config_chip='<a href="#config" class="tab-chip tab-chip-link"><i class="material-icons">settings</i> '|add:config_label|add:'</a>'|safe %}Once you have successfully loaded <i>at least one Apprise URL</i> on the {{ config_chip }} section, your loaded entries will display here.{% endblocktrans %}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="section has-config">
+            {# The title, and a card with how many services are picked and a switch to list only those. #}
+            <div class="loaded-config-heading page-section-heading page-section-heading--stats">
+              <div class="page-section-heading__copy">
+                <h5>{% trans "Loaded Configuration" %}</h5>
+                <p>{% trans "Review the parsed destinations below before sending." %}</p>
+              </div>
+              <dl class="page-section-heading__card">
+                <div>
+                  <dt>{% trans "Selected for sending" %}</dt>
+                  <dd>
+                    <span class="card-count" data-count-format="plain">0</span>
+                  </dd>
+                </div>
+                <div>
+                  <dt>{% trans "Show only selected" %}</dt>
+                  <dd>
+                    <label class="review-selected-filter"
+                           title="{% trans "Show only selected notification services" %}">
+                      <input id="review-selected-filter-toggle"
+                             type="checkbox"
+                             aria-label="{% trans "Show only selected notification services" %}"
+                             disabled>
+                      <span class="review-selected-filter-track" aria-hidden="true">
+                        <span class="review-selected-filter-knob"></span>
+                      </span>
+                    </label>
+                  </dd>
+                </div>
+              </dl>
+            </div>
+            <div id="review-unsaved-guidance"
+                 class="notify-target-guidance review-unsaved-guidance"
+                 aria-live="polite"
+                 hidden>
+              <div class="notify-target-guidance-title">
+                <span class="notify-target-guidance-icon" aria-hidden="true">
+                  {% include "icons/status-warning.svg" %}
+                </span>
+                <span>{% trans "Unsaved Configuration Changes" %}</span>
+              </div>
+              {% blocktrans with config_chip='<a href="#config" class="tab-chip tab-chip-link"><i class="material-icons">settings</i> '|add:config_label|add:'</a>'|safe %}The entries below were parsed from the configuration that was last saved, so they may not reflect your recent edits. Save them in the {{ config_chip }} section to see the result here.{% endblocktrans %}
+            </div>
+            <div class="loaded-config-tip">
+              <ul class="loaded-config-tip-list">
+                <li>
+                  {% blocktrans with notify_chip='<a href="#notify" class="tab-chip tab-chip-link"><i class="material-icons">announcement</i> '|add:notify_label|add:'</a>'|safe %}Select a tag (🏷️) on any entry to include it in {{ notify_chip }}.{% endblocktrans %}
+                </li>
+                <li>
+                  {% blocktrans with send_icon='<i class="material-icons loaded-config-tip-send-icon">send</i>'|safe %}Use {{ send_icon }} to run a quick test and inspect the full debug output for that entry.{% endblocktrans %}
+                </li>
+                <li>
+                  {% blocktrans with config_chip='<a href="#config" class="tab-chip tab-chip-link"><i class="material-icons">settings</i> '|add:config_label|add:'</a>'|safe %}Need more destinations? Add or update them in {{ config_chip }}.{% endblocktrans %}
+                </li>
+              </ul>
+            </div>
+            <div id="url-list"></div>
+            <div id="url-list-progress" class="progress" style="width:70%">
+              <div class="indeterminate"></div>
+            </div>
+          </div>
+        {% else %}
+          <div class="section">
+            <div class="page-section-heading">
+              <div class="page-section-heading__copy">
+                <h5>{% trans "Your Configuration Is Locked" %}</h5>
+                <p>{% blocktrans %}Access to your configuration has been disabled by your administrator.{% endblocktrans %}</p>
+              </div>
+            </div>
+          </div>
+        {% endif %}
+      </div>
+      <div id="notify" class="col s12">
+        <div class="section">
+          <div class="page-section-heading">
+            <div class="page-section-heading__copy">
+              <h5>{% trans "Notifications" %}</h5>
+              <p>{% blocktrans %}You can send a notification using the loaded configuration:{% endblocktrans %}</p>
+            </div>
+          </div>
+          <div id="notify-target-guidance"
+               class="notify-target-guidance"
+               aria-live="polite">
+            <div class="notify-target-guidance-title">
+              <span class="notify-target-guidance-icon" aria-hidden="true">
+                {% include "icons/status-warning.svg" %}
+              </span>
+              <span>{% trans "No Notification Targets Selected" %}</span>
+            </div>
+            {% if CONFIG_LOCK %}
+              {% blocktrans %}Choose at least one tag. The saved destinations stay hidden while configuration locking is enabled.{% endblocktrans %}
             {% else %}
-              <div class="section">
-                <div class="page-section-heading">
-                  <div class="page-section-heading__copy">
-                    <h5>{% trans "Your Configuration Is Locked" %}</h5>
-                    <p>{% blocktrans %}Access to your configuration has been disabled by your administrator.{% endblocktrans %}</p>
-                  </div>
+              {% blocktrans with review_chip='<a href="#review" class="tab-chip tab-chip-link"><i class="material-icons">web</i> '|add:review_label|add:'</a>'|safe config_chip='<a href="#config" class="tab-chip tab-chip-link"><i class="material-icons">settings</i> '|add:config_label|add:'</a>'|safe %}
+        Choose one or more tags from the <strong class="notify-target-keyword">Tags dropdown</strong>, select target entries from the {{ review_chip }} section, or add more entries in the {{ config_chip }} section.
+              {% endblocktrans %}
+            {% endif %}
+          </div>
+          <form id="donotify"
+                enctype="multipart/form-data"
+                action="{% url "notify" key %}"
+                autocomplete="off"
+                method="post">
+            {% if reminders_allowed %}
+              {# Shown at the top of the form while a saved reminder is loaded into it. #}
+              <div id="notify-reminder-editing"
+                   class="notify-target-guidance notify-reminder-editing"
+                   role="status"
+                   hidden>
+                <div class="notify-target-guidance-title">
+                  <span class="notify-target-guidance-icon" aria-hidden="true">
+                    {% include "icons/status-info.svg" %}
+                  </span>
+                  <span data-reminder-editing-label
+                        data-reminder-label="{% trans "Editing reminder" %}"
+                        data-occurrence-label="{% trans "Editing one time of" %}">{% trans "Editing reminder" %}</span>
+                </div>
+                <div class="notify-reminder-editing-body">
+                  <strong data-reminder-editing-name></strong>
+                  <button type="button"
+                          class="btn-flat btn-secondary notify-template-add notify-reminder-editing-cancel">
+                    <i class="material-icons" aria-hidden="true">close</i>
+                    <span>{% trans "Cancel" %}</span>
+                  </button>
                 </div>
               </div>
             {% endif %}
-          </div>
-          <div id="review" class="col s12">
-            {% if not CONFIG_LOCK %}
-              <div class="section no-config review-empty-state">
-                <div class="review-empty-card">
-                  <div class="review-empty-lead">
-                    <i class="material-icons info" aria-hidden="true">info</i>
-                    <div class="review-empty-copy">
+            <section class="notify-form-section notify-delivery-options"
+                     aria-labelledby="notify-delivery-options-title">
+              <div class="notify-section-heading">
+                <div class="notify-section-title">
+                  <i class="material-icons" aria-hidden="true">tune</i>
+                  <h6 id="notify-delivery-options-title">{% trans "Delivery Options" %}</h6>
+                </div>
+              </div>
+              <div class="row notify-top-row">
+                <div class="input-field col s6 m2">
+                  {{ form_notify.format.label_tag }}
+                  {{ form_notify.format }}
+                  {{ form_notify.format.errors }}
+                </div>
+                <div class="input-field col s6 m2">
+                  {{ form_notify.type.label_tag }}
+                  {{ form_notify.type }}
+                  {{ form_notify.type.errors }}
+                </div>
+                <div class="input-field col s12 m8">
+                  {{ form_notify.tag.label_tag }}
+                  {{ form_notify.tag }}
+                  {{ form_notify.tag.errors }}
+                </div>
+              </div>
+            </section>
+            {# Shown only to callers who may send to URLs of their own; reminders follow the same rule. #}
+            {% if stateless_allowed %}
+              {# Apprise URLs to send to directly, as well as the services the Tags pick. #}
+              {# Each row shows its URL with its passwords hidden until it is selected. #}
+              <section class="notify-form-section notify-urls-section"
+                       aria-labelledby="notify-urls-title">
+                <div class="notify-section-heading">
+                  <div class="notify-section-title">
+                    <i class="material-icons" aria-hidden="true">link</i>
+                    <div>
+                      <h6 id="notify-urls-title">{% trans "Apprise URLs" %}</h6>
                       <p>
-                        {% blocktrans with config_chip='<a href="#config" class="tab-chip tab-chip-link"><i class="material-icons">settings</i> '|add:config_label|add:'</a>'|safe %}Once you have successfully loaded <i>at least one Apprise URL</i> on the {{ config_chip }} section, your loaded entries will display here.{% endblocktrans %}
+                        {% blocktrans %}Optionally specify Apprise URLs directly to notify. <a href="https://appriseit.com/url-builder/" target="_blank" rel="nofollow noopener noreferrer">Click here</a> to get help constructing your URLs from the Apprise URL Builder.{% endblocktrans %}
                       </p>
                     </div>
                   </div>
-                </div>
-              </div>
-              <div class="section has-config">
-                {# The title, and a card with how many services are picked and a switch to list only those. #}
-                <div class="loaded-config-heading page-section-heading page-section-heading--stats">
-                  <div class="page-section-heading__copy">
-                    <h5>{% trans "Loaded Configuration" %}</h5>
-                    <p>{% trans "Review the parsed destinations below before sending." %}</p>
-                  </div>
-                  <dl class="page-section-heading__card">
-                    <div>
-                      <dt>{% trans "Selected for sending" %}</dt>
-                      <dd>
-                        <span class="card-count" data-count-format="plain">0</span>
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>{% trans "Show only selected" %}</dt>
-                      <dd>
-                        <label class="review-selected-filter"
-                               title="{% trans "Show only selected notification services" %}">
-                          <input id="review-selected-filter-toggle"
-                                 type="checkbox"
-                                 aria-label="{% trans "Show only selected notification services" %}"
-                                 disabled>
-                          <span class="review-selected-filter-track" aria-hidden="true">
-                            <span class="review-selected-filter-knob"></span>
-                          </span>
-                        </label>
-                      </dd>
-                    </div>
-                  </dl>
-                </div>
-                <div id="review-unsaved-guidance"
-                     class="notify-target-guidance review-unsaved-guidance"
-                     aria-live="polite"
-                     hidden>
-                  <div class="notify-target-guidance-title">
-                    <span class="notify-target-guidance-icon" aria-hidden="true">
-                      {% include "icons/status-warning.svg" %}
-                    </span>
-                    <span>{% trans "Unsaved Configuration Changes" %}</span>
-                  </div>
-                  {% blocktrans with config_chip='<a href="#config" class="tab-chip tab-chip-link"><i class="material-icons">settings</i> '|add:config_label|add:'</a>'|safe %}The entries below were parsed from the configuration that was last saved, so they may not reflect your recent edits. Save them in the {{ config_chip }} section to see the result here.{% endblocktrans %}
-                </div>
-                <div class="loaded-config-tip">
-                  <ul class="loaded-config-tip-list">
-                    <li>
-                      {% blocktrans with notify_chip='<a href="#notify" class="tab-chip tab-chip-link"><i class="material-icons">announcement</i> '|add:notify_label|add:'</a>'|safe %}Select a tag (🏷️) on any entry to include it in {{ notify_chip }}.{% endblocktrans %}
-                    </li>
-                    <li>
-                      {% blocktrans with send_icon='<i class="material-icons loaded-config-tip-send-icon">send</i>'|safe %}Use {{ send_icon }} to run a quick test and inspect the full debug output for that entry.{% endblocktrans %}
-                    </li>
-                    <li>
-                      {% blocktrans with config_chip='<a href="#config" class="tab-chip tab-chip-link"><i class="material-icons">settings</i> '|add:config_label|add:'</a>'|safe %}Need more destinations? Add or update them in {{ config_chip }}.{% endblocktrans %}
-                    </li>
-                  </ul>
-                </div>
-                <div id="url-list"></div>
-                <div id="url-list-progress" class="progress" style="width:70%">
-                  <div class="indeterminate"></div>
-                </div>
-              </div>
-            {% else %}
-              <div class="section">
-                <div class="page-section-heading">
-                  <div class="page-section-heading__copy">
-                    <h5>{% trans "Your Configuration Is Locked" %}</h5>
-                    <p>{% blocktrans %}Access to your configuration has been disabled by your administrator.{% endblocktrans %}</p>
-                  </div>
-                </div>
-              </div>
-            {% endif %}
-          </div>
-          <div id="notify" class="col s12">
-            <div class="section">
-              <div class="page-section-heading">
-                <div class="page-section-heading__copy">
-                  <h5>{% trans "Notifications" %}</h5>
-                  <p>{% blocktrans %}You can send a notification using the loaded configuration:{% endblocktrans %}</p>
-                </div>
-              </div>
-              <div id="notify-target-guidance"
-                   class="notify-target-guidance"
-                   aria-live="polite">
-                <div class="notify-target-guidance-title">
-                  <span class="notify-target-guidance-icon" aria-hidden="true">
-                    {% include "icons/status-warning.svg" %}
-                  </span>
-                  <span>{% trans "No Notification Targets Selected" %}</span>
-                </div>
-                {% if CONFIG_LOCK %}
-                  {% blocktrans %}Choose at least one tag. The saved destinations stay hidden while configuration locking is enabled.{% endblocktrans %}
-                {% else %}
-                  {% blocktrans with review_chip='<a href="#review" class="tab-chip tab-chip-link"><i class="material-icons">web</i> '|add:review_label|add:'</a>'|safe config_chip='<a href="#config" class="tab-chip tab-chip-link"><i class="material-icons">settings</i> '|add:config_label|add:'</a>'|safe %}
-        Choose one or more tags from the <strong class="notify-target-keyword">Tags dropdown</strong>, select target entries from the {{ review_chip }} section, or add more entries in the {{ config_chip }} section.
-              {% endblocktrans %}
-                {% endif %}
-              </div>
-              <form id="donotify"
-                    enctype="multipart/form-data"
-                    action="{% url "notify" key %}"
-                    autocomplete="off"
-                    method="post">
-                {% if reminders_allowed %}
-                  {# Shown at the top of the form while a saved reminder is loaded into it. #}
-                  <div id="notify-reminder-editing"
-                       class="notify-target-guidance notify-reminder-editing"
-                       role="status"
-                       hidden>
-                    <div class="notify-target-guidance-title">
-                      <span class="notify-target-guidance-icon" aria-hidden="true">
-                        {% include "icons/status-info.svg" %}
-                      </span>
-                      <span data-reminder-editing-label
-                            data-reminder-label="{% trans "Editing reminder" %}"
-                            data-occurrence-label="{% trans "Editing one time of" %}">{% trans "Editing reminder" %}</span>
-                    </div>
-                    <div class="notify-reminder-editing-body">
-                      <strong data-reminder-editing-name></strong>
-                      <button type="button"
-                              class="btn-flat btn-secondary notify-template-add notify-reminder-editing-cancel">
-                        <i class="material-icons" aria-hidden="true">close</i>
-                        <span>{% trans "Cancel" %}</span>
-                      </button>
-                    </div>
-                  </div>
-                {% endif %}
-                <section class="notify-form-section notify-delivery-options"
-                         aria-labelledby="notify-delivery-options-title">
-                  <div class="notify-section-heading">
-                    <div class="notify-section-title">
-                      <i class="material-icons" aria-hidden="true">tune</i>
-                      <h6 id="notify-delivery-options-title">{% trans "Delivery Options" %}</h6>
-                    </div>
-                  </div>
-                  <div class="row notify-top-row">
-                    <div class="input-field col s6 m2">
-                      {{ form_notify.format.label_tag }}
-                      {{ form_notify.format }}
-                      {{ form_notify.format.errors }}
-                    </div>
-                    <div class="input-field col s6 m2">
-                      {{ form_notify.type.label_tag }}
-                      {{ form_notify.type }}
-                      {{ form_notify.type.errors }}
-                    </div>
-                    <div class="input-field col s12 m8">
-                      {{ form_notify.tag.label_tag }}
-                      {{ form_notify.tag }}
-                      {{ form_notify.tag.errors }}
-                    </div>
-                  </div>
-                </section>
-                {# Shown only to callers who may send to URLs of their own; reminders follow the same rule. #}
-                {% if stateless_allowed %}
-                  {# Apprise URLs to send to directly, as well as the services the Tags pick. #}
-                  {# Each row shows its URL with its passwords hidden until it is selected. #}
-                  <section class="notify-form-section notify-urls-section"
-                           aria-labelledby="notify-urls-title">
-                    <div class="notify-section-heading">
-                      <div class="notify-section-title">
-                        <i class="material-icons" aria-hidden="true">link</i>
-                        <div>
-                          <h6 id="notify-urls-title">{% trans "Apprise URLs" %}</h6>
-                          <p>
-                            {% blocktrans %}Optionally specify Apprise URLs directly to notify. <a href="https://appriseit.com/url-builder/" target="_blank" rel="nofollow noopener noreferrer">Click here</a> to get help constructing your URLs from the Apprise URL Builder.{% endblocktrans %}
-                          </p>
-                        </div>
-                      </div>
-                      <button id="notify-url-add"
-                              class="btn-flat btn-secondary notify-template-add"
-                              type="button">
-                        <i class="material-icons" aria-hidden="true">add</i>
-                        <span>{% trans "Add URL" %}</span>
-                      </button>
-                    </div>
-                    <div id="notify-url-rows" class="notify-template-rows" aria-live="polite"></div>
-                    {% if not CONFIG_LOCK %}
-                      {# With URLs and no tags, whether the untagged services get it too. #}
-                      {# The same switch as the Review tab's filter. #}
-                      <label id="notify-url-untagged-field" class="notify-url-untagged" hidden>
-                        <span class="review-selected-filter">
-                          <input id="notify-url-untagged" type="checkbox">
-                          <span class="review-selected-filter-track" aria-hidden="true">
-                            <span class="review-selected-filter-knob"></span>
-                          </span>
-                        </span>
-                        <span>{% trans "Also send to untagged services" %}</span>
-                      </label>
-                    {% endif %}
-                  </section>
-                {% endif %}
-                <section class="notify-form-section notify-template-values"
-                         aria-labelledby="notify-template-values-title">
-                  <div class="notify-section-heading">
-                    <div class="notify-section-title">
-                      <i class="material-icons" aria-hidden="true">code</i>
-                      <div>
-                        <h6 id="notify-template-values-title">{% trans "Template Values" %}</h6>
-                        <p>{% trans "Rows with a value are sent; blank values use the server fallback (if defined)." %}</p>
-                      </div>
-                    </div>
-                    <button id="notify-template-add"
-                            class="btn-flat btn-secondary notify-template-add"
-                            type="button">
-                      <i class="material-icons" aria-hidden="true">add</i>
-                      <span>{% trans "Add Value" %}</span>
-                    </button>
-                  </div>
-                  <div id="notify-template-rows"
-                       class="notify-template-rows"
-                       aria-live="polite"></div>
-                </section>
-                <section class="notify-form-section notify-message-fields"
-                         aria-labelledby="notify-message-title">
-                  <div class="notify-section-heading">
-                    <div class="notify-section-title">
-                      <i class="material-icons" aria-hidden="true">message</i>
-                      <h6 id="notify-message-title">{% trans "Message" %}</h6>
-                    </div>
-                  </div>
-                  <div class="row">
-                    <div class="input-field col s12">
-                      {{ form_notify.title.label_tag }}
-                      {{ form_notify.title }}
-                      {{ form_notify.title.errors }}
-                    </div>
-                  </div>
-                  <div class="row">
-                    <div class="input-field col s12">
-                      {{ form_notify.body.label_tag }}
-                      {{ form_notify.body }}
-                      {{ form_notify.body.errors }}
-                    </div>
-                  </div>
-                </section>
-                <section class="notify-form-section notify-attachments-section notify-attachments-field"
-                         aria-labelledby="notify-attachments-title">
-                  <div class="notify-section-heading">
-                    <div class="notify-section-title">
-                      <i class="material-icons" aria-hidden="true">attach_file</i>
-                      <div>
-                        <h6 id="notify-attachments-title">{% trans "Attachments" %}</h6>
-                        <p>{% trans "Upload files, or add web addresses that are downloaded each time the message is sent." %}</p>
-                      </div>
-                    </div>
-                    <div class="notify-attachments-buttons">
-                      {# A web address is sent as is, so the file is fetched fresh at send time. #}
-                      <button id="notify-attach-add"
-                              class="btn-flat btn-secondary notify-template-add"
-                              type="button">
-                        <i class="material-icons" aria-hidden="true">link</i>
-                        <span>{% trans "Add URL" %}</span>
-                      </button>
-                    </div>
-                  </div>
-                  {{ form_notify.attachment }}
-                  {{ form_notify.attachment.errors }}
-                  {# One row per web address, added with Add URL. #}
-                  <div id="notify-attach-rows"
-                       class="notify-template-rows notify-attach-rows"
-                       aria-live="polite"></div>
-                  {# Where we will render the selected files #}
-                  <div class="notify-attachments-list"></div>
-                </section>
-                {# When to send the message as a reminder. #}
-                {% if reminders_allowed %}
-                  {% include "components/config_reminders.html" %}
-                {% endif %}
-                <div class="notify-form-actions">
-                  <span class="btn btn-danger btn-clear-form waves-effect waves-light">
-                    <span class="btn-text">{% trans "Clear Form" %}</span>
-                    <i class="material-icons">restore_page</i>
-                  </span>
-                  {# Opens the Reminder section, then saves the reminder; it reads Save Reminder while one is being changed. #}
-                  {% if reminders_allowed %}
-                    <button id="notify-add-reminder"
-                            class="btn btn-primary waves-effect waves-light"
-                            type="button"
-                            data-add-label="{% trans "Add Reminder" %}"
-                            data-save-label="{% trans "Save Reminder" %}">
-                      <span class="btn-text">{% trans "Add Reminder" %}</span>
-                      <i class="material-icons right">alarm_add</i>
-                    </button>
-                  {% endif %}
-                  <button class="btn btn-primary waves-effect waves-light"
-                          type="submit"
-                          name="action">
-                    {% trans "Send Notification" %}
-                    <i class="material-icons right">send</i>
+                  <button id="notify-url-add"
+                          class="btn-flat btn-secondary notify-template-add"
+                          type="button">
+                    <i class="material-icons" aria-hidden="true">add</i>
+                    <span>{% trans "Add URL" %}</span>
                   </button>
                 </div>
-              </form>
+                <div id="notify-url-rows" class="notify-template-rows" aria-live="polite"></div>
+                {% if not CONFIG_LOCK %}
+                  {# With URLs and no tags, whether the untagged services get it too. #}
+                  {# The same switch as the Review tab's filter. #}
+                  <label id="notify-url-untagged-field" class="notify-url-untagged" hidden>
+                    <span class="review-selected-filter">
+                      <input id="notify-url-untagged" type="checkbox">
+                      <span class="review-selected-filter-track" aria-hidden="true">
+                        <span class="review-selected-filter-knob"></span>
+                      </span>
+                    </span>
+                    <span>{% trans "Also send to untagged services" %}</span>
+                  </label>
+                {% endif %}
+              </section>
+            {% endif %}
+            <section class="notify-form-section notify-template-values"
+                     aria-labelledby="notify-template-values-title">
+              <div class="notify-section-heading">
+                <div class="notify-section-title">
+                  <i class="material-icons" aria-hidden="true">code</i>
+                  <div>
+                    <h6 id="notify-template-values-title">{% trans "Template Values" %}</h6>
+                    <p>{% trans "Rows with a value are sent; blank values use the server fallback (if defined)." %}</p>
+                  </div>
+                </div>
+                <button id="notify-template-add"
+                        class="btn-flat btn-secondary notify-template-add"
+                        type="button">
+                  <i class="material-icons" aria-hidden="true">add</i>
+                  <span>{% trans "Add Value" %}</span>
+                </button>
+              </div>
+              <div id="notify-template-rows"
+                   class="notify-template-rows"
+                   aria-live="polite"></div>
+            </section>
+            <section class="notify-form-section notify-message-fields"
+                     aria-labelledby="notify-message-title">
+              <div class="notify-section-heading">
+                <div class="notify-section-title">
+                  <i class="material-icons" aria-hidden="true">message</i>
+                  <h6 id="notify-message-title">{% trans "Message" %}</h6>
+                </div>
+              </div>
+              <div class="row">
+                <div class="input-field col s12">
+                  {{ form_notify.title.label_tag }}
+                  {{ form_notify.title }}
+                  {{ form_notify.title.errors }}
+                </div>
+              </div>
+              <div class="row">
+                <div class="input-field col s12">
+                  {{ form_notify.body.label_tag }}
+                  {{ form_notify.body }}
+                  {{ form_notify.body.errors }}
+                </div>
+              </div>
+            </section>
+            <section class="notify-form-section notify-attachments-section notify-attachments-field"
+                     aria-labelledby="notify-attachments-title">
+              <div class="notify-section-heading">
+                <div class="notify-section-title">
+                  <i class="material-icons" aria-hidden="true">attach_file</i>
+                  <div>
+                    <h6 id="notify-attachments-title">{% trans "Attachments" %}</h6>
+                    <p>{% trans "Upload files, or add web addresses that are downloaded each time the message is sent." %}</p>
+                  </div>
+                </div>
+                <div class="notify-attachments-buttons">
+                  {# A web address is sent as is, so the file is fetched fresh at send time. #}
+                  <button id="notify-attach-add"
+                          class="btn-flat btn-secondary notify-template-add"
+                          type="button">
+                    <i class="material-icons" aria-hidden="true">link</i>
+                    <span>{% trans "Add URL" %}</span>
+                  </button>
+                </div>
+              </div>
+              {{ form_notify.attachment }}
+              {{ form_notify.attachment.errors }}
+              {# One row per web address, added with Add URL. #}
+              <div id="notify-attach-rows"
+                   class="notify-template-rows notify-attach-rows"
+                   aria-live="polite"></div>
+              {# Where we will render the selected files #}
+              <div class="notify-attachments-list"></div>
+            </section>
+            {# When to send the message as a reminder. #}
+            {% if reminders_allowed %}
+              {% include "components/config_reminders.html" %}
+            {% endif %}
+            <div class="notify-form-actions">
+              <span class="btn btn-danger btn-clear-form waves-effect waves-light">
+                <span class="btn-text">{% trans "Clear Form" %}</span>
+                <i class="material-icons">restore_page</i>
+              </span>
+              {# Opens the Reminder section, then saves the reminder; it reads Save Reminder while one is being changed. #}
+              {% if reminders_allowed %}
+                <button id="notify-add-reminder"
+                        class="btn btn-primary waves-effect waves-light"
+                        type="button"
+                        data-add-label="{% trans "Add Reminder" %}"
+                        data-save-label="{% trans "Save Reminder" %}">
+                  <span class="btn-text">{% trans "Add Reminder" %}</span>
+                  <i class="material-icons right">alarm_add</i>
+                </button>
+              {% endif %}
+              <button class="btn btn-primary waves-effect waves-light"
+                      type="submit"
+                      name="action">
+                {% trans "Send Notification" %}
+                <i class="material-icons right">send</i>
+              </button>
             </div>
-          </div>
-          {% if reminders_allowed %}
-            {% include "components/config_reminders_tab.html" %}
-          {% endif %}
+          </form>
         </div>
+      </div>
+      {% if reminders_allowed %}
+        {% include "components/config_reminders_tab.html" %}
+      {% endif %}
+    </div>
   {% else %}
     <div class="section">
       <div class="page-section-heading">
@@ -1579,6 +1579,14 @@
     }
   }
 
+  // Show an open tab in the address. A longer hash for the same tab, such as
+  // #notify/<reminder id>, is kept.
+  function setConfigTabShown(hash) {
+    if (window.location.hash.split('/')[0] !== hash) {
+      setConfigTabHash(hash);
+    }
+  }
+
   function selectConfigTabFromHash() {
     const tabsElem = document.querySelector('.tabs.config-overview');
     const hash = window.location.hash || '';
@@ -1630,10 +1638,7 @@
         if (!tabContent || !tabContent.id) {
           return;
         }
-        // Keep a longer hash for the same tab, such as #notify/<reminder id>.
-        if (window.location.hash.split('/')[0] !== '#' + tabContent.id) {
-          setConfigTabHash('#' + tabContent.id);
-        }
+        setConfigTabShown('#' + tabContent.id);
         if (tabContent.id === 'config' && typeof window.__appriseConfigEditorRefresh === 'function') {
           window.__appriseConfigEditorRefresh();
         }
@@ -1687,8 +1692,7 @@
         if (parent && parent.classList.contains('disabled')) {
           return;
         }
-        const hash = anchor.getAttribute('href');
-        setConfigTabHash(hash);
+        setConfigTabShown(anchor.getAttribute('href'));
       });
     });
 
@@ -3108,11 +3112,19 @@
   // and is what gets sent or saved.
   const notifyUrlFull = new WeakMap();
   let notifyUrlRowId = 0;
+  // Under the configuration lock, the URLs a reminder was loaded with. Their
+  // passwords are already hidden, so they are kept just as they came; the
+  // server knows them that way, and never saves the hidden form.
+  let notifyUrlsLoaded = [];
 
   // The full URLs entered, in order, leaving out empty rows.
-  function notifyUrlValues() {
+  // - names: what to give instead of each loaded URL that was left unchanged,
+  //   as two rows can show the same hidden form.
+  function notifyUrlValues(names) {
     return Array.from(document.querySelectorAll('#notify-url-rows .notify-url')).map(function (input) {
-      return (notifyUrlFull.get(input) || '').trim();
+      const url = (notifyUrlFull.get(input) || '').trim();
+      const loaded = input.dataset.loaded;
+      return names && names[loaded] && url === notifyUrlsLoaded[loaded] ? names[loaded] : url;
     }).filter(Boolean);
   }
 
@@ -3174,7 +3186,7 @@
         return;
       }
       const answer = answers && answers[index];
-      if (answer && answer.valid) {
+      if (answer && answer.valid && !notifyUrlsLoaded.includes(sent[index])) {
         notifyUrlFull.set(input, answer.url);
       }
       input.value = answer && answer.valid ? answer.privacy_url : notifyUrlSchema(sent[index]);
@@ -3266,7 +3278,14 @@
     if (box) {
       box.checked = Boolean(untagged);
     }
-    notifyMaskUrls((urls || []).map(addNotifyUrlRow));
+    {% if CONFIG_LOCK %}
+    notifyUrlsLoaded = urls || [];
+    {% endif %}
+    notifyMaskUrls((urls || []).map(function (url, index) {
+      const input = addNotifyUrlRow(url);
+      input.dataset.loaded = index;
+      return input;
+    }));
     notifyUpdateUrlAdd();
     notifySyncUntagged();
   }

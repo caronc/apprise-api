@@ -370,8 +370,8 @@ class AuthViewCoverageTests(SimpleTestCase):
     @override_settings(APPRISE_AUTH_REQUIRED=True, APPRISE_BASIC_AUTH_TOKEN=_MASTER_TOKEN, BASE_URL="/apprise")
     def test_login_key_resolution_and_mode_guards(self):
         request = self._request(path="/login")
-        self.assertEqual(views._login_config_key(request, "/apprise/cfg/my-key"), "my-key")
-        self.assertEqual(views._login_config_key(request, "/not-a-route"), "")
+        self.assertEqual(views.find_login_config_key(request, "/apprise/cfg/my-key"), "my-key")
+        self.assertEqual(views.find_login_config_key(request, "/not-a-route"), "")
 
         with override_settings(APPRISE_API_ONLY=True):
             self.assertEqual(views.LoginView.as_view()(self._request("post", "/login")).status_code, 405)

@@ -51,6 +51,11 @@
   // The Apprise URLs of the reminder loaded into the form, set through the
   // API; the form does not show them but saves them back.
   let reminderKeptUrls = null;
+  // Whether that reminder is also sent to the untagged services (an empty tag).
+  let reminderKeptUntagged = false;
+  // Under the configuration lock, how to name each of those URLs on saving, as
+  // this user is only shown them with their passwords hidden.
+  let reminderUrlNames = [];
   // Countries with holidays, loaded the first time a holiday is picked.
   let reminderCountries = null;
   // The loaded countries, each with its name in the page language.
@@ -69,11 +74,6 @@
   // The API address of one reminder, e.g. .../<id>/ or .../<id>/test/.
   function reminderItemUrl(id, suffix) {
     return reminderUrls.list + '/' + id + '/' + (suffix || '');
-  }
-
-  // A picked time ("HH:MM" or "HH:MM:SS") with its seconds, as the API stores it.
-  function reminderFullTime(time) {
-    return time.length === 5 ? time + ':00' : time;
   }
 
   // Build the "when" the API expects from the chosen schedule.
@@ -286,6 +286,453 @@
     reminderSchedulePreview();
   }
 
+  // What each nudge row holds besides its offset, such as a title or tag set
+  // through the API. The form does not show these but saves them back.
+  const reminderNudgeExtras = new WeakMap();
+  // The same for rows removed since the reminder was opened, by their time, so
+  // picking that time's card again brings back all of it.
+  const reminderNudgeDropped = new Map();
+  let reminderNudgeRowId = 0;
+
+  // Open or close the Nudges part of the Reminder section.
+  function reminderNudgesExpand(open) {
+    reminderElement('reminder-nudges-panel').hidden = !open;
+    reminderElement('reminder-nudges-toggle').setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+
+  function reminderNudgeRows() {
+    return Array.from(reminderElement('reminder-nudge-rows').children);
+  }
+
+  // A row's offset in seconds: negative before the reminder, positive after.
+  // An empty row gives 0.
+  function reminderNudgeOffset(row) {
+    const seconds = Number(row.querySelector('.reminder-interval').value) * Number(row.querySelector('select').value);
+    return row.querySelector('[value="after"]').checked ? seconds : -seconds;
+  }
+
+  // The nudges to save; empty rows are left out.
+  function reminderNudgeValues() {
+    return reminderNudgeRows().filter(reminderNudgeOffset).map(function (row) {
+      return Object.assign({}, reminderNudgeExtras.get(row), {offset: reminderNudgeOffset(row)});
+    });
+  }
+
+  // The times between the upcoming ones when it repeats, in seconds. Empty
+  // when there are not two of them to compare.
+  function reminderUpcomingGaps() {
+    return reminderRecurring() ? reminderUpcomingTimes.slice(1).map(function (due, index) {
+      return due - reminderUpcomingTimes[index];
+    }) : [];
+  }
+
+  // The unit a new nudge starts in: days, hours or minutes, whichever is the
+  // largest with room for two. The room is the time between sends when it
+  // repeats, or from now until a reminder sent once, so a monthly one starts
+  // in days and one later today in hours.
+  function reminderNudgeUnit() {
+    const gaps = reminderUpcomingGaps();
+    const wait = reminderUpcomingTimes.length ? reminderUpcomingTimes[0] - Date.now() / 1000 : 0;
+    const room = gaps.length ? Math.min(...gaps) : wait;
+    return [86400, 3600].find(function (size) { return room >= size * 2; }) || 60;
+  }
+
+  // Give empty rows the unit that fits a changed schedule, unless one was picked.
+  function reminderNudgesFitUnit() {
+    const size = String(reminderNudgeUnit());
+    reminderNudgeRows().forEach(function (row) {
+      const select = row.querySelector('select');
+      if ('autoUnit' in row.dataset && !reminderNudgeOffset(row) && select.value !== size) {
+        select.value = size;
+        reminderRefreshSelect(select.id);
+        reminderNudgeSync(row);
+      }
+    });
+  }
+
+  // Match a row to its choices: the least and most its unit allows, and its icon.
+  function reminderNudgeSync(row) {
+    const input = row.querySelector('.reminder-interval');
+    const size = Number(row.querySelector('select').value);
+    input.min = String(Math.ceil(Number(reminderElement('reminder-nudge-rows').dataset.nudgeGap) / size));
+    input.max = String(Math.floor(Number(reminderElement('reminder-drift').dataset.driftMax) / size));
+    if (Number(input.value) > Number(input.max)) {
+      input.value = input.max;
+    }
+    row.querySelector('.reminder-nudge-icon').textContent = row.querySelector('[value="after"]').checked ? 'update' : 'history';
+  }
+
+  // Add Nudge waits until every row is filled in, and stops at the most allowed.
+  function reminderNudgeUpdateAdd() {
+    const rows = reminderNudgeRows();
+    const most = Number(reminderElement('reminder-nudge-rows').dataset.nudgesMax);
+    reminderElement('reminder-nudge-add').disabled = rows.length >= most || !rows.every(reminderNudgeOffset);
+  }
+
+  // Put the rows in the order they are sent, empty ones last.
+  function reminderNudgesSort() {
+    const rows = reminderNudgeRows();
+    const sorted = rows.slice().sort(function (a, b) {
+      return (reminderNudgeOffset(a) || Number.MAX_SAFE_INTEGER) - (reminderNudgeOffset(b) || Number.MAX_SAFE_INTEGER);
+    });
+    if (sorted.some(function (row, index) { return row !== rows[index]; })) {
+      // Moving a row drops the focus, so it is given back.
+      const focused = document.activeElement;
+      const holder = reminderElement('reminder-nudge-rows');
+      const inside = holder.contains(focused);
+      holder.append(...sorted);
+      if (inside) {
+        focused.focus({preventScroll: true});
+      }
+    }
+  }
+
+  // Sort and check the rows once a change is finished. While the mouse is held
+  // down, or a unit menu is open, this waits, so a row never moves away from
+  // under a click and its menu never closes on its own.
+  let reminderPointerHeld = false;
+  let reminderNudgesWaiting = false;
+  let reminderNudgesTimer = null;
+  function reminderNudgesSettle() {
+    if (reminderPointerHeld) {
+      reminderNudgesWaiting = true;
+      return;
+    }
+    reminderNudgesWaiting = false;
+    const settle = function () {
+      // Asked of the browser, as Materialize only notes that a menu is open a moment later.
+      if (reminderElement('reminder-nudge-rows').querySelector('.dropdown-content:popover-open')) {
+        reminderNudgesTimer = setTimeout(settle, 100);
+        return;
+      }
+      reminderNudgesSort();
+      reminderNudgesRefused(false);
+      reminderNudgeCards();
+    };
+    clearTimeout(reminderNudgesTimer);
+    reminderNudgesTimer = setTimeout(settle, 0);
+  }
+
+  // What is wrong with the nudges, as {field, message, input}, or null.
+  // The server checks the same again when the reminder is saved.
+  function reminderNudgeProblem() {
+    const rows = reminderNudgeRows().filter(reminderNudgeOffset);
+    const source = reminderEditing || (reminderOccurrence ? reminderOccurrence.series : null);
+    const stored = (source && source.nudges ? source.nudges : []).map(function (nudge) { return nudge.offset; });
+    const offsets = rows.map(reminderNudgeOffset);
+    // Nudges already saved are kept as they are.
+    if (new Set(offsets).size === offsets.length && offsets.every(function (offset) { return stored.includes(offset); })) {
+      return null;
+    }
+    const clash = reminderNudgeClash(offsets);
+    return clash && {
+      field: 'nudges', message: clash.message,
+      input: rows[offsets.indexOf(clash.offset)].querySelector('.reminder-interval')
+    };
+  }
+
+  // Why nudges this far off do not fit, as {offset, message}, or null when they do.
+  function reminderNudgeClash(offsets) {
+    if (!offsets.length) {
+      return null;
+    }
+    const least = Number(reminderElement('reminder-nudge-rows').dataset.nudgeGap);
+    // Where each send falls around one of the reminder's times, at 0.
+    const sends = [0].concat(offsets).map(function (offset) { return {at: offset, offset: offset}; });
+    const gaps = reminderUpcomingGaps();
+    if (gaps.length) {
+      const gap = Math.min(...gaps);
+      if (gap < least) {
+        return {
+          offset: offsets[0],
+          message: '{% trans "A reminder that repeats more often than every {} seconds cannot have nudges" %}'.replace('{}', least)
+        };
+      }
+      const far = offsets.find(function (offset) { return Math.abs(offset) >= gap; });
+      if (far !== undefined) {
+        return {
+          offset: far,
+          message: '{% trans "A nudge must be closer to its reminder than the next time it repeats" %}'
+        };
+      }
+    }
+    // Around that time and the one after it, for each time between the two.
+    // One sent once has only the first.
+    for (const gap of gaps.length ? new Set(gaps) : [null]) {
+      const line = gap === null ? sends.slice() : sends.concat(sends.map(function (send) {
+        return {at: send.at + gap, offset: send.offset};
+      }));
+      line.sort(function (a, b) { return a.at - b.at; });
+      const close = line.findIndex(function (send, index) { return index && send.at - line[index - 1].at < least; });
+      if (close > 0) {
+        return {
+          offset: line[close].offset || line[close - 1].offset,
+          message: '{% trans "A reminder and its nudges must be at least {} seconds apart" %}'.replace('{}', least)
+        };
+      }
+    }
+    return null;
+  }
+
+  // The nudges offered as cards, in seconds before, the most useful first:
+  // - a month (30 days), a week, a day, an hour and 15 minutes;
+  // - then 3 days, 3 hours, 30 minutes and 5 minutes, which take the places
+  //   of those that do not suit the schedule.
+  const reminderNudgeIdeas = [2592000, 604800, 86400, 3600, 900, 259200, 10800, 1800, 300].map(function (size) { return -size; });
+  const reminderNudgeIdeasShown = 5;
+
+  // The offered nudges that can be added now:
+  // - sent once, a reminder is offered only those still ahead, so none a week
+  //   before one that is 4 days away;
+  // - repeating, only those closer than the next time it is sent;
+  // - and none that would meet a nudge already there.
+  function reminderNudgeSuggestions(offsets) {
+    const most = Number(reminderElement('reminder-nudge-rows').dataset.nudgesMax);
+    if (offsets.length >= most || !reminderUpcomingTimes.length) {
+      return [];
+    }
+    // Ones that already clash are left out, so they do not hide every suggestion.
+    const beside = reminderNudgeClash(offsets) ? [] : offsets;
+    const wait = reminderUpcomingTimes[0] - Date.now() / 1000;
+    // Chosen before looking at the nudges there are, so picking one card does
+    // not make another appear.
+    return reminderNudgeIdeas.filter(function (offset) {
+      return (reminderRecurring() || wait + offset > 0) && !reminderNudgeClash([offset]);
+    }).slice(0, reminderNudgeIdeasShown).filter(function (offset) {
+      return !offsets.includes(offset) && !reminderNudgeClash(beside.concat(offset));
+    });
+  }
+
+  // How far off a nudge is, in words, such as "1 day before".
+  function reminderNudgeLabel(offset) {
+    const size = Math.abs(offset);
+    const parts = size === 2592000 ? {unit: 'month', count: 1} : reminderDriftParts(size);
+    const length = new Intl.NumberFormat(reminderLocale, {style: 'unit', unit: parts.unit, unitDisplay: 'long'}).format(parts.count);
+    return (offset < 0 ? '{% trans "{} before" context "nudge" %}' : '{% trans "{} after" context "nudge" %}').replace('{}', length);
+  }
+
+  // Draw the cards beside the Nudges heading, in the order they are sent.
+  // Picking a grey one adds that nudge; picking a lit one removes it.
+  function reminderNudgeCards() {
+    const holder = reminderElement('reminder-nudge-cards');
+    const offsets = Array.from(new Set(reminderNudgeRows().map(reminderNudgeOffset).filter(Boolean)));
+    const all = offsets.concat(reminderNudgeSuggestions(offsets)).sort(function (a, b) { return a - b; });
+    // Drawing them again drops the focus, so it is given back.
+    const focused = holder.contains(document.activeElement) ? document.activeElement.value : null;
+    holder.replaceChildren(...all.map(function (offset) {
+      const card = document.createElement('label');
+      const box = document.createElement('input');
+      const text = document.createElement('span');
+      const icon = document.createElement('i');
+      box.type = 'checkbox';
+      box.value = String(offset);
+      box.checked = offsets.includes(offset);
+      box.addEventListener('change', function () { reminderNudgeToggle(offset, box.checked); });
+      icon.className = 'material-icons';
+      icon.setAttribute('aria-hidden', 'true');
+      icon.textContent = box.checked ? 'close' : 'add';
+      text.append(icon, reminderNudgeLabel(offset));
+      card.append(box, text);
+      return card;
+    }));
+    holder.parentElement.hidden = !all.length;
+    if (focused !== null) {
+      const same = Array.from(holder.querySelectorAll('input')).find(function (box) { return box.value === focused; });
+      (same || reminderElement('reminder-nudges-toggle')).focus({preventScroll: true});
+    }
+  }
+
+  // Add or remove the nudge a card stands for. The section stays open or
+  // closed as it was. While open, an empty row is kept under the one added,
+  // ready for more, unless there is no room for both.
+  function reminderNudgeToggle(offset, wanted) {
+    const most = Number(reminderElement('reminder-nudge-rows').dataset.nudgesMax);
+    const matching = reminderNudgeRows().filter(function (row) {
+      return reminderNudgeOffset(row) === (wanted ? 0 : offset);
+    });
+    if (!wanted || reminderNudgeRows().length >= most) {
+      matching.forEach(reminderDropNudge);
+    }
+    if (wanted) {
+      reminderAddNudge({offset: offset}, reminderNudgeDropped.get(offset));
+      const open = !reminderElement('reminder-nudges-panel').hidden;
+      if (open && reminderNudgeRows().every(reminderNudgeOffset) && reminderNudgeRows().length < most) {
+        reminderAddNudge(null);
+      }
+    }
+    reminderNudgeUpdateAdd();
+    reminderNudgesSettle();
+  }
+
+  // Show what is wrong with the nudges, if anything. Returns whether something is.
+  function reminderNudgesRefused(focus) {
+    reminderElement('reminder-nudges-panel').querySelectorAll('.reminder-field-error').forEach(function (note) { note.remove(); });
+    reminderElement('reminder-nudge-rows').querySelectorAll('.invalid').forEach(function (input) { input.classList.remove('invalid'); });
+    const problem = reminderNudgeProblem();
+    if (problem) {
+      reminderFieldError(problem, focus);
+    }
+    return Boolean(problem);
+  }
+
+  // Add a row for one nudge: how far off, before or after, and a button to
+  // remove it. A new one starts empty, before the reminder, in the unit that
+  // fits its schedule.
+  // - kept: what else a removed one had, when its card brings it back.
+  function reminderAddNudge(nudge, kept) {
+    const row = document.createElement('div');
+    row.className = 'notify-template-row reminder-nudge-row';
+    const id = 'reminder-nudge-' + String(reminderNudgeRowId++);
+    const offset = nudge ? reminderDriftParts(Math.abs(nudge.offset)) : {size: reminderNudgeUnit(), count: ''};
+    const extras = {};
+    if (nudge) {
+      ['type', 'title', 'body', 'tag'].forEach(function (field) {
+        if (field in nudge) {
+          extras[field] = nudge[field];
+        }
+      });
+      if (nudge.urls) {
+        {% if CONFIG_LOCK %}
+        // By name, as this user is only shown the URLs with their passwords hidden.
+        extras.urls = reminderNamedUrls(nudge);
+        {% else %}
+        // In full, as two URLs can share an ID.
+        extras.urls = nudge.urls;
+        {% endif %}
+      }
+    }
+    reminderNudgeExtras.set(row, kept || extras);
+
+    if (!nudge) {
+      // Its unit follows the schedule until one is picked.
+      row.dataset.autoUnit = '';
+    }
+
+    // Whether it is sent before or after.
+    const icon = document.createElement('i');
+    icon.className = 'material-icons reminder-nudge-icon';
+    icon.setAttribute('aria-hidden', 'true');
+
+    // The number and its unit, like the drift above, but only ever a whole number from 1.
+    const controls = document.createElement('div');
+    controls.className = 'reminder-every-controls';
+    const input = document.createElement('input');
+    input.id = id;
+    input.className = 'reminder-interval';
+    input.type = 'number';
+    input.step = '1';
+    input.value = String(offset.count);
+    input.setAttribute('aria-label', '{% trans "Offset" %}');
+    // Only digits can be typed or pasted, so there is no sign or decimal point.
+    input.addEventListener('beforeinput', function (event) {
+      if (event.data && /\D/.test(event.data)) {
+        event.preventDefault();
+      }
+    });
+    input.addEventListener('input', function () {
+      // Zero is not a nudge, so the field stays empty.
+      if (input.value.startsWith('0')) {
+        input.value = input.value.replace(/^0+/, '');
+      }
+      reminderNudgeSync(row);
+      reminderNudgeUpdateAdd();
+    });
+    const unit = document.createElement('div');
+    unit.className = 'reminder-unit';
+    const select = document.createElement('select');
+    select.id = id + '-unit';
+    select.className = 'reminder-select';
+    // The same units as the drift.
+    Array.from(reminderElement('reminder-drift-unit').options).forEach(function (option) {
+      select.append(reminderOption(option.value, option.textContent));
+    });
+    select.value = String(offset.size);
+    const picked = function () {
+      delete row.dataset.autoUnit;
+      reminderNudgeSync(row);
+      reminderNudgesSettle();
+    };
+    select.addEventListener('change', picked);
+    // Picking the unit already shown changes nothing, but it is still a choice.
+    // Heard on the way down, as Materialize stops the click at the menu.
+    unit.addEventListener('click', function (event) {
+      if (event.target.closest('.dropdown-content li')) {
+        picked();
+      }
+    }, true);
+    unit.append(select);
+    controls.append(input, unit);
+
+    // Before or After.
+    const choices = document.createElement('span');
+    choices.className = 'reminder-days-list reminder-nudge-choices';
+    [['before', '{% trans "Before" context "nudge" %}'], ['after', '{% trans "After" context "nudge" %}']].forEach(function (choice) {
+      const label = document.createElement('label');
+      const box = document.createElement('input');
+      const text = document.createElement('span');
+      box.type = 'radio';
+      box.name = id + '-side';
+      box.value = choice[0];
+      // The name pairs the two; an empty form keeps them out of the notification.
+      box.setAttribute('form', '');
+      box.checked = (choice[0] === 'after') === Boolean(nudge && nudge.offset > 0);
+      box.addEventListener('change', function () {
+        reminderNudgeSync(row);
+        reminderNudgesSettle();
+      });
+      text.textContent = choice[1];
+      label.append(box, text);
+      choices.append(label);
+    });
+
+    // Remove drops the row.
+    const remove = appriseIconButton('delete', '{% trans "Remove Nudge" %}', 'btn-flat btn-danger notify-template-remove');
+    remove.addEventListener('click', function () {
+      reminderDropNudge(row);
+      reminderNudgeUpdateAdd();
+      reminderNudgesSettle();
+    });
+
+    // Leaving a row puts it in its place.
+    row.addEventListener('focusout', function (event) {
+      if (!row.contains(event.relatedTarget)) {
+        reminderNudgesSettle();
+      }
+    });
+    row.append(icon, controls, choices, remove);
+    reminderElement('reminder-nudge-rows').append(row);
+    appriseSelect(select);
+    reminderNudgeSync(row);
+    reminderNudgeUpdateAdd();
+    return input;
+  }
+
+  // Take one nudge row away, along with its dropdown.
+  function reminderDropNudge(row) {
+    if (reminderNudgeOffset(row)) {
+      reminderNudgeDropped.set(reminderNudgeOffset(row), reminderNudgeExtras.get(row));
+    }
+    M.FormSelect.getInstance(row.querySelector('select')).destroy();
+    row.remove();
+  }
+
+  // Show the language of a reminder, or the page's own for a new one.
+  function reminderSetLanguage(reminder) {
+    reminderElement('reminder-language').value = (reminder && reminder.language) || reminderPageLanguage;
+    reminderRefreshSelect('reminder-language');
+  }
+
+  // Replace every nudge row, such as when a saved reminder is loaded. The
+  // section opens when there are some to show.
+  function reminderSetNudges(nudges) {
+    reminderNudgeRows().forEach(reminderDropNudge);
+    reminderNudgeDropped.clear();
+    (nudges || []).forEach(function (nudge) { reminderAddNudge(nudge); });
+    reminderNudgeUpdateAdd();
+    reminderNudgesExpand(Boolean(nudges && nudges.length));
+    reminderNudgeCards();
+  }
+
   // Weeks start with only the start date's weekday; other units with every day.
   function reminderUnitChanged() {
     // Switching to weeks with every day ticked keeps only the start date's weekday.
@@ -301,6 +748,7 @@
   // - focus: move to the field, which a preview while typing should not do.
   // - failure.warning: a warning that does not stop saving, shown without
   //   the error highlight.
+  // - failure.input: the nudge it is about, else the first one is marked.
   function reminderFieldError(failure, focus) {
     const unit = reminderElement('reminder-unit').value;
     let when = reminderRecurring() ? 'reminder-unit' : 'reminder-at';
@@ -314,18 +762,23 @@
       notifyAttachmentUrlError(failure.message);
       return;
     }
+    if (failure.field === 'nudges') {
+      reminderNudgesExpand(true);
+    }
     const where = {
       name: 'reminder-name', start: 'reminder-at', until: 'reminder-until-at', drift: 'reminder-drift', when: when,
       days: 'reminder-days', months: 'reminder-months'
     }[failure.field];
-    const input = where && reminderElement(where);
+    const input = failure.field === 'nudges'
+      ? failure.input || reminderElement('reminder-nudge-rows').querySelector('.reminder-interval')
+      : where && reminderElement(where);
     if (!input || input.closest('[hidden]')) {
       // A warning that does not stop saving is not shown as a success.
       appriseShowStatusToast(failure.message, failure.warning ? 'warning' : 'error');
       return;
     }
     // The note goes at the end of the field's block, below a dropdown too.
-    const holder = input.closest('.input-field') || input.parentElement;
+    const holder = input.closest('.input-field, #reminder-nudges-panel') || input.parentElement;
     const kind = failure.warning ? 'reminder-field-warning' : 'reminder-field-error';
     let note = holder.querySelector('.' + kind);
     if (!note) {
@@ -618,6 +1071,10 @@
     if (problem) {
       reminderFieldError({field: problem.field || 'when', message: problem.message, warning: problem.warning}, false);
     }
+    // A new schedule may suit another unit, or leave less room for the nudges.
+    reminderNudgesFitUnit();
+    reminderNudgesRefused(false);
+    reminderNudgeCards();
   }
 
   // The preview's query for a schedule: its "when" and its start, end and count.
@@ -675,6 +1132,7 @@
       if (noHoliday || reminderEndsBeforeStart(false) || reminderEmptyPick(false)) {
         reminderUpcomingTimes = [];
         reminderElement('reminder-upcoming-list').closest('.reminder-upcoming').hidden = true;
+        reminderNudgeCards();
         return;
       }
       const params = reminderPreviewParams(when, reminderEnds(), reminderUpcomingCount);
@@ -684,11 +1142,6 @@
       }
       // What to say when nothing would ever be sent.
       const never = '{% trans "This reminder would never be sent" %}';
-      // Nothing ahead but no error: a one-off whose time has passed, or a
-      // repeating one past its end date. It can still be saved, but is not sent.
-      const passed = reminderRecurring()
-        ? {field: 'until', warning: true, message: '{% trans "The end date has already passed, so this reminder will not be sent." %}'}
-        : {field: 'when', warning: true, message: '{% trans "This time has already passed, so the reminder will not be sent." %}'};
       try {
         const response = await appriseFetch(reminderUrls.preview + '?' + params.toString(), {
           headers: {'Accept': 'application/json'}
@@ -710,7 +1163,9 @@
           reminderSuggestedZone = when.tz;
           reminderPickerShowValues();
         }
-        reminderShowUpcoming(data.next, reminderShowsSeconds(when, reminderEnds().start), data.next.length ? null : passed);
+        // With nothing ahead, the server says why. It can still be saved, but is not sent.
+        const unsent = data.warning ? {field: data.field, warning: true, message: data.warning} : null;
+        reminderShowUpcoming(data.next, reminderShowsSeconds(when, reminderEnds().start), unsent);
       } catch (e) {
         if (run === reminderPreviewRun) {
           reminderShowUpcoming([], false, {message: never});
@@ -1389,6 +1844,9 @@
   function reminderPrepare() {
     const reminder = reminderEditing;
     const occurrence = reminderOccurrence;
+    // Nothing is changed yet in what is being filled in.
+    reminderUntouched = null;
+    reminderMarkUnsaved();
     // A new reminder starts at the next full hour in the timezone it starts
     // in (the "Show times in" one), or 09:00 on a day picked on the calendar.
     const nextHour = reminderLocalParts(Math.floor(Date.now() / 1000) + 3600, reminderViewZone);
@@ -1412,7 +1870,10 @@
     // Apprise URLs added through the API are not shown here, but are kept
     // when it is saved, copied or one of its times is changed.
     const source = reminder || (occurrence ? occurrence.series : null);
-    reminderKeptUrls = source && source.urls ? source.urls : null;
+    reminderKeepUrls(source);
+    // One changed time of a series starts with the nudges of the series.
+    reminderSetNudges(source ? source.nudges : null);
+    reminderSetLanguage(source);
     reminderElement('reminder-send').value = state.send;
     // A holiday repeats every year unless it is sent only once (a count of 1).
     reminderElement('reminder-recurring').checked = state.send === 'holiday'
@@ -1507,6 +1968,12 @@
       return;
     }
     reminderRevealing = reminder.next ? {id: reminder.id, at: reminder.next} : null;
+    // A Status that leaves it out goes back to All, so it can be seen.
+    if (reminderStateSelect.value && !reminderStates(reminder).split(' ').includes(reminderStateSelect.value)) {
+      reminderStateSelect.value = '';
+      appriseSelect(reminderStateSelect);
+      reminderStateSelect.dispatchEvent(new Event('change'));
+    }
     // A calendar built by showing the tab already opens on this date.
     const built = Boolean(reminderCalendar);
     configTabsInstance.select('reminders');
@@ -1526,6 +1993,26 @@
   // A reminder's tags, split on commas, without blanks.
   function reminderTags(reminder) {
     return (reminder.tag || '').split(',').map(function (tag) { return tag.trim(); }).filter(Boolean);
+  }
+
+  {% if CONFIG_LOCK %}
+  // How to name each URL of a reminder or nudge. Without its references (the
+  // server could not save them), each is only "@", which cannot be saved: an
+  // ID could also mean another reminder's URL.
+  function reminderNamedUrls(holder) {
+    return holder.urls.map(function (url, index) { return '@' + (holder.url_refs ? holder.url_refs[index] : ''); });
+  }
+  {% endif %}
+
+  // Remember the Apprise URLs of the reminder loaded into the form, if any.
+  function reminderKeepUrls(source) {
+    reminderKeptUrls = source && source.urls ? source.urls : null;
+    reminderKeptUntagged = Boolean(source && source.tag === '');
+    reminderUrlNames = [];
+    {% if CONFIG_LOCK %}
+    // URLs can look the same or share an ID; this name only ever means one.
+    reminderUrlNames = reminderKeptUrls ? reminderNamedUrls(source) : [];
+    {% endif %}
   }
 
   // Load a saved reminder into the Notifications form to change it.
@@ -1605,7 +2092,9 @@
     const zone = reminderShownZone(reminder.when.tz);
     const parts = reminderLocalParts(at || reminder.next || Math.floor(Date.now() / 1000) + 3600, zone);
     reminderElement('reminder-name').value = reminder.name;
-    reminderKeptUrls = reminder.urls || null;
+    reminderKeepUrls(reminder);
+    reminderSetNudges(reminder.nudges);
+    reminderSetLanguage(reminder);
     reminderElement('reminder-date').value = parts.date;
     reminderElement('reminder-time').value = parts.time;
     reminderFillTimezones(zone);
@@ -1625,13 +2114,8 @@
     document.querySelector('#id_body').focus();
   }
 
-  // Add a new reminder, or save the one being changed, from the Notifications form.
-  async function reminderSave() {
-    // An end before the start cannot be saved.
-    reminderClearFieldErrors();
-    if (reminderEndsBeforeStart(true) || reminderEmptyPick(true)) {
-      return;
-    }
+  // The reminder as the form has it now, ready to be saved.
+  function reminderPayload() {
     const editing = reminderEditing;
     const occurrence = reminderOccurrence;
     // Without a name, the server names the reminder after its title or message.
@@ -1653,21 +2137,99 @@
       when: reminderWhen(reminderSaveLeavesStart()),
       attach: notifyStoredAttachments.map(function (entry) { return {file: entry.file}; }).concat(notifyAttachmentUrls()),
       // Times already deleted from a series stay deleted when it is saved again.
-      skip: editing && editing.skip ? editing.skip : []
+      skip: editing && editing.skip ? editing.skip : [],
+      nudges: reminderNudgeValues(),
+      language: reminderElement('reminder-language').value
     }, reminderEnds(), occurrence ? {series: occurrence.series.id, occurrence: occurrence.at} : {});
     // Who it goes to, the same as Send Notification:
     // - its tags, plus the Apprise URLs entered;
     // - with URLs and no tags, a null tag also sends to the untagged services,
     //   while leaving the tag out sends to the URLs alone.
-    // Without the URL rows (stateless sending is off), it keeps what it had.
+    // Without the URL rows (stateless sending is off), or the box for the
+    // untagged services (under the configuration lock), it keeps what it had.
     const urlRows = document.querySelector('#notify-url-rows');
     const tag = document.querySelector('#id_tag').value || null;
-    const urls = urlRows ? notifyUrlValues() : (reminderKeptUrls || []);
-    const untagged = urlRows ? notifyIncludeUntagged() : Boolean(editing && editing.tag === '');
+    const urls = urlRows
+      ? notifyUrlValues(reminderUrlNames)
+      : (reminderKeptUrls || []).map(function (url, index) { return reminderUrlNames[index] || url; });
+    const untagged = document.querySelector('#notify-url-untagged') ? notifyIncludeUntagged() : reminderKeptUntagged;
     if (tag || !urls.length || untagged) {
       payload.tag = tag;
     }
     payload.urls = urls.length ? urls : null;
+    return payload;
+  }
+
+  // Whether the reminder being changed differs from how it was opened. What
+  // Save would send now is compared with what it would have sent before the
+  // form was first touched, so changing something back clears it.
+  let reminderUntouched = null;
+
+  // What Save would send, as text. The order of tags, nudges and template
+  // values makes no difference to a reminder, so they are put in one order.
+  function reminderFingerprint() {
+    const payload = reminderPayload();
+    // The tags are read from their chips, as the form's own field is only
+    // filled in on saving.
+    const chips = M.Chips.getInstance(document.querySelector('#notify .chips'));
+    payload.tag = [
+      chips ? chips.chipsData.map(function (chip) { return chip.id; }).sort() : [],
+      document.querySelector('#notify-url-rows') ? notifyIncludeUntagged() : null
+    ];
+    payload.nudges.sort(function (a, b) { return a.offset - b.offset; });
+    payload.template = Object.entries(payload.template).sort(function (a, b) { return a[0] < b[0] ? -1 : 1; });
+    const files = notifyAttachments.map(function (file) { return [file.name, file.size, file.lastModified]; });
+    return JSON.stringify([payload, files]);
+  }
+
+  // Remember the form just before it is first touched, by when everything it
+  // loads is in place. A new reminder is never marked.
+  function reminderBeforeTouch() {
+    if (reminderUntouched === null && (reminderEditing || reminderOccurrence)) {
+      reminderUntouched = reminderFingerprint();
+    }
+  }
+
+  // Mark the Save Reminder button while there are changes to save.
+  function reminderMarkUnsaved() {
+    const button = reminderElement('notify-add-reminder');
+    const unsaved = reminderUntouched !== null && reminderFingerprint() !== reminderUntouched;
+    if (button.classList.contains('is-unsaved') === unsaved) {
+      return;
+    }
+    button.classList.toggle('is-unsaved', unsaved);
+    if (unsaved) {
+      appriseSetTooltip(button, '{% trans "Unsaved changes" %}');
+      return;
+    }
+    // Nothing left to say, so its tooltip goes, even while it is showing.
+    const tooltip = M.Tooltip.getInstance(button);
+    if (tooltip) {
+      tooltip.isHovered = false;
+      tooltip.isFocused = false;
+      tooltip.destroy();
+    }
+    button.classList.remove('tooltipped');
+    button.removeAttribute('data-tooltip');
+  }
+
+  // Add a new reminder, or save the one being changed, from the Notifications form.
+  async function reminderSave() {
+    // An end before the start cannot be saved.
+    reminderClearFieldErrors();
+    if (reminderEndsBeforeStart(true) || reminderEmptyPick(true) || reminderNudgesRefused(true)) {
+      return;
+    }
+    const editing = reminderEditing;
+    const occurrence = reminderOccurrence;
+    const payload = reminderPayload();
+    {% if CONFIG_LOCK %}
+    // A URL without a reference gets one when the page is loaded again.
+    if ([payload].concat(payload.nudges).some(function (holder) { return (holder.urls || []).includes('@'); })) {
+      appriseShowStatusToast('{% trans "This reminder could not be saved. Reload the page, then try again." %}', false);
+      return;
+    }
+    {% endif %}
     // Sent as a form: the reminder as JSON, plus any files picked to upload.
     const form = new FormData();
     form.append('reminder', JSON.stringify(payload));
@@ -1689,14 +2251,22 @@
         return;
       }
       // Saved: clear the form, reload the list and show where it landed.
-      const saved = (await response.json()).reminder;
+      // One with nothing left to send is saved too, with a warning saying why.
+      const answer = await response.json();
+      const saved = answer.reminder;
       reminderDraftDate = null;
       reminderDraftTime = null;
       resetNotifyForm();
       reminderStopEditing();
       // The Reminder section closes too, so the form is left empty.
       reminderExpand(false);
-      appriseShowStatusToast('{% trans "Reminder saved." %}', true);
+      const done = '{% trans "Reminder saved." %}';
+      if (answer.warning) {
+        // Shown longer, as there is more to read.
+        appriseShowToast(done + ' ' + answer.warning, 'warning', 7000);
+      } else {
+        appriseShowStatusToast(done, true);
+      }
       // The calendar is reloaded once, as it moves to the saved reminder.
       await reminderLoad(false);
       reminderReveal(saved);
@@ -1927,7 +2497,7 @@
     text.className = 'reminder-event-text';
     name.textContent = reminder.name;
     summary.className = 'reminder-event-summary';
-    summary.textContent = reminderSummary(reminder);
+    summary.textContent = reminderSummary(reminder, props.at);
     // The tags show who gets it; with none, only services without a tag do.
     const tags = reminderTags(reminder);
     const who = document.createElement('span');
@@ -1939,13 +2509,24 @@
       const count = '{% trans "URLs" %}: ' + reminder.urls.length;
       who.textContent = reminder.tag === null || reminder.tag === undefined ? count : who.textContent + ' · ' + count;
     }
-    // The time on the left is in the "Show times in" timezone; a tag at the
-    // end of this line says so when that is not the reminder's own.
+    // One whose details keep its own timezone says which one the time on the
+    // left is in, with a tag at the end of this line.
     const shown = reminderShownInTag(reminder);
     if (shown) {
       who.append(shown);
     }
-    text.append(name, summary, who);
+    // The nudges share the line with how it repeats while both fit.
+    const details = document.createElement('div');
+    details.className = 'reminder-shared-line';
+    details.append(summary);
+    text.append(name, details, who);
+    const nudges = reminderNudgesText(reminder, props.at, props.past);
+    if (nudges) {
+      const line = document.createElement('span');
+      line.className = 'reminder-event-summary';
+      line.textContent = '{% trans "Nudges" %}: ' + nudges;
+      details.append(line);
+    }
     // A one-off that stands in for one time of a repeating reminder names it.
     const series = reminder.series && reminderItems.find(function (item) { return item.id === reminder.series; });
     if (series) {
@@ -1964,6 +2545,7 @@
     } else {
       row.append(reminderPill(' is-upcoming', 'schedule', '{% trans "Active" %}'));
     }
+    row.append(reminderLanguageTag(reminder));
     if (props.past) {
       // A finished reminder is only left here as its last send, so it can still
       // be reused or removed from this row, the same as from its card.
@@ -1979,12 +2561,6 @@
       const actions = reminderActions(reminder, reminderPage, clear);
       actions.classList.add('reminder-event-actions');
       row.append(actions);
-      // A double click away from the buttons opens it, the same as its Edit button.
-      row.addEventListener('dblclick', function (e) {
-        if (!e.target.closest('button')) {
-          reminderPage.onEdit(reminder);
-        }
-      });
     }
     // An upcoming time: pause or resume, edit, clone, send now, diagnostics and
     // delete. This is the card's order, so its buttons line up with past rows.
@@ -1995,12 +2571,6 @@
       actions.append(reminderPauseButton(reminder, reminderPage));
       const edit = reminderButton('edit', '{% trans "Edit" %}', function () {
         reminderEditFromCalendar(reminder, props.at, edit);
-      });
-      // A double click away from the buttons does the same as Edit.
-      row.addEventListener('dblclick', function (e) {
-        if (!e.target.closest('button')) {
-          reminderEditFromCalendar(reminder, props.at, edit);
-        }
       });
       actions.append(edit, reminderButton('content_copy', '{% trans "Clone" %}', function () {
         reminderClone(reminder, props.at);
@@ -2070,6 +2640,13 @@
     return {'zh': 'zh-cn', 'zh-hans': 'zh-cn', 'zh-hant': 'zh-tw'}[language] || language;
   }
 
+  // What a view with nothing in it says.
+  function reminderNoTimes() {
+    return reminderStateSelect.value
+      ? '{% trans "No reminders match your search." %}'
+      : '{% trans "No reminders have been defined for this timeframe." %}';
+  }
+
   // List rows carry their own buttons; the week and month views keep the plain name.
   function reminderEventContent(arg) {
     if (arg.view.type.startsWith('list')) {
@@ -2086,10 +2663,13 @@
   // Names for the parts of the calendar this page styles, as FullCalendar
   // gives them none of its own.
   const reminderCalendarLook = {
+    // A reminder is sent at one moment, so only its start is written.
+    displayEventEnd: false,
     className: 'reminder-calendar-root',
     // The list draws its own rows, without the frame the other views keep.
     viewClass: function (info) {
-      return info.view.type.startsWith('list') ? 'reminder-calendar-list' : '';
+      return info.view.type.startsWith('list') ? 'reminder-calendar-list'
+        : (info.view.type.startsWith('timeGrid') ? 'reminder-calendar-week' : '');
     },
     headerToolbarClass: 'reminder-calendar-toolbar',
     toolbarSectionClass: function (info) {
@@ -2125,6 +2705,36 @@
       const meridiem = arg.view.type.startsWith('list') ? 'short' : arg.view.type.startsWith('timeGrid') ? false : 'narrow';
       time.textContent = arg.view.calendar.formatDate(arg.event.start, {hour: 'numeric', minute: '2-digit', second: '2-digit', meridiem: meridiem});
     }
+  }
+
+  // End a reminder in the week and month views with the code of its language.
+  // The list's rows have it already.
+  function reminderEventLanguage(arg) {
+    if (!arg.view.type.startsWith('list')) {
+      arg.el.append(reminderLanguageTag(arg.event.extendedProps.reminder));
+    }
+  }
+
+  // Clicking a list row, away from its buttons, opens its reminder to change
+  // it, the same as its card. The row's Edit button can change just one time.
+  function reminderEventOpen(info) {
+    info.jsEvent.preventDefault();
+    if (!info.jsEvent.target.closest('button')) {
+      reminderPage.onEdit(info.event.extendedProps.reminder);
+    }
+  }
+
+  // Let the keyboard reach a list row, and Enter open it.
+  function reminderEventFocus(arg) {
+    if (!arg.view.type.startsWith('list')) {
+      return;
+    }
+    arg.el.tabIndex = 0;
+    arg.el.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter' && event.target === arg.el) {
+        arg.el.click();
+      }
+    });
   }
 
   // The day (month view) or hour (week view) picked on the calendar:
@@ -2215,7 +2825,7 @@
     const events = reminderCalendar.getEvents().filter(function (event) {
       return event.start >= start && event.start < end;
     }).map(function (event) {
-      return {title: event.title, start: event.start, className: event.className, extendedProps: event.extendedProps};
+      return {title: event.title, start: event.start, end: event.end, className: event.className, extendedProps: event.extendedProps};
     });
     if (!reminderSelectionList) {
       reminderSelectionList = new FullCalendar.Calendar(reminderElement('reminder-selection-list'), {
@@ -2225,11 +2835,13 @@
         timeZone: 'UTC',
         headerToolbar: false,
         height: 'auto',
-        noEventsContent: '{% trans "No reminders have been defined for this timeframe." %}',
+        noEventsContent: reminderNoTimes,
         eventContent: reminderEventContent,
-        eventDidMount: reminderEventSeconds,
-        // List rows act only through their buttons.
-        eventClick: function (info) { info.jsEvent.preventDefault(); }
+        eventDidMount: function (arg) {
+          reminderEventSeconds(arg);
+          reminderEventFocus(arg);
+        },
+        eventClick: reminderEventOpen
       });
     }
     // The list covers the whole day; only the times picked are in it.
@@ -2310,7 +2922,7 @@
       // Reminders always have a time, so the week has no all-day row.
       allDaySlot: false,
       headerToolbar: {left: 'today prev,next', center: 'title', right: 'listMonth,timeGridWeek,dayGridMonth,reminderAll'},
-      noEventsContent: '{% trans "No reminders have been defined for this timeframe." %}',
+      noEventsContent: reminderNoTimes,
       events: async function (info, success, failure) {
         // Paused reminders keep their times on the calendar, shown greyed out,
         // so pausing one never makes it hard to find again.
@@ -2327,6 +2939,13 @@
           }
           // Each upcoming time becomes one calendar entry, coloured per reminder.
           const events = [];
+          // Each is drawn an hour long, but stops at midnight, as one that
+          // runs into the next day is listed on both.
+          const reminderTimeEnd = function (epoch) {
+            const start = reminderZoneStamp(epoch);
+            const later = new Date(Date.parse(start + 'Z') + 3600000).toISOString();
+            return later.slice(0, 10) === start.slice(0, 10) ? later.slice(0, 19) : later.slice(0, 10) + 'T00:00:00';
+          };
           // Whether a time falls inside the dates being shown.
           const inside = function (epoch) {
             const shown = Date.parse(reminderZoneStamp(epoch) + 'Z');
@@ -2335,14 +2954,16 @@
           (await response.json()).reminders.forEach(function (reminder, index) {
             const color = reminderColor(index);
             const classes = reminder.enabled === false ? color + ' is-paused' : color;
-            (reminder.occurrences || []).forEach(function (due) {
-              events.push({title: reminder.name, start: reminderZoneStamp(due), className: classes, extendedProps: {reminder: reminder, at: due}});
+            const upcoming = reminderTimeListed(reminder, false) ? reminder.occurrences || [] : [];
+            upcoming.forEach(function (due) {
+              events.push({title: reminder.name, start: reminderZoneStamp(due), end: reminderTimeEnd(due), className: classes, extendedProps: {reminder: reminder, at: due}});
             });
             // The latest send shows too, marked by how it went.
-            if (reminder.last && inside(reminder.last.at)) {
+            if (reminder.last && inside(reminder.last.at) && reminderTimeListed(reminder, true)) {
               events.push({
                 title: reminder.name,
                 start: reminderZoneStamp(reminder.last.at),
+                end: reminderTimeEnd(reminder.last.at),
                 className: color + ' reminder-event-past ' + (reminder.last.ok ? 'is-ok' : 'is-failed'),
                 extendedProps: {reminder: reminder, at: reminder.last.at, past: true}
               });
@@ -2357,6 +2978,8 @@
       eventDidMount: function (arg) {
         const props = arg.event.extendedProps;
         reminderEventSeconds(arg);
+        reminderEventLanguage(arg);
+        reminderEventFocus(arg);
         // A time picked stays marked when the calendar draws it again.
         if (reminderPickedEvent && props.reminder.id === reminderPickedEvent.id && props.at === reminderPickedEvent.at
           && !props.past === !reminderPickedEvent.past) {
@@ -2374,12 +2997,13 @@
       eventContent: reminderEventContent,
       // In the week and month views, one click picks the hour or day and
       // lists its reminders under the calendar; a click on a reminder also
-      // marks it. List rows act only through their buttons.
+      // marks it. A list row opens its reminder.
       eventClick: function (info) {
-        info.jsEvent.preventDefault();
         if (info.view.type.startsWith('list')) {
+          reminderEventOpen(info);
           return;
         }
+        info.jsEvent.preventDefault();
         const props = info.event.extendedProps;
         const picked = {id: props.reminder.id, at: props.at, past: Boolean(props.past)};
         if (reminderCalendarPick(info.event.start, info.view, picked) === false) {
@@ -2503,8 +3127,15 @@
       reminderElement('reminder-search'),
       function () { return reminderAllList.querySelectorAll('.reminder-card'); },
       function (card) { return card.dataset.searchText; },
-      reminderSearchView
+      reminderSearchView,
+      reminderStateSelect
     );
+    // The calendar's views follow the Status menu too.
+    reminderStateSelect.addEventListener('change', function () {
+      if (reminderCalendar) {
+        reminderCalendar.refetchEvents();
+      }
+    });
     // The "Show times in" timezone, and its buttons back to the browser's
     // timezone and to the configuration's.
     reminderComboboxSet('reminder-view-zone', reminderViewZone, reminderViewZone);
@@ -2522,6 +3153,40 @@
     // The Reminder heading opens and closes its section.
     reminderElement('reminder-toggle').addEventListener('click', function () {
       reminderExpand(!reminderExpanded());
+    });
+    // The Nudges heading opens and closes its part, with an empty row ready
+    // when there are none. Add Nudge adds an empty row and moves to it.
+    reminderElement('reminder-nudges-toggle').addEventListener('click', function () {
+      const open = reminderElement('reminder-nudges-panel').hidden;
+      reminderNudgesExpand(open);
+      if (open && !reminderNudgeRows().length) {
+        reminderAddNudge(null).focus();
+      }
+    });
+    reminderElement('reminder-nudge-add').addEventListener('click', function () {
+      reminderAddNudge(null).focus();
+    });
+    // Save Reminder shows when there are changes to save. Dates and
+    // attachments are picked in dialogs outside the form, so every change on
+    // the page is followed, once it has settled.
+    ['focusin', 'pointerdown', 'keydown', 'dragenter'].forEach(function (type) {
+      reminderElement('notify').addEventListener(type, reminderBeforeTouch, true);
+    });
+    let unsavedTimer = null;
+    ['input', 'change', 'click', 'keyup', 'drop'].forEach(function (type) {
+      document.addEventListener(type, function () {
+        clearTimeout(unsavedTimer);
+        unsavedTimer = setTimeout(reminderMarkUnsaved, 150);
+      });
+    });
+    document.addEventListener('pointerdown', function () { reminderPointerHeld = true; }, true);
+    ['pointerup', 'pointercancel'].forEach(function (type) {
+      document.addEventListener(type, function () {
+        reminderPointerHeld = false;
+        if (reminderNudgesWaiting) {
+          reminderNudgesSettle();
+        }
+      }, true);
     });
     // Fill the form for a new reminder, then refresh it as choices change.
     reminderSecondsOption = reminderElement('reminder-unit').querySelector('[data-reminder-seconds-locked]');

@@ -93,11 +93,14 @@
       </div>
       {# Finds a reminder by its name, in the All view; hidden while there are none. #}
       {# The page script moves its note into the All view. #}
-      <div id="reminder-search-filter" hidden>
+      <div id="reminder-search-filter" class="reminder-filter-row" hidden>
         {% trans "Search Reminders" as search_label %}
         {% trans "No Matching Reminders" as no_match_title %}
         {% trans "No reminders match your search." as no_match_text %}
         {% include "components/list_search.html" with search_id="reminder-search" %}
+
+        {# Every view follows it. #}
+        {% include "components/reminder_state_filter.html" %}
       </div>
     </div>
     {# The calendar is drawn here by the page script the first time this tab opens. #}

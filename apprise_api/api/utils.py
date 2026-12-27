@@ -44,6 +44,7 @@ import tempfile
 import threading
 import time
 from typing import Any
+from uuid import uuid4
 import zlib
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -71,7 +72,7 @@ from .exceptions import (
     AppriseAPIImproperlyConfigured,
     AppriseAPIStorageError,
 )
-from .schedule import SCHEDULE_ERRORS, next_run
+from .schedule import DAMAGED_ERRORS, is_moment, last_offset, next_run, nudges_of, parts, plan_nudges
 from .scheduler_wait import STOP_SIGNALS, stamp_time
 from .urlfilter import AppriseURLFilter
 
@@ -2418,12 +2419,19 @@ class AppriseConfigCache:
             if events is None:
                 return None
 
+            # One whose ID was lost or damaged on disk is given a new one, so it
+            # is never taken for another reminder below.
+            unnamed = [event for event in events if not event.get("id") or not isinstance(event["id"], str)]
+            for event in unnamed:
+                event["id"] = uuid4().hex
+                logger.warning("REMINDER - Gave a reminder in %s a new ID; its own was damaged", reminder_file)
+
             # A copy of each, as the ones below are changed in place.
             before = [dict(event) for event in events]
 
-            # Nothing to do when the user added none.
+            # Nothing more to do when the user added none.
             if not any(event.get("owner") == "user" for event in events):
-                return before, events
+                return (before, events) if not unnamed or self.write_reminders(reminder_file, events) else None
 
             # Keeping them: the administrator now owns every reminder.
             if keep:
@@ -2435,24 +2443,39 @@ class AppriseConfigCache:
             # The IDs of the user's reminders, which are being removed.
             removed = {event.get("id") for event in events if event.get("owner") == "user"}
 
-            # The (series ID, time) pairs those one-offs stood in for.
+            # The (series ID, time) pairs those one-offs stood in for. Anything
+            # else saved there was damaged on disk, and stood in for nothing.
             replaced = {
-                (event.get("series"), event.get("occurrence")) for event in events if event.get("id") in removed
+                (event["series"], event["occurrence"])
+                for event in events
+                if event.get("id") in removed
+                and isinstance(event.get("series"), str)
+                and is_moment(event.get("occurrence"))
             }
             # Drop the user's reminders and any one-off that stood in for one of their series.
             events = [
-                event for event in events if event.get("id") not in removed and event.get("series") not in removed
+                event
+                for event in events
+                if event.get("id") not in removed
+                and not (isinstance(event.get("series"), str) and event["series"] in removed)
             ]
 
             # Give each remaining series back the times a removed one-off had taken.
             now = datetime.now(UTC)
             for event in events:
-                skip = [due for due in event.get("skip") or () if (event.get("id"), due) not in replaced]
-                if skip != (event.get("skip") or []):
+                skipped = event.get("skip")
+                if not isinstance(skipped, list):
+                    # It skips nothing, or the list was damaged on disk.
+                    continue
+
+                skip = [due for due in skipped if not is_moment(due) or (event.get("id"), due) not in replaced]
+                if len(skip) < len(skipped):
                     event["skip"] = skip
-                    # A time given back may now be the next one to send.
-                    with suppress(*SCHEDULE_ERRORS):
+                    # A time given back may now be the next one to send. One
+                    # too damaged to work out keeps the time it has.
+                    with suppress(*DAMAGED_ERRORS):
                         event["next"] = next_run(event, now)
+                        plan_nudges(event, int(now.timestamp()))
 
             return (before, events) if self.write_reminders(reminder_file, events) else None
 
@@ -2809,11 +2832,25 @@ class AppriseConfigCache:
 
         return digest.hexdigest(), size
 
+    @staticmethod
+    def is_moment_recent(moment: Any, cutoff: float) -> bool:
+        """Return whether a saved UNIX timestamp is after ``cutoff``.
+
+        - One damaged on disk counts as recent, so nothing is lost over it.
+        """
+        return bool(moment) and (not isinstance(moment, int | float) or moment > cutoff)
+
+    @classmethod
+    def is_result_recent(cls, last: Any, cutoff: float) -> bool:
+        """Return whether a saved result (``last``) is from after ``cutoff``, as in ``is_moment_recent()``."""
+        return cls.is_moment_recent(last.get("at"), cutoff) if isinstance(last, dict) else bool(last)
+
     def prune_finished_reminders(self, older_than_seconds: int) -> int:
         """Remove reminders that have nothing left to send.
 
         - A reminder is finished once it has no next time: a sent one-off, or a
-          repeating reminder past its end date or count.
+          repeating reminder past its end date or count. One with a nudge
+          still to send is not finished.
         - It is kept for ``older_than_seconds`` after it last changed or sent,
           so it can still be seen, copied or edited.
         - Paused reminders are kept, since someone chose to stop them.
@@ -2835,13 +2872,17 @@ class AppriseConfigCache:
                     continue
 
                 # Keep a reminder that is paused, still has a time to send,
-                # or changed or sent recently.
+                # or changed or sent recently. Its latest time counts too, as
+                # do its nudges after that, since the result of a send on its
+                # way is not saved yet.
                 kept = [
                     event
                     for event in events
                     if event.get("enabled") is False
-                    or event.get("next") is not None
-                    or max((event.get("last") or {}).get("at") or 0, event.get("updated") or 0) > cutoff
+                    or any(part.get("next") is not None for part in parts(event))
+                    or self.is_moment_recent(event.get("updated"), cutoff)
+                    or self.is_moment_recent(event.get("occurred"), cutoff - last_offset(event))
+                    or any(self.is_result_recent(sent.get("last"), cutoff) for sent in (event, *nudges_of(event)))
                 ]
                 if len(kept) < len(events) and self.write_reminders(reminder_file, kept):
                     pruned += len(events) - len(kept)

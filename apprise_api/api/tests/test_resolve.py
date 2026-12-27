@@ -31,7 +31,7 @@ from django.test import SimpleTestCase
 from django.test.utils import override_settings
 
 from ..utils import ConfigCache
-from ..views import RESOLVE_OPTIONS_MAX, _short_urls
+from ..views import RESOLVE_OPTIONS_MAX, build_short_urls
 
 _MASTER_TOKEN = base64.b64encode(b"master:pass").decode()
 _MASTER = {"authorization": "Basic " + _MASTER_TOKEN}
@@ -118,7 +118,7 @@ class ResolveTests(SimpleTestCase):
         """When the full URL does not load a second time, nothing is left out."""
         plugin = apprise.Apprise.instantiate("json://localhost")
         with patch("api.views.apprise.Apprise.instantiate", return_value=None):
-            self.assertEqual(_short_urls(plugin, apprise.AppriseAsset()), (plugin.url(), plugin.url(privacy=True)))
+            self.assertEqual(build_short_urls(plugin, apprise.AppriseAsset()), (plugin.url(), plugin.url(privacy=True)))
 
     def test_a_url_with_many_options_keeps_them_all(self):
         """A URL with too many options to check one by one keeps every one of them."""

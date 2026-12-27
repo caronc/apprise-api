@@ -133,6 +133,11 @@
     return time.length === 8 && time.endsWith(':00') ? time.slice(0, 5) : time;
   }
 
+  // A picked time ("HH:MM" or "HH:MM:SS") with its seconds, as the API stores it.
+  function reminderFullTime(time) {
+    return time.length === 5 ? time + ':00' : time;
+  }
+
   // Turn a saved "when" into the dialog's choices.
   // - begins: the reminder's start, which holds a holiday's time of day; a
   //   holiday without one is sent at midnight.
@@ -291,6 +296,34 @@
     return line;
   }
 
+  // Whether the Status menu lists one time of a reminder on the calendar. A
+  // time still to come has only the reminder's own state; one already sent
+  // has how it went instead of active.
+  function reminderTimeListed(reminder, past) {
+    const [now, last] = reminderStates(reminder).split(' ');
+    const wanted = reminderStateSelect.value;
+    return !wanted || (past ? (now === 'active' ? [last] : [now, last]) : [now]).includes(wanted);
+  }
+
+  // How many nudges a reminder has, and when the next one still to come is
+  // sent: "2 · Next: May 31, 2027, 5:00 AM". Empty when it has none.
+  // - at: only count down to the nudges of this one of its times.
+  // - past: that time has already been sent, so only follow-ups are left.
+  function reminderNudgesText(reminder, at, past) {
+    const nudges = reminder.nudges || [];
+    const now = Date.now() / 1000;
+    const coming = reminder.enabled === false ? [] : nudges.map(function (nudge) {
+      const due = at && !past ? at + nudge.offset : nudge.next;
+      // A next time that belongs to a later send is not this one's.
+      return {due: due && !(past && due - nudge.offset > now) ? due : 0, offset: nudge.offset};
+    }).filter(function (nudge) { return nudge.due > now; }).sort(function (a, b) { return a.due - b.due; });
+    if (!coming.length) {
+      return nudges.length ? String(nudges.length) : '';
+    }
+    const seconds = reminderShowsSeconds(reminder.when, reminder.start) || coming[0].offset % 60 !== 0;
+    return nudges.length + ' · {% trans "Next" %}: ' + reminderFormatTime(coming[0].due, seconds);
+  }
+
   // Drift units, largest first, with their length in seconds.
   const reminderDriftUnits = [['week', 604800], ['day', 86400], ['hour', 3600], ['minute', 60], ['second', 1]];
 
@@ -300,23 +333,68 @@
     return {unit: unit[0], size: unit[1], count: seconds / unit[1]};
   }
 
+  // Whether a reminder's details can only be told in its own timezone:
+  // - a crontab entry, as its hours and days are written in that timezone;
+  // - one that repeats through only some days, as those days start and end there;
+  // - a timezone this browser does not know.
+  function reminderKeepsOwnZone(when) {
+    const every = when.every || {};
+    return Boolean(when.cron) || !reminderZoneKnown(when.tz || reminderServerZone)
+      || (['seconds', 'minutes', 'hours'].includes(every.unit) && Boolean(every.days) && every.days.length < 7);
+  }
+
+  // Move a reminder's time of day, and its weekdays and months when that
+  // crosses midnight, from its own timezone into the page's.
+  // - at: the time it is sent that this is for, as clocks can change through the year.
+  function reminderToViewZone(state, when, at) {
+    const own = when.tz || reminderServerZone;
+    const guess = Date.parse((state.date || '') + 'T' + reminderFullTime(state.time) + 'Z') / 1000;
+    const epoch = at ? at - (when.drift || 0) : guess || Math.floor(Date.now() / 1000);
+    const stamp = function (zone) {
+      const clock = reminderClock(epoch, zone);
+      return Date.parse(clock.date + 'T' + clock.time + 'Z');
+    };
+    const [hour, minute, second] = reminderFullTime(state.time).split(':').map(Number);
+    const moved = new Date(Date.UTC(2000, 0, 1, hour, minute, second) + stamp(reminderViewZone) - stamp(own));
+    const days = moved.getUTCDate() === 1 ? 0 : (moved.getUTCFullYear() < 2000 ? -1 : 1);
+    const every = when.every || {};
+    // A monthly one can fall in the month before or after, such as on the 1st.
+    const months = every.unit === 'months'
+      ? Number(reminderClock(epoch, reminderViewZone).date.slice(5, 7)) - Number(reminderClock(epoch, own).date.slice(5, 7))
+      : 0;
+    return {
+      time: reminderShortTime(moved.toISOString().slice(11, 19)),
+      days: every.days && every.days.map(function (day) { return reminderDayNames[(reminderDayNames.indexOf(day) + days + 7) % 7]; })
+        .sort(function (a, b) { return (reminderDayNames.indexOf(a) || 7) - (reminderDayNames.indexOf(b) || 7); }),
+      months: every.months && every.months.map(function (month) { return (Number(month) + months + 11) % 12 + 1; })
+        .sort(function (a, b) { return a - b; })
+    };
+  }
+
   // One line that says how a reminder repeats, its time and its timezone,
   // such as every week on Mon and Fri at 09:00 in America/Toronto. The parts
-  // are joined with a middle dot.
-  function reminderSummary(reminder) {
+  // are joined with a middle dot. It is told in the timezone the page shows
+  // times in; opening the reminder to change it shows its own.
+  // - at: the time it is for, else the next one.
+  function reminderSummary(reminder, at) {
     const when = reminder.when || {};
     const state = reminderParse(when, reminder.start);
+    const own = when.tz || reminderServerZone;
+    const moves = own !== reminderViewZone && !reminderKeepsOwnZone(when);
+    const shown = moves
+      ? reminderToViewZone(state, when, at || reminder.next || (reminder.last || {}).at)
+      : {time: state.time, days: (when.every || {}).days, months: (when.every || {}).months};
     // Drift shows beside the timezone with its sign, e.g. "America/Toronto +90s" or "-1w".
-    let zone = when.tz || reminderServerZone;
+    let zone = moves ? reminderViewZone : own;
     if (when.drift) {
       const drift = reminderDriftParts(when.drift);
       zone += ' ' + new Intl.NumberFormat(reminderLocale, {style: 'unit', unit: drift.unit, unitDisplay: 'narrow', signDisplay: 'always'}).format(drift.count);
     }
     if (state.send === 'holiday') {
-      return [reminderRepeatLabels.holiday, state.holiday.name, state.time, zone].join(' · ');
+      return [reminderRepeatLabels.holiday, state.holiday.name, shown.time, zone].join(' · ');
     }
     if (!state.recurring) {
-      return [reminderRepeatLabels.once, state.time, zone].join(' · ');
+      return [reminderRepeatLabels.once, shown.time, zone].join(' · ');
     }
     if (state.unit === 'custom') {
       return [reminderRepeatLabels.custom, state.cron, zone].join(' · ');
@@ -325,25 +403,26 @@
     const interval = parseInt(state.interval, 10) || 1;
     const every = reminderEveryLabels[state.unit];
     const parts = [interval > 1 ? every[1].replace('{}', interval) : every[0]];
-    if (when.every.days) {
-      parts.push(when.every.days.map(reminderDayLabel).join(', '));
+    if (shown.days) {
+      parts.push(shown.days.map(reminderDayLabel).join(', '));
     }
-    if (when.every.months) {
-      parts.push(when.every.months.map(reminderMonthLabel).join(', '));
+    if (shown.months) {
+      parts.push(shown.months.map(reminderMonthLabel).join(', '));
     }
     // Seconds, minutes and hours repeat through the day, so their start time says little.
     if (!['seconds', 'minutes', 'hours'].includes(state.unit)) {
-      parts.push(state.time);
+      parts.push(shown.time);
     }
     parts.push(zone);
     return parts.join(' · ');
   }
 
   // A small tag naming the timezone the page shows times in, for a reminder
-  // whose own timezone differs, so its times are not read as its own.
-  // Null when the two match.
+  // whose details can only be told in its own, so its times are not read as
+  // its own. Null when the two match, or the details are told in the page's.
   function reminderShownInTag(reminder) {
-    if (reminderViewZone === ((reminder.when || {}).tz || reminderServerZone)) {
+    const when = reminder.when || {};
+    if (reminderViewZone === (when.tz || reminderServerZone) || !reminderKeepsOwnZone(when)) {
       return null;
     }
     const tag = document.createElement('span');
@@ -603,6 +682,70 @@
     });
   }
 
+  // Whether a reminder has nothing left to send, such as a sent one-off or a
+  // series past its end. One with a nudge still to come is not finished.
+  function reminderFinished(reminder) {
+    return reminder.enabled !== false && !reminder.next && !(reminder.nudges || []).some(function (nudge) { return nudge.next; });
+  }
+
+  // The Status menu beside the search. The choice is kept in a cookie, so
+  // both reminder lists follow it. Other pages using this script have no menu.
+  const reminderStateSelect = reminderElement('reminder-state');
+  const reminderStateCookie = 'apprise_reminder_state';
+  (function () {
+    if (!reminderStateSelect) {
+      return;
+    }
+    const saved = document.cookie.split('; ').find(function (row) { return row.startsWith(reminderStateCookie + '='); });
+    const state = saved ? saved.split('=')[1] : '';
+    if (Array.from(reminderStateSelect.options).some(function (option) { return option.value === state; })) {
+      reminderStateSelect.value = state;
+    }
+    reminderStateSelect.addEventListener('change', function () {
+      const state = reminderStateSelect.value;
+      document.cookie = reminderStateCookie + '=' + state + '; path=/; SameSite=Lax; max-age=' + (state ? 31536000 : 0);
+    });
+  })();
+
+  // The states a reminder is listed under in the Status menu: what it is
+  // doing now, then how its last send went.
+  function reminderStates(reminder) {
+    const states = [reminder.enabled === false ? 'paused' : (reminderFinished(reminder) ? 'finished' : 'active')];
+    const last = reminder.last;
+    // One turned off before its time was neither sent nor skipped.
+    if (last && last.reason !== 'idle') {
+      states.push(last.reason === 'late' ? 'skipped' : (!last.reason && last.ok ? 'sent' : 'failed'));
+    }
+    return states.join(' ');
+  }
+
+  // The page's language, and every language's own name by its code.
+  const reminderPageLanguage = '{{ LANGUAGE_CODE|escapejs }}';
+  const reminderLanguages = {
+    {% for code, name in LANGUAGES %}'{{ code|escapejs }}': '{{ name|escapejs }}'{% if not forloop.last %}, {% endif %}{% endfor %}
+  };
+
+  // What the nudges of a reminder saved without a language are written in.
+  const reminderDefaultLanguage = '{{ REMINDER_LANGUAGE|escapejs }}';
+
+  // A small tag with the code of the language a reminder's nudges are written
+  // in, such as "FR". Every reminder has one, so they line up.
+  function reminderLanguageTag(reminder) {
+    const code = reminder.language || reminderDefaultLanguage;
+    const tag = document.createElement('span');
+    const shown = document.createElement('span');
+    const spoken = document.createElement('span');
+    const name = '{% trans "Language" %}: ' + (reminderLanguages[code] || code);
+    tag.className = 'reminder-language-tag';
+    tag.title = name;
+    shown.setAttribute('aria-hidden', 'true');
+    shown.textContent = code.toUpperCase();
+    spoken.className = 'sr-only';
+    spoken.textContent = name;
+    tag.append(shown, spoken);
+    return tag;
+  }
+
   // Build a reminder's card. The page says what its buttons do:
   // - itemUrl(id, suffix): where changes to a reminder are sent.
   // - onEdit(reminder): open the reminder to change it.
@@ -610,33 +753,41 @@
   // - onClone(reminder): copy it into a new reminder; leave out for no Clone button.
   // - lines(reminder): extra lines to show under the name, if any.
   function reminderCard(reminder, page) {
-    // The header: the name and whether it is active, paused or finished.
+    // The header: the name, whether it is active, paused or finished, and its language.
     const card = document.createElement('article');
     const header = document.createElement('div');
     const name = document.createElement('strong');
     const status = document.createElement('span');
     const paused = reminder.enabled === false;
-    // Finished: nothing left to send, such as a sent one-off or a series past its end.
-    const finished = !paused && !reminder.next;
+    const finished = reminderFinished(reminder);
     card.className = 'reminder-card' + (paused ? ' is-paused' : '') + (finished ? ' is-finished' : '');
     // A search box finds the card by the reminder's name.
     card.dataset.searchText = reminder.name || '';
+    // The Status menu finds it by its states.
+    card.dataset.states = reminderStates(reminder);
     header.className = 'reminder-card-header';
     name.textContent = reminder.name;
     status.className = 'reminder-status';
     status.textContent = paused ? '{% trans "Paused" %}' : (finished ? '{% trans "Finished" %}' : '{% trans "Active" %}');
-    header.append(name, status);
+    header.append(name, status, reminderLanguageTag(reminder));
     // Then any extra lines from the page, how it repeats, when it is next
     // sent, and how its last send went.
     card.append(header, ...(page.lines ? page.lines(reminder) : []));
-    card.append(reminderLine('{% trans "Repeat" %}', reminderSummary(reminder)));
+    // Its nudges share the line with how it repeats while both fit.
+    const repeat = document.createElement('div');
+    repeat.className = 'reminder-shared-line';
+    repeat.append(reminderLine('{% trans "Repeat" %}', reminderSummary(reminder)));
+    const nudges = reminderNudgesText(reminder);
+    if (nudges) {
+      repeat.append(reminderLine('{% trans "Nudges" %}', nudges));
+    }
+    card.append(repeat);
     // Its times span the card. The last result sits at the left of the bottom
     // row with the buttons at its right, so both fit on even a narrow card.
     const footer = document.createElement('div');
     footer.className = 'reminder-card-footer';
     const next = reminderLine('{% trans "Next" %}', paused ? '-' : reminderFormatTime(reminder.next, reminderShowsSeconds(reminder.when, reminder.start)));
-    // Its times are in the page's timezone; a tag beside Next says so when
-    // that is not its own. Next spans the card, so the tag fits beside it.
+    // One whose details keep its own timezone says which one Next is in.
     const shown = reminderShownInTag(reminder);
     if (shown) {
       next.append(shown);

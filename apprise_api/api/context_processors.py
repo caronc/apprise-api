@@ -42,10 +42,10 @@ def stateful_mode(request):
     return {"STATEFUL_MODE": ConfigCache.mode}
 
 
-def reminders(request: HttpRequest) -> dict[str, bool]:
-    """Tell templates whether reminders are turned on."""
+def reminders(request: HttpRequest) -> dict[str, bool | str]:
+    """Tell templates whether reminders are turned on, and the language of one saved without its own."""
     # Reminders need saved configurations as well as the setting.
-    return {"REMINDERS_ENABLED": reminders_enabled()}
+    return {"REMINDERS_ENABLED": reminders_enabled(), "REMINDER_LANGUAGE": settings.LANGUAGE_CODE}
 
 
 def stateless_mode(request):

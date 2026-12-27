@@ -626,6 +626,9 @@
                     [node].concat(Array.from(node.querySelectorAll('.tooltipped'))).forEach(function(element) {
                         const instance = M.Tooltip.getInstance(element);
                         if (instance && !element.isConnected) {
+                            // One about to open checks these first, so it stays closed.
+                            instance.isHovered = false;
+                            instance.isFocused = false;
                             instance.destroy();
                         }
                     });
@@ -968,8 +971,9 @@
   // - items: returns the elements to filter, which may change over time
   // - textOf: returns the text an item is found by
   // - onFilter: optional, runs after each filter
+  // - states: optional, a menu that lists only the items whose data-states has its value
   // Returns the filter, so a page can run it again after redrawing its list.
-  function appriseWireListSearch(input, items, textOf, onFilter) {
+  function appriseWireListSearch(input, items, textOf, onFilter, states) {
     const clear = input.parentElement.querySelector('.list-search-clear');
     const note = document.getElementById(input.id + '-no-match');
     const more = document.getElementById(input.id + '-more');
@@ -977,14 +981,17 @@
     let limit = more ? pageSize : Infinity;
     const filter = function () {
       const words = input.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      const state = states ? states.value : '';
+      const all = items();
       let found = 0;
-      items().forEach(function (item) {
+      all.forEach(function (item) {
         const text = textOf(item).toLowerCase();
-        const match = words.every(function (word) { return text.includes(word); });
+        const match = words.every(function (word) { return text.includes(word); })
+          && (!state || item.dataset.states.split(' ').includes(state));
         item.classList.toggle('list-search-hidden', !match || found >= limit);
         found += match ? 1 : 0;
       });
-      note.hidden = found > 0 || !words.length;
+      note.hidden = found > 0 || !(words.length || (state && all.length));
       clear.hidden = !input.value;
       if (more) {
         // How many matches are still to be shown.
@@ -1001,6 +1008,9 @@
       filter();
     };
     input.addEventListener('input', search);
+    if (states) {
+      states.addEventListener('change', search);
+    }
     clear.addEventListener('click', function () {
       input.value = '';
       search();

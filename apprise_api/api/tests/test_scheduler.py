@@ -27,6 +27,7 @@ import errno
 import fcntl
 from importlib import import_module
 import io
+from itertools import pairwise
 import logging
 import os
 import signal
@@ -58,6 +59,7 @@ from ..schedule import (
     next_run,
     parse_moment,
     parse_time_of_day,
+    send_gaps,
     shortest_gap,
     upcoming,
 )
@@ -312,6 +314,93 @@ def test_shortest_gap_between_runs():
 
     assert shortest_gap({"when": {"tz": "Etc/UTC", "cron": "0,10 * * * * *"}}, after) == 10
     assert shortest_gap({"when": {"tz": "Etc/UTC", "at": "2026-11-10T09:00:00"}}, after) is None
+    # Nor does one that starts after the last time supported
+    late = {"tz": "America/New_York", "at": "9999-12-31T23:00:00", "every": {"unit": "days", "interval": 1}}
+    assert shortest_gap({"when": late}, after) is None
+    # Or one with a single time left before then
+    assert shortest_gap({"when": {**late, "at": "9999-12-31T18:59:59"}}, after) is None
+
+    # Its last evening is already the year 10000 in UTC, so that one is left out
+    evenings = {"when": {"tz": "America/New_York", "cron": "0 0 18,20"}}
+    assert shortest_gap(evenings, datetime(9999, 12, 31, 12, tzinfo=UTC)) == 22 * 3600
+
+    # One close pair late in the hour, or late in the month, is found too
+    assert shortest_gap({"when": {"tz": "Etc/UTC", "cron": "0 0-57/3,58 *"}}, after) == 60
+    assert shortest_gap({"when": {"tz": "Etc/UTC", "cron": "0 0 9 1-27/2,28"}}, after) == 86400
+    # So is the shorter day when the clocks change
+    assert shortest_gap({"when": {"tz": "America/New_York", "cron": "0 0 9"}}, after) == 23 * 3600
+
+
+def test_gaps_are_worked_out_once_for_a_schedule():
+    """A steady rule needs no search, and checking another again reuses the first answer."""
+    after = datetime(2027, 1, 1, 15, 7, tzinfo=UTC)
+    steady = {"when": {"tz": "Etc/UTC", "at": "2027-01-01T09:00:00", "every": {"unit": "minutes", "interval": 5}}}
+    daily = {"when": {"tz": "Etc/UTC", "cron": "0 0 9"}}
+    schedule_module.find_send_gaps.cache_clear()
+    with patch.object(schedule_module, "next_run", wraps=next_run) as search:
+        assert send_gaps(steady, after) == {300}
+        assert not search.called
+
+        assert send_gaps(daily, after) == {86400}
+        calls = search.call_count
+        assert 0 < calls < 400
+        # Moments later, as when it is checked again under the lock
+        assert shortest_gap({**daily, "count": 3}, after + timedelta(seconds=5)) == 86400
+        assert search.call_count == calls
+
+
+def test_gaps_count_times_passed_over_on_the_first_day():
+    """A rule starting at the last time of its first day still shows how often it repeats."""
+    after = datetime(2027, 1, 1, tzinfo=UTC)
+    every = {"unit": "minutes", "interval": 1, "days": ["Mon"]}
+    event = {"when": {"tz": "Etc/UTC", "at": "2027-01-04T23:59:00", "every": every}}
+    assert shortest_gap(event, after) == 60
+
+
+@pytest.mark.parametrize("zone", ["Etc/UTC", "America/Toronto"])
+@pytest.mark.parametrize(
+    ("start", "gaps"),
+    [("9999-12-31T09:00:00", {3600}), ("9999-12-29T23:50:00", {3600, 90000})],
+)
+def test_gaps_are_found_on_the_last_day_of_the_calendar(zone, start, gaps):
+    """The final day of the year 9999 is measured like any other."""
+    every = {"unit": "minutes", "interval": 60, "days": ["Wed", "Fri"]}
+    event = {"when": {"tz": zone, "at": start, "every": every}}
+    assert send_gaps(event, datetime(2027, 1, 1, tzinfo=UTC)) == gaps
+
+
+def test_gaps_stop_at_the_end_of_the_calendar():
+    """A rule sent centuries apart is measured up to the year 9999."""
+    after = datetime(2027, 1, 1, 15, 7, tzinfo=UTC)
+    for interval, found in ((800, 1), (9000, 0)):
+        every = {"unit": "years", "interval": interval}
+        gaps = send_gaps({"when": {"tz": "Etc/UTC", "at": "2027-06-01T09:00:00", "every": every}}, after)
+        assert bool(gaps) is bool(found)
+        assert all(gap > 790 * 365 * 86400 for gap in gaps)
+
+
+@pytest.mark.parametrize("zone", ["Etc/UTC", "America/New_York", "Australia/Lord_Howe"])
+@pytest.mark.parametrize(
+    "when",
+    [
+        {"cron": "0 */45 *"},
+        {"cron": "0 5 1,2,3 *"},
+        {"cron": "0 0,30 9,17 1,2,8"},
+        {"cron": "0 0 0,23 */3"},
+        {"at": "2027-01-01T09:10:00", "every": {"unit": "minutes", "interval": 50, "days": ["Sun", "Mon", "Wed"]}},
+        {"at": "2027-01-04T23:50:00", "every": {"unit": "minutes", "interval": 30, "days": ["Mon"]}},
+        {"at": "2027-01-01T09:10:00", "every": {"unit": "hours", "interval": 13, "months": [3, 4, 11]}},
+    ],
+)
+def test_passing_over_like_days_misses_no_gap(zone, when):
+    """Skipping the middle of days finds the same gaps as looking at every time."""
+    after = datetime(2027, 1, 1, tzinfo=UTC)
+    event = {"when": {"tz": zone, **when}}
+    times = [next_run(event, after)]
+    while times[-1] <= times[0] + 366 * 86400:
+        times.append(next_run(event, datetime.fromtimestamp(times[-1], UTC)))
+
+    assert send_gaps(event, after) == {later - earlier for earlier, later in pairwise(times)}
 
 
 def test_dates_and_times_can_leave_out_the_time():
@@ -550,7 +639,6 @@ def test_holiday_names_keep_the_country_language():
 
     assert german[date(2027, 12, 25)] == ("Erster Weihnachtstag",)
     assert dict(holiday_dates("DE", None, 2027, "en_US"))[date(2027, 12, 25)] == ("Christmas Day",)
-
 
 
 def test_holiday_names_without_a_language_are_kept():

@@ -246,7 +246,7 @@ class DetailTests(SimpleTestCase):
         """The service search uses the shared search box, with its own clear button."""
         content = self.client.get("/details").content.decode()
         self.assertIn('class="btn-flat btn-icon value-visibility-toggle list-search-clear"', content)
-        self.assertIn("function appriseWireListSearch(input, items, textOf, onFilter)", content)
+        self.assertIn("function appriseWireListSearch(input, items, textOf, onFilter, states)", content)
         self.assertIn("appriseWireListSearch(\n    detailsSearch,", content)
 
     def test_listing_and_plugin_count_share_a_row(self):

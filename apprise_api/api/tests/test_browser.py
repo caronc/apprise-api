@@ -29,10 +29,12 @@
 """
 
 import base64
+import calendar
 import json
 import os
 import re
 import sys
+import time
 import unittest
 from unittest import mock
 
@@ -78,6 +80,12 @@ MARKUP_FOUND = """() => {
 SHOWN_ROWS_IS_ONE = (
     "document.querySelectorAll('.config-list-item:not(.config-list-header):not(.list-search-hidden)').length === 1"
 )
+
+# A page has settled once it asked for nothing new for this many seconds.
+QUIET_TIME = 0.5
+
+# How many seconds a page has to settle before its test fails.
+SETTLE_LIMIT = 30
 
 # The requests that read a URL, or the fields of one.
 RESOLVE = re.compile(r"/resolve")
@@ -178,6 +186,13 @@ class BrowserTestCase(StaticLiveServerTestCase):
         self.page.on("console", self.console_error)
         self.page.on("response", self.failed_response)
 
+        # The requests still waiting for an answer, and when one last started or ended.
+        self.waiting = set()
+        self.last_request = time.monotonic()
+        self.page.on("request", self.request_started)
+        self.page.on("requestfinished", self.request_ended)
+        self.page.on("requestfailed", self.request_ended)
+
     def tearDown(self):
         self.context.close()
         # A test passes only when no page it opened reported a script error.
@@ -196,8 +211,34 @@ class BrowserTestCase(StaticLiveServerTestCase):
 
     def open(self, path):
         """Open a page of the live server and wait for it to settle."""
+        # Requests of the page being left no longer matter.
+        self.waiting.clear()
         self.page.goto(f"{self.live_server_url}{path}")
-        self.page.wait_for_load_state("networkidle")
+        self.settle()
+
+    def request_started(self, request):
+        """Note a request the page is waiting for."""
+        self.waiting.add(request)
+        self.last_request = time.monotonic()
+
+    def request_ended(self, request):
+        """Note that a request was answered, or given up on."""
+        self.waiting.discard(request)
+        self.last_request = time.monotonic()
+
+    def settle(self):
+        """Wait until every request is answered and no new one starts for a moment.
+
+        - Playwright's own "networkidle" signal sometimes never comes for a
+          page that has fully loaded, so the requests are followed here.
+        """
+        started = time.monotonic()
+        while self.waiting or time.monotonic() - max(started, self.last_request) < QUIET_TIME:
+            if time.monotonic() - started > SETTLE_LIMIT:
+                self.fail(f"{self.page.url} did not settle, waiting for: {[request.url for request in self.waiting]}")
+
+            # Also lets Playwright report the requests that started or ended.
+            self.page.wait_for_timeout(50)
 
 
 class TagFieldBrowserTests(BrowserTestCase):
@@ -1014,7 +1055,7 @@ class PageBrowserTests(BrowserTestCase):
         self.list_next_month()
         upcoming = self.page.locator(".reminder-upcoming-item").first
         for choice in ("Edit the series", "Edit this time"):
-            self.page.locator(".reminder-calendar-list .reminder-event-text").first.dblclick()
+            self.page.locator(".reminder-calendar-list").get_by_role("button", name="Edit", exact=True).first.click()
             self.page.locator(".reminder-menu button", has_text=choice).click()
             expect(upcoming).to_be_visible()
             expect(self.page.get_by_text("This reminder would never be sent")).to_have_count(0)
@@ -1023,7 +1064,7 @@ class PageBrowserTests(BrowserTestCase):
 
         # An end is saved in the reminder's own timezone, which the browser
         # cannot work in, so an empty one is not filled in with a guess
-        self.page.locator(".reminder-calendar-list .reminder-event-text").first.dblclick()
+        self.page.locator(".reminder-calendar-list").get_by_role("button", name="Edit", exact=True).first.click()
         self.page.locator(".reminder-menu button", has_text="Edit the series").click()
         # Its times say which timezone they are shown in instead
         expect(self.page.locator(".reminder-upcoming-item.is-zone .reminder-zone-tag")).to_be_visible()
@@ -1031,8 +1072,8 @@ class PageBrowserTests(BrowserTestCase):
         self.page.click(".reminder-picker-confirm")
         expect(self.page.locator("#reminder-until-date")).to_have_value("")
 
-    def test_double_clicking_a_listed_reminder_edits_it(self):
-        """A double click on a row of the calendar's list does what its Edit button does."""
+    def test_clicking_a_listed_reminder_edits_it(self):
+        """A click on a row opens its reminder, in List and in the rows under Week and Month."""
         response = self.client.post(
             f"/reminder/{KEY}/",
             _reminder("Standup"),
@@ -1042,12 +1083,1042 @@ class PageBrowserTests(BrowserTestCase):
         self.assertEqual(response.status_code, 200, response.content)
 
         self.open(f"/cfg/{KEY}#reminders")
-        self.list_next_month()
-        row = self.page.locator(".reminder-calendar-list .reminder-event-text").first
-        row.dblclick()
-        # It repeats, so it asks whether to change this time or the whole series
-        self.page.locator(".reminder-menu button", has_text="Edit the series").click()
-        expect(self.page.locator("#id_body")).to_have_value("Time")
+        body = self.page.locator("#id_body")
+        for view in ("List", "Week", "Month"):
+            for part in (".reminder-event-text", ".reminder-event-time", "Enter"):
+                with self.subTest(view=view, part=part):
+                    self.page.goto("about:blank")
+                    self.open(f"/cfg/{KEY}#reminders")
+                    self.view_tab(view).click()
+                    self.page.get_by_role("button", name=re.compile(r"^Next ")).click()
+                    rows = "#reminder-calendar .reminder-calendar-event"
+                    if view != "List":
+                        # Picking a time on the calendar lists it below, and does not open it
+                        self.page.locator(rows).last.click()
+                        rows = "#reminder-selection-list .reminder-calendar-event"
+                        expect(self.page.locator(rows)).to_have_count(1)
+                        expect(body).to_be_hidden()
+
+                    row = self.page.locator(rows).first
+                    # A row's buttons keep to what they do
+                    row.get_by_role("button", name="Edit", exact=True).click()
+                    expect(self.page.locator(".reminder-menu")).to_have_count(1)
+                    expect(body).to_be_hidden()
+                    self.page.keyboard.press("Escape")
+                    if part == "Enter":
+                        row.focus()
+                        self.page.keyboard.press(part)
+                    else:
+                        row.locator(part).click()
+
+                    expect(body).to_be_visible()
+                    expect(body).to_have_value("Time")
+                    expect(self.page.locator("#reminder-name")).to_have_value("Standup")
+                    self.assertRegex(self.page.url, r"#notify/[0-9a-f]{32}$")
+
+    def call_reminders(self, method, path="", payload=None):
+        """Use the reminder API as the administrator and return the reminder it answers with."""
+        response = getattr(self.client, method)(
+            f"/reminder/{KEY}/{path}",
+            json.dumps(payload) if payload else None,
+            content_type="application/json",
+            headers={"authorization": "Basic " + base64.b64encode(b"master:pass").decode()},
+        )
+        # A 202 is saved too, with nothing left to send
+        self.assertIn(response.status_code, (200, 202), response.content)
+        return response.json().get("reminder")
+
+    def nudge(self, row, count=None, unit=None, side=None):
+        """Fill in one nudge row the way a person would."""
+        # By its field's id, as the rows are sorted while it is filled in
+        field = row.locator(".reminder-interval").get_attribute("id")
+        row = self.page.locator(f".reminder-nudge-row:has(#{field})")
+        if count is not None:
+            row.locator(".reminder-interval").press_sequentially(count)
+        if unit:
+            # Centred first, as a page that scrolls for the choice moves the menu from under the click
+            row.evaluate("row => row.scrollIntoView({block: 'center', behavior: 'instant'})")
+            row.locator("input.select-dropdown").click()
+            # Clicked where it is, as a page still scrolling closes the menu
+            row.locator(".dropdown-content li", has_text=unit).dispatch_event("click")
+        if side:
+            row.locator(".reminder-nudge-choices label", has_text=side).click()
+
+    def nudges_shown(self):
+        """The nudge rows from top to bottom, as (number, unit in seconds, side, icon)."""
+        return self.page.evaluate(
+            """() => [...document.querySelectorAll('.reminder-nudge-row')].map(row => [
+              row.querySelector('.reminder-interval').value,
+              row.querySelector('select').value,
+              row.querySelector('[type=radio]:checked').value,
+              row.querySelector('.reminder-nudge-icon').textContent,
+            ].join(' '))"""
+        )
+
+    def save_reminder(self, status=200):
+        """Save the form's reminder and return it as stored."""
+        with self.page.expect_response(
+            lambda answer: answer.request.method in ("POST", "PUT") and f"/reminder/{KEY}/" in answer.url
+        ) as answered:
+            self.page.click("#notify-add-reminder")
+        self.assertEqual(answered.value.status, status, answered.value.text())
+        # Saving ends on the Reminders tab
+        expect(self.page.locator("#reminders")).to_be_visible()
+        return answered.value.json()["reminder"]
+
+    def test_nudges_are_added_sorted_and_saved(self):
+        """Each row takes a whole number, a unit and a side, and the rows follow the order they are sent."""
+        self.assertTrue(self.cache.put(KEY, "urls:\n  - json://localhost\n", "yaml"))
+        self.open(f"/cfg/{KEY}#notify")
+        self.page.fill("#id_body", "Hi")
+        self.page.click("#notify-add-reminder")
+        add = self.page.locator("#reminder-nudge-add")
+        rows = self.page.locator(".reminder-nudge-row")
+        expect(add).to_be_hidden()
+        self.page.click("#reminder-nudges-toggle")
+
+        # An empty row is ready, in minutes and before; another waits until it is filled in
+        expect(rows).to_have_count(1)
+        expect(rows.nth(0).locator(".reminder-interval")).to_be_focused()
+        self.assertEqual(self.nudges_shown(), [" 60 before history"])
+        expect(add).to_be_disabled()
+        self.nudge(rows.nth(0), "0")
+        expect(add).to_be_disabled()
+        # No sign, decimal point or exponent gets in
+        self.nudge(rows.nth(0), "-+.e10")
+        expect(add).to_be_enabled()
+        self.nudge(rows.nth(0), side="After")
+
+        add.click()
+        self.nudge(rows.nth(1), "2", unit="Days")
+        expect(rows.nth(0).locator(".reminder-interval")).to_have_value("2")
+        add.click()
+        self.nudge(rows.nth(2), "3", unit="Hours")
+        self.page.click("#reminder-name")
+        expect(rows.nth(1).locator(".reminder-interval")).to_have_value("3")
+        self.assertEqual(self.nudges_shown(), ["2 86400 before history", "3 3600 before history", "10 60 after update"])
+
+        # Nothing hidden in a row widens the page
+        self.assertLessEqual(self.page.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
+
+        # The bin takes one away on the first click, even straight from another row
+        rows.nth(0).locator(".reminder-interval").fill("1")
+        rows.nth(1).locator(".notify-template-remove").click()
+        expect(rows).to_have_count(2)
+
+        saved = self.save_reminder()
+        self.assertEqual([nudge["offset"] for nudge in saved["nudges"]], [-86400, 600])
+        # The form is left empty for the next one
+        expect(rows).to_have_count(0)
+
+    def test_an_empty_nudge_is_left_out_when_saving(self):
+        """Opening the section without filling in its row saves the reminder as if it was never opened."""
+        self.assertTrue(self.cache.put(KEY, "urls:\n  - json://localhost\n", "yaml"))
+        self.open(f"/cfg/{KEY}#notify")
+        self.page.fill("#id_body", "Hi")
+        self.page.click("#notify-add-reminder")
+        toggle = self.page.locator("#reminder-nudges-toggle")
+        rows = self.page.locator(".reminder-nudge-row")
+        toggle.click()
+        expect(rows).to_have_count(1)
+        # Closing and opening it again adds no more
+        toggle.click()
+        toggle.click()
+        expect(rows).to_have_count(1)
+        self.assertEqual(self.save_reminder()["nudges"], [])
+
+        # Nor does one beside a filled in row get in the way
+        self.page.click("#reminder-heading-add")
+        self.page.fill("#id_body", "Hi")
+        toggle.click()
+        self.nudge(rows.nth(0), "5")
+        self.page.click("#reminder-nudge-add")
+        expect(rows).to_have_count(2)
+        self.assertEqual([nudge["offset"] for nudge in self.save_reminder()["nudges"]], [-300])
+
+    def test_nudges_that_do_not_fit_are_pointed_out(self):
+        """Two at one time, or one past the next time it repeats, is shown under the rows and not saved."""
+        self.open(f"/cfg/{KEY}#notify")
+        self.page.fill("#id_body", "Hi")
+        self.page.click("#notify-add-reminder")
+        self.page.click("#reminder-nudges-toggle")
+        rows = self.page.locator(".reminder-nudge-row")
+        error = self.page.locator("#reminder-nudges-panel .reminder-field-error")
+        self.nudge(rows.last, "5")
+        self.page.click("#reminder-nudge-add")
+        self.nudge(rows.last, "5")
+        self.page.click("#reminder-name")
+        expect(error).to_contain_text("60 seconds apart")
+
+        sent = []
+        self.page.on("request", lambda request: sent.append(request.method))
+        self.page.click("#notify-add-reminder")
+        expect(self.page.locator(".reminder-nudge-row input.invalid")).to_be_focused()
+        self.assertNotIn("POST", sent)
+
+        rows.nth(1).locator(".notify-template-remove").click()
+        expect(error).to_have_count(0)
+        # Repeating each day leaves no room for one 2 days before
+        self.nudge(rows.nth(0), unit="Days")
+        self.page.locator(".reminder-recurring-toggle").click()
+        self.page.evaluate("""() => {
+          document.querySelector('#reminder-unit').value = 'days';
+          document.querySelector('#reminder-unit').dispatchEvent(new Event('change'));
+        }""")
+        expect(error).to_contain_text("closer to its reminder")
+        self.nudge(rows.nth(0), unit="Hours")
+        expect(error).to_have_count(0)
+
+    def test_a_new_nudge_starts_in_the_unit_that_fits_the_schedule(self):
+        """Room between sends, or until a single one, picks days, hours or minutes until the user does."""
+        self.open(f"/cfg/{KEY}#notify")
+        # What the server lists next, in seconds from now
+        times = []
+        self.page.route(
+            re.compile(r"/preview\?"),
+            lambda route: route.fulfill(json={"next": [int(time.time()) + due for due in times]}),
+        )
+        self.page.click("#notify-add-reminder")
+        self.page.click("#reminder-nudges-toggle")
+        unit = self.page.locator(".reminder-nudge-row select")
+        day = 86400
+
+        def shows(size, *due):
+            times[:] = due
+            self.page.evaluate("reminderSchedulePreview()")
+            expect(unit).to_have_value(str(size))
+
+        # Sent once: how far away it is
+        shows(86400, 10 * day)
+        shows(3600, day)
+        shows(60, 3000)
+        # Repeating: the time between sends, however far away the first is
+        self.page.locator(".reminder-recurring-toggle").click()
+        shows(86400, 60, 60 + 30 * day, 60 + 58 * day)
+        shows(3600, 90 * day, 91 * day, 92 * day)
+        shows(60, 90 * day, 90 * day + 3600)
+        shows(86400, 60, 60 + 7 * day)
+
+        # A unit that was picked stays; seconds can be, but not under a minute
+        row = self.page.locator(".reminder-nudge-row")
+        self.nudge(row, unit="Seconds")
+        times[:] = [60, 60 + 30 * day]
+        with self.page.expect_response(re.compile(r"/preview\?")):
+            self.page.evaluate("reminderSchedulePreview()")
+        expect(unit).to_have_value("1")
+        error = self.page.locator("#reminder-nudges-panel .reminder-field-error")
+        self.nudge(row, "59")
+        self.page.click("#reminder-name")
+        expect(error).to_contain_text("60 seconds apart")
+        row.locator(".reminder-interval").fill("60")
+        self.page.click("#reminder-name")
+        expect(error).to_have_count(0)
+
+    def test_nudge_cards_offer_what_fits_and_add_it(self):
+        """The cards beside Nudges suggest times that suit the schedule, and add or remove one when picked."""
+        self.assertTrue(self.cache.put(KEY, "urls:\n  - json://localhost\n", "yaml"))
+        self.open(f"/cfg/{KEY}#notify")
+        times = []
+
+        def preview(route):
+            """List these times next, in seconds from now."""
+            route.fulfill(json={"next": [int(time.time()) + due for due in times]})
+
+        self.page.route(re.compile(r"/preview\?"), preview)
+        self.page.fill("#id_body", "Hi")
+        self.page.click("#notify-add-reminder")
+        cards = self.page.locator("#reminder-nudge-cards label")
+        lit = self.page.locator("#reminder-nudge-cards label:has(:checked)")
+        rows = self.page.locator(".reminder-nudge-row")
+        day = 86400
+
+        def shows(due, *names):
+            times[:] = due
+            self.page.evaluate("reminderSchedulePreview()")
+            expect(cards).to_have_text([re.compile(f"{name}$") for name in names])
+
+        month, week, days, one, hours, hour, half, quarter, five = (
+            f"{name} before"
+            for name in (
+                "1 month",
+                "1 week",
+                "3 days",
+                "1 day",
+                "3 hours",
+                "1 hour",
+                "30 minutes",
+                "15 minutes",
+                r"\D5 minutes",
+            )
+        )
+        # Sent once: only what is still ahead, and nothing once it has passed
+        shows([40 * day], month, week, one, hour, quarter)
+        shows([4 * day - 60], days, one, hours, hour, quarter)
+        shows([1200], quarter, five)
+        shows([])
+        # Repeating: only what is closer than the next time
+        self.page.locator(".reminder-recurring-toggle").click()
+        shows([60, 60 + 7 * day, 60 + 14 * day], days, one, hours, hour, quarter)
+        shows([60, 60 + day], hours, hour, half, quarter, five)
+        self.page.locator(".reminder-recurring-toggle").click()
+        shows([40 * day], month, week, one, hour, quarter)
+
+        # Picking one adds its row, and leaves the section closed for the user to open
+        expect(lit).to_have_count(0)
+        panel = self.page.locator("#reminder-nudges-panel")
+        expect(panel).to_be_hidden()
+        cards.nth(2).click()
+        expect(lit).to_have_text([re.compile(one)])
+        expect(panel).to_be_hidden()
+        cards.nth(4).click()
+        expect(lit).to_have_text([re.compile(one), re.compile(quarter)])
+        expect(panel).to_be_hidden()
+        expect(rows).to_have_count(2)
+        # Once open it stays open, and a card picked then keeps an empty row ready for more
+        self.page.click("#reminder-nudges-toggle")
+        expect(panel).to_be_visible()
+        expect(rows).to_have_count(2)
+        cards.nth(4).click()
+        expect(rows).to_have_count(1)
+        cards.nth(4).click()
+        expect(lit).to_have_text([re.compile(one), re.compile(quarter)])
+        expect(panel).to_be_visible()
+        expect(rows).to_have_count(3)
+        # The rows are sorted a moment later, which leaves the empty one last
+        expect(rows.last.locator(".reminder-interval")).to_have_value("")
+        self.assertEqual(self.nudges_shown()[:2], ["1 86400 before history", "15 60 before history"])
+        # Picking it again removes it
+        cards.nth(2).click()
+        expect(lit).to_have_text([re.compile(quarter)])
+        expect(cards).to_have_count(5)
+        expect(panel).to_be_visible()
+
+        # A row of one's own gets a card; one too close to it is no longer offered
+        self.nudge(rows.last, "3600", unit="Seconds")
+        self.page.click("#reminder-name")
+        expect(lit).to_have_text([re.compile(hour), re.compile(quarter)])
+        rows.nth(0).locator(".reminder-interval").fill("3601")
+        self.page.click("#reminder-name")
+        expect(cards).to_have_text([re.compile(name) for name in (month, week, one, "3,601 seconds before", quarter)])
+        cards.nth(3).click()
+        expect(rows).to_have_count(1)
+
+        # An empty row already open stays, under what the card adds
+        self.page.click("#reminder-nudge-add")
+        rows.last.evaluate("row => { row.dataset.mine = '1'; }")
+        cards.nth(2).click()
+        expect(rows).to_have_count(3)
+        expect(rows.nth(0).locator(".reminder-interval")).to_have_value("1")
+        self.assertEqual(self.nudges_shown()[:2], ["1 86400 before history", "15 60 before history"])
+        expect(rows.last).to_have_attribute("data-mine", "1")
+        expect(rows.last.locator(".reminder-interval")).to_have_value("")
+        self.page.unroute(re.compile(r"/preview\?"), preview)
+
+        # The Before and After choice is as tall as the fields beside it
+        heights = rows.nth(0).evaluate(
+            """row => ['.reminder-interval', '.reminder-nudge-choices', '.notify-template-remove']
+              .map(name => Math.round(row.querySelector(name).getBoundingClientRect().height))"""
+        )
+        self.assertLessEqual(max(heights) - min(heights), 1, heights)
+
+    def test_save_reminder_shows_when_there_are_changes(self):
+        """Save Reminder is marked while a saved reminder differs from how it was opened."""
+        self.assertTrue(self.cache.put(KEY, "urls:\n  - json://localhost:\n      tag: family, work\n", "yaml"))
+        saved = self.call_reminders(
+            "post",
+            payload={
+                "name": "Trip",
+                "body": "Pack",
+                "tag": "family,work",
+                "when": {"tz": "Etc/UTC", "at": "2099-06-01T09:00:00"},
+                "template": {"b": "1", "a": "2"},
+                "nudges": [{"offset": 600}, {"offset": -86400}],
+            },
+        )
+        save = self.page.locator("#notify-add-reminder")
+        marked, plain = re.compile("is-unsaved"), re.compile(r"^(?!.*is-unsaved)")
+
+        # A new one is never marked
+        self.open(f"/cfg/{KEY}#notify")
+        self.page.fill("#id_body", "Hi")
+        self.page.click("#notify-add-reminder")
+        self.page.fill("#reminder-name", "New")
+        self.page.wait_for_timeout(300)
+        expect(save).to_have_class(plain)
+
+        self.page.goto("about:blank")
+        self.open(f"/cfg/{KEY}#notify/{saved['id']}")
+        rows = self.page.locator(".reminder-nudge-row")
+        expect(rows).to_have_count(2)
+        # Looking around changes nothing
+        self.page.click("#reminder-name")
+        self.page.click("#reminder-nudge-add")
+        self.page.wait_for_timeout(300)
+        expect(save).to_have_class(plain)
+
+        # Each change marks it, and changing it back clears it
+        for field, value, before in (("#id_body", "Pack!", "Pack"), ("#reminder-name", "Trips", "Trip")):
+            self.page.fill(field, value)
+            expect(save).to_have_class(marked)
+            expect(save).to_have_attribute("data-tooltip", "Unsaved changes")
+            self.page.fill(field, before)
+            expect(save).to_have_class(plain)
+            self.assertIsNone(save.get_attribute("data-tooltip"))
+        chip = self.page.locator("#notify .chips .chip", has_text="family")
+        chip.locator(".close").click()
+        expect(save).to_have_class(marked)
+        self.page.locator("#notify .chips input").fill("family")
+        self.page.locator("#notify .chips input").press("Enter")
+        expect(save).to_have_class(plain)
+        self.page.locator(".reminder-recurring-toggle").click()
+        expect(save).to_have_class(marked)
+        self.page.locator(".reminder-recurring-toggle").click()
+        expect(save).to_have_class(plain)
+        self.nudge(rows.last, "2", unit="Days")
+        expect(save).to_have_class(marked)
+        self.page.locator("#reminder-nudge-cards label:has(:checked)", has_text="2 days").click()
+        expect(save).to_have_class(plain)
+
+        # Saving it leaves nothing waiting
+        self.page.fill("#id_body", "Pack!")
+        expect(save).to_have_class(marked)
+        save.click()
+        expect(self.page.locator("#reminders")).to_be_visible()
+        expect(save).to_have_class(plain)
+
+    def test_a_reminder_link_opened_on_a_loaded_page_survives_a_refresh(self):
+        """The address keeps the reminder's ID while it is being changed, and only then."""
+        when = {"tz": "Etc/UTC", "at": "2099-06-01T09:00:00"}
+        first, second = (
+            self.call_reminders("post", payload={"name": name, "body": name, "tag": "family", "when": when})
+            for name in ("Trip", "Visit")
+        )
+        name = self.page.locator("#reminder-name")
+        for tab in ("overview", "notify", "reminders"):
+            with self.subTest(tab=tab):
+                self.page.goto("about:blank")
+                self.open(f"/cfg/{KEY}#{tab}")
+                for reminder in (first, second):
+                    link = f"{self.live_server_url}/cfg/{KEY}#notify/{reminder['id']}"
+                    self.open(f"/cfg/{KEY}#notify/{reminder['id']}")
+                    expect(name).to_have_value(reminder["name"])
+                    self.assertEqual(self.page.url, link)
+
+                # Choosing the tab it is already on changes nothing
+                self.page.click(".tabs.config-overview a[href='#notify']")
+                self.assertEqual(self.page.url, link)
+                self.page.reload()
+                self.settle()
+                expect(name).to_have_value("Visit")
+                self.assertEqual(self.page.url, link)
+
+                # Another tab has its own address
+                self.page.click(".tabs.config-overview a[href='#overview']")
+                self.assertEqual(self.page.url, f"{self.live_server_url}/cfg/{KEY}#overview")
+
+    def test_the_language_of_a_reminder_is_shown_and_can_be_changed(self):
+        """It starts as the page's, stays as saved for whoever edits it, and is tagged on every card."""
+        self.assertTrue(self.cache.put(KEY, "urls:\n  - json://localhost\n", "yaml"))
+        field = self.page.locator("#reminder-language-field")
+        shown = field.locator("input.select-dropdown")
+        self.open(f"/cfg/{KEY}#notify")
+        self.page.fill("#id_body", "Hi")
+        # Only a reminder has one, so it waits for that section
+        expect(field).to_be_hidden()
+        self.page.click("#notify-add-reminder")
+        expect(field).to_be_visible()
+        # It sits at the end of the name's line, taking little room
+        name = self.page.locator("#reminder-name").bounding_box()
+        box = field.bounding_box()
+        self.assertGreaterEqual(box["x"] + 1, name["x"] + name["width"])
+        self.assertLess(box["y"], name["y"] + name["height"])
+        self.assertLess(box["width"], 130)
+        self.page.click("#reminder-nudges-toggle")
+        self.nudge(self.page.locator(".reminder-nudge-row").first, "2")
+        expect(shown).to_have_value("EN")
+        saved = self.save_reminder()
+        self.assertEqual(saved["language"], "en")
+
+        # Someone reading in French sees, and keeps, the language it has
+        self.context.add_cookies([{"name": settings.LANGUAGE_COOKIE_NAME, "value": "fr", "url": self.live_server_url}])
+        self.page.goto("about:blank")
+        self.open("/reminders")
+        tag = self.page.locator("#reminder-list .reminder-card .reminder-language-tag")
+        expect(tag.locator("[aria-hidden]")).to_have_text("EN")
+        expect(tag.locator(".sr-only")).to_have_text("Langue: English")
+        self.open(f"/cfg/{KEY}#notify/{saved['id']}")
+        expect(shown).to_have_value("EN")
+        self.nudge(self.page.locator(".reminder-nudge-row").first, "2")
+        self.assertEqual(self.save_reminder()["language"], "en")
+
+        # Until they pick another, which counts as a change to save
+        self.page.goto("about:blank")
+        self.open(f"/cfg/{KEY}#notify/{saved['id']}")
+        expect(shown).to_have_value("EN")
+        shown.click()
+        field.locator(".dropdown-content li", has_text="FR").dispatch_event("click")
+        expect(shown).to_have_value("FR")
+        expect(self.page.locator("#notify-add-reminder")).to_have_class(re.compile("is-unsaved"))
+        self.assertEqual(self.save_reminder()["language"], "fr")
+        self.open("/reminders")
+        expect(tag.locator("[aria-hidden]")).to_have_text("FR")
+
+        # One saved without a language, or without nudges, is tagged the same
+        with self.cache.reminder_guard():
+            path = self.cache.reminder_path(KEY)
+            events = self.cache.read_reminders(path)
+            events[0].pop("language")
+            events[0]["nudges"] = []
+            self.cache.write_reminders(path, events)
+        self.open("/reminders")
+        expect(tag.locator("[aria-hidden]")).to_have_text("EN")
+
+        # So is each of its times on the calendar, once in every view
+        self.page.goto("about:blank")
+        self.open(f"/cfg/{KEY}#reminders")
+        for view in ("listMonth", "timeGridWeek", "dayGridMonth"):
+            self.page.evaluate(
+                "([view, at]) => reminderCalendar.changeView(view, new Date(at * 1000))", [view, events[0]["next"]]
+            )
+            listed = self.page.locator("#reminder-calendar .reminder-calendar-event")
+            expect(listed).to_have_count(1)
+            expect(listed.locator(".reminder-language-tag [aria-hidden]")).to_have_text("EN")
+        # The form is back to the page's own for the next one
+        self.open(f"/cfg/{KEY}#notify")
+        self.page.click("#notify-add-reminder")
+        expect(shown).to_have_value("FR")
+
+    def test_a_reminder_set_in_the_past_is_saved_with_its_follow_up(self):
+        """The form warns that it will not be sent, saves it all the same, and shows it as skipped."""
+        self.assertTrue(self.cache.put(KEY, "urls:\n  - json://localhost\n", "yaml"))
+        self.open(f"/cfg/{KEY}#notify")
+        self.page.fill("#id_body", "Hi")
+        self.page.click("#notify-add-reminder")
+        self.page.click("#reminder-nudges-toggle")
+        self.nudge(self.page.locator(".reminder-nudge-row").nth(0), "2", unit="Days", side="After")
+        # A day ago, at the same time
+        self.page.evaluate("""() => {
+          const parts = reminderLocalParts(Math.floor(Date.now() / 1000) - 86400, reminderViewZone);
+          reminderElement('reminder-date').value = parts.date;
+          reminderElement('reminder-time').value = parts.time;
+          reminderStartDefault = null;
+          reminderSchedulePreview();
+        }""")
+        expect(self.page.locator(".reminder-field-warning")).to_have_text(
+            "This time has already passed, so the reminder will not be sent."
+        )
+
+        saved = self.save_reminder(202)
+        # Said again once saved, for someone who saves before the form's own warning shows
+        toast = self.page.locator(".toast, .swal2-toast").filter(has_text="Reminder saved.")
+        expect(toast).to_contain_text("This time has already passed, so the reminder will not be sent.")
+        self.assertIsNone(saved["next"])
+        self.assertGreater(saved["nudges"][0]["next"], time.time())
+        self.open("/reminders")
+        card = self.page.locator("#reminder-list .reminder-card")
+        expect(card).to_contain_text("Skipped")
+        self.assertEqual(self.page.evaluate("saved => reminderStates(saved)", saved), "active skipped")
+
+    def test_cards_and_list_rows_show_the_next_nudge(self):
+        """A reminder says how many nudges it has and when the next one is sent."""
+        soon = int(time.time()) // 60 * 60 + 7200
+        when = {"tz": "Etc/UTC", "at": time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(soon))}
+        nudges = [{"offset": -3600}, {"offset": -86400}, {"offset": 600}]
+        self.call_reminders(
+            "post", payload={"name": "Trip", "body": "x", "tag": "family", "when": when, "nudges": nudges}
+        )
+        self.call_reminders("post", payload={"name": "Plain", "body": "x", "tag": "family", "when": when})
+        self.open("/reminders")
+        cards = self.page.locator("#reminder-list .reminder-card")
+        due = self.page.evaluate("due => reminderFormatTime(due)", soon - 3600)
+        expect(cards.filter(has_text="Trip")).to_contain_text(f"Nudges: 3 · Next: {due}")
+        expect(cards.filter(has_text="Plain")).not_to_contain_text("Nudges")
+
+        self.open(f"/cfg/{KEY}#reminders")
+        self.view_tab("List").click()
+        # The time may fall in the next month
+        self.page.evaluate("at => reminderCalendar.gotoDate(at * 1000)", soon)
+        row = self.page.locator(".reminder-event-text", has_text="Trip")
+        due = self.page.evaluate("due => reminderFormatTime(due)", soon - 3600)
+        expect(row).to_contain_text(f"Nudges: 3 · Next: {due}")
+
+        # The nudges share a line while there is room, and take their own when there is not
+        tops = """row => Array.from(row.querySelector('.reminder-shared-line').children)
+          .map(line => Math.round(line.getBoundingClientRect().bottom))"""
+        size = self.page.viewport_size
+        first, second = row.evaluate(tops)
+        self.assertLessEqual(abs(first - second), 6)
+        self.page.set_viewport_size({"width": 375, "height": 800})
+        first, second = row.evaluate(tops)
+        self.assertGreater(second - first, 10)
+        self.page.set_viewport_size(size)
+
+        # Only the time it is sent is written, not a range
+        times = self.page.locator("#reminder-calendar .reminder-event-time")
+        expect(times.first).to_have_text(re.compile(r"^\d+:\d\d ?[ap]m$", re.IGNORECASE))
+        # In another timezone the nudge's time follows, and only that timezone is named
+        self.page.evaluate("reminderSetViewZone('Asia/Tokyo')")
+        moment = time.gmtime(soon - 3600 + 9 * 3600)
+        tokyo = f"{time.strftime('%b', moment)} {moment.tm_mday}, {moment.tm_year}, {moment.tm_hour % 12 or 12}"
+        listed = self.page.locator("#reminder-calendar .reminder-event-row", has_text="Trip")
+        expect(listed).to_contain_text(f"Next: {tokyo}:{moment.tm_min:02d}")
+        expect(listed).to_contain_text(f"Once · {time.strftime('%H:%M', time.gmtime(soon + 9 * 3600))} · Asia/Tokyo")
+        expect(listed).not_to_contain_text("Etc/UTC")
+        expect(listed.locator(".reminder-zone-tag")).to_have_count(0)
+        # One late in the evening is listed once, not on the next day too
+        self.page.evaluate("reminderSetViewZone('Etc/UTC')")
+        late = time.strftime("%Y-%m-%dT23:30:00", time.gmtime(soon))
+        self.call_reminders(
+            "post", payload={"name": "Late", "body": "x", "tag": "family", "when": {"tz": "Etc/UTC", "at": late}}
+        )
+        self.page.evaluate("reminderLoad()")
+        expect(self.page.locator(".reminder-event-text", has_text="Late")).to_have_count(1)
+
+        # Each time of a series counts down to its own nudges; a sent one only to its follow-ups
+        text = "([reminder, at, past]) => reminderNudgesText(reminder, at, past)"
+        series = {
+            "when": {"cron": "0 0 9"},
+            "nudges": [{"offset": -3600, "next": soon + 82800}, {"offset": 600, "next": soon + 600}],
+        }
+        shown = self.page.evaluate("due => reminderFormatTime(due)", soon + 82800)
+        self.assertEqual(self.page.evaluate(text, [series, soon + 86400, False]), f"2 · Next: {shown}")
+        self.assertEqual(self.page.evaluate(text, [series, soon - 7300, True]), "2")
+        series["nudges"][1]["next"] = soon - 7000
+        shown = self.page.evaluate("due => reminderFormatTime(due)", soon - 7000)
+        self.assertEqual(self.page.evaluate(text, [series, soon - 7600, True]), f"2 · Next: {shown}")
+        self.assertEqual(self.page.evaluate(text, [{**series, "enabled": False}, None, False]), "2")
+
+    def test_lists_tell_a_reminder_in_the_timezone_shown(self):
+        """A reminder's time and days are told in the timezone shown; what cannot be moved keeps its own."""
+        self.open(f"/cfg/{KEY}#reminders")
+
+        def told(zone, when, at, **extra):
+            """The reminder's line, and whether it has the tag naming the timezone shown."""
+            return self.page.evaluate(
+                """([zone, reminder, at]) => {
+                  reminderViewZone = zone;
+                  return [reminderSummary(reminder, at), Boolean(reminderShownInTag(reminder))];
+                }""",
+                [zone, {"when": when, **extra}, at],
+            )
+
+        def every(unit, **rule):
+            return {
+                "tz": "America/Toronto",
+                "at": "2026-01-05T23:30:00",
+                "every": {"unit": unit, "interval": 1, **rule},
+            }
+
+        winter = calendar.timegm((2026, 1, 6, 4, 30, 0))
+        summer = calendar.timegm((2026, 7, 7, 3, 30, 0))
+        week = every("weeks", days=["Mon", "Sat", "Sun"])
+        self.assertEqual(
+            told("America/Toronto", week, winter), ["Every week · Mon, Sat, Sun · 23:30 · America/Toronto", False]
+        )
+        # Past midnight in Tokyo, so each day moves on; the hour follows the clocks of that date
+        self.assertEqual(told("Asia/Tokyo", week, winter), ["Every week · Mon, Tue, Sun · 13:30 · Asia/Tokyo", False])
+        self.assertEqual(told("Asia/Tokyo", week, summer), ["Every week · Mon, Tue, Sun · 12:30 · Asia/Tokyo", False])
+        # Drift is told beside the timezone, not in the time
+        self.assertEqual(
+            told("America/Vancouver", {**week, "drift": 90}, winter + 90),
+            ["Every week · Mon, Sat, Sun · 20:30 · America/Vancouver +90s", False],
+        )
+        # The 1st of a month here can be the last of the month before there
+        first = {"tz": "Asia/Tokyo", "at": "2026-02-01T09:00:00"}
+        first["every"] = {"unit": "months", "interval": 1, "months": [1, 2]}
+        at = calendar.timegm((2026, 2, 1, 0, 0, 0))
+        self.assertEqual(
+            told("America/Toronto", first, at), ["Every month · Jan, Dec · 19:00 · America/Toronto", False]
+        )
+        # A finished one with no time left uses its own date
+        once = {"tz": "Etc/UTC", "at": "2020-07-01T09:00:00"}
+        self.assertEqual(told("America/Toronto", once, None), ["Once · 05:00 · America/Toronto", False])
+
+        # These only make sense in their own timezone, so they keep it and get the tag
+        for when in (
+            {"tz": "America/Toronto", "cron": "0 0 9"},
+            every("minutes", days=["Mon"]),
+            {"tz": "Not/Known", "at": "2099-01-01T09:00:00"},
+        ):
+            with self.subTest(when=when):
+                line, tagged = told("Asia/Tokyo", when, winter)
+                self.assertTrue(line.endswith(when["tz"]), line)
+                self.assertTrue(tagged)
+
+    def test_an_open_unit_menu_keeps_its_row_in_place(self):
+        """Rows wait to be sorted while a unit menu is open, so it does not close on its own."""
+        self.open(f"/cfg/{KEY}#notify")
+        self.page.click("#notify-add-reminder")
+        self.page.click("#reminder-nudges-toggle")
+        rows = self.page.locator(".reminder-nudge-row")
+        self.nudge(rows.last, "5")
+        self.page.click("#reminder-nudge-add")
+        # This one is sent first, so leaving it for the other row's menu is due to move it up
+        rows.last.evaluate("row => row.scrollIntoView({block: 'center', behavior: 'instant'})")
+        rows.last.locator(".reminder-interval").press_sequentially("20")
+        rows.first.locator("input.select-dropdown").click()
+        self.page.wait_for_timeout(400)
+        menu = self.page.locator(".reminder-nudge-row .dropdown-content:popover-open")
+        expect(menu).to_have_count(1)
+        expect(rows.last.locator(".reminder-interval")).to_have_value("20")
+        # Once it is closed, they are sorted
+        self.page.keyboard.press("Escape")
+        expect(menu).to_have_count(0)
+        expect(rows.first.locator(".reminder-interval")).to_have_value("20")
+
+    def test_no_more_than_ten_nudges_can_be_added(self):
+        """Add Nudge turns off once a reminder holds the most it can."""
+        self.open(f"/cfg/{KEY}#notify")
+        self.page.click("#notify-add-reminder")
+        self.page.click("#reminder-nudges-toggle")
+        rows = self.page.locator(".reminder-nudge-row")
+        add = self.page.locator("#reminder-nudge-add")
+        self.nudge(rows.last, "1")
+        for count in range(2, 11):
+            add.click()
+            self.nudge(rows.last, str(count))
+        expect(rows).to_have_count(10)
+        expect(add).to_be_disabled()
+        rows.nth(0).locator(".notify-template-remove").click()
+        expect(add).to_be_enabled()
+
+    def test_editing_keeps_what_the_form_does_not_show_of_a_nudge(self):
+        """A saved nudge opens in its largest unit, and its own message and services survive a change."""
+        config = "urls:\n  - json://localhost\n  - json://localhost:\n      tag: family\n"
+        self.assertTrue(self.cache.put(KEY, config, "yaml"))
+        saved = self.call_reminders(
+            "post",
+            payload={
+                "name": "Trip",
+                "body": "Pack",
+                "tag": "family",
+                "when": {"tz": "Etc/UTC", "cron": "0 0 9 1"},
+                "nudges": [
+                    {"offset": -172800, "title": "Soon", "type": "warning", "urls": ["json://localhost/a"]},
+                    {"offset": 90, "tag": ""},
+                ],
+            },
+        )
+        self.open(f"/cfg/{KEY}#notify/{saved['id']}")
+        rows = self.page.locator(".reminder-nudge-row")
+        expect(rows).to_have_count(2)
+        toggle = self.page.locator("#reminder-nudges-toggle")
+        expect(toggle).to_have_attribute("aria-expanded", "true")
+        # Closed, the cards still show them
+        toggle.click()
+        expect(rows.nth(0)).to_be_hidden()
+        expect(self.page.locator("#reminder-nudge-cards label:has(:checked)")).to_have_text(
+            [re.compile("2 days before"), re.compile("90 seconds after")]
+        )
+        self.page.click("#reminder-nudges-toggle")
+        self.assertEqual(self.nudges_shown(), ["2 86400 before history", "90 1 after update"])
+
+        rows.nth(0).locator(".reminder-interval").fill("3")
+        first, last = self.save_reminder()["nudges"]
+        self.assertEqual((first["offset"], first["title"], first["type"]), (-259200, "Soon", "warning"))
+        self.assertEqual(first["url_ids"], saved["nudges"][0]["url_ids"])
+        self.assertEqual((last["offset"], last["tag"]), (90, ""))
+
+        # A copy brings them along, and removing every row removes them
+        self.open(f"/cfg/{KEY}#notify/{saved['id']}")
+        expect(rows).to_have_count(2)
+        self.page.evaluate("reminderClone(reminderItems[0])")
+        expect(rows).to_have_count(2)
+        copy = self.save_reminder()
+        self.assertNotEqual(copy["id"], saved["id"])
+        self.assertEqual([nudge["offset"] for nudge in copy["nudges"]], [-259200, 90])
+        self.assertEqual(copy["nudges"][0]["url_ids"], first["url_ids"])
+
+        self.open(f"/cfg/{KEY}#notify/{saved['id']}")
+        expect(rows).to_have_count(2)
+        for _ in range(2):
+            rows.nth(0).locator(".notify-template-remove").click()
+        self.assertEqual(self.save_reminder()["nudges"], [])
+
+    def stored_reminder(self, reminder_id):
+        """Return a reminder as it is saved on disk."""
+        events = self.cache.read_reminders(self.cache.reminder_path(KEY))
+        return next(event for event in events if event["id"] == reminder_id)
+
+    def nudges_with_urls_that_look_the_same(self):
+        """Move a nudge, then copy its reminder, when two of its nudges' URLs share an ID."""
+        first, second = (f"json://user:hunter2@localhost/a?+X-Token={token}" for token in ("one", "two"))
+        saved = self.call_reminders(
+            "post",
+            payload={
+                "name": "Trip",
+                "body": "Pack",
+                "tag": "family",
+                "when": {"tz": "Etc/UTC", "cron": "0 0 9 1"},
+                "nudges": [{"offset": -7200, "urls": [first]}, {"offset": 7200, "urls": [second]}],
+            },
+        )
+        ids = [nudge["url_ids"] for nudge in saved["nudges"]]
+        self.assertEqual(ids[0], ids[1])
+        self.open(f"/cfg/{KEY}#notify/{saved['id']}")
+        rows = self.page.locator(".reminder-nudge-row")
+        expect(rows).to_have_count(2)
+        rows.nth(0).locator(".reminder-interval").fill("3")
+        self.save_reminder()
+        # Read from disk, where the URLs are whole
+        changed = self.stored_reminder(saved["id"])
+        urls = [[first], [second]]
+        self.assertEqual([nudge["offset"] for nudge in changed["nudges"]], [-10800, 7200])
+        self.assertEqual([nudge["urls"] for nudge in changed["nudges"]], urls)
+
+        self.open(f"/cfg/{KEY}#notify/{saved['id']}")
+        expect(rows).to_have_count(2)
+        self.page.evaluate("reminderClone(reminderItems[0])")
+        copy = self.stored_reminder(self.save_reminder()["id"])
+        self.assertNotEqual(copy["id"], saved["id"])
+        self.assertEqual([nudge["urls"] for nudge in copy["nudges"]], urls)
+
+    def test_a_changed_or_copied_nudge_goes_only_where_it_did(self):
+        """Each nudge keeps its own URL when moved or copied."""
+        self.nudges_with_urls_that_look_the_same()
+
+    @override_settings(APPRISE_AUTH_REQUIRED=False, APPRISE_CONFIG_LOCK=True)
+    def test_a_locked_configuration_keeps_nudges_apart_too(self):
+        """The same without logins, where everyone is shown the URLs with their passwords hidden."""
+        self.context.clear_cookies()
+        self.nudges_with_urls_that_look_the_same()
+        shown = self.page.evaluate("reminderItems.flatMap(item => item.nudges.flatMap(nudge => nudge.urls))")
+        self.assertEqual(len(shown), 4)
+        self.assertNotIn("hunter2", " ".join(shown))
+
+    @override_settings(APPRISE_AUTH_REQUIRED=False, APPRISE_CONFIG_LOCK=True)
+    def test_a_locked_copy_goes_only_where_its_reminder_did(self):
+        """Copying one of two reminders whose URLs share an ID keeps its own, with or without the URL rows."""
+        self.context.clear_cookies()
+        when = {"tz": "Etc/UTC", "cron": "0 0 9 1"}
+        first, second = (
+            self.call_reminders(
+                "post",
+                payload={
+                    "name": token,
+                    "body": "Pack",
+                    "when": when,
+                    "urls": [f"json://user:hunter2@localhost/a?+X-Token={token}"],
+                },
+            )
+            for token in ("one", "two")
+        )
+        self.assertEqual(first["url_ids"], second["url_ids"])
+        for mode in ("enabled", "disabled"):
+            with override_settings(APPRISE_STATELESS_MODE=mode):
+                for reminder in (first, second):
+                    with self.subTest(mode=mode, name=reminder["name"]):
+                        stored = self.stored_reminder(reminder["id"])["urls"]
+                        self.page.goto("about:blank")
+                        self.open(f"/cfg/{KEY}#reminders")
+                        self.page.evaluate(
+                            "id => reminderClone(reminderItems.find(item => item.id === id))", reminder["id"]
+                        )
+                        copy = self.save_reminder()
+                        self.assertNotEqual(copy["id"], reminder["id"])
+                        self.assertNotIn("hunter2", copy["urls"][0])
+                        self.assertEqual(self.stored_reminder(copy["id"])["urls"], stored)
+
+    @override_settings(APPRISE_AUTH_REQUIRED=False, APPRISE_CONFIG_LOCK=True)
+    def test_a_locked_reminder_keeps_its_passwords_when_edited(self):
+        """The hidden form shown in the URL rows is never saved over the real URL."""
+        self.context.clear_cookies()
+        url = "json://user:hunter2@localhost/a?+X-Token=one"
+        saved = self.call_reminders(
+            "post",
+            payload={"name": "Trip", "body": "Pack", "when": {"tz": "Etc/UTC", "cron": "0 0 9 1"}, "urls": [url]},
+        )
+        self.open(f"/cfg/{KEY}#notify/{saved['id']}")
+        field = self.page.locator("#notify-url-rows .notify-url")
+        expect(field).to_have_value(re.compile("localhost"))
+        # Looked at and left alone, then saved with another one added
+        field.focus()
+        field.blur()
+        expect(field).to_have_value(re.compile("localhost"))
+        self.page.click("#notify-url-add")
+        self.page.locator("#notify-url-rows .notify-url").last.fill("json://localhost/b")
+        self.page.fill("#reminder-name", "Trip 2")
+        self.save_reminder()
+        changed = self.stored_reminder(saved["id"])
+        self.assertEqual(changed["name"], "Trip 2")
+        self.assertEqual(changed["urls"][0], url)
+        self.assertEqual(len(changed["urls"]), 2)
+        self.assertIn("localhost/b", changed["urls"][1])
+
+    @override_settings(APPRISE_AUTH_REQUIRED=False, APPRISE_CONFIG_LOCK=True)
+    def test_removing_a_locked_url_removes_only_that_one(self):
+        """Of two URLs that look alike or share an ID, the one whose row is removed goes and the other stays."""
+        self.context.clear_cookies()
+        rows = self.page.locator("#notify-url-rows .notify-url-row")
+        for looks, urls in (
+            ("alike", ["json://user:hunter2@localhost/a", "json://user:hunter3@localhost/a"]),
+            ("different", ["json://localhost/a?+X-Token=one", "json://localhost/a?+X-Token=two"]),
+        ):
+            for removed in (0, 1):
+                with self.subTest(looks=looks, removed=removed):
+                    saved = self.call_reminders(
+                        "post",
+                        payload={
+                            "name": "Trip",
+                            "body": "Pack",
+                            "when": {"tz": "Etc/UTC", "cron": "0 0 9 1"},
+                            "urls": urls,
+                        },
+                    )
+                    stored = self.stored_reminder(saved["id"])["urls"]
+                    self.assertEqual(len(stored), 2)
+                    self.page.goto("about:blank")
+                    self.open(f"/cfg/{KEY}#notify/{saved['id']}")
+                    expect(rows).to_have_count(2)
+                    rows.nth(removed).locator("button").click()
+                    expect(rows).to_have_count(1)
+                    expect(self.page.locator("#notify-add-reminder")).to_have_class(re.compile("is-unsaved"))
+                    self.save_reminder()
+                    self.assertEqual(self.stored_reminder(saved["id"])["urls"], [stored[1 - removed]])
+
+    @override_settings(APPRISE_AUTH_REQUIRED=False, APPRISE_CONFIG_LOCK=True)
+    def test_a_locked_form_left_open_never_changes_where_a_reminder_goes(self):
+        """Saving after someone else removed one of its URLs is refused, not sent to another."""
+        self.context.clear_cookies()
+        saved = self.call_reminders(
+            "post",
+            payload={
+                "name": "Trip",
+                "body": "Pack",
+                "when": {"tz": "Etc/UTC", "cron": "0 0 9 1"},
+                "urls": ["json://localhost/a?+X-Token=one", "json://localhost/a?+X-Token=two"],
+            },
+        )
+        stored = self.stored_reminder(saved["id"])["urls"]
+        self.open(f"/cfg/{KEY}#notify/{saved['id']}")
+        rows = self.page.locator("#notify-url-rows .notify-url-row")
+        expect(rows).to_have_count(2)
+        # Named in full, as both look the same once their secrets are hidden
+        self.call_reminders("patch", f"{saved['id']}/", {"urls": stored[1:]})
+        self.assertEqual(self.stored_reminder(saved["id"])["urls"], stored[1:])
+
+        rows.nth(1).locator("button").click()
+        with self.page.expect_response(lambda answer: answer.request.method == "PUT") as answer:
+            self.page.click("#notify-add-reminder")
+        self.assertEqual(answer.value.status, 400)
+        expect(self.page.get_by_text("The urls field is invalid")).to_be_visible()
+        self.assertEqual(self.stored_reminder(saved["id"])["urls"], stored[1:])
+        # The refused save is what was expected
+        self.errors.clear()
+
+    @override_settings(APPRISE_AUTH_REQUIRED=False, APPRISE_CONFIG_LOCK=True)
+    def test_a_locked_copy_waits_until_its_urls_can_be_told_apart(self):
+        """Loaded while the store could not be written, it asks for a reload rather than use a shared ID."""
+        self.assertTrue(self.cache.put(KEY, "urls:\n  - json://localhost\n", "yaml"))
+        self.context.clear_cookies()
+        when = {"tz": "Etc/UTC", "cron": "0 0 9 1"}
+        url = "json://localhost/a?+X-Token="
+        self.call_reminders("post", payload={"name": "Other", "body": "x", "when": when, "urls": [f"{url}other"]})
+        for name, own in (
+            ("Reminder", {"urls": [f"{url}one"]}),
+            ("Nudge", {"nudges": [{"offset": -60, "urls": [f"{url}one"]}]}),
+        ):
+            with self.subTest(name=name):
+                saved = self.call_reminders("post", payload={"name": name, "body": "x", "when": when, **own})
+                path = self.cache.reminder_path(KEY)
+                with self.cache.reminder_guard():
+                    events = self.cache.read_reminders(path)
+                    events[-1].pop("url_key")
+                    self.cache.write_reminders(path, events)
+
+                clone = "id => reminderClone(reminderItems.find(item => item.id === id))"
+                self.page.goto("about:blank")
+                with mock.patch.object(self.cache, "write_reminders", return_value=False):
+                    self.open(f"/cfg/{KEY}#reminders")
+
+                self.page.evaluate(clone, saved["id"])
+                self.page.click("#notify-add-reminder")
+                expect(self.page.get_by_text("Reload the page, then try again.")).to_be_visible()
+                self.assertEqual(len(self.cache.read_reminders(path)), len(events))
+
+                # Loaded again, the copy goes only where its reminder does
+                self.page.goto("about:blank")
+                self.open(f"/cfg/{KEY}#reminders")
+                self.page.evaluate(clone, saved["id"])
+                copy = self.stored_reminder(self.save_reminder()["id"])
+                holder = copy["nudges"][0] if "nudges" in own else copy
+                self.assertEqual(holder["urls"], [f"{url}one"])
+
+    @override_settings(APPRISE_AUTH_REQUIRED=False, APPRISE_CONFIG_LOCK=True)
+    def test_a_locked_reminder_keeps_its_untagged_services(self):
+        """One sent to its own URLs and the untagged services still is when edited, copied or moved once."""
+        self.assertTrue(self.cache.put(KEY, "urls:\n  - json://localhost\n", "yaml"))
+        self.context.clear_cookies()
+        payload = {"name": "Trip", "body": "Pack", "when": {"tz": "Etc/UTC", "cron": "0 0 9"}}
+        both, alone = (
+            self.call_reminders("post", payload={**payload, "urls": ["json://localhost/a"], **tag})
+            for tag in ({"tag": None}, {})
+        )
+        find = "reminderItems.find(item => item.id === id)"
+        for mode in ("enabled", "disabled"):
+            for reminder, tag in ((both, ""), (alone, None)):
+                for action in (
+                    f"id => reminderEdit({find})",
+                    f"id => reminderClone({find})",
+                    f"id => reminderEditOccurrence({find}, {find}.next)",
+                ):
+                    with (
+                        self.subTest(mode=mode, tag=tag, action=action),
+                        override_settings(APPRISE_STATELESS_MODE=mode),
+                    ):
+                        self.page.goto("about:blank")
+                        self.open(f"/cfg/{KEY}#reminders")
+                        self.page.evaluate(action, reminder["id"])
+                        self.page.fill("#reminder-name", "Trip 2")
+                        stored = self.stored_reminder(self.save_reminder()["id"])
+                        self.assertEqual(stored["name"], "Trip 2")
+                        self.assertEqual(stored["tag"], tag)
+                        self.assertEqual(len(stored["urls"]), 1)
+
+    def test_a_nudge_switched_off_and_on_keeps_its_settings(self):
+        """Picking its card twice brings back its own message and services."""
+        self.assertTrue(self.cache.put(KEY, "urls:\n  - json://localhost\n", "yaml"))
+        own = {"offset": -86400, "title": "Soon", "type": "warning", "urls": ["json://localhost/own"]}
+        saved = self.call_reminders(
+            "post",
+            payload={
+                "name": "Trip",
+                "body": "Pack",
+                "when": {"tz": "Etc/UTC", "at": "2099-06-01T09:00:00"},
+                "nudges": [own],
+            },
+        )
+        self.open(f"/cfg/{KEY}#notify/{saved['id']}")
+        card = self.page.locator("#reminder-nudge-cards label", has_text=re.compile("1 day before"))
+        lit = self.page.locator("#reminder-nudge-cards label:has(:checked)")
+        save = self.page.locator("#notify-add-reminder")
+        expect(lit).to_have_count(1)
+        card.click()
+        expect(lit).to_have_count(0)
+        expect(save).to_have_class(re.compile("is-unsaved"))
+        card.click()
+        expect(lit).to_have_count(1)
+        # Nothing is different any more
+        expect(save).to_have_class(re.compile(r"^(?!.*is-unsaved)"))
+        nudge = self.save_reminder()["nudges"][0]
+        self.assertEqual({name: nudge.get(name) for name in own}, own)
+
+    def test_picking_the_unit_already_shown_counts_as_a_choice(self):
+        """The nudge gets its card at once, and keeps its unit when the schedule changes."""
+        self.assertTrue(self.cache.put(KEY, "urls:\n  - json://localhost\n", "yaml"))
+        saved = self.call_reminders(
+            "post",
+            payload={"name": "Trip", "body": "Pack", "when": {"tz": "Etc/UTC", "at": "2099-06-01T09:00:00"}},
+        )
+        self.open(f"/cfg/{KEY}#notify/{saved['id']}")
+        self.page.click("#reminder-nudges-toggle")
+        row = self.page.locator(".reminder-nudge-row")
+        expect(row).to_have_count(1)
+        expect(row.locator("select")).to_have_value("86400")
+        lit = self.page.locator("#reminder-nudge-cards label:has(:checked)")
+        self.nudge(row, "2", unit="Days")
+        expect(lit).to_have_text([re.compile("2 days before")])
+        self.assertIsNone(row.get_attribute("data-auto-unit"))
 
     def test_picking_a_day_or_hour_lists_its_reminders(self):
         """Picking a day in Month, or a reminder in Week, lists its times under the calendar.
@@ -1126,16 +2197,17 @@ class PageBrowserTests(BrowserTestCase):
               };
             }"""
         )
-        row = self.page.locator(".reminder-calendar-list .reminder-event-text").first
+        row = self.page.locator(".reminder-calendar-list .reminder-event-row").first
+        edit = row.get_by_role("button", name="Edit", exact=True)
         menu = self.page.locator(".reminder-menu")
         for _ in range(3):
-            row.dblclick()
+            edit.click()
             self.page.wait_for_function("() => window.listening.size === 1")
             self.page.keyboard.press("Escape")
             expect(menu).to_have_count(0)
             self.assertEqual(self.page.evaluate("() => window.listening.size"), 0)
 
-        row.dblclick()
+        edit.click()
         self.page.wait_for_function("() => window.listening.size === 1")
         self.page.locator(".reminder-menu button", has_text="Edit the series").click()
         expect(menu).to_have_count(0)
@@ -1224,6 +2296,111 @@ class PageBrowserTests(BrowserTestCase):
             "document.querySelectorAll('#reminder-list .reminder-card:not(.list-search-hidden)').length === 1"
         )
         self.assertIn("Payroll", self.page.locator(cards).inner_text())
+
+    def test_reminders_can_be_listed_by_status(self):
+        """One menu lists only the reminders in a state on both lists, and is remembered."""
+        hour_ago = int(time.time()) - 3600
+        ids = {}
+        for name, at, nudges in (
+            ("Coming up", hour_ago + 86400, []),
+            ("Old visit", hour_ago, []),
+            ("On hold", hour_ago + 86400, []),
+        ):
+            when = {"tz": "Etc/UTC", "at": time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(at))}
+            payload = {"name": name, "body": "x", "tag": "family", "when": when, "nudges": nudges}
+            ids[name] = self.call_reminders("post", payload=payload)["id"]
+        self.call_reminders("patch", f"{ids['On hold']}/", {"enabled": False})
+
+        def pick(word):
+            self.page.locator(".reminder-state-filter input.select-dropdown").click()
+            # Clicked where it is, as a menu still opening moves from under the pointer
+            self.page.locator(".reminder-state-filter .dropdown-content li", has_text=word).dispatch_event("click")
+
+        def names(text):
+            return sorted(self.page.locator(f"{text} .reminder-card:visible strong").all_inner_texts())
+
+        self.open("/reminders")
+        cards = self.page.locator("#reminder-list .reminder-card:visible")
+        expect(cards).to_have_count(3)
+        for word, wanted in (
+            ("Finished", ["Old visit"]),
+            ("Paused", ["On hold"]),
+            ("Active", ["Coming up"]),
+        ):
+            pick(word)
+            expect(cards).to_have_count(len(wanted))
+            self.assertEqual(names("#reminder-list"), wanted)
+
+        # The search looks only through what the menu lists
+        note = self.page.locator("#reminder-list-search-no-match")
+        self.page.fill("#reminder-list-search", "visit")
+        expect(note).to_be_visible()
+        self.page.fill("#reminder-list-search", "")
+        expect(note).to_be_hidden()
+        # An empty state says so too
+        pick("Failed")
+        expect(note).to_be_visible()
+        pick("Active")
+
+        # Every view of the Reminders tab follows the same choice
+        self.open(f"/cfg/{KEY}#reminders")
+        menu = self.page.locator(".reminder-state-filter")
+        times = self.page.locator("#reminder-calendar .reminder-event-text")
+        self.view_tab("List").click()
+        # The times may fall in the next month
+        self.page.evaluate("at => reminderCalendar.gotoDate(at * 1000)", hour_ago + 86400)
+        expect(times).to_have_count(1)
+        expect(times).to_contain_text("Coming up")
+        pick("Paused")
+        expect(times).to_have_count(1)
+        expect(times).to_contain_text("On hold")
+        pick("Failed")
+        expect(times).to_have_count(0)
+        expect(self.page.locator("#reminder-calendar")).to_contain_text("No reminders match your search.")
+        self.view_tab("Month").click()
+        month = self.page.locator("#reminder-calendar").get_by_text(re.compile("^(Coming up|On hold)$"))
+        expect(month).to_have_count(0)
+        pick("Active")
+        expect(month).to_have_text(["Coming up"])
+        self.view_tab("All").click()
+        expect(menu.locator("input.select-dropdown")).to_have_value("Active")
+        cards = self.page.locator("#reminder-calendar .reminder-card:visible")
+        expect(cards).to_have_count(1)
+        pick("All")
+        expect(cards).to_have_count(3)
+
+    def test_reminder_cards_are_listed_by_their_last_send(self):
+        """A last result decides whether a reminder, or its sent time, is sent, skipped or failed."""
+        self.open("/reminders")
+        for last, wanted in (
+            (None, "active"),
+            ({"ok": True}, "active sent"),
+            ({"ok": False}, "active failed"),
+            ({"ok": False, "reason": "late"}, "active skipped"),
+            ({"ok": False, "reason": "idle"}, "active"),
+        ):
+            self.assertEqual(self.page.evaluate("last => reminderStates({next: 1, last: last})", last), wanted)
+        # Its own time has passed, but its follow-up is still to come
+        self.assertEqual(self.page.evaluate("reminderStates({next: null, nudges: [{next: 1}]})"), "active")
+        self.assertEqual(self.page.evaluate("reminderStates({next: null, nudges: [{next: null}]})"), "finished")
+        # On the calendar, a time still to come is not its last send, and a sent one is not active
+        listed = """([state, reminder, past]) => {
+          reminderStateSelect.value = state;
+          return reminderTimeListed(reminder, past);
+        }"""
+        series = {"next": 1, "last": {"ok": False}}
+        done = {"next": None, "last": {"ok": True}}
+        for state, reminder, past, wanted in (
+            ("active", series, False, True),
+            ("failed", series, False, False),
+            ("active", series, True, False),
+            ("failed", series, True, True),
+            ("finished", done, True, True),
+            ("sent", done, True, True),
+            ("", series, True, True),
+        ):
+            with self.subTest(state=state, past=past):
+                self.assertEqual(self.page.evaluate(listed, [state, reminder, past]), wanted)
 
     def test_reminders_tab_search_uses_the_all_view(self):
         """Searching the Reminders tab switches to All, and clearing it goes back to the earlier view."""
@@ -1561,7 +2738,7 @@ class SettingsBrowserTests(BrowserTestCase):
         tabs = self.page.locator(".tabs.config-overview li.tab a[href^='#']:visible")
         for href in [tab.get_attribute("href") for tab in tabs.all()]:
             self.page.click(f".tabs.config-overview a[href='{href}']")
-            self.page.wait_for_load_state("networkidle")
+            self.settle()
             self.assertEqual(self.errors, [], href)
 
     def open_the_menu(self):
