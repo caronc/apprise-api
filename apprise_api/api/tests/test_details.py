@@ -188,6 +188,24 @@ class DetailTests(SimpleTestCase):
         # A pasted URL names what it lacks too
         self.assertIn("detailsShowMissing(Array.isArray(answer.missing) ? answer.missing : []);", content)
 
+    def test_private_flags_are_passed_on_as_apprise_reports_them(self):
+        """
+        The privacy of every token and option is Apprise's own:
+        - a newer Apprise marks a list of private members, and its aliases, private;
+        - an older one leaves them as they were, and so does the API.
+        """
+        from apprise.plugins import details
+        from apprise.plugins.opush import NotifyOpush
+
+        expected = details(NotifyOpush)
+        response = self.client.get("/details", HTTP_ACCEPT="application/json")
+        opush = next(entry for entry in response.json()["schemas"] if "opush" in (entry["secure_protocols"] or []))
+        self.assertEqual(opush["details"]["tokens"]["targets"]["private"], expected["tokens"]["targets"]["private"])
+        self.assertEqual(
+            opush["details"]["args"]["to"].get("private", False),
+            expected["args"]["to"].get("private", False),
+        )
+
     def test_parse_is_ready_again_after_the_page_changes(self):
         """
         Parse turns back on for the same pasted URL once:

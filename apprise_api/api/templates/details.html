@@ -744,6 +744,12 @@
     return null;
   }
 
+  // The longest value a field's pattern is tried on. Apprise's patterns
+  // describe keys, ids and regions, all well under this. A longer value is
+  // left unchecked, so a pattern that slows down on long text can't freeze
+  // the page.
+  const DETAILS_MAX_PATTERN_INPUT = 256;
+
   // Mark a field whose value is not in the form the service expects.
   // - Returns false when it is marked.
   function detailsCheck(holder) {
@@ -759,7 +765,9 @@
     } else if (value !== undefined && holder.detailsPatterns.length) {
       // Apprise trims a value before it checks it.
       bad = (Array.isArray(value) ? value : [value]).some(function (entry) {
-        return !holder.detailsPatterns.some(function (pattern) { return pattern.test(String(entry).trim()); });
+        const text = String(entry).trim();
+        return text.length <= DETAILS_MAX_PATTERN_INPUT
+          && !holder.detailsPatterns.some(function (pattern) { return pattern.test(text); });
       });
     }
     holder.querySelector('input').classList.toggle('is-invalid', bad);
@@ -941,7 +949,7 @@
       function (holder) { return detailsValue(holder) === undefined; }
     ).map(function (holder) { return holder.dataset.field; });
     detailsShowMissing(Array.isArray(answer.missing) ? answer.missing : empty);
-    if (empty.length) {
+    if (empty.length || (Array.isArray(answer.missing) && answer.missing.length)) {
       // No URL while a part it needs is still empty, and no error either
       detailsFull = '';
       detailsHidden = '';
@@ -995,8 +1003,9 @@
     detailsShowError('details-paste-error', null);
     detailsShowError('details-url-error', null);
     detailsWaiting = false;
-    detailsFull = answer.valid ? answer.url : '';
-    detailsHidden = answer.valid ? answer.privacy_url : '';
+    const complete = answer.valid && !(Array.isArray(answer.missing) && answer.missing.length);
+    detailsFull = complete ? answer.url : '';
+    detailsHidden = complete ? answer.privacy_url : '';
     detailsChoose(index, answer.fields || {schema: schema});
     detailsShowMissing(Array.isArray(answer.missing) ? answer.missing : []);
     if (!answer.valid) {
