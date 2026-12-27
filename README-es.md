@@ -125,13 +125,15 @@ El mismo mensaje también se puede enviar más tarde, una vez o de forma repetid
 
 1. La sección **Recordatorio**, debajo del mensaje.
 2. **Nombre**: cómo aparece en la pestaña Recordatorios y en su calendario.
-3. **Empieza**: la primera vez que se envía, el próximo viernes a las 5:00 PM.
-4. **Hacer recurrente** lo repite; deje la fecha de fin vacía para que no termine.
-5. **Cada**: con qué frecuencia, aquí cada semana.
-6. **Días**: los días de la semana en que se envía, aquí solo el viernes.
-7. **Meses**: los meses en que se envía, aquí los doce.
-8. **Próximos**: los próximos envíos, para revisarlos antes de guardar.
-9. **Agregar recordatorio** lo guarda; el servidor lo envía a su hora.
+3. **Idioma**: el idioma de los títulos que Apprise escribe en sus avisos.
+4. **Empieza**: la primera vez que se envía, el próximo viernes a las 5:00 PM.
+5. **Hacer recurrente** lo repite; deje la fecha de fin vacía para que no termine.
+6. **Cada**: con qué frecuencia, aquí cada semana.
+7. **Días**: los días de la semana en que se envía, aquí solo el viernes.
+8. **Meses**: los meses en que se envía, aquí los doce.
+9. **Próximos**: los próximos envíos, para revisarlos antes de guardar.
+10. **Avisos**: mensajes cortos enviados antes o después, como 1 día antes.
+11. **Agregar recordatorio** lo guarda; el servidor lo envía a su hora.
 
 Al final del día, la GUI simplemente ofrece una interfaz fácil de usar para la misma API con la que los desarrolladores pueden interactuar directamente si lo desean.
 
