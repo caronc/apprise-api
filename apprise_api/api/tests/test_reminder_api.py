@@ -1476,6 +1476,13 @@ class ReminderValidationTests(ReminderTestCase):
                 "when",
                 "This reminder would never",
             ),
+            # Its end date is not the reason
+            (
+                {"when": {"tz": "Etc/UTC", "at": "9999-12-31 23:59", "drift": 60}, "until": "9999-12-31 23:59"},
+                "at=9999-12-31+23:59&drift=60&until=9999-12-31+23:59",
+                "when",
+                "This reminder would never",
+            ),
         ):
             with self.subTest(fields=fields):
                 response = self.add({**_DAILY, **fields})

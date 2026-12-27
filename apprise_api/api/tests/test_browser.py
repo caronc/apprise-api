@@ -1963,7 +1963,8 @@ class PageBrowserTests(BrowserTestCase):
         self.open(f"/cfg/{KEY}#notify/{saved['id']}")
         rows = self.page.locator("#notify-url-rows .notify-url-row")
         expect(rows).to_have_count(2)
-        self.call_reminders("patch", f"{saved['id']}/", {"urls": [saved["urls"][1]]})
+        # Named in full, as both look the same once their secrets are hidden
+        self.call_reminders("patch", f"{saved['id']}/", {"urls": stored[1:]})
         self.assertEqual(self.stored_reminder(saved["id"])["urls"], stored[1:])
 
         rows.nth(1).locator("button").click()

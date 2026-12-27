@@ -277,12 +277,13 @@ class MoveTests(SimpleTestCase):
         """A hard-link failure still completes the move through a guarded copy."""
         self._seed("move_copy_src")
         real_link = os.link
-        calls = 0
+        failed = False
 
         def first_link_fails(src, dst):
-            nonlocal calls
-            calls += 1
-            if calls == 1:
+            nonlocal failed
+            # Only the move's own files, as other parts of the server link files too
+            if not failed and ".move-source-" in src:
+                failed = True
                 raise OSError("cross-device link")
             return real_link(src, dst)
 

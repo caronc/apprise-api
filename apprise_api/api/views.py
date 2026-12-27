@@ -6004,13 +6004,8 @@ def explain_nothing_to_send(event: dict, after: datetime) -> dict:
         return {"warning": _("The end date has already passed, so this reminder will not be sent."), "field": "until"}
 
     # Would it be sent without the end date? Then the end date is the problem.
-    if event.get("until") is not None:
-        try:
-            if next_run({**event, "until": None}, after) is not None:
-                return {"warning": _("Nothing would be sent before the end date"), "field": "until"}
-
-        except SCHEDULE_ERRORS:
-            pass
+    if event.get("until") is not None and next_run({**event, "until": None}, after) is not None:
+        return {"warning": _("Nothing would be sent before the end date"), "field": "until"}
 
     return {"warning": _("This reminder would never be sent"), "field": "when"}
 

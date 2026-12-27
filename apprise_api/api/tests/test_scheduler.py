@@ -320,6 +320,10 @@ def test_shortest_gap_between_runs():
     # Or one with a single time left before then
     assert shortest_gap({"when": {**late, "at": "9999-12-31T18:59:59"}}, after) is None
 
+    # Its last evening is already the year 10000 in UTC, so that one is left out
+    evenings = {"when": {"tz": "America/New_York", "cron": "0 0 18,20"}}
+    assert shortest_gap(evenings, datetime(9999, 12, 31, 12, tzinfo=UTC)) == 22 * 3600
+
     # One close pair late in the hour, or late in the month, is found too
     assert shortest_gap({"when": {"tz": "Etc/UTC", "cron": "0 0-57/3,58 *"}}, after) == 60
     assert shortest_gap({"when": {"tz": "Etc/UTC", "cron": "0 0 9 1-27/2,28"}}, after) == 86400
