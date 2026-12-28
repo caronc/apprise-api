@@ -3801,6 +3801,16 @@ def load_notify_content(request, form_class, key=None):
             # query string type can still apply.
             content.pop("type", None)
 
+        if content:
+            # The file field only holds uploads, so read attachment addresses
+            # from the form data, after any mapping rules were applied.
+            # As with JSON, an empty field does not hide another alias.
+            post_key = next((name for name in ("attach", "attachment", "attachments") if any(data.getlist(name))), None)
+            if post_key:
+                content["attachment"] = [
+                    value for value in data.getlist(post_key) if isinstance(value, str) and value.strip()
+                ]
+
     if content:
         invalid = apply_notify_headers(request, content)
         if invalid is not None:
@@ -3955,21 +3965,12 @@ def clean_notify_tag(request, content, key=None, require_specific=False):
 
 def build_notify_attachments(request, content, key=None):
     """Normalize attachment aliases and build the common attachment objects."""
-    post_key = next(
-        (name for name in ("attach", "attachment", "attachments") if name in request.POST),
+    alias = next(
+        (name for name in ("attach", "attachment", "attachments") if content.get(name)),
         None,
     )
-    if post_key:
-        content["attachment"] = [
-            value for value in request.POST.getlist(post_key) if isinstance(value, str) and value.strip()
-        ]
-    else:
-        json_key = next(
-            (name for name in ("attach", "attachment", "attachments") if content.get(name)),
-            None,
-        )
-        if json_key and json_key != "attachment":
-            content["attachment"] = content.pop(json_key)
+    if alias and alias != "attachment":
+        content["attachment"] = content.pop(alias)
 
     if "attachment" not in content and not request.FILES:
         return None, None

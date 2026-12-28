@@ -27,6 +27,7 @@ import re
 
 from api.forms import NotifyForm
 from django.conf import settings
+from django.utils.datastructures import MultiValueDict
 
 # Get an instance of a logger
 logger = logging.getLogger("django")
@@ -252,12 +253,15 @@ def remap_fields(rules, payload, form=None):
 
         if value in expected_keys and key in payload:
             if key not in expected_keys or value not in payload:
-                # replace
-                payload[value] = payload[key]
+                # replace, keeping every value of a repeated form field
+                if isinstance(payload, MultiValueDict):
+                    payload.setlist(value, payload.getlist(key))
+                else:
+                    payload[value] = payload[key]
                 del payload[key]
 
-            else:
-                # swap
+            elif key != value:
+                # swap; a field mapped to itself keeps all of its values
                 _tmp = payload[value]
                 payload[value] = payload[key]
                 payload[key] = _tmp

@@ -1219,6 +1219,37 @@ class StatelessNotifyTests(SimpleTestCase):
         assert response.status_code == 200
         assert mock_notify.call_count == 1
 
+    @mock.patch("api.views.parse_attachments", return_value=[])
+    @mock.patch("apprise.Apprise.notify")
+    def test_stateless_notify_form_mapping_of_attachments(self, mock_notify, mock_attach):
+        """Mapping rules apply to attachment addresses in a form payload."""
+        mock_notify.return_value = notify_result(True)
+        form_data = {"urls": "mailto://user:pass@hotmail.com", "body": "test"}
+        urls = ["https://example.com/a.png", "https://example.com/b.png"]
+
+        for rule, extra, expected in (
+            # A renamed field, keeping every value of a repeated one
+            (":image=attachment", {"image": urls}, urls),
+            # A field mapped to itself
+            (":attachment=attachment", {"attachment": urls}, urls),
+            # A fixed value
+            (f":attachment={urls[0]}", {}, urls[:1]),
+            # A removed field
+            (":attach=", {"attach": urls[0]}, None),
+            # An empty mapped field does not hide another alias
+            (":image=attachment", {"image": "", "attachments": urls[0]}, urls[:1]),
+        ):
+            mock_attach.reset_mock()
+            response = self.client.post(f"/notify/?{rule}", {**form_data, **extra})
+            assert response.status_code == 200
+            assert mock_attach.call_args.args[0] == expected
+
+        # An attachment address does not make an invalid form acceptable
+        mock_attach.reset_mock()
+        response = self.client.post("/notify/", {**form_data, "format": "invalid", "attach": urls[0]})
+        assert response.status_code == 400
+        mock_attach.assert_not_called()
+
     @mock.patch("apprise.Apprise.notify")
     def test_notify_streams_logs_and_result(self, mock_notify):
         """Stateless notifications can stream progress and results live."""
