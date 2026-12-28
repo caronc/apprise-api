@@ -2311,6 +2311,10 @@ msgid "Editing reminder"
 msgstr "Mengubah pengingat"
 
 #: apprise_api/api/templates/config.html:536
+msgid "Editing the series"
+msgstr "Mengubah serinya"
+
+#: apprise_api/api/templates/config.html:536
 msgid "Editing one time of"
 msgstr "Mengubah satu kali dari"
 

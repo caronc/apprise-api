@@ -2311,6 +2311,10 @@ msgid "Editing reminder"
 msgstr "Ine-edit ang paalala"
 
 #: apprise_api/api/templates/config.html:536
+msgid "Editing the series"
+msgstr "Ine-edit ang serye"
+
+#: apprise_api/api/templates/config.html:536
 msgid "Editing one time of"
 msgstr "Ine-edit ang isang pagkakataon ng"
 

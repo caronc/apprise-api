@@ -2312,6 +2312,10 @@ msgid "Editing reminder"
 msgstr "रिमाइंडर संपादित किया जा रहा है"
 
 #: apprise_api/api/templates/config.html:536
+msgid "Editing the series"
+msgstr "पूरी शृंखला संपादित की जा रही है"
+
+#: apprise_api/api/templates/config.html:536
 msgid "Editing one time of"
 msgstr "एक बार संपादित किया जा रहा है"
 

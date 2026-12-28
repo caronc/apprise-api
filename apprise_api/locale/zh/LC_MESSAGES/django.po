@@ -2311,6 +2311,10 @@ msgid "Editing reminder"
 msgstr "正在编辑提醒"
 
 #: apprise_api/api/templates/config.html:536
+msgid "Editing the series"
+msgstr "正在编辑整个系列"
+
+#: apprise_api/api/templates/config.html:536
 msgid "Editing one time of"
 msgstr "正在编辑其中一次"
 

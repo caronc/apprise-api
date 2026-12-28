@@ -2311,6 +2311,10 @@ msgid "Editing reminder"
 msgstr "Edycja przypomnienia"
 
 #: apprise_api/api/templates/config.html:536
+msgid "Editing the series"
+msgstr "Edycja serii"
+
+#: apprise_api/api/templates/config.html:536
 msgid "Editing one time of"
 msgstr "Edycja jednego terminu z"
 

@@ -1116,6 +1116,102 @@ class PageBrowserTests(BrowserTestCase):
                     expect(self.page.locator("#reminder-name")).to_have_value("Standup")
                     self.assertRegex(self.page.url, r"#notify/[0-9a-f]{32}$")
 
+    def test_the_banner_says_what_is_being_edited(self):
+        """The banner's words, icon and colour tell a whole series from one time of it or a one-off reminder."""
+        series = self.call_reminders("post", payload=json.loads(_reminder("Standup")))
+        one_off = self.call_reminders(
+            "post",
+            payload={**json.loads(_reminder("Dentist")), "when": {"tz": "Etc/UTC", "at": "2099-01-01T09:00:00"}},
+        )
+        label = self.page.locator("[data-reminder-editing-label]")
+        icon = self.page.locator("[data-reminder-editing-icon]")
+        colors = []
+
+        def color():
+            return label.evaluate("element => getComputedStyle(element).color")
+
+        for reminder, text, symbol in (
+            (series, "Editing the series", "repeat"),
+            (one_off, "Editing reminder", "event"),
+        ):
+            with self.subTest(text=text):
+                self.page.goto("about:blank")
+                self.open(f"/cfg/{KEY}#notify/{reminder['id']}")
+                expect(label).to_have_text(text)
+                expect(icon).to_have_text(symbol)
+                colors.append(color())
+        self.assertNotEqual(*colors)
+
+        self.page.goto("about:blank")
+        self.open(f"/cfg/{KEY}#reminders")
+        self.list_next_month()
+        self.page.locator(".reminder-calendar-list").get_by_role("button", name="Edit", exact=True).first.click()
+        self.page.locator(".reminder-menu button", has_text="Edit this time").click()
+        expect(label).to_have_text("Editing one time of")
+        expect(icon).to_have_text("event")
+        self.assertEqual(color(), colors[1])
+        # It sits in the heading, in view, until Cancel drops the changes and goes back
+        self.page.fill("#id_body", "Changed")
+        card = self.page.locator("#notify .page-section-heading #notify-reminder-editing")
+        expect(card).to_be_in_viewport()
+        card.get_by_role("button", name="Cancel").click()
+        expect(self.page.locator("#reminder-calendar")).to_be_in_viewport()
+        self.assertRegex(self.page.url, r"#reminders$")
+        self.page.click(".tabs.config-overview a[href='#notify']")
+        expect(card).to_be_hidden()
+        expect(self.page.locator("#id_body")).to_have_value("")
+        # A reminder opened by its own link has the tab to go to as well
+        self.page.goto("about:blank")
+        self.open(f"/cfg/{KEY}#notify/{series['id']}")
+        card.get_by_role("button", name="Cancel").click()
+        expect(self.page.locator("#reminder-calendar")).to_be_visible()
+        # The calendar is still loading its reminders
+        self.settle()
+
+    def test_back_returns_to_the_reminders_as_they_were_left(self):
+        """Back from the form shows the same calendar dates and scroll position; Forward keeps the form."""
+        self.call_reminders("post", payload=json.loads(_reminder("Standup")))
+        # Something to go back to before the reminders, which Back must not reach
+        self.open("/")
+        self.open(f"/cfg/{KEY}#reminders")
+        self.list_next_month()
+        self.settle()
+        title = self.page.locator("#reminder-calendar .reminder-calendar-title").first.inner_text()
+        rows = self.page.locator(".reminder-calendar-list .reminder-event-row")
+        body = self.page.locator("#id_body")
+
+        def click(name):
+            return lambda: rows.nth(12).get_by_role("button", name=name, exact=True).click()
+
+        def pick(choice):
+            click("Edit")()
+            self.page.locator(".reminder-menu button", has_text=choice).click()
+
+        for name, leave in (
+            ("row", lambda: rows.nth(12).locator(".reminder-event-text").click()),
+            ("series", lambda: pick("Edit the series")),
+            ("one time", lambda: pick("Edit this time")),
+            ("clone", click("Clone")),
+        ):
+            with self.subTest(name=name):
+                rows.nth(12).scroll_into_view_if_needed()
+                before = self.page.evaluate("() => window.scrollY")
+                self.assertGreater(before, 0)
+                leave()
+                expect(body).to_have_value("Time")
+                body.fill("Changed")
+                self.page.go_back()
+                expect(rows.nth(12)).to_be_visible()
+                self.assertRegex(self.page.url, r"#reminders$")
+                self.page.wait_for_function("y => Math.abs(window.scrollY - y) < 2", arg=before)
+                expect(self.page.locator("#reminder-calendar .reminder-calendar-title").first).to_have_text(title)
+                # What was typed is still there going forward again
+                self.page.go_forward()
+                expect(body).to_be_visible()
+                expect(body).to_have_value("Changed")
+                self.page.go_back()
+                expect(rows.nth(12)).to_be_visible()
+
     def call_reminders(self, method, path="", payload=None):
         """Use the reminder API as the administrator and return the reminder it answers with."""
         response = getattr(self.client, method)(
@@ -2219,6 +2315,13 @@ class PageBrowserTests(BrowserTestCase):
         menu = self.page.locator(".reminder-menu")
         for _ in range(3):
             edit.click()
+            # It opens right below its button, lined up with its right edge
+            button, box = edit.bounding_box(), menu.bounding_box()
+            self.assertAlmostEqual(box["y"] - button["y"] - button["height"], 4, delta=1)
+            self.assertAlmostEqual(box["x"] + box["width"], button["x"] + button["width"], delta=1)
+            # Longer than a tooltip takes to appear; it must not cover the menu
+            self.page.wait_for_timeout(500)
+            expect(self.page.locator(".material-tooltip:visible")).to_have_count(0)
             self.page.wait_for_function("() => window.listening.size === 1")
             self.page.keyboard.press("Escape")
             expect(menu).to_have_count(0)

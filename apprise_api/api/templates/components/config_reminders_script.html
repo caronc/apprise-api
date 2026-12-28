@@ -1930,7 +1930,14 @@
     const button = reminderElement('notify-add-reminder');
     const label = banner.querySelector('[data-reminder-editing-label]');
     banner.hidden = !reminderEditing && !reminderOccurrence;
-    label.textContent = reminderOccurrence ? label.dataset.occurrenceLabel : label.dataset.reminderLabel;
+    // Say whether one time, a whole series or a one-off reminder is being
+    // changed. A series has its own colour, and the icons are the Edit menu's.
+    const series = Boolean(reminderEditing) && !reminderIsOneOff(reminderEditing.when);
+    banner.querySelector('[data-reminder-editing-card]').classList.toggle('is-user', !series);
+    banner.querySelector('[data-reminder-editing-icon]').textContent = series ? 'repeat' : 'event';
+    label.textContent = reminderOccurrence
+      ? label.dataset.occurrenceLabel
+      : (series ? label.dataset.seriesLabel : label.dataset.reminderLabel);
     banner.querySelector('[data-reminder-editing-name]').textContent = reminderOccurrence
       ? reminderOccurrence.series.name + ' · ' + reminderFormatTime(reminderOccurrence.at)
       : (reminderEditing ? reminderEditing.name : '');
@@ -1952,11 +1959,49 @@
     reminderShowEditing();
   }
 
-  // Switch to the Notifications tab.
+  // How far down the Reminders tab was scrolled when a reminder was opened.
+  let reminderLeftAt = 0;
+
+  // Switch to the Notifications tab. Coming from the Reminders tab, this is a
+  // step of its own in the browser's history, so Back returns to where it was.
   function reminderShowNotify() {
+    if (window.location.hash === '#reminders') {
+      reminderLeftAt = window.scrollY;
+      history.replaceState({reminderScroll: reminderLeftAt}, '');
+      history.pushState(null, '', '#notify');
+    }
     if (configTabsInstance) {
       configTabsInstance.select('notify');
     }
+  }
+
+  // Show the Reminders tab scrolled to where it was left. The calendar keeps
+  // its own view and dates.
+  function reminderShowList(scroll) {
+    if (!configTabsInstance) {
+      return;
+    }
+    configTabsInstance.select('reminders');
+    setConfigTabHash('#reminders');
+    // Once the browser has done its own scrolling, which ran while the tab was hidden.
+    requestAnimationFrame(function () {
+      window.scrollTo({top: scroll, behavior: 'instant'});
+    });
+  }
+
+  // The browser's Back button, from a reminder opened on the Reminders tab.
+  function reminderReturn(event) {
+    if (window.location.hash === '#reminders' && event.state && event.state.reminderScroll !== undefined) {
+      reminderShowList(event.state.reminderScroll);
+    }
+  }
+
+  // Cancel beside the card: drop the changes and go back to the reminders.
+  function reminderCancel() {
+    resetNotifyForm();
+    reminderStopEditing();
+    reminderExpand(false);
+    reminderShowList(reminderLeftAt);
   }
 
   // After saving, go back to the Reminders tab and show the reminder at its
@@ -2062,7 +2107,8 @@
     setConfigTabHash('#notify/' + reminder.id);
     reminderPrepare();
     reminderExpand(true);
-    document.querySelector('#donotify').scrollIntoView({behavior: 'smooth', block: 'start'});
+    // The heading's card says what is being changed, so it stays in view.
+    document.querySelector('#notify .page-section-heading').scrollIntoView({behavior: 'smooth', block: 'start'});
   }
 
   // Change one time of a repeating reminder. It is saved as a one-off that
@@ -3122,6 +3168,7 @@
       }
     });
     window.addEventListener('hashchange', reminderFromHash);
+    window.addEventListener('popstate', reminderReturn);
     // The search finds a reminder by its name in the All view.
     reminderSearchFilter = appriseWireListSearch(
       reminderElement('reminder-search'),
@@ -3257,8 +3304,7 @@
       clearNotifyMinimumMissing();
       reminderSave();
     });
-    // Cancel on the "Changing" banner stops changing the saved reminder.
-    document.querySelector('#notify-reminder-editing .notify-reminder-editing-cancel').addEventListener('click', reminderStopEditing);
+    document.querySelector('#notify-reminder-editing .notify-reminder-editing-cancel').addEventListener('click', reminderCancel);
     // Clearing the form also stops changing a saved reminder. It runs once the
     // form is reset, which would otherwise empty the timezone filled in here.
     window.__appriseReminderFormCleared = reminderStopEditing;
