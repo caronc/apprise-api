@@ -127,7 +127,7 @@ class ErrorTests(SimpleTestCase):
                 assert 'location ~ "^/login/?$"' in config
                 assert "limit_req_status 429;" in config
                 assert 'map "$uri:$status" $apprise_access_loggable {' in config
-                assert "access_log /dev/stdout combined if=$apprise_access_loggable;" in config
+                assert "access_log /dev/stdout apprise if=$apprise_access_loggable;" in config
                 assert "map $status $apprise_retry_after {" in config
                 assert "proxy_hide_header Retry-After;" in config
                 assert "add_header Retry-After $apprise_retry_after always;" in config

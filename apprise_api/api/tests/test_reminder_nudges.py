@@ -44,7 +44,7 @@ from ..diagnostics import check_diagnostics, reminder_diagnostics
 from ..schedule import NUDGE_SEARCH_MAX, next_nudge, next_run, nudges_of, plan_nudges
 from ..scheduler import Scheduler, deliver, nudge_event, written_duration
 from ..utils import AppriseConfigCache, AppriseStoreMode, ConfigCache
-from ..views import REMINDER_NUDGES_MAX, undo_reminder_release
+from ..views import REMINDER_NUDGES_MAX, expand_kept_urls, undo_reminder_release
 from .test_reminder_api import ReminderTestCase
 
 MINUTE, HOUR, DAY = 60, 3600, 86400
@@ -995,9 +995,73 @@ class ReminderNudgeApiTests(ReminderTestCase):
         # A URL keeps its name through changes
         self.assertEqual(moved["url_refs"], reminder["url_refs"][1:])
 
-        # A change only names the reminder's own
-        response = self.send("put", f"/reminder/{self.key}/{copy['id']}/", self.one_off(urls=[names[1]]))
+        # Like a new reminder, a change can name a URL another reminder holds
+        self.assertEqual(self.change("put", copy, self.one_off(urls=[names[1]]))["urls"], [urls[1]])
+
+    def test_a_copy_can_be_changed_with_its_sources_names(self):
+        """A copy whose first answer was lost can be finished with the names its source gave."""
+        urls = ["json://localhost/a", "json://localhost/b"]
+        source = self.saved(self.one_off({"offset": 60, "urls": [urls[1]]}, urls=[urls[0]]))
+        names = [f"@{ref}" for ref in (source["url_refs"][0], source["nudges"][0]["url_refs"][0])]
+        sent = self.one_off({"offset": 60, "urls": [names[1]]}, urls=[names[0]])
+        copy = self.saved(sent)
+
+        # The same payload sent again as a change of the copy
+        again = self.change("put", copy, sent)
+        self.assertEqual(again["urls"], [urls[0]])
+        self.assertEqual(again["nudges"][0]["urls"], [urls[1]])
+        patched = self.change("patch", copy, {"urls": [f"@{source['url_ids'][0]}"]})
+        self.assertEqual(patched["urls"], [urls[0]])
+
+        # Once the source drops it, its name means nothing anywhere
+        self.change("patch", source, {"urls": ["json://localhost/c"]})
+        self.change("patch", copy, {"urls": ["json://localhost/d"]})
+        response = self.send("patch", f"/reminder/{self.key}/{copy['id']}/", {"urls": [names[0]]})
         self.assertEqual(response.status_code, 400)
+        self.assertEqual(loads(response.content)["field"], "urls")
+
+    def test_an_id_shared_with_another_reminder_means_its_own_url(self):
+        """Two reminders hold URLs sharing an ID: a change naming it keeps the changed one's."""
+        urls = [f"json://localhost/a?+X-Token={token}" for token in ("one", "two")]
+        mine = self.saved(self.one_off(urls=[urls[0]]))
+        self.saved(self.one_off(urls=[urls[1]]))
+        changed = self.change("patch", mine, {"urls": [f"@{mine['url_ids'][0]}"]})
+        self.assertEqual(changed["urls"], [urls[0]])
+
+    def test_naming_another_reminders_url_is_not_a_new_url(self):
+        """With new URLs turned off, a change may still name one this configuration holds, as a new reminder may."""
+        source = self.saved(self.one_off(urls=["json://localhost/a"]))
+        copy = self.saved(self.one_off(urls=["json://localhost/b"]))
+        name = f"@{source['url_refs'][0]}"
+        with override_settings(APPRISE_STATELESS_MODE="disabled"):
+            self.assertEqual(self.change("patch", copy, {"urls": [name]})["urls"], ["json://localhost/a"])
+            response = self.send("patch", f"/reminder/{self.key}/{copy['id']}/", {"urls": ["json://localhost/z"]})
+            self.assertEqual(response.status_code, 400)
+
+    def test_a_name_sent_many_times_is_only_filled_in_once(self):
+        """Repeating a name that stands for many URLs never makes the work grow with each repeat."""
+        urls = [f"json://localhost/a?+X-Token={count}" for count in range(50)]
+        known = [(url, "abc", "json://localhost/a?+X-Token=****") for url in urls]
+        self.assertEqual(expand_kept_urls(["@abc"] * 1000, known), (urls, urls))
+
+    def test_damaged_url_names_never_stop_other_reminders(self):
+        """Names that are not text are worked out again, so every reminder can still be added and changed."""
+        for bad in ({"ids": [5]}, {"ids": [None]}, {"hidden": [["x"]]}, {"hidden": [{}]}):
+            with self.subTest(bad=bad):
+                damaged = self.saved(self.one_off(urls=["json://localhost/a"]))
+                other = self.saved(self.one_off(urls=["json://localhost/b"]))
+                with ConfigCache.reminder_guard():
+                    stored = self.stored()
+                    event = next(event for event in stored if event["id"] == damaged["id"])
+                    event["url_views"].update(bad)
+                    ConfigCache.write_reminders(ConfigCache.reminder_path(self.key), stored)
+
+                changed = self.change("patch", other, {"urls": [f"@{other['url_ids'][0]}"]})
+                self.assertEqual(changed["urls"], ["json://localhost/b"])
+                self.saved(self.one_off(urls=["json://localhost/c"]))
+                # Its own names are right again
+                read = loads(self.client.get(f"/reminder/{self.key}/{damaged['id']}/").content)["reminder"]
+                self.assertEqual(read["url_ids"], damaged["url_ids"])
 
     def test_a_name_never_means_another_url_later(self):
         """Once its URL is removed or replaced, it is refused, even if another shares its ID."""
@@ -1247,6 +1311,30 @@ class ReminderNudgeApiTests(ReminderTestCase):
         self.assertEqual(sum("was damaged on disk" in line for line in logs.output), 1)
         self.assertEqual(saved["next"], reminder["next"])
         self.assertEqual([nudge["next"] - saved["next"] for nudge in saved["nudges"]], [-60, 60])
+
+    def test_damaged_nudges_never_stop_a_change(self):
+        """Removing one time, pausing or clearing the last result only loses the nudges that are damaged."""
+        for bad in ({"drift": 60}, {"offset": 0}, {"offset": "x"}, {}, None, 5):
+            for change in ("skip", "enabled", "last"):
+                with self.subTest(bad=bad, change=change):
+                    reminder = self.damaged()
+                    good = reminder["nudges"][0]["offset"]
+                    self.damage_nudges([bad, reminder["nudges"][0]])
+                    value = {"skip": [reminder["next"]], "enabled": False, "last": self.stored()[0].get("last")}[change]
+                    saved = self.change("patch", reminder, {change: value})
+                    self.assertEqual([nudge["offset"] for nudge in saved["nudges"]], [good])
+        # A list that is not one at all is emptied
+        for bad in (5, "x", {"a": 1}):
+            with self.subTest(bad=bad):
+                reminder = self.damaged(nudges=bad)
+                self.assertEqual(self.change("patch", reminder, {"title": "Hi"})["nudges"], [])
+
+    def damage_nudges(self, nudges):
+        """Save these nudges on the first reminder, as they are."""
+        with ConfigCache.reminder_guard():
+            stored = self.stored()
+            stored[0]["nudges"] = nudges
+            ConfigCache.write_reminders(ConfigCache.reminder_path(self.key), stored)
 
     def test_damaged_attachments_are_left_out(self):
         """They never stop reminders being changed, added or counted."""

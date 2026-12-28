@@ -24,6 +24,9 @@
   let reminderEditing = null;
   // One time of a repeating reminder being changed: {series, at}.
   let reminderOccurrence = null;
+  // Goes up each time the form starts over or loads another reminder, so a
+  // save that ends late can tell the form has moved on.
+  let reminderFormUse = 0;
   // A day picked on the calendar, used by the next new reminder, and the
   // hour picked with it in the week view ("HH:MM"), if any.
   let reminderDraftDate = null;
@@ -501,14 +504,6 @@
     }).slice(0, reminderNudgeIdeasShown).filter(function (offset) {
       return !offsets.includes(offset) && !reminderNudgeClash(beside.concat(offset));
     });
-  }
-
-  // How far off a nudge is, in words, such as "1 day before".
-  function reminderNudgeLabel(offset) {
-    const size = Math.abs(offset);
-    const parts = size === 2592000 ? {unit: 'month', count: 1} : reminderDriftParts(size);
-    const length = new Intl.NumberFormat(reminderLocale, {style: 'unit', unit: parts.unit, unitDisplay: 'long'}).format(parts.count);
-    return (offset < 0 ? '{% trans "{} before" context "nudge" %}' : '{% trans "{} after" context "nudge" %}').replace('{}', length);
   }
 
   // Draw the cards beside the Nudges heading, in the order they are sent.
@@ -1946,8 +1941,16 @@
       : button.dataset.addLabel;
   }
 
+  // Note that the form is now for something else, and can be filled in even if
+  // what it held before is still being saved.
+  function reminderFormReused() {
+    reminderFormUse += 1;
+    document.querySelector('#donotify').inert = false;
+  }
+
   // Leave the reminder being changed, so the form adds a new one again.
   function reminderStopEditing() {
+    reminderFormReused();
     reminderEditing = null;
     reminderOccurrence = null;
     notifyStoredAttachments = [];
@@ -1960,15 +1963,18 @@
   }
 
   // How far down the Reminders tab was scrolled when a reminder was opened.
-  let reminderLeftAt = 0;
+  let reminderLeftAt = null;
 
   // Switch to the Notifications tab. Coming from the Reminders tab, this is a
   // step of its own in the browser's history, so Back returns to where it was.
+  // The step of a form left by picking the Reminders tab is used again.
   function reminderShowNotify() {
     if (window.location.hash === '#reminders') {
       reminderLeftAt = window.scrollY;
-      history.replaceState({reminderScroll: reminderLeftAt}, '');
-      history.pushState(null, '', '#notify');
+      if (!history.state || !history.state.reminderOpened) {
+        history.replaceState({reminderScroll: reminderLeftAt}, '');
+        history.pushState({reminderOpened: true}, '', '#notify');
+      }
     }
     if (configTabsInstance) {
       configTabsInstance.select('notify');
@@ -1989,10 +1995,29 @@
     });
   }
 
+  // Leave the form for the Reminders tab, then run "next" to show it. A form
+  // opened from that tab goes back to it, so it is in the history only once.
+  let reminderLeaving = null;
+  function reminderLeave(next) {
+    if (history.state && history.state.reminderOpened) {
+      reminderLeaving = next;
+      history.back();
+    } else {
+      next();
+    }
+  }
+
   // The browser's Back button, from a reminder opened on the Reminders tab.
   function reminderReturn(event) {
+    if (reminderLeaving) {
+      const next = reminderLeaving;
+      reminderLeaving = null;
+      next();
+      return;
+    }
     if (window.location.hash === '#reminders' && event.state && event.state.reminderScroll !== undefined) {
-      reminderShowList(event.state.reminderScroll);
+      // The page forgets where it was left when it is loaded again; the history does not.
+      reminderShowList(reminderLeftAt === null ? event.state.reminderScroll : reminderLeftAt);
     }
   }
 
@@ -2001,7 +2026,7 @@
     resetNotifyForm();
     reminderStopEditing();
     reminderExpand(false);
-    reminderShowList(reminderLeftAt);
+    reminderLeave(function () { reminderShowList(reminderLeftAt || 0); });
   }
 
   // After saving, go back to the Reminders tab and show the reminder at its
@@ -2064,6 +2089,7 @@
   function reminderEdit(reminder) {
     // Start from an empty form.
     resetNotifyForm();
+    reminderFormReused();
     reminderEditing = reminder;
     reminderOccurrence = null;
     // Stored files stay on the server; web addresses stay addresses.
@@ -2259,6 +2285,13 @@
     button.removeAttribute('data-tooltip');
   }
 
+  // The times a series skips now. The form may have been open a while, and
+  // one skipped elsewhere since must stay skipped. Null when it cannot be read.
+  async function reminderSkipsNow(id) {
+    const answer = await reminderRead(reminderItemUrl(id));
+    return answer && (answer.reminder.skip || []);
+  }
+
   // Add a new reminder, or save the one being changed, from the Notifications form.
   async function reminderSave() {
     // An end before the start cannot be saved.
@@ -2268,6 +2301,7 @@
     }
     const editing = reminderEditing;
     const occurrence = reminderOccurrence;
+    let formUse = reminderFormUse;
     const payload = reminderPayload();
     {% if CONFIG_LOCK %}
     // A URL without a reference gets one when the page is loaded again.
@@ -2278,14 +2312,23 @@
     {% endif %}
     // Sent as a form: the reminder as JSON, plus any files picked to upload.
     const form = new FormData();
-    form.append('reminder', JSON.stringify(payload));
     notifyAttachments.forEach(function (file) {
       form.append('attach', file, file.name);
     });
     // The button stays off while saving, so one click saves once.
     const saveButton = reminderElement('notify-add-reminder');
     saveButton.disabled = true;
+    // Nor can the form change, as anything typed now would not be saved.
+    const fields = document.querySelector('#donotify');
+    fields.inert = true;
     try {
+      if (editing) {
+        payload.skip = await reminderSkipsNow(editing.id);
+        if (!payload.skip) {
+          return;
+        }
+      }
+      form.append('reminder', JSON.stringify(payload));
       const response = await appriseFetch(editing ? reminderItemUrl(editing.id) : reminderUrls.list + '/', {
         method: editing ? 'PUT' : 'POST',
         body: form,
@@ -2293,19 +2336,34 @@
       });
       // A refused reminder shows the error under the field it is about.
       if (!response.ok) {
-        reminderFieldError(await appriseResponseFailure(response, '{% trans "The reminders could not be saved" %}'));
+        const failure = await appriseResponseFailure(response, '{% trans "The reminders could not be saved" %}');
+        if (formUse === reminderFormUse) {
+          // Unlocked first, so the field at fault can take the focus.
+          fields.inert = false;
+          reminderFieldError(failure);
+        } else {
+          // Its fields now hold another reminder.
+          appriseShowStatusToast(failure.message, false);
+        }
         return;
       }
       // Saved: clear the form, reload the list and show where it landed.
       // One with nothing left to send is saved too, with a warning saying why.
       const answer = await response.json();
       const saved = answer.reminder;
-      reminderDraftDate = null;
-      reminderDraftTime = null;
-      resetNotifyForm();
-      reminderStopEditing();
-      // The Reminder section closes too, so the form is left empty.
-      reminderExpand(false);
+      // Another reminder opened while this one was saving is left alone.
+      if (formUse === reminderFormUse) {
+        reminderDraftDate = null;
+        reminderDraftTime = null;
+        resetNotifyForm();
+        reminderStopEditing();
+        // The Reminder section closes too, so the form is left empty.
+        reminderExpand(false);
+        formUse = reminderFormUse;
+        // Locked again until the Reminders tab is shown, so nobody starts
+        // typing only to be taken away from it.
+        fields.inert = true;
+      }
       const done = '{% trans "Reminder saved." %}';
       if (answer.warning) {
         // Shown longer, as there is more to read.
@@ -2315,11 +2373,22 @@
       }
       // The calendar is reloaded once, as it moves to the saved reminder.
       await reminderLoad(false);
-      reminderReveal(saved);
+      if (formUse === reminderFormUse && window.location.hash.split('/')[0] === '#notify') {
+        reminderLeave(function () {
+          // Once the browser has done its own scrolling.
+          requestAnimationFrame(function () { reminderReveal(saved); });
+        });
+      } else if (reminderCalendar) {
+        // Whoever moved on stays where they are.
+        reminderCalendar.refetchEvents();
+      }
     } catch (e) {
       appriseShowStatusToast('{% trans "The reminders could not be saved" %}', false);
     } finally {
       saveButton.disabled = false;
+      if (formUse === reminderFormUse) {
+        fields.inert = false;
+      }
     }
   }
 
@@ -2586,22 +2655,20 @@
     // the reminder is active or paused.
     if (props.past) {
       row.append(reminderResultPill(reminder.last));
-    } else if (reminder.enabled === false) {
-      row.append(reminderPill('', 'pause_circle_filled', '{% trans "Paused" %}'));
     } else {
-      row.append(reminderPill(' is-upcoming', 'schedule', '{% trans "Active" %}'));
+      row.append(reminderPill(...reminderStateLook(reminder)));
     }
     row.append(reminderLanguageTag(reminder));
     if (props.past) {
-      // A finished reminder is only left here as its last send, so it can still
-      // be reused or removed from this row, the same as from its card.
-      // The last send of a reminder that still has times to come can be
-      // edited, cloned, sent again or checked from here too, but the row's
-      // delete only clears this result. Its diagnostics say why a send failed.
-      // It sends the result shown, so a newer one saved since is never cleared
+      // The last send of a reminder can be edited, cloned, sent again or checked
+      // from here too. Its diagnostics say why a send failed.
+      // - With times still to come, the row only clears this result, at once and
+      //   with an icon of its own, as the reminder stays.
+      // - With none, it deletes the reminder, and asks first like every delete.
+      // Clearing sends the result shown, so a newer one saved since is never cleared
       // unseen; either way the calendar is listed again to show what is there.
-      const clear = reminder.next && reminderButton('delete', '{% trans "Clear this result" %}', async function () {
-        await reminderAction(reminderItemUrl(reminder.id), {method: 'PATCH', body: JSON.stringify({last: reminder.last})}, '{% trans "Reminder saved." %}');
+      const clear = reminder.next && reminderButton('close', '{% trans "Clear this result" %}', async function () {
+        await reminderAction(reminderItemUrl(reminder.id), {method: 'PATCH', body: JSON.stringify({last: reminder.last})}, '{% trans "Result cleared." %}');
         reminderLoad();
       }, 'btn-danger reminder-action-delete');
       const actions = reminderActions(reminder, reminderPage, clear);
@@ -2704,6 +2771,142 @@
     }
     // True keeps FullCalendar's own time and name.
     return true;
+  }
+
+  // The list's days opened (true) or closed (false) by hand, by date.
+  const reminderDaysPicked = new Map();
+  // Those opened or closed since the Status filter was last changed.
+  const reminderDaysFiltered = new Set();
+
+  // How many reminders each day has in each state, by date and then icon.
+  const reminderDaysCounted = new Map();
+  // The order a day's heading shows them in.
+  const reminderDayIcons = ['schedule', 'pause_circle_filled', 'check_circle', 'skip_next', 'error'];
+
+  // Count the reminders of each day, in the same states as their rows. One
+  // sent several times in a day counts once.
+  function reminderDaysCount(events) {
+    reminderDaysCounted.clear();
+    events.forEach(function (event) {
+      const {reminder, past} = event.extendedProps;
+      const [look, icon, word] = past ? reminderResultLook(reminder.last) : reminderStateLook(reminder);
+      const date = event.startStr.slice(0, 10);
+      const states = reminderDaysCounted.get(date) || {};
+      states[icon] = states[icon] || {look: look, word: word, ids: new Set()};
+      states[icon].ids.add(reminder.id);
+      reminderDaysCounted.set(date, states);
+    });
+  }
+
+  // Show a day's counts in its heading: "2" beside each state's icon.
+  function reminderDayCounts(header) {
+    const states = reminderDaysCounted.get(header.dataset.date) || {};
+    const icons = reminderDayIcons.filter(function (icon) { return states[icon]; });
+    let counts = header.querySelector('.reminder-day-counts');
+    if (!counts) {
+      counts = document.createElement('span');
+      counts.className = 'reminder-day-counts';
+      header.append(counts);
+    }
+    // Left alone when nothing changed, so a tooltip in use stays.
+    const shown = icons.map(function (icon) { return icon + states[icon].ids.size; }).join();
+    if (counts.dataset.shown !== shown) {
+      counts.dataset.shown = shown;
+      counts.replaceChildren(...icons.map(function (icon) {
+        const {look, word, ids} = states[icon];
+        return reminderPill(look, icon, String(ids.size), word + ': ' + ids.size);
+      }));
+    }
+  }
+
+  // Whether a day of the list ("YYYY-MM-DD") shows its times.
+  // - A day that has passed starts closed, any other open.
+  // - A filter opens every day, until one is closed by hand. Without the
+  //   filter each is as it was last left, by hand or not.
+  function reminderDayOpen(date, past) {
+    if (reminderStateSelect.value && !reminderDaysFiltered.has(date)) {
+      return true;
+    }
+    return reminderDaysPicked.has(date) ? reminderDaysPicked.get(date) : !past;
+  }
+
+  // Open or close days in the list, as they should be now: every day shown,
+  // or only those of the headings given.
+  function reminderDaysSync(changed) {
+    const today = reminderClock(Date.now() / 1000, reminderViewZone).date;
+    const headers = reminderDayHeaders();
+    (changed || headers).forEach(function (header) {
+      const past = header.dataset.date < today;
+      const open = reminderDayOpen(header.dataset.date, past);
+      // Attributes rather than classes, which the calendar sets itself.
+      header.parentElement.toggleAttribute('data-past', past);
+      header.parentElement.toggleAttribute('data-closed', !open);
+      header.setAttribute('aria-expanded', String(open));
+      reminderDayCounts(header);
+    });
+    // The button beside the Status menu closes every day, or opens them all
+    // once none is open. Only the list has days.
+    const button = reminderElement('reminder-days-toggle');
+    const closes = headers.some(reminderDayIsOpen);
+    const label = closes ? '{% trans "Collapse All" %}' : '{% trans "Expand All" %}';
+    button.hidden = !reminderCalendar || !reminderCalendar.view.type.startsWith('list');
+    button.disabled = headers.length === 0;
+    if (button.getAttribute('aria-label') !== label) {
+      button.setAttribute('aria-label', label);
+      button.querySelector('i').textContent = closes ? 'unfold_less' : 'unfold_more';
+      appriseSetTooltip(button, label);
+    }
+  }
+
+  // The headings of the days in the list.
+  function reminderDayHeaders() {
+    return Array.from(document.querySelectorAll('#reminder-calendar .reminder-calendar-day-header'));
+  }
+
+  function reminderDayIsOpen(header) {
+    return header.getAttribute('aria-expanded') === 'true';
+  }
+
+  // Close every day in the list, or open them all when none is open.
+  function reminderDaysToggle() {
+    const headers = reminderDayHeaders();
+    const open = !headers.some(reminderDayIsOpen);
+    reminderDaysPick(headers.map(function (header) { return header.dataset.date; }), open);
+  }
+
+  // Remember days as opened or closed, and show them so.
+  function reminderDaysPick(dates, open) {
+    dates.forEach(function (date) {
+      reminderDaysPicked.set(date, open);
+      if (reminderStateSelect.value) {
+        reminderDaysFiltered.add(date);
+      }
+    });
+    reminderDaysSync();
+  }
+
+  // Make a day's heading in the list a button that opens and closes it.
+  function reminderDayHeading(arg) {
+    const header = arg.el;
+    header.setAttribute('role', 'button');
+    header.tabIndex = 0;
+    const toggle = function () {
+      const top = header.getBoundingClientRect().top;
+      reminderDaysPick([header.dataset.date], !reminderDayIsOpen(header));
+      // One closed while its heading was held at the top stays in sight.
+      const moved = header.getBoundingClientRect().top - top;
+      if (moved < 0) {
+        window.scrollBy({top: moved, behavior: 'instant'});
+      }
+    };
+    header.addEventListener('click', toggle);
+    header.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        toggle();
+      }
+    });
+    reminderDaysSync([header]);
   }
 
   // Names for the parts of the calendar this page styles, as FullCalendar
@@ -2969,6 +3172,7 @@
       allDaySlot: false,
       headerToolbar: {left: 'today prev,next', center: 'title', right: 'listMonth,timeGridWeek,dayGridMonth,reminderAll'},
       noEventsContent: reminderNoTimes,
+      listDayHeaderDidMount: reminderDayHeading,
       events: async function (info, success, failure) {
         // Paused reminders keep their times on the calendar, shown greyed out,
         // so pausing one never makes it hard to find again.
@@ -3036,6 +3240,7 @@
           return;
         }
         reminderRevealing = null;
+        reminderDaysPick([reminderClock(props.at, reminderViewZone).date], true);
         arg.el.classList.add('reminder-event-saved');
         arg.el.scrollIntoView({behavior: 'smooth', block: 'center'});
         setTimeout(function () { arg.el.classList.remove('reminder-event-saved'); }, 4000);
@@ -3086,9 +3291,13 @@
           reminderShownDates = shown;
           reminderUnpick();
         }
+        reminderDaysSync();
       },
       // Reloaded reminders (after a change) refresh the list of what was picked.
-      eventsSet: function () {
+      eventsSet: function (events) {
+        reminderDaysCount(events);
+        // Midnight may have passed since.
+        reminderDaysSync();
         if (reminderPicked) {
           reminderShowPicked();
         }
@@ -3179,10 +3388,13 @@
     );
     // The calendar's views follow the Status menu too.
     reminderStateSelect.addEventListener('change', function () {
+      reminderDaysFiltered.clear();
+      reminderDaysSync();
       if (reminderCalendar) {
         reminderCalendar.refetchEvents();
       }
     });
+    reminderElement('reminder-days-toggle').addEventListener('click', reminderDaysToggle);
     // The "Show times in" timezone, and its buttons back to the browser's
     // timezone and to the configuration's.
     reminderComboboxSet('reminder-view-zone', reminderViewZone, reminderViewZone);

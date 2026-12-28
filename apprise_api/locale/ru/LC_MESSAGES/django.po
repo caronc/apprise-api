@@ -1513,6 +1513,14 @@ msgstr "Нет (только службы без тегов)"
 msgid "Series"
 msgstr "Серия"
 
+#: apprise_api/api/templates/components/config_reminders_tab.html:109
+msgid "Collapse All"
+msgstr "Свернуть все"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:2850
+msgid "Expand All"
+msgstr "Развернуть все"
+
 #: apprise_api/api/templates/components/config_reminders_script.html:1963
 #: apprise_api/api/templates/components/reminder_shared_script.html:378
 #: apprise_api/api/templates/components/reminder_shared_script.html:627
@@ -1959,6 +1967,14 @@ msgstr "Удалить запись"
 #: apprise_api/api/templates/components/reminder_shared_script.html:589
 msgid "Delete Series"
 msgstr "Удалить серию"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:2671
+msgid "Result cleared."
+msgstr "Результат очищен."
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:703
+msgid "Entry removed."
+msgstr "Запись удалена."
 
 #: apprise_api/api/templates/components/reminder_shared_script.html:600
 msgid "Reminder removed."

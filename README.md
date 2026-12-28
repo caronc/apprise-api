@@ -1459,6 +1459,14 @@ The colon `:` prefix is the switch that starts the re-mapping rule engine.  You 
 1. `:existing_key=`: By setting no value, the existing key is simply removed from the payload entirely
 1. `:expected_key=A value to give it`: You can also fix an expected apprise key to a pre-generated string value.
 
+Send a private value, such as a signed attachment URL, in the POST body and map its field. Proxies often log query strings. The included nginx leaves them out of its access log for notifications, but its error log still shows them when a request fails:
+```bash
+curl -X POST \
+    -F "body=Message Body" \
+    -F "image=https://example.com/report.png?signature=abc123" \
+    "http://localhost:8000/notify/{KEY}?:image=attachment"
+```
+
 ### Nested / Subfield Mapping
 
 If your third-party payload contains nested objects, use **dot-notation** on the source side to walk into them:

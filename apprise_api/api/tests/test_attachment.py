@@ -603,18 +603,9 @@ class AttachmentTests(SimpleTestCase):
         )
 
         # Garbage handling (integer, float, object, etc is invalid)
-        attachment_payload = 5
-        result = parse_attachments(attachment_payload, {})
-        assert isinstance(result, list)
-        assert len(result) == 0
-        attachment_payload = 5.5
-        result = parse_attachments(attachment_payload, {})
-        assert isinstance(result, list)
-        assert len(result) == 0
-        attachment_payload = object()
-        result = parse_attachments(attachment_payload, {})
-        assert isinstance(result, list)
-        assert len(result) == 0
+        for attachment_payload in (5, 5.5, True, object()):
+            with self.assertRaises(AppriseAPIImproperlyConfigured):
+                parse_attachments(attachment_payload, {})
 
         # dict with a valid non-empty filename — exercises the False branch
         # of 'elif not filename:' (filename is provided and non-empty, so the

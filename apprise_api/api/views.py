@@ -116,6 +116,7 @@ from .schedule import (
     is_drift,
     is_moment,
     is_one_off,
+    is_waiting,
     local_moment,
     log_time,
     needs_config,
@@ -3813,10 +3814,14 @@ def load_notify_content(request, form_class, key=None):
             content.pop("type", None)
 
         if content:
+            # Uploads are read from the request itself.
+            content["attachment"] = None
             # The file field only holds uploads, so read attachment addresses
             # from the form data, after any mapping rules were applied.
             # As with JSON, an empty field does not hide another alias.
-            post_key = next((name for name in ("attach", "attachment", "attachments") if any(data.getlist(name))), None)
+            post_key = next(
+                (name for name in ("attach", "attachment", "attachments") if has_attachment(data.getlist(name))), None
+            )
             if post_key:
                 content["attachment"] = [
                     value for value in data.getlist(post_key) if isinstance(value, str) and value.strip()
@@ -3974,10 +3979,22 @@ def clean_notify_tag(request, content, key=None, require_specific=False):
     return tag, None
 
 
+def has_attachment(value: object) -> bool:
+    """Tell whether an attachment field holds anything besides blank text.
+
+    - An invalid list entry, such as ``null``, counts, so it is refused later
+      rather than ignored.
+    """
+    if isinstance(value, list):
+        return any(not isinstance(entry, str) or entry.strip() for entry in value)
+
+    return bool(value.strip() if isinstance(value, str) else value)
+
+
 def build_notify_attachments(request, content, key=None):
     """Normalize attachment aliases and build the common attachment objects."""
     alias = next(
-        (name for name in ("attach", "attachment", "attachments") if content.get(name)),
+        (name for name in ("attach", "attachment", "attachments") if has_attachment(content.get(name))),
         None,
     )
     if alias and alias != "attachment":
@@ -5499,7 +5516,7 @@ def undamaged_urls(holder: dict) -> list[str]:
 def are_url_views_current(event: dict) -> bool:
     """Return whether a reminder's saved ``url_views`` still fit its URLs.
 
-    - They must come from this Apprise version and list every URL.
+    - They must come from this Apprise version and list every URL, as text.
     - A reminder without URLs needs none.
     """
     urls = undamaged_urls(event)
@@ -5510,7 +5527,12 @@ def are_url_views_current(event: dict) -> bool:
     return (
         isinstance(views, dict)
         and views.get("apprise") == apprise.__version__
-        and all(isinstance(views.get(name), list) and len(views[name]) == len(urls) for name in ("ids", "hidden"))
+        and all(
+            isinstance(views.get(name), list)
+            and len(views[name]) == len(urls)
+            and all(isinstance(view, str) for view in views[name])
+            for name in ("ids", "hidden")
+        )
     )
 
 
@@ -5580,6 +5602,7 @@ def replace_url_refs(content: dict, events: list[dict]) -> dict:
     - ``<ref>`` comes from ``url_refs`` in a reminder read; see ``make_url_refs()``.
     - Read from the reminder's own URLs and its nudges'.
     - ``events``: the reminders whose URLs (or nudges' URLs) may be named.
+      A later one wins if two hold the same name.
     - One that names nothing there is left as it is, and refused later like an
       unknown ``@<id>``. So a URL removed meanwhile is never taken for another.
     """
@@ -5689,7 +5712,8 @@ def expand_kept_urls(entries: list[str], known: list[tuple[str, str, str]]) -> t
     named: list[str] = []
     # A set, so a long list is never searched once per entry.
     seen: set[str] = set()
-    for entry in entries:
+    # Each entry once, as one name can stand for many URLs.
+    for entry in dict.fromkeys(entries):
         found = by_name.get(entry)
         if found is None:
             # An ID that matches nothing; anything else is a new URL.
@@ -6065,6 +6089,37 @@ def plan_reminder(event: dict, now: int) -> int | None:
     return None if due is None or due < now else due
 
 
+def refuse_skipping_last_time(event: dict, stored: dict, now: int) -> None:
+    """Refuse to skip the only time a reminder has left; it is paused or removed instead.
+
+    - ``event``: the reminder as changed, with its ``next`` worked out.
+    - ``stored``: the reminder as it is saved now.
+    - One overdue by more than the grace time is never sent, so it is not a
+      time left. The scheduler still counts it as a run.
+    - Raises ``ReminderFieldError``.
+    """
+    if event["skip"] == stored.get("skip"):
+        return
+
+    left = event["next"]
+    if left is not None and now - left > settings.APPRISE_REMINDER_GRACE:
+        event = {**event, "runs": (event.get("runs") or 0) + 1}
+        left = plan_reminder(event, now)
+
+    if left is None and plan_reminder({**event, "skip": []}, now) is not None:
+        unsent = explain_nothing_to_send(event, datetime.fromtimestamp(now, UTC))
+        raise ReminderFieldError(unsent["warning"], unsent["field"])
+
+
+def list_replaced_times(events: list[dict], series: dict, now: int) -> set[int]:
+    """Return the times still to come of a repeating reminder that one-offs stand in for."""
+    return {
+        event["occurrence"]
+        for event in events
+        if event.get("series") == series["id"] and is_moment(event.get("occurrence")) and event["occurrence"] > now
+    }
+
+
 def reminder_gap_limit(request) -> int:
     """Return the fewest seconds apart the caller may set a reminder to repeat.
 
@@ -6437,7 +6492,7 @@ def read_reminder_notify_fields(request, content: dict) -> HttpResponse | None:
     # The other attachment names are used only when ``attach`` is empty.
     for alias in ("attachment", "attachments"):
         attachments = content.pop(alias, None)
-        if not content.get("attach") and attachments:
+        if has_attachment(attachments) and not has_attachment(content.get("attach")):
             content["attach"] = attachments
 
     # Headers fill in what the payload left out, then the URL query does.
@@ -6545,12 +6600,14 @@ def prepare_reminder_attachments(request, content, kept, files):
       as ``{"file", "size", "item"}``: its stored name, its size and the
       uploaded file itself.
     """
-    # A single entry is treated as a list of one.
-    entries = content.get("attach")
-    if entries is None:
-        entries = []
-    elif not isinstance(entries, list):
+    # A single entry is treated as a list of one. False, 0 and null ask for no
+    # attachment, the same as for /notify.
+    entries = content.get("attach") or []
+    if not isinstance(entries, list):
         entries = [entries]
+
+    # Blank text is no attachment, the same as for /notify.
+    entries = [entry for entry in entries if not isinstance(entry, str) or entry.strip()]
 
     # - ``have``: stored files this configuration may keep, by name.
     # - ``held``: web addresses already held, by the address a caller may
@@ -6580,10 +6637,6 @@ def prepare_reminder_attachments(request, content, kept, files):
                     raise AppriseAPIImproperlyConfigured("Unknown stored attachment")
 
                 prepared.append(have[entry["file"]])
-                continue
-
-            if isinstance(entry, str) and not entry.strip():
-                # Empty form entries are skipped, the same as /notify.
                 continue
 
             if isinstance(entry, str) or (isinstance(entry, dict) and AttachmentPayload.BASE64 not in entry):
@@ -6866,7 +6919,8 @@ def repair_reminder(event: dict, now: int) -> bool:
     - Its next time is worked out again, and its nudges' with it; anything
       else is forgotten.
     - What a caller sets (such as ``when``) is checked elsewhere, except for
-      ``skip`` and ``attach``, which only lose the entries that are damaged.
+      ``skip``, ``attach`` and ``nudges``, which only lose the entries that
+      are damaged.
     """
     before = dict(event)
     if event.get("attach"):
@@ -6902,6 +6956,11 @@ def repair_reminder(event: dict, now: int) -> bool:
         return due is None or is_moment(due)
 
     nudges = nudges_of(event)
+    if event.get("nudges") is not None and event["nudges"] != nudges:
+        # A nudge without a usable offset is never sent, and would be refused
+        # with every change to the reminder.
+        event["nudges"] = nudges
+
     if not all(_kept(nudge) for nudge in nudges):
         # One without a next time is given one when the reminder is saved.
         event["nudges"] = [
@@ -6912,10 +6971,29 @@ def repair_reminder(event: dict, now: int) -> bool:
     return event != before
 
 
-def repair_and_log_reminder(event: dict, now: int) -> None:
-    """Repair a reminder about to be saved, and log it when it was damaged."""
-    if repair_reminder(event, now):
+def repair_and_log_reminder(event: dict, now: int) -> bool:
+    """Repair a reminder about to be saved, and log it when it was damaged. Returns whether it was."""
+    repaired = repair_reminder(event, now)
+    if repaired:
         logger.warning("REMINDER - Reminder %s was damaged on disk; repairing it", event.get("id"))
+
+    return repaired
+
+
+def is_time_of_series(series: dict, occurrence: Any, now: int) -> bool:
+    """Return whether a repeating reminder is due at this time still to come, skipped or not."""
+    if not is_moment(occurrence) or occurrence <= now:
+        return False
+
+    try:
+        return (
+            not is_one_off(series["when"])
+            and next_run({**series, "skip": []}, datetime.fromtimestamp(occurrence - 1, UTC)) == occurrence
+        )
+
+    except DAMAGED_ERRORS:
+        # Damaged on disk, or too far away to be a date.
+        return False
 
 
 def replace_occurrence(events: list, event: dict, occurrence: Any, now: int) -> None:
@@ -6956,9 +7034,11 @@ def replace_occurrence(events: list, event: dict, occurrence: Any, now: int) -> 
 
         # The series passes over that time from now on.
         series["skip"] = sorted({*(series.get("skip") or ()), occurrence})
-        series["next"] = next_run(series, datetime.fromtimestamp(now, UTC))
+        if not is_waiting(series, now):
+            series["next"] = next_run(series, datetime.fromtimestamp(now, UTC))
+
         # The nudges of the time passed over go with it.
-        plan_nudges(series, now)
+        plan_nudges(series, now, keep_waiting=True)
 
     # The series was damaged on disk, or cannot be sent then.
     except DAMAGED_ERRORS:
@@ -7702,11 +7782,7 @@ class ReminderView(ReminderLockView):
         """
         # Times that one-offs stand in for always stay skipped. They are added
         # back after the check, so they never count toward the skip limit.
-        replaced = {
-            e["occurrence"]
-            for e in events
-            if e.get("series") == stored["id"] and is_moment(e.get("occurrence")) and e["occurrence"] > now
-        }
+        replaced = list_replaced_times(events, stored, now)
         held = set()
         if isinstance(content.get("skip"), list):
             # Anything but a whole number is left for the check to refuse.
@@ -7726,13 +7802,18 @@ class ReminderView(ReminderLockView):
         if "nudges" not in content:
             content = {**content, "nudges": nudges_of(stored)}
 
+        # Like a new reminder, it may name by ID or ``@<ref>`` the URLs any
+        # reminder of this configuration holds: a copy finished after the
+        # answer to adding it was lost still names its source's. Its own
+        # come first wherever a name could mean more than one.
+        others = [event for event in events if event is not stored]
         try:
             # Every field checked; new URLs follow the same rules as a stateless send.
             cleaned = clean_reminder(
-                replace_url_refs(content, [stored]),
+                replace_url_refs(content, [*others, stored]),
                 attached=bool(attach),
                 stored=stored,
-                known_urls=list_known_urls(list_url_holders([stored])),
+                known_urls=list_known_urls(list_url_holders(events)),
                 urls_refused=explain_reminder_urls_refusal(),
                 zone=zone,
             )
@@ -7787,23 +7868,27 @@ class ReminderView(ReminderLockView):
 
             # Work out the next time again when the timing changed or it was
             # just resumed; otherwise keep the one already planned.
-            retimed = any(cleaned[field] != stored.get(field) for field in ("when", "start", "until", "count", "skip"))
-            replan = retimed or (cleaned["enabled"] and stored.get("enabled") is False)
+            changed = {
+                field for field in ("when", "start", "until", "count", "skip") if cleaned[field] != stored.get(field)
+            }
+            retimed = bool(changed)
+            resumed = cleaned["enabled"] and stored.get("enabled") is False
+            replan = retimed or resumed
+            # Skipping other times never drops a send already due.
+            keep_waiting = changed == {"skip"} and not resumed
             if replan:
                 # One already finished can be resumed for the nudges that follow it.
                 finished = not retimed and event.get("next") is None
-                if not (finished and any(next_nudge(event, nudge["offset"], now) for nudge in event["nudges"])):
+                if not (keep_waiting and is_waiting(event, now)) and not (
+                    finished and any(next_nudge(event, nudge["offset"], now) for nudge in event["nudges"])
+                ):
                     event["next"] = plan_reminder(event, now)
 
-                # The only time it has left cannot be skipped; it is paused or removed instead.
-                skipped = event["next"] is None and cleaned["skip"] != stored.get("skip")
-                if skipped and plan_reminder({**event, "skip": []}, now) is not None:
-                    unsent = explain_nothing_to_send(event, datetime.fromtimestamp(now, UTC))
-                    raise ReminderFieldError(unsent["warning"], unsent["field"])
+                refuse_skipping_last_time(event, stored, now)
 
             note_passed_time(event, now)
             if replan:
-                plan_nudges(event, now)
+                plan_nudges(event, now, keep_waiting=keep_waiting)
 
             for nudge in event["nudges"]:
                 if "next" not in nudge:
@@ -7859,6 +7944,96 @@ class ReminderView(ReminderLockView):
         logger.info("REMINDER - %s - Removed reminder %s using KEY: %s", request.META["REMOTE_ADDR"], rid, key)
         # The same answer /del gives: a 204 with no body.
         return HttpResponse(status=ResponseCode.no_content)
+
+
+@method_decorator((gzip_page, never_cache), name="dispatch")
+class ReminderSkipView(ReminderLockView):
+    """Skip one time of a repeating reminder, keeping the others it skips."""
+
+    def post(self, request, key, rid):
+        """Skip the time ``occurrence`` names, a UNIX timestamp the reminder is due at.
+
+        - Added to the times skipped under the lock, so one skipped meanwhile
+          is never lost, as it could be by sending the whole ``skip`` list.
+        - A time already skipped is answered the same way, so a call can be
+          safely made again.
+        """
+        key, invalid = check_reminder_access(request, key)
+        if invalid is not None:
+            return invalid
+
+        content, invalid = read_json_object_body(request, "REMINDER", key)
+        if invalid is not None:
+            return invalid
+
+        reminder_file = ConfigCache.reminder_path(key)
+        with hold_reminder_lock():
+            events = ConfigCache.read_reminders(reminder_file)
+            if events is None:
+                return reminders_unreadable_error(request)
+
+            stored = find_reminder(events, rid)
+            if stored is None:
+                return reminder_missing_error(request)
+
+            # The login may have gone while this waited.
+            refused = reminder_user_gone_error(request, key)
+            if refused is not None:
+                return refused
+
+            now = int(time.time())
+            repaired = repair_and_log_reminder(stored, now)
+            occurrence = content.get("occurrence")
+            skips = stored.get("skip") or []
+            # Answered below, once the lock is free.
+            event = stored
+            again = is_moment(occurrence) and occurrence in skips
+            if not again:
+                if not is_time_of_series(stored, occurrence, now):
+                    message = invalid_reminder_field_error("occurrence").message
+                    return error_response(request, message, ResponseCode.bad_request, field="occurrence")
+
+                # Only its times change. Those one-offs stand in for never count
+                # toward the limit.
+                replaced = list_replaced_times(events, stored, now)
+                skips = {due for due in (*skips, occurrence) if due > now}
+                event = {**stored, "skip": sorted(skips | replaced), "updated": now}
+                try:
+                    if len(skips - replaced) > REMINDER_SKIP_MAX:
+                        raise invalid_reminder_field_error("skip")
+
+                    # A send already due, for another time, is kept.
+                    if not is_waiting(event, now):
+                        event["next"] = plan_reminder(event, now)
+
+                    refuse_skipping_last_time(event, stored, now)
+                    note_passed_time(event, now)
+                    plan_nudges(event, now, keep_waiting=True)
+
+                except ReminderFieldError as e:
+                    return error_response(request, e.message, ResponseCode.bad_request, field=e.field)
+
+                # It must still be small enough to save.
+                refused = reminder_too_large_error(request, event)
+                if refused is not None:
+                    return refused
+
+                events[events.index(stored)] = event
+
+            elif repaired:
+                # A nudge whose time was damaged needs a new one too. When the
+                # schedule itself cannot be read, there is none to give.
+                with suppress(*DAMAGED_ERRORS):
+                    plan_nudges(stored, now, keep_waiting=True)
+
+            # A repeated skip only saves what was repaired.
+            if (repaired or not again) and not ConfigCache.write_reminders(reminder_file, events):
+                return reminders_unsaved_error(request)
+
+        if not again:
+            log_reminder_saved(request, key, event, "Updated")
+
+        return answer_reminder_saved(request, key, event)
 
 
 @method_decorator((gzip_page, never_cache), name="dispatch")

@@ -1513,6 +1513,14 @@ msgstr "ไม่มี (เฉพาะบริการที่ไม่ม�
 msgid "Series"
 msgstr "ชุด"
 
+#: apprise_api/api/templates/components/config_reminders_tab.html:109
+msgid "Collapse All"
+msgstr "ยุบทั้งหมด"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:2850
+msgid "Expand All"
+msgstr "ขยายทั้งหมด"
+
 #: apprise_api/api/templates/components/config_reminders_script.html:1963
 #: apprise_api/api/templates/components/reminder_shared_script.html:378
 #: apprise_api/api/templates/components/reminder_shared_script.html:627
@@ -1959,6 +1967,14 @@ msgstr "ลบรายการนี้"
 #: apprise_api/api/templates/components/reminder_shared_script.html:589
 msgid "Delete Series"
 msgstr "ลบทั้งชุด"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:2671
+msgid "Result cleared."
+msgstr "ล้างผลลัพธ์แล้ว"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:703
+msgid "Entry removed."
+msgstr "ลบรายการแล้ว"
 
 #: apprise_api/api/templates/components/reminder_shared_script.html:600
 msgid "Reminder removed."

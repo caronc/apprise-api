@@ -1513,6 +1513,14 @@ msgstr "Wala (mga serbisyong walang tag lang)"
 msgid "Series"
 msgstr "Serye"
 
+#: apprise_api/api/templates/components/config_reminders_tab.html:109
+msgid "Collapse All"
+msgstr "I-collapse Lahat"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:2850
+msgid "Expand All"
+msgstr "I-expand Lahat"
+
 #: apprise_api/api/templates/components/config_reminders_script.html:1963
 #: apprise_api/api/templates/components/reminder_shared_script.html:378
 #: apprise_api/api/templates/components/reminder_shared_script.html:627
@@ -1959,6 +1967,14 @@ msgstr "Tanggalin ang Entry"
 #: apprise_api/api/templates/components/reminder_shared_script.html:589
 msgid "Delete Series"
 msgstr "Tanggalin ang Serye"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:2671
+msgid "Result cleared."
+msgstr "Na-clear ang resulta."
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:703
+msgid "Entry removed."
+msgstr "Inalis ang entry."
 
 #: apprise_api/api/templates/components/reminder_shared_script.html:600
 msgid "Reminder removed."

@@ -75,7 +75,7 @@ from .exceptions import (
     AppriseAPIImproperlyConfigured,
     AppriseAPIStorageError,
 )
-from .schedule import DAMAGED_ERRORS, is_moment, last_offset, next_run, nudges_of, parts, plan_nudges
+from .schedule import DAMAGED_ERRORS, is_moment, is_waiting, last_offset, next_run, nudges_of, parts, plan_nudges
 from .scheduler_wait import STOP_SIGNALS, stamp_time
 
 # Get an instance of a logger
@@ -940,6 +940,13 @@ def parse_attachments(attachment_payload, files_request):
     """
     attachments = []
 
+    # Blank text is no attachment, so no rule or limit below applies to it.
+    if isinstance(attachment_payload, str):
+        attachment_payload = attachment_payload if attachment_payload.strip() else None
+
+    elif isinstance(attachment_payload, tuple | list | set):
+        attachment_payload = [entry for entry in attachment_payload if not isinstance(entry, str) or entry.strip()]
+
     if settings.APPRISE_ATTACH_SIZE <= 0:
         if not (attachment_payload or files_request):
             # No further processing required
@@ -963,6 +970,10 @@ def parse_attachments(attachment_payload, files_request):
         # Convert and adjust counter
         attachment_payload = (attachment_payload,)
         count += 1
+
+    elif attachment_payload and not isinstance(attachment_payload, tuple | list | set):
+        # Such as a number or true
+        raise AppriseAPIImproperlyConfigured("An attachment must be text, an object or a list of them")
 
     if settings.APPRISE_MAX_ATTACHMENTS > 0 and count > settings.APPRISE_MAX_ATTACHMENTS:
         raise AppriseAPIImproperlyConfigured(f"There is a maximum of {settings.APPRISE_MAX_ATTACHMENTS} attachments")
@@ -1001,11 +1012,6 @@ def parse_attachments(attachment_payload, files_request):
             # Prepare our Attachment
             #
             if isinstance(entry, str):
-                if not entry.strip():
-                    # Ignore empty form entries and adjust the attachment count.
-                    count -= 1
-                    continue
-
                 attachment = build_http_attachment(entry, no, filename)
 
             elif isinstance(entry, dict) and AttachmentPayload.URL in entry and AttachmentPayload.BASE64 not in entry:
@@ -2424,8 +2430,11 @@ class AppriseConfigCache:
                     # A time given back may now be the next one to send. One
                     # too damaged to work out keeps the time it has.
                     with suppress(*DAMAGED_ERRORS):
-                        event["next"] = next_run(event, now)
-                        plan_nudges(event, int(now.timestamp()))
+                        moment = int(now.timestamp())
+                        if not is_waiting(event, moment):
+                            event["next"] = next_run(event, now)
+
+                        plan_nudges(event, moment, keep_waiting=True)
 
             return (before, events) if self.write_reminders(reminder_file, events) else None
 

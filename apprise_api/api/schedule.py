@@ -814,13 +814,35 @@ def note_passed_time(event: dict, now: int) -> None:
             event["occurred"] = low = due
 
 
-def plan_nudges(event: dict, now: int) -> None:
+def is_waiting(event: dict, now: int, nudge: dict | None = None) -> bool:
+    """Return whether a reminder is already due, and only waits for the scheduler to send it.
+
+    - ``nudge``: ask about this nudge of the reminder instead.
+    - One that belongs to a skipped time no longer waits, and nothing waits
+      while the reminder is paused.
+    """
+    due, offset = (event.get("next"), 0) if nudge is None else (nudge.get("next"), nudge["offset"])
+    return (
+        event.get("enabled", True) is not False
+        and is_moment(due)
+        and due <= now
+        and due - offset not in (event.get("skip") or ())
+    )
+
+
+def plan_nudges(event: dict, now: int, keep_waiting: bool = False) -> None:
     """Work out again when each of a reminder's nudges is next due.
 
+    - ``keep_waiting``: leave one already due as it is; see ``is_waiting()``.
     - Each nudge is copied, so one shared with a copy of the reminder is not changed.
     """
     if event.get("nudges"):
-        event["nudges"] = [{**nudge, "next": next_nudge(event, nudge["offset"], now)} for nudge in nudges_of(event)]
+        event["nudges"] = [
+            {**nudge}
+            if keep_waiting and is_waiting(event, now, nudge)
+            else {**nudge, "next": next_nudge(event, nudge["offset"], now)}
+            for nudge in nudges_of(event)
+        ]
 
 
 def until_passed(event: dict, after: datetime) -> bool:

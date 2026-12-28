@@ -1576,7 +1576,8 @@
     }
     const url = window.location.pathname + window.location.search + hash;
     if (window.location.hash !== hash) {
-      history.replaceState(null, '', url);
+      // What is noted about this step of the history still holds.
+      history.replaceState(history.state, '', url);
     }
   }
 

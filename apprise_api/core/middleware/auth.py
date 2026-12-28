@@ -58,6 +58,7 @@ _KEYED_ROUTES = frozenset(
         "reminder_holidays",
         "reminder_item",
         "reminder_test",
+        "reminder_skip",
         "reminder_diagnostics",
     }
 )
@@ -70,6 +71,7 @@ _REMINDER_CURRENT_ROUTES = frozenset(
         "reminder_holidays_current",
         "reminder_item_current",
         "reminder_test_current",
+        "reminder_skip_current",
         "reminder_diagnostics_current",
     }
 )

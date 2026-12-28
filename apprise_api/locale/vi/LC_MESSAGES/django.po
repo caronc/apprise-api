@@ -1513,6 +1513,14 @@ msgstr "Không có (chỉ các dịch vụ không có thẻ)"
 msgid "Series"
 msgstr "Chuỗi"
 
+#: apprise_api/api/templates/components/config_reminders_tab.html:109
+msgid "Collapse All"
+msgstr "Thu gọn tất cả"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:2850
+msgid "Expand All"
+msgstr "Mở rộng tất cả"
+
 #: apprise_api/api/templates/components/config_reminders_script.html:1963
 #: apprise_api/api/templates/components/reminder_shared_script.html:378
 #: apprise_api/api/templates/components/reminder_shared_script.html:627
@@ -1959,6 +1967,14 @@ msgstr "Xóa mục"
 #: apprise_api/api/templates/components/reminder_shared_script.html:589
 msgid "Delete Series"
 msgstr "Xóa chuỗi"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:2671
+msgid "Result cleared."
+msgstr "Đã xóa kết quả."
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:703
+msgid "Entry removed."
+msgstr "Đã xóa mục."
 
 #: apprise_api/api/templates/components/reminder_shared_script.html:600
 msgid "Reminder removed."

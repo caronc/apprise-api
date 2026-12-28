@@ -1513,6 +1513,14 @@ msgstr "Aucun (services sans tag uniquement)"
 msgid "Series"
 msgstr "Série"
 
+#: apprise_api/api/templates/components/config_reminders_tab.html:109
+msgid "Collapse All"
+msgstr "Tout réduire"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:2850
+msgid "Expand All"
+msgstr "Tout développer"
+
 #: apprise_api/api/templates/components/config_reminders_script.html:1963
 #: apprise_api/api/templates/components/reminder_shared_script.html:378
 #: apprise_api/api/templates/components/reminder_shared_script.html:627
@@ -1960,6 +1968,14 @@ msgstr "Supprimer l’entrée"
 #: apprise_api/api/templates/components/reminder_shared_script.html:589
 msgid "Delete Series"
 msgstr "Supprimer la série"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:2671
+msgid "Result cleared."
+msgstr "Résultat effacé."
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:703
+msgid "Entry removed."
+msgstr "Entrée supprimée."
 
 #: apprise_api/api/templates/components/reminder_shared_script.html:600
 msgid "Reminder removed."

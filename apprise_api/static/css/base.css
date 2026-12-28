@@ -7142,10 +7142,10 @@ Reminders
   margin: 0;
 }
 
-/* On a phone the menu has a row of its own to fill. */
+/* On a phone the menu has a row of its own to fill, beside the list's button. */
 @media (max-width: 600px) {
   #reminders .reminder-calendar-toolbar .reminder-state-filter {
-    flex: 1 1 100%;
+    flex: 1 1 calc(100% - 3.4rem);
   }
 }
 
@@ -7182,19 +7182,55 @@ Reminders
   overflow-wrap: anywhere;
 }
 
+/* Every state and result is the same compact pill: an icon and a word, with
+   an edge in their colour. Its soft colour is laid over the card colour, so
+   what is behind it never shows through. */
 #reminders .reminder-status {
+  --reminder-pill-soft: var(--reminder-accent-soft);
+  display: inline-flex;
   flex: 0 0 auto;
-  padding: 0 0.5rem;
-  font-size: 0.8rem;
-  line-height: 1.5rem;
+  align-items: center;
+  padding: 0.1rem 0.5rem 0.1rem 0.35rem;
   color: var(--reminder-accent);
-  background-color: var(--reminder-accent-soft);
+  background: linear-gradient(var(--reminder-pill-soft), var(--reminder-pill-soft)) var(--reminder-card-bg);
+  border: 1px solid currentColor;
   border-radius: 1rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  white-space: nowrap;
 }
 
-#reminders .reminder-card.is-paused .reminder-card-header .reminder-status {
+#reminders .reminder-status>span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+#reminders .reminder-status i.material-icons {
+  color: inherit;
+  font-size: 0.9rem;
+  line-height: 1;
+}
+
+/* A time still to come has no fill, so it reads apart from Sent. */
+#reminders .reminder-status.is-upcoming {
+  --reminder-pill-soft: transparent;
+}
+
+#reminders .reminder-status.is-finished {
+  --reminder-pill-soft: var(--reminder-finished-soft);
+  color: var(--reminder-muted);
+}
+
+#reminders .reminder-status.is-failed {
+  --reminder-pill-soft: var(--reminder-failed-soft);
+  color: var(--reminder-failed);
+}
+
+/* Paused, or skipped. */
+#reminders .reminder-status.is-warning {
+  --reminder-pill-soft: var(--reminder-paused-soft);
   color: var(--reminder-paused);
-  background-color: var(--reminder-paused-soft);
 }
 
 /* The two-letter language of a reminder, beside its status. It is as wide for
@@ -7257,48 +7293,6 @@ Reminders
 #reminders .reminder-card.is-finished .reminder-card-header>strong,
 #reminders .reminder-card.is-finished .reminder-card-line {
   color: var(--reminder-muted);
-}
-
-#reminders .reminder-card.is-finished .reminder-card-header .reminder-status {
-  color: var(--reminder-muted);
-  background-color: var(--reminder-finished-soft);
-}
-
-/* A send that failed is marked in red. */
-#reminders .reminder-status.is-failed {
-  color: var(--reminder-failed);
-  background-color: var(--reminder-failed-soft);
-  border: 1px solid var(--reminder-failed);
-}
-
-/* A send that was skipped, or held back while paused, is marked in amber. */
-#reminders .reminder-status.is-warning {
-  color: var(--reminder-paused);
-  background-color: var(--reminder-paused-soft);
-}
-
-/* How a send went: a compact pill with an icon and a word, centred in it.
-   A clear edge keeps every result the same height as a failed one. */
-#reminders .reminder-result {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.1rem 0.5rem 0.1rem 0.35rem;
-  border: 1px solid transparent;
-  font-size: 0.75rem;
-  line-height: 1rem;
-  white-space: nowrap;
-}
-
-#reminders .reminder-result>span {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-}
-
-#reminders .reminder-result i.material-icons {
-  color: inherit;
-  font-size: 0.9rem;
-  line-height: 1;
 }
 
 #reminders .reminder-card-line {
@@ -7652,6 +7646,12 @@ body:has(> .reminder-menu) .material-tooltip[popover] {
   min-width: 0;
 }
 
+/* The search gives way to the menu and button after it, so its label stays
+   beside it. */
+#reminders .reminder-calendar-toolbar .list-search .concealed-field {
+  flex-basis: 7rem;
+}
+
 #reminders .reminder-calendar-toolbar .reminder-view-zone input,
 #reminders .reminder-calendar-toolbar .reminder-view-zone-reset,
 #reminders .reminder-calendar-toolbar .list-search input,
@@ -7662,6 +7662,14 @@ body:has(> .reminder-menu) .material-tooltip[popover] {
 
 #reminders .reminder-calendar-toolbar .reminder-view-zone-reset {
   width: 2.4rem;
+}
+
+#reminder-days-toggle {
+  flex: 0 0 auto;
+  width: 2.4rem;
+  height: 2.4rem;
+  padding: 0;
+  border-radius: 7px;
 }
 
 /* A phone puts the title between Today and the arrows, and the views on a
@@ -7766,6 +7774,64 @@ body:has(> .reminder-menu) .material-tooltip[popover] {
   top: 0.75rem;
 }
 
+/* A day's band opens and closes it, with an arrow that turns when closed. */
+#reminder-calendar .reminder-calendar-day-header {
+  cursor: pointer;
+}
+
+#reminder-calendar .reminder-calendar-day-header:focus-visible {
+  outline: none;
+}
+
+#reminder-calendar .reminder-calendar-day-header:hover::before,
+#reminder-calendar .reminder-calendar-day-header:focus-visible::before {
+  border-color: var(--reminder-accent);
+}
+
+#reminder-calendar .reminder-calendar-day-header::after {
+  content: "expand_more";
+  content: "expand_more" / "";
+  order: -1;
+  margin-right: -0.6rem;
+  color: var(--reminder-muted);
+  font-family: "Material Icons";
+  font-feature-settings: "liga";
+  font-size: 1.25rem;
+  font-weight: 400;
+  line-height: 1;
+  transition: transform 0.15s ease;
+}
+
+/* How many reminders the day has in each state, after its date. */
+#reminder-calendar .reminder-day-counts {
+  display: flex;
+  gap: 0.35rem;
+  margin-right: auto;
+}
+
+#reminder-calendar .reminder-calendar-day-band:nth-child(2) {
+  order: 1;
+}
+
+#reminder-calendar .reminder-calendar-day[data-closed] .reminder-calendar-day-header::after {
+  transform: rotate(-90deg);
+}
+
+#reminder-calendar .reminder-calendar-day[data-closed] .reminder-calendar-day-body {
+  display: none !important;
+}
+
+/* A day that has passed is quieter than today and those to come. */
+#reminder-calendar .reminder-calendar-day[data-past] .reminder-calendar-day-band {
+  color: var(--reminder-muted);
+  font-weight: 500;
+}
+
+#reminder-calendar .reminder-calendar-day[data-past] .reminder-calendar-day-header::before {
+  border-style: dashed;
+  background: transparent;
+}
+
 /* The date and weekday sit at either end, centred in a slim band. */
 #reminders .reminder-calendar-day-band {
   padding: 0;
@@ -7811,12 +7877,6 @@ body:has(> .reminder-menu) .material-tooltip[popover] {
 
 #reminders .reminder-calendar-list .is-paused .reminder-event-text {
   opacity: 0.6;
-}
-
-#reminders .reminder-calendar-list .is-paused .reminder-status {
-  color: var(--notify-log-muted);
-  background: transparent;
-  border: 1px solid var(--notify-log-muted);
 }
 
 /* Play stands out on a paused reminder, as it is what resumes it. */
@@ -7929,26 +7989,6 @@ body:has(> .reminder-menu) .material-tooltip[popover] {
 
 #reminders .reminder-calendar-list .reminder-event-past .reminder-event-time {
   color: var(--reminder-muted);
-}
-
-/* A result keeps its own colour over a row's hover tint: its soft colour is
-   laid over the card colour, so the row never shows through. */
-#reminders .reminder-calendar-list .reminder-status {
-  background: linear-gradient(var(--reminder-accent-soft), var(--reminder-accent-soft)) var(--reminder-card-bg);
-}
-
-#reminders .reminder-calendar-list .reminder-status.is-failed {
-  background: linear-gradient(var(--reminder-failed-soft), var(--reminder-failed-soft)) var(--reminder-card-bg);
-}
-
-#reminders .reminder-calendar-list .reminder-status.is-warning {
-  background: linear-gradient(var(--reminder-paused-soft), var(--reminder-paused-soft)) var(--reminder-card-bg);
-}
-
-/* A time still to come is outlined, so it reads apart from a filled Sent. */
-#reminders .reminder-calendar-list .reminder-status.is-upcoming {
-  background: var(--reminder-card-bg);
-  border-color: var(--reminder-accent);
 }
 
 #reminders .reminder-calendar-list .reminder-event-past .reminder-event-text {
@@ -8968,6 +9008,12 @@ body:has(> .reminder-menu) .material-tooltip[popover] {
    level card: blue for one reminder or one time, purple for a whole series. */
 #notify .page-section-heading:has(.notify-reminder-editing) .page-section-heading__copy {
   flex: 1 1 18rem;
+}
+
+/* Locked while a reminder is saved; a quick save never shows it. */
+#donotify[inert] {
+  opacity: 0.6;
+  transition: opacity 0.2s ease 0.3s;
 }
 
 #notify .notify-reminder-editing {

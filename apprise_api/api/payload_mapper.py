@@ -262,9 +262,14 @@ def remap_fields(rules, payload, form=None):
 
             elif key != value:
                 # swap; a field mapped to itself keeps all of its values
-                _tmp = payload[value]
-                payload[value] = payload[key]
-                payload[key] = _tmp
+                if isinstance(payload, MultiValueDict):
+                    _tmp = payload.getlist(value)
+                    payload.setlist(value, payload.getlist(key))
+                    payload.setlist(key, _tmp)
+                else:
+                    _tmp = payload[value]
+                    payload[value] = payload[key]
+                    payload[key] = _tmp
 
         elif key in expected_keys or key in payload:
             # assignment

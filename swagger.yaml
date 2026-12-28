@@ -2019,6 +2019,97 @@ paths:
           description: The reminders could not be read.
         '503':
           $ref: '#/components/responses/StreamCapacityUnavailable'
+  /reminder/{key}/{id}/skip:
+    post:
+      operationId: Reminders_Skip
+      summary: Skips one time of a repeating reminder.
+      description: >
+        The time is added to those the reminder already skips. One already
+        skipped is answered the same way, so the call can be made again.
+      tags:
+        - Reminders
+      security:
+        - basicAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ReminderKey'
+        - $ref: '#/components/parameters/ReminderId'
+        - $ref: '#/components/parameters/ReminderPrivacy'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - occurrence
+              properties:
+                occurrence:
+                  type: integer
+                  example: 1893488400
+                  description: >
+                    The time to skip, as a UNIX timestamp. It must be one the
+                    reminder is due at, such as its `next`, and still to come.
+      responses:
+        '200':
+          description: The time is skipped.
+          headers:
+            X-Apprise-Reminder-ID:
+              description: The reminder's ID.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReminderResponse'
+            text/plain:
+              schema:
+                type: string
+                example: Successfully saved reminder
+        '202':
+          description: >
+            The time was already skipped, but the reminder was never sent and
+            has nothing left to send. Its `next` is null, and `warning` says
+            why.
+          headers:
+            X-Apprise-Reminder-ID:
+              description: The reminder's ID.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ReminderResponse'
+                  - $ref: '#/components/schemas/ReminderUnsent'
+            text/plain:
+              schema:
+                type: string
+                example: |-
+                  Successfully saved reminder
+                  The end date has already passed, so this reminder will not be sent.
+        '400':
+          description: >
+            Bad Request. The body is not JSON, the reminder is not due at that
+            time or is sent only once, it is the only time left, or the
+            reminder skips too many times already.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReminderError'
+        '401':
+          description: Unauthorized.
+        '403':
+          description: >
+            Forbidden. The administrator may use reminders unless the
+            configuration is `disabled`, when nobody may; the configuration's
+            own user only while its access is `user` (the same rule /status
+            reports as `reminders_enabled`).
+        '404':
+          description: Not Found. Reminders are turned off, or the reminder does not exist.
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          description: The reminders could not be read or saved.
   /reminder/{key}/{id}/diagnostics:
     get:
       operationId: Reminders_Diagnostics
@@ -3248,13 +3339,14 @@ components:
             a reminder already holds can be saved again unchanged but are not
             sent to. A reminder
             that would reach no service is refused. One sent to its own URLs
-            alone needs no saved configuration. On a change, `@<id>` keeps a
-            URL the reminder already holds by its ID (from `url_ids`), so a
-            caller that only has its URLs with secrets hidden can keep some,
-            drop others and add new ones; an ID it doesn't hold is refused. A
-            new reminder (a copy, or one standing in for a time of a series)
-            may name that way any URL this configuration's reminders hold.
-            Two URLs can share an ID, and `@<id>` names them all. `@<ref>`
+            alone needs no saved configuration. `@<id>` names a URL by its ID
+            (from `url_ids`), so a caller that only has a reminder's URLs with
+            secrets hidden can keep some, drop others and add new ones. A new
+            reminder or a change may name that way any URL this
+            configuration's reminders hold; an ID none of them hold is
+            refused. Two URLs can share an ID, and `@<id>` names them all, unless
+            the reminder or nudge being changed holds one of them: it then names
+            only its own. `@<ref>`
             (from `url_refs`) names exactly one, and is refused once that URL
             is removed.
             URLs named this way count toward APPRISE_REMINDER_URLS_MAX like
@@ -3418,7 +3510,7 @@ components:
           nullable: true
           description: >
             Apprise URLs to send to, written like a reminder's, so `@<id>` and
-            `@<ref>` can name one the reminder or its nudges hold. Without a `tag` they are sent to alone; with `tag` set to null
+            `@<ref>` can name one this configuration's reminders or their nudges hold. Without a `tag` they are sent to alone; with `tag` set to null
             or empty, the configuration's untagged services are as well. They
             count toward APPRISE_REMINDER_URLS_MAX with the reminder's own.
           oneOf:

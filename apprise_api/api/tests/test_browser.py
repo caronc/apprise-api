@@ -1210,6 +1210,172 @@ class PageBrowserTests(BrowserTestCase):
                 self.page.go_back()
                 expect(rows.nth(12)).to_be_visible()
 
+    def test_leaving_the_form_keeps_one_history_entry(self):
+        """After Cancel or Save, Back leaves the page rather than showing the reminders a second time."""
+        self.call_reminders("post", payload=json.loads(_reminder("Standup")))
+        rows = self.page.locator(".reminder-calendar-list .reminder-event-row")
+        for name, switch in (("Cancel", False), ("Save", False), ("Cancel", True), ("Back", True)):
+            with self.subTest(name=name, switch=switch):
+                self.open("/")
+                self.open(f"/cfg/{KEY}#reminders")
+                self.list_next_month()
+                self.settle()
+                if switch:
+                    # Open a reminder further up, then pick the Reminders tab instead of Cancel
+                    rows.nth(2).locator(".reminder-event-text").click()
+                    expect(self.page.locator("#id_body")).to_have_value("Time")
+                    self.page.click(".tabs.config-overview a[href='#reminders']")
+                    expect(rows.nth(12)).to_be_visible()
+                rows.nth(12).scroll_into_view_if_needed()
+                before = self.page.evaluate("() => window.scrollY")
+                rows.nth(12).get_by_role("button", name="Edit", exact=True).click()
+                self.page.locator(".reminder-menu button", has_text="Edit the series").click()
+                expect(self.page.locator("#id_body")).to_have_value("Time")
+                if name != "Save":
+                    if name == "Cancel":
+                        self.page.locator("#notify-reminder-editing").get_by_role("button", name="Cancel").click()
+                    else:
+                        self.page.go_back()
+                    expect(rows.nth(12)).to_be_visible()
+                    self.page.wait_for_function("y => Math.abs(window.scrollY - y) < 2", arg=before)
+                else:
+                    self.save_reminder()
+                    # The reminder saved is shown at its first time
+                    expect(self.page.locator("#reminder-calendar .reminder-event-saved")).to_be_in_viewport()
+                self.assertRegex(self.page.url, r"#reminders$")
+                self.settle()
+                self.page.go_back()
+                self.assertEqual(self.page.url, f"{self.live_server_url}/")
+                self.settle()
+
+    def test_a_late_save_leaves_the_next_reminder_alone(self):
+        """A save still running when another reminder is opened changes neither its form nor the page shown."""
+        self.call_reminders("post", payload=json.loads(_reminder("Standup")))
+        rows = self.page.locator(".reminder-calendar-list .reminder-event-row")
+        body = self.page.locator("#id_body")
+        button = self.page.locator("#notify-add-reminder")
+        for ending in ("saved", "refused", "other tab"):
+            with self.subTest(ending=ending):
+                self.page.goto("about:blank")
+                self.open(f"/cfg/{KEY}#reminders")
+                self.list_next_month()
+                self.settle()
+                rows.first.locator(".reminder-event-text").click()
+                expect(body).to_have_value("Time")
+                held = self.hold_changes()
+                button.click()
+                self.asked(held)
+                expect(button).to_be_disabled()
+                if ending == "other tab":
+                    self.page.click(".tabs.config-overview a[href='#overview']")
+                else:
+                    self.page.go_back()
+                    rows.nth(1).get_by_role("button", name="Clone", exact=True).click()
+                    body.fill("Draft")
+
+                if ending == "refused":
+                    held[0].fulfill(status=409, json={"error": "Busy", "field": "name"})
+                else:
+                    held[0].continue_()
+                expect(button).to_be_enabled()
+                self.settle()
+                self.page.unroute_all()
+                expect(self.page.locator(".reminder-field-error")).to_have_count(0)
+                if ending == "other tab":
+                    # The form saved is cleared, but the tab picked since stays open
+                    self.assertRegex(self.page.url, r"#overview$")
+                    expect(body).to_have_value("")
+                else:
+                    self.assertRegex(self.page.url, r"#notify$")
+                    expect(body).to_have_value("Draft")
+        # The refused save is the only error expected
+        self.errors = [error for error in self.errors if not error.startswith("409 ")]
+
+    def test_the_form_is_locked_while_a_reminder_is_saved(self):
+        """Nothing typed during a save is lost: the form takes no typing until the answer arrives."""
+        reminder = self.call_reminders("post", payload=json.loads(_reminder("Standup")))
+        self.open(f"/cfg/{KEY}#notify/{reminder['id']}")
+        body = self.page.locator("#id_body")
+        form = self.page.locator("#donotify")
+        button = self.page.locator("#notify-add-reminder")
+        expect(body).to_have_value("Time")
+        held = self.hold_changes()
+        body.fill("First")
+        button.click()
+        self.asked(held)
+        body.click(force=True)
+        self.page.keyboard.type("More")
+        expect(body).to_have_value("First")
+
+        # Refused: everything is still there, with the field at fault ready to correct
+        held.pop().fulfill(status=409, json={"error": "Busy", "field": "name"})
+        expect(self.page.locator(".reminder-field-error")).to_have_count(1)
+        expect(self.page.locator("#reminder-name")).to_be_focused()
+        expect(form).to_have_js_property("inert", False)
+        body.fill("Second")
+
+        # No answer at all unlocks it too
+        button.click()
+        self.asked(held)
+        held.pop().abort()
+        expect(button).to_be_enabled()
+        expect(form).to_have_js_property("inert", False)
+        expect(body).to_have_value("Second")
+
+        self.page.unroute_all()
+        self.assertEqual(self.save_reminder()["body"], "Second")
+        expect(form).to_have_js_property("inert", False)
+        self.settle()
+        # The refused and the dropped save are the only errors expected
+        self.errors = [error for error in self.errors if not error.startswith("409 ")]
+
+    def test_a_slow_list_does_not_interrupt_a_new_draft(self):
+        """Once saved, the form stays locked until the reminders are shown, unless another one is opened."""
+        reminder = self.call_reminders("post", payload=json.loads(_reminder("Standup")))
+        body = self.page.locator("#id_body")
+        form = self.page.locator("#donotify")
+        held = []
+        for opened in (False, True):
+            with self.subTest(opened=opened):
+                self.page.goto("about:blank")
+                self.open(f"/cfg/{KEY}#notify/{reminder['id']}")
+                expect(body).to_have_value("Time")
+                self.page.route(re.compile(rf"/reminder/{KEY}/(\?.*)?$"), lambda route: held.append(route), times=1)
+                self.page.click("#notify-add-reminder")
+                self.asked(held)
+                expect(body).to_have_value("")
+                if opened:
+                    self.page.click(".tabs.config-overview a[href='#reminders']")
+                    self.page.evaluate(
+                        "id => reminderClone(reminderItems.find(item => item.id === id))", reminder["id"]
+                    )
+                    body.fill("Draft")
+                else:
+                    expect(form).to_have_js_property("inert", True)
+                    body.click(force=True)
+                    self.page.keyboard.type("Draft")
+                    expect(body).to_have_value("")
+
+                held.pop().continue_()
+                expect(self.page.locator("#notify-add-reminder")).to_be_enabled()
+                self.settle()
+                expect(form).to_have_js_property("inert", False)
+                self.assertRegex(self.page.url, r"#notify$" if opened else r"#reminders$")
+                expect(body).to_have_value("Draft" if opened else "")
+
+    def hold_changes(self):
+        """Hold each change to a saved reminder for the test to answer."""
+        held = []
+
+        def hold(route):
+            if route.request.method == "PUT":
+                held.append(route)
+            else:
+                route.continue_()
+
+        self.page.route(re.compile(rf"/reminder/{KEY}/[0-9a-f]+/?$"), hold)
+        return held
+
     def call_reminders(self, method, path="", payload=None):
         """Use the reminder API as the administrator and return the reminder it answers with."""
         response = getattr(self.client, method)(
@@ -1258,6 +1424,8 @@ class PageBrowserTests(BrowserTestCase):
         self.assertEqual(answered.value.status, status, answered.value.text())
         # Saving ends on the Reminders tab
         expect(self.page.locator("#reminders")).to_be_visible()
+        # The emptied form still asks for its next times, which a test must not end before
+        self.settle()
         return answered.value.json()["reminder"]
 
     def test_nudges_are_added_sorted_and_saved(self):
@@ -1729,6 +1897,266 @@ class PageBrowserTests(BrowserTestCase):
         card = self.page.locator("#reminder-list .reminder-card")
         expect(card).to_contain_text("Skipped")
         self.assertEqual(self.page.evaluate("saved => reminderStates(saved)", saved), "active skipped")
+
+    def test_days_in_the_list_open_and_close(self):
+        """Days gone by start closed; a filter opens them all, and clearing it puts each back as it was left."""
+        now = int(time.time())
+        for name in ("One", "Two"):
+            self.call_reminders("post", payload=json.loads(_reminder(name)))
+        path = self.cache.reminder_path(KEY)
+        with self.cache.reminder_guard():
+            events = self.cache.read_reminders(path)
+            for event, days in zip(events, (2, 4), strict=True):
+                event["last"] = {"at": now - days * 86400, "ok": False, "reason": "late"}
+            self.cache.write_reminders(path, events)
+
+        self.open(f"/cfg/{KEY}#reminders")
+        # A list of the days around today, whichever months they fall in
+        self.page.evaluate(
+            "([start, end]) => reminderCalendar.changeView('list', {start: new Date(start), end: new Date(end)})",
+            [(now - 5 * 86400) * 1000, (now + 5 * 86400) * 1000],
+        )
+        self.settle()
+        days = self.page.locator("#reminder-calendar .reminder-calendar-day")
+        past = self.page.locator("#reminder-calendar .reminder-calendar-day[data-past]")
+        expect(past).to_have_count(2)
+        first, second = (past.nth(at).locator(".reminder-calendar-day-header") for at in (0, 1))
+        self.assertGreater(days.count(), 2)
+
+        def shown():
+            return [past.nth(at).locator(".reminder-event-row").is_visible() for at in (0, 1)]
+
+        def pick(state):
+            self.page.evaluate(
+                """state => {
+                  reminderStateSelect.value = state;
+                  reminderStateSelect.dispatchEvent(new Event('change'));
+                }""",
+                state,
+            )
+            self.settle()
+
+        self.assertEqual(shown(), [False, False])
+        expect(days.last.locator(".reminder-event-row").first).to_be_visible()
+        expect(first).to_have_attribute("aria-expanded", "false")
+        first.click()
+        expect(first).to_have_attribute("aria-expanded", "true")
+        self.assertEqual(shown(), [True, False])
+        # As it is after the list is loaded again
+        self.page.evaluate("reminderLoad()")
+        self.settle()
+        self.assertEqual(shown(), [True, False])
+
+        # Filtered, both open; then each is as it was
+        pick("skipped")
+        self.assertEqual(shown(), [True, True])
+        pick("")
+        self.assertEqual(shown(), [True, False])
+
+        # One closed during a filter stays closed after it, and opens again with the next
+        pick("skipped")
+        first.press("Enter")
+        self.assertEqual(shown(), [False, True])
+        pick("")
+        self.assertEqual(shown(), [False, False])
+        pick("skipped")
+        self.assertEqual(shown(), [True, True])
+        pick("")
+
+        # A search shows the All view, and leaves the days as they were
+        second.press("Space")
+        self.page.fill("#reminder-search", "One")
+        expect(self.page.locator(".reminder-all-view")).to_be_visible()
+        self.page.fill("#reminder-search", "")
+        self.settle()
+        self.assertEqual(shown(), [False, True])
+
+    def test_every_day_in_the_list_closes_and_opens_together(self):
+        """One button closes or opens every day, and each heading still counts its reminders."""
+        now = int(time.time())
+        for name in ("One", "Two", "Three"):
+            self.call_reminders("post", payload=json.loads(_reminder(name)))
+        path = self.cache.reminder_path(KEY)
+        with self.cache.reminder_guard():
+            events = self.cache.read_reminders(path)
+            events[0]["last"] = {"at": now - 2 * 86400, "ok": False, "reason": "late"}
+            events[2]["enabled"] = False
+            self.cache.write_reminders(path, events)
+
+        self.open(f"/cfg/{KEY}#reminders")
+        self.page.evaluate(
+            "([start, end]) => reminderCalendar.changeView('list', {start: new Date(start), end: new Date(end)})",
+            [(now - 5 * 86400) * 1000, (now + 5 * 86400) * 1000],
+        )
+        self.settle()
+        button = self.page.locator("#reminder-days-toggle")
+        headers = self.page.locator("#reminder-calendar .reminder-calendar-day-header")
+        rows = self.page.locator("#reminder-calendar .reminder-event-row:visible")
+        days = headers.count()
+        self.assertGreater(days, 2)
+
+        def counts(header):
+            return header.locator(".reminder-day-counts .sr-only").all_text_contents()
+
+        self.assertEqual(counts(headers.first), ["Skipped: 1"])
+        self.assertEqual(counts(headers.last), ["Active: 2", "Paused: 1"])
+
+        # Closed together, with the counts still in sight
+        expect(button).to_have_attribute("aria-label", "Collapse All")
+        button.click()
+        expect(rows).to_have_count(0)
+        expect(headers.last.locator(".reminder-day-counts")).to_be_visible()
+        expect(button).to_have_attribute("aria-label", "Expand All")
+
+        # Then opened together, days gone by included
+        button.click()
+        expect(
+            self.page.locator("#reminder-calendar .reminder-calendar-day-header[aria-expanded='true']")
+        ).to_have_count(days)
+        expect(headers.first).to_have_attribute("aria-expanded", "true")
+        expect(button).to_have_attribute("aria-label", "Collapse All")
+
+        # The counts follow a change
+        self.call_reminders("patch", f"{events[1]['id']}", {"enabled": False})
+        self.page.evaluate("reminderLoad()")
+        self.settle()
+        self.assertEqual(counts(headers.last), ["Active: 1", "Paused: 2"])
+
+        # Closed together during a filter, they stay closed after it
+        choose = """state => {
+          reminderStateSelect.value = state;
+          reminderStateSelect.dispatchEvent(new Event('change'));
+        }"""
+        self.page.evaluate(choose, "paused")
+        self.settle()
+        self.assertEqual(counts(headers.last), ["Paused: 2"])
+        button.click()
+        self.page.evaluate(choose, "")
+        self.settle()
+        expect(headers.last).to_have_attribute("aria-expanded", "false")
+
+        # Only the list has days to open
+        self.page.evaluate("reminderCalendar.changeView('dayGridMonth')")
+        expect(button).to_be_hidden()
+        self.page.evaluate("reminderCalendar.changeView('listMonth')")
+        expect(button).to_be_visible()
+
+    def test_deleting_a_reminder_always_asks_first(self):
+        """A past row clears its result at once, but asks before its whole reminder is deleted."""
+        past = int(time.time()) - 60
+        later = {"when": {"tz": "Etc/UTC", "at": "2099-01-01T09:00:00"}}
+        for name, nudges in (("Finished", []), ("Nudged", [{"offset": -3600}, {"offset": 86400}]), ("Series", [])):
+            when = {} if name == "Series" else later
+            self.call_reminders("post", payload={**json.loads(_reminder(name)), **when, "nudges": nudges})
+        path = self.cache.reminder_path(KEY)
+        with self.cache.reminder_guard():
+            events = self.cache.read_reminders(path)
+            for event in events:
+                event["last"] = {"at": past, "ok": False, "reason": "late"}
+                if event["name"] != "Series":
+                    event["next"] = None
+            self.cache.write_reminders(path, events)
+
+        self.open(f"/cfg/{KEY}#reminders")
+        self.page.evaluate("at => reminderCalendar.changeView('listMonth', new Date(at * 1000))", past)
+        self.settle()
+        # Just after midnight this day has passed, so it would start closed
+        self.page.evaluate("at => reminderDaysPick([reminderClock(at, reminderViewZone).date], true)", past)
+        prompt = self.page.locator(".reminder-delete-popup")
+        rows = self.page.locator("#reminder-calendar .reminder-calendar-event").filter(has_text="Skipped")
+        expect(rows).to_have_count(3)
+
+        # Even one with nothing left to send
+        rows.filter(has_text="Finished").get_by_role("button", name="Delete", exact=True).click()
+        expect(prompt.locator(".reminder-delete-card")).to_contain_text("Finished")
+        prompt.get_by_role("button", name="Cancel").click()
+        expect(prompt).to_have_count(0)
+        expect(rows).to_have_count(3)
+        rows.filter(has_text="Finished").get_by_role("button", name="Delete", exact=True).click()
+        prompt.get_by_role("button", name="Delete", exact=True).click()
+        expect(rows).to_have_count(2)
+        # Clearing a result keeps the reminder, so its button has another icon
+        icons = [rows.filter(has_text=name).locator(".reminder-action-delete i") for name in ("Series", "Nudged")]
+        self.assertEqual([icon.text_content() for icon in icons], ["close", "delete"])
+        rows.filter(has_text="Series").get_by_role("button", name="Clear this result", exact=True).click()
+        toast = self.page.locator(".toast, .swal2-toast")
+        expect(toast.filter(has_text="Result cleared.")).to_be_visible()
+        expect(rows).to_have_count(1)
+        expect(prompt).to_have_count(0)
+        # The series itself is still there, only without its last result
+        self.assertEqual({event["name"] for event in self.cache.read_reminders(path)}, {"Nudged", "Series"})
+
+        rows.filter(has_text="Nudged").get_by_role("button", name="Delete", exact=True).click()
+        # It names the nudges that go with it
+        expect(prompt.locator(".reminder-delete-card")).to_contain_text("Nudges: 1 hour before · 1 day after")
+        prompt.get_by_role("button", name="Cancel").click()
+        expect(prompt).to_have_count(0)
+
+        # The list of every reminder asks the same way, with nothing about nudges when there are none
+        self.open("/reminders")
+        cards = self.page.locator("#reminder-list .reminder-card")
+        for name, text in (("Nudged", "Nudges: 1 hour before · 1 day after"), ("Series", None)):
+            cards.filter(has_text=name).get_by_role("button", name="Delete", exact=True).click()
+            card = prompt.locator(".reminder-delete-card")
+            expect(card).to_contain_text(name)
+            if text:
+                expect(card).to_contain_text(text)
+            else:
+                expect(card).not_to_contain_text("Nudges")
+            prompt.get_by_role("button", name="Cancel").click()
+            expect(prompt).to_have_count(0)
+        self.settle()
+        self.assertEqual({event["name"] for event in self.cache.read_reminders(path)}, {"Nudged", "Series"})
+
+    def test_removing_one_time_says_so(self):
+        """Removing one time of a series says that it was removed, not saved."""
+        self.call_reminders("post", payload=json.loads(_reminder("Series")))
+        self.open(f"/cfg/{KEY}#reminders")
+        self.page.evaluate("reminderCalendar.next()")
+        self.settle()
+        row = self.page.locator("#reminder-calendar .reminder-calendar-event").first
+        row.get_by_role("button", name="Delete", exact=True).click()
+        self.page.locator(".reminder-delete-popup").get_by_role("button", name="Delete Entry").click()
+        toast = self.page.locator(".toast, .swal2-toast")
+        expect(toast.filter(has_text="Entry removed.")).to_be_visible()
+        [event] = self.cache.read_reminders(self.cache.reminder_path(KEY))
+        self.assertEqual(len(event["skip"]), 1)
+
+    def test_times_skipped_in_another_tab_stay_skipped(self):
+        """Removing one time, or saving the form, keeps a time skipped since the page was loaded."""
+        path = self.cache.reminder_path(KEY)
+        for save in (False, True):
+            with self.subTest(form=save):
+                added = self.call_reminders("post", payload=json.loads(_reminder("Series")))
+                self.open(f"/cfg/{KEY}#reminders")
+                self.page.evaluate("reminderCalendar.next()")
+                self.settle()
+                # The month shown, as the days beside it are loaded too
+                due = self.page.evaluate(
+                    """reminderCalendar.getEvents()
+                      .filter(event => event.start >= reminderCalendar.view.currentStart)
+                      .map(event => event.extendedProps.at).sort()"""
+                )
+                # Another tab skips a later time
+                self.call_reminders("patch", added["id"], {"skip": [due[2]]})
+                if save:
+                    self.page.evaluate("reminderEdit(reminderItems[0])")
+                    self.page.fill("#reminder-name", "Renamed")
+                    self.save_reminder()
+                    expected = {due[2]}
+                else:
+                    row = self.page.locator("#reminder-calendar .reminder-calendar-event").first
+                    row.get_by_role("button", name="Delete", exact=True).click()
+                    self.page.locator(".reminder-delete-popup").get_by_role("button", name="Delete Entry").click()
+                    expect(self.page.locator(".toast, .swal2-toast").filter(has_text="Entry removed.")).to_be_visible()
+                    expected = {due[0], due[2]}
+                [event] = self.cache.read_reminders(path)
+                self.assertEqual(event["name"], "Renamed" if save else "Series")
+                self.assertEqual(set(event["skip"]), expected)
+                # Away from the page, so nothing is still being loaded
+                self.open("/")
+                with self.cache.reminder_guard():
+                    self.cache.write_reminders(path, [])
 
     def test_cards_and_list_rows_show_the_next_nudge(self):
         """A reminder says how many nudges it has and when the next one is sent."""

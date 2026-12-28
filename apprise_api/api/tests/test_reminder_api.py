@@ -128,6 +128,293 @@ class ReminderTestCase(SimpleTestCase):
 class ReminderCrudTests(ReminderTestCase):
     """Add, list, change and remove reminders."""
 
+    def test_one_time_is_skipped_beside_the_others(self):
+        """Skipping one time keeps those already skipped, and can be asked for twice."""
+        series = loads(self.add().content)["reminder"]
+        first = series["next"]
+        path = f"/reminder/{self.key}/{series['id']}/"
+        self.assertEqual(self.send("patch", path, {"skip": [first + 2 * 86400]}).status_code, 200)
+
+        for route in (path, f"/reminder/@/{series['id']}/"):
+            response = self.send(
+                "post", f"{route}skip/", {"occurrence": first}, headers={"X-Apprise-Config-ID": self.key}
+            )
+            self.assertEqual(response.status_code, 200)
+            saved = loads(response.content)["reminder"]
+            self.assertEqual(saved["skip"], [first, first + 2 * 86400])
+            self.assertEqual(saved["next"], first + 86400)
+
+        # Only what it skips, and what follows from it, has changed
+        changed = {name for name in series if saved[name] != series[name]}
+        self.assertLessEqual(changed, {"skip", "next", "updated"})
+
+    def test_only_a_time_still_due_is_skipped(self):
+        """A time the reminder is not due at is refused, and nothing changes."""
+        series = loads(self.add().content)["reminder"]
+        first = series["next"]
+        once = loads(self.add({**_DAILY, "when": {"tz": "Etc/UTC", "at": "2099-01-01T09:00:00"}}).content)["reminder"]
+        before = self.stored()
+        path = f"/reminder/{self.key}/{series['id']}/skip/"
+        for value in (first + 1, first - 30 * 86400, 0, -1, True, str(first), None, [first], 10**20):
+            with self.subTest(value=value):
+                response = self.send("post", path, {"occurrence": value})
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(loads(response.content)["field"], "occurrence")
+        # One sent once has no other times
+        response = self.send("post", f"/reminder/{self.key}/{once['id']}/skip/", {"occurrence": once["next"]})
+        self.assertEqual(loads(response.content)["field"], "occurrence")
+        for body in ({}, [first]):
+            self.assertEqual(self.send("post", path, body).status_code, 400)
+        # A web form is not read
+        self.assertEqual(self.client.post(path, {"occurrence": first}).status_code, 400)
+        response = self.send("post", f"/reminder/{self.key}/{'0' * 32}/skip/", {"occurrence": first})
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(self.client.get(path).status_code, 405)
+        self.assertEqual(self.stored(), before)
+
+    def test_the_only_time_left_is_not_skipped(self):
+        """A reminder with one time left is paused or removed instead."""
+        series = loads(self.add().content)["reminder"]
+        due = series["next"]
+        ends = datetime.fromtimestamp(due, UTC).strftime("%Y-%m-%dT%H:%M:%S")
+        path = f"/reminder/{self.key}/{series['id']}/"
+        self.assertEqual(self.send("patch", path, {"until": ends}).status_code, 200)
+        before = self.stored()
+        self.assertEqual(self.send("post", f"{path}skip/", {"occurrence": due}).status_code, 400)
+        self.assertEqual(self.stored(), before)
+
+    def test_a_skip_that_cannot_be_saved_says_so(self):
+        """Reminders that cannot be read or written answer with a 500."""
+        series = loads(self.add().content)["reminder"]
+        path = f"/reminder/{self.key}/{series['id']}/skip/"
+        for name, value in (("read_reminders", None), ("write_reminders", False)):
+            with self.subTest(name=name), patch.object(runtime_utils.ConfigCache, name, return_value=value):
+                self.assertEqual(self.send("post", path, {"occurrence": series["next"]}).status_code, 500)
+        with patch.object(runtime_views, "REMINDER_SIZE_MAX", 10):
+            self.assertEqual(self.send("post", path, {"occurrence": series["next"]}).status_code, 400)
+        # A login removed while it waited changes nothing
+        gone = runtime_views.HttpResponse(status=401)
+        with patch.object(runtime_views, "reminder_user_gone_error", return_value=gone):
+            self.assertEqual(self.send("post", path, {"occurrence": series["next"]}).status_code, 401)
+        self.assertEqual(self.stored()[0]["skip"], [])
+
+    def test_a_skip_only_changes_times(self):
+        """Skipping loads no URLs and keeps the message, URLs and nudges as saved."""
+        url = "json://localhost/a"
+        nudge = {"offset": -3600, "urls": [url]}
+        series = loads(self.add({**_DAILY, "urls": [url], "nudges": [nudge]}).content)["reminder"]
+        self.add({**_DAILY, "urls": ["json://localhost/b"]})
+        # Every saved ID is from an older Apprise
+        with ConfigCache.reminder_guard():
+            events = self.stored()
+            for event in events:
+                event["url_views"]["apprise"] = "0"
+            ConfigCache.write_reminders(ConfigCache.reminder_path(self.key), events)
+
+        path = f"/reminder/{self.key}/{series['id']}/skip/"
+        with patch.object(runtime_views, "build_url_views") as build:
+            # The short answer lists no URLs
+            headers = {"Accept": "text/plain"}
+            response = self.client.post(
+                path, dumps({"occurrence": series["next"]}), content_type="application/json", headers=headers
+            )
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response["Content-Type"], "text/plain")
+            self.assertEqual(response["X-Apprise-Reminder-ID"], series["id"])
+            build.assert_not_called()
+
+        before, after = events[0], self.stored()[0]
+        self.assertEqual(after["next"], series["next"] + 86400)
+        self.assertEqual(after["nudges"][0]["next"], after["next"] - 3600)
+        for reminder in (before, after):
+            reminder["nudges"] = [{**entry, "next": None} for entry in reminder["nudges"]]
+        changed = {name for name in before if before[name] != after[name]}
+        self.assertLessEqual(changed, {"skip", "next", "updated"})
+
+    def add_waiting(self, **changes):
+        """Add a reminder every 2 hours that is due now, and return it with its time due.
+
+        - Its first nudge is due now too, for the time after that.
+        - Its last nudge is due now, for an earlier time.
+        """
+        due = int(time.time()) - 10
+        at = datetime.fromtimestamp(due, UTC).strftime("%Y-%m-%dT%H:%M:%S")
+        when = {"tz": "Etc/UTC", "at": at, "every": {"unit": "hours", "interval": 2}}
+        nudges = [{"offset": -7100}, {"offset": 3600}]
+        series = loads(self.add({**_DAILY, "when": when, "nudges": nudges}).content)["reminder"]
+        with ConfigCache.reminder_guard():
+            events = self.stored()
+            events[-1].update(next=due, **changes)
+            events[-1]["nudges"][0].update(offset=-7195, next=due + 5)
+            events[-1]["nudges"][1]["next"] = due + 5
+            ConfigCache.write_reminders(ConfigCache.reminder_path(self.key), events)
+
+        return series, due
+
+    def test_skipping_a_later_time_keeps_a_send_already_due(self):
+        """A send waiting for the scheduler is kept, however a later time is skipped."""
+        for way in ("skip", "patch", "stand-in"):
+            with self.subTest(way=way):
+                series, due = self.add_waiting()
+                later = due + 7200
+                path = f"/reminder/{self.key}/{series['id']}/"
+                if way == "skip":
+                    response = self.send("post", f"{path}skip/", {"occurrence": later})
+                elif way == "patch":
+                    response = self.send("patch", path, {"skip": [later]})
+                else:
+                    moved = {"tz": "Etc/UTC", "at": "2099-01-01T10:00:00"}
+                    response = self.add(
+                        {**_DAILY, "when": moved, "nudges": [], "series": series["id"], "occurrence": later}
+                    )
+
+                self.assertEqual(response.status_code, 200, response.content)
+                saved = next(event for event in self.stored() if event["id"] == series["id"])
+                self.assertEqual((saved["next"], saved["skip"]), (due, [later]))
+                # The nudge of the skipped time moves on; the other is still due
+                self.assertEqual([nudge["next"] for nudge in saved["nudges"]], [later + 7200 - 7195, due + 5])
+
+    def test_a_repeated_skip_saves_what_it_repairs(self):
+        """A damaged next time is put right on disk, not only in the answer."""
+        series = loads(self.add({**_DAILY, "nudges": [{"offset": -3600}]}).content)["reminder"]
+        first = series["next"]
+        path = f"/reminder/{self.key}/{series['id']}/skip/"
+        self.assertEqual(self.send("post", path, {"occurrence": first}).status_code, 200)
+        good = self.stored()
+        with ConfigCache.reminder_guard():
+            events = self.stored()
+            events[0]["next"] = "x"
+            ConfigCache.write_reminders(ConfigCache.reminder_path(self.key), events)
+
+        # An answer is only given once the repair is saved
+        with patch.object(runtime_utils.ConfigCache, "write_reminders", return_value=False):
+            self.assertEqual(self.send("post", path, {"occurrence": first}).status_code, 500)
+
+        response = self.send("post", path, {"occurrence": first})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(loads(response.content)["reminder"]["next"], first + 86400)
+        self.assertEqual(self.stored(), good)
+
+        # With nothing to repair, nothing is written
+        with patch.object(runtime_utils.ConfigCache, "write_reminders") as write:
+            self.assertEqual(self.send("post", path, {"occurrence": first}).status_code, 200)
+            write.assert_not_called()
+
+    @override_settings(APPRISE_REMINDER_GRACE=600)
+    def test_a_send_too_late_to_go_out_is_not_a_time_left(self):
+        """The last time to come is only skipped while one already due can still be sent."""
+        grace = settings.APPRISE_REMINDER_GRACE
+        for overdue, count, status in ((10, None, 200), (grace + 60, None, 400), (grace + 60, 2, 400)):
+            for method, route in (("post", "skip/"), ("patch", "")):
+                with self.subTest(overdue=overdue, count=count, method=method):
+                    due = int(time.time()) - overdue
+                    later = due + 7200
+                    at, until = (
+                        datetime.fromtimestamp(moment, UTC).strftime("%Y-%m-%dT%H:%M:%S") for moment in (due, later)
+                    )
+                    when = {"tz": "Etc/UTC", "at": at, "every": {"unit": "hours", "interval": 2}}
+                    payload = {**_DAILY, "when": when, "until": until, "count": count}
+                    series = loads(self.add(payload).content)["reminder"]
+                    self.assertEqual(series["next"], later)
+                    with ConfigCache.reminder_guard():
+                        events = self.stored()
+                        events[-1]["next"] = due
+                        ConfigCache.write_reminders(ConfigCache.reminder_path(self.key), events)
+
+                    body = {"occurrence": later} if route else {"skip": [later]}
+                    response = self.send(method, f"/reminder/{self.key}/{series['id']}/{route}", body)
+                    self.assertEqual(response.status_code, status, response.content)
+                    # The overdue time stays for the scheduler to deal with
+                    saved = self.stored()[-1]
+                    self.assertEqual((saved["next"], saved["skip"]), (due, [later] if status == 200 else []))
+
+    def test_a_late_send_is_kept_while_more_times_follow(self):
+        """With other times to come, one is skipped even when the send due is too late."""
+        late = int(time.time()) - settings.APPRISE_REMINDER_GRACE - 60
+        series = loads(self.add().content)["reminder"]
+        with ConfigCache.reminder_guard():
+            events = self.stored()
+            events[0]["next"] = late
+            ConfigCache.write_reminders(ConfigCache.reminder_path(self.key), events)
+
+        response = self.send("post", f"/reminder/{self.key}/{series['id']}/skip/", {"occurrence": series["next"]})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(loads(response.content)["reminder"]["next"], late)
+
+    def test_a_paused_reminder_keeps_no_send_waiting(self):
+        """While paused nothing waits to be sent, so skipping a time moves it on."""
+        series, due = self.add_waiting(enabled=False)
+        response = self.send("post", f"/reminder/{self.key}/{series['id']}/skip/", {"occurrence": due + 7200})
+        self.assertEqual(loads(response.content)["reminder"]["next"], due + 2 * 7200)
+
+    def test_removing_a_login_keeps_a_send_already_due(self):
+        """Giving a series back a time its removed one-off took keeps a send already due."""
+        series, due = self.add_waiting()
+        moved = {"tz": "Etc/UTC", "at": "2099-01-01T10:00:00"}
+        self.add({**_DAILY, "when": moved, "nudges": [], "series": series["id"], "occurrence": due + 7200})
+        path = ConfigCache.reminder_path(self.key)
+        with ConfigCache.reminder_guard():
+            events = self.stored()
+            events[0]["owner"], events[1]["owner"] = "admin", "user"
+            ConfigCache.write_reminders(path, events)
+
+        self.assertIsNotNone(ConfigCache.release_user_reminders(self.key, keep=False))
+        saved = self.stored()[0]
+        self.assertEqual((saved["next"], saved["skip"]), (due, []))
+        self.assertEqual(saved["nudges"][1]["next"], due + 5)
+
+    def test_a_repeated_skip_is_answered_without_the_lock(self):
+        """Old saved URL names are worked out for the answer once other saves can go ahead."""
+        series = loads(self.add({**_DAILY, "urls": ["json://localhost/a"]}).content)["reminder"]
+        path = f"/reminder/{self.key}/{series['id']}/skip/"
+        self.assertEqual(self.send("post", path, {"occurrence": series["next"]}).status_code, 200)
+        with ConfigCache.reminder_guard():
+            events = self.stored()
+            events[0]["url_views"]["apprise"] = "0"
+            ConfigCache.write_reminders(ConfigCache.reminder_path(self.key), events)
+
+        held = []
+        lock = runtime_views.hold_reminder_lock
+        build = runtime_views.build_url_views
+
+        @contextmanager
+        def watched_lock():
+            """Note while the lock is held."""
+            with lock():
+                held.append(True)
+                try:
+                    yield
+                finally:
+                    held.pop()
+
+        def watched_build(urls):
+            """Fail if the lock is still held."""
+            self.assertFalse(held)
+            return build(urls)
+
+        with (
+            patch.object(runtime_views, "hold_reminder_lock", watched_lock),
+            patch.object(runtime_views, "build_url_views", side_effect=watched_build) as built,
+        ):
+            response = self.send(
+                "post", f"{path}?privacy=yes", {"occurrence": series["next"]}, headers={"Accept": "application/json"}
+            )
+
+        self.assertEqual(response.status_code, 200)
+        built.assert_called()
+
+    def test_a_time_skipped_by_a_finished_reminder_says_nothing_is_left(self):
+        """Asking again for a skipped time answers with a 202 when nothing is left to send."""
+        series = loads(self.add().content)["reminder"]
+        with ConfigCache.reminder_guard():
+            events = self.stored()
+            events[0].update(skip=[series["next"]], next=None)
+            ConfigCache.write_reminders(ConfigCache.reminder_path(self.key), events)
+
+        response = self.send("post", f"/reminder/{self.key}/{series['id']}/skip/", {"occurrence": series["next"]})
+        self.assertEqual(response.status_code, 202)
+        self.assertIn("warning", loads(response.content))
+
     def test_a_new_time_forgets_how_the_last_send_went(self):
         """Moving a reminder to a new time clears its last result; other changes keep it."""
         rid = loads(self.add().content)["reminder"]["id"]
@@ -1251,6 +1538,35 @@ class ReminderNotifyFieldTests(ReminderTestCase):
         event = loads(self.add({**_DAILY, "attachment": "https://example.com/a.png"}).content)["reminder"]
         self.assertEqual(event["attach"], [{"url": "https://example.com/a.png"}])
 
+        # Blank text in one name does not hide another
+        payload = {**_DAILY, "attach": "  ", "attachment": "https://example.com/a.png", "attachments": " "}
+        event = loads(self.add(payload).content)["reminder"]
+        self.assertEqual(event["attach"], [{"url": "https://example.com/a.png"}])
+
+        # Nor does it count toward the limit, or need attachments turned on
+        payload = {**_DAILY, "attach": ["", "https://example.com/a.png", "  "]}
+        with override_settings(APPRISE_MAX_ATTACHMENTS=1):
+            event = loads(self.add(payload).content)["reminder"]
+        self.assertEqual(event["attach"], [{"url": "https://example.com/a.png"}])
+        with override_settings(APPRISE_ATTACH_SIZE=0):
+            self.assertEqual(self.add({**_DAILY, "attach": "  "}).status_code, 200)
+
+        # False, 0 and null ask for none, and other wrong types are refused, whichever name is used
+        for size in (settings.APPRISE_ATTACH_SIZE, 0):
+            with override_settings(APPRISE_ATTACH_SIZE=size):
+                for name in ("attach", "attachment", "attachments"):
+                    for value in (False, 0, None):
+                        response = self.add({**_DAILY, name: value})
+                        self.assertEqual(response.status_code, 200, (size, name, value))
+                        self.assertEqual(loads(response.content)["reminder"]["attach"], [])
+                    for value in (True, 5):
+                        self.assertEqual(self.add({**_DAILY, name: value}).status_code, 400, (size, name, value))
+
+        # An invalid entry is refused rather than ignored
+        for name in ("attach", "attachment"):
+            payload = {**_DAILY, name: [None], "attachments": "https://example.com/a.png"}
+            self.assertEqual(self.add(payload).status_code, 400)
+
         # With no title or message either, it is simply called Reminder
         payload = {"body": "", "attach": "https://example.com/b.png", "when": _DAILY["when"]}
         self.assertEqual(loads(self.add(payload).content)["reminder"]["name"], "Reminder")
@@ -1960,6 +2276,14 @@ class ReminderSeriesTests(ReminderTestCase):
         # A caller still cannot set more than the limit of their own
         response = self.send("patch", path, {"skip": [*skips, series["next"] + 300 * 86400]})
         self.assertEqual(loads(response.content)["field"], "skip")
+        response = self.send("post", f"{path}skip/", {"occurrence": series["next"] + 300 * 86400})
+        self.assertEqual(loads(response.content)["field"], "skip")
+
+        # With one fewer of their own, one more can be skipped
+        self.assertEqual(self.send("patch", path, {"skip": skips[1:]}).status_code, 200)
+        response = self.send("post", f"{path}skip/", {"occurrence": skips[0]})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(loads(response.content)["reminder"]["skip"], saved["skip"])
 
     def test_occurrence_past_the_last_date_is_refused(self):
         """A replaced time too far off to be a date is refused, not an error."""
@@ -2447,6 +2771,8 @@ class ReminderAccessTests(ReminderTestCase):
             ("delete", path, {}),
             ("get", f"/reminder/@/{rid}/", {"headers": header}),
             ("post", f"{path}test/", {}),
+            ("post", f"{path}skip/", {}),
+            ("post", f"/reminder/@/{rid}/skip/", {"headers": header}),
             ("get", f"{path}diagnostics/", {}),
             ("get", f"/reminder/@/{rid}/diagnostics/", {"headers": header}),
             ("get", f"/reminder/{self.key}/preview/?cron=0+0+9", {}),
@@ -3730,7 +4056,7 @@ class ReminderPageTests(ReminderTestCase):
             "notifyReady = main_init();",
             "isEnabled && notifyIncludeUntagged()",
             # Saving goes back to the Reminders tab with the form emptied and closed
-            "// The Reminder section closes too, so the form is left empty.\n      reminderExpand(false);",
+            "// The Reminder section closes too, so the form is left empty.\n        reminderExpand(false);",
             "reminderRevealing = reminder.next ? {id: reminder.id, at: reminder.next} : null;",
             # An end's picker counts from the start, with its own quick choices
             'data-reminder-from="reminder-date"',
@@ -3941,8 +4267,8 @@ class ReminderPageTests(ReminderTestCase):
         days = "#reminders .reminder-calendar-day-body {"
         self.assertIn(days + "\n  display: flex;\n  flex-direction: column;\n  gap: 0.35rem;", css)
         # A result keeps its colour while its row is hovered
-        failed = "var(--reminder-failed-soft)"
-        self.assertIn(f"background: linear-gradient({failed}, {failed}) var(--reminder-card-bg);", css)
+        soft = "var(--reminder-pill-soft)"
+        self.assertIn(f"background: linear-gradient({soft}, {soft}) var(--reminder-card-bg);", css)
         # The list has no frame; each day is a rounded band, set apart from the day before
         self.assertIn("#reminders .reminder-calendar-list,\n#reminder-calendar .reminder-all-view {\n  border: 0;", css)
         self.assertIn(
@@ -4133,10 +4459,8 @@ class ReminderPageTests(ReminderTestCase):
         css = (static / "base.css").read_text(encoding="utf-8")
         card = css[css.index("#reminders .reminder-card.is-finished {") :]
         self.assertIn("var(--reminder-finished-stripe)", card[: card.index("}")])
-        status = css[css.index("#reminders .reminder-card.is-finished .reminder-card-header .reminder-status {") :]
+        status = css[css.index("#reminders .reminder-status.is-finished {") :]
         self.assertIn("var(--reminder-finished-soft)", status[: status.index("}")])
-        # A paused card's colour is for its own status, not its last result
-        self.assertIn("#reminders .reminder-card.is-paused .reminder-card-header .reminder-status {", css)
         for theme in ("theme-dark.css", "theme-light.css"):
             colours = (static / theme).read_text(encoding="utf-8")
             for name in ("--reminder-finished-stripe:", "--reminder-finished-soft:"):
@@ -4159,23 +4483,38 @@ class ReminderPageTests(ReminderTestCase):
         self.assertIn("footer.append(reminderResultPill(reminder.last));", page)
         self.assertIn("row.append(reminderResultPill(reminder.last));", page)
         # A row still to come says whether its reminder is active or paused
-        self.assertIn("row.append(reminderPill('', 'pause_circle_filled', 'Paused'));", page)
-        self.assertIn("row.append(reminderPill(' is-upcoming', 'schedule', 'Active'));", page)
+        self.assertIn("row.append(reminderPill(...reminderStateLook(reminder)));", page)
+        self.assertIn("[' is-warning', 'pause_circle_filled', 'Paused']", page)
+        self.assertIn("[' is-upcoming', 'schedule', 'Active']", page)
         self.assertIn("function reminderPill(look, icon, word, reason = word) {", page)
         # Each icon is one the bundled font has; any other name shows as wide text
         codepoints = (Path(settings.BASE_DIR) / "static" / "iconfont" / "codepoints").read_text(encoding="utf-8")
         glyphs = {line.split()[0] for line in codepoints.splitlines() if line.strip()}
-        for icon in ("check_circle", "skip_next", "pause_circle_filled", "error", "schedule"):
+        for icon in (
+            "check_circle",
+            "skip_next",
+            "pause_circle_filled",
+            "error",
+            "schedule",
+            "done_all",
+            "unfold_less",
+            "unfold_more",
+        ):
             self.assertIn(icon, glyphs)
         css = (Path(settings.BASE_DIR) / "static" / "css" / "base.css").read_text(encoding="utf-8")
-        self.assertIn("#reminders .reminder-status.is-warning {\n  color: var(--reminder-paused);", css)
-        self.assertIn("#reminders .reminder-calendar-list .reminder-status.is-warning {", css)
-        upcoming = css[css.index("#reminders .reminder-calendar-list .reminder-status.is-upcoming {") :]
-        self.assertIn("border-color: var(--reminder-accent);", upcoming[: upcoming.index("}")])
-        # Compact, on one line, with its icon and word centred
-        pill = css[css.index("#reminders .reminder-result {") :]
-        for rule in ("display: inline-flex;", "align-items: center;", "white-space: nowrap;"):
+        # Compact, on one line, with its icon and word centred and an edge in its colour
+        pill = css[css.index("#reminders .reminder-status {") :]
+        for rule in (
+            "display: inline-flex;",
+            "align-items: center;",
+            "white-space: nowrap;",
+            "border: 1px solid currentColor;",
+        ):
             self.assertIn(rule, pill[: pill.index("}")])
+        # A state only sets its colours, so its shape and edge never differ
+        for look, rules in re.findall(r"\.reminder-status\.(is-\w+) \{([^}]*)\}", css):
+            names = {line.split(":")[0].strip() for line in rules.split(";") if line.strip()}
+            self.assertLessEqual(names, {"color", "--reminder-pill-soft"}, look)
         # On a card it sits at the left of the bottom row, centred beside the buttons
         footer = css[css.index("#reminders .reminder-card-footer {") :]
         self.assertIn("align-items: center;", footer[: footer.index("}")])
