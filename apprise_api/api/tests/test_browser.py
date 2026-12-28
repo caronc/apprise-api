@@ -1151,9 +1151,10 @@ class PageBrowserTests(BrowserTestCase):
         expect(icon).to_have_text("event")
         self.assertEqual(color(), colors[1])
         # It sits in the heading, in view, until Cancel drops the changes and goes back
-        self.page.fill("#id_body", "Changed")
         card = self.page.locator("#notify .page-section-heading #notify-reminder-editing")
         expect(card).to_be_in_viewport()
+        # Typing can scroll the page to the message, so it comes after the check above
+        self.page.fill("#id_body", "Changed")
         card.get_by_role("button", name="Cancel").click()
         expect(self.page.locator("#reminder-calendar")).to_be_in_viewport()
         self.assertRegex(self.page.url, r"#reminders$")
