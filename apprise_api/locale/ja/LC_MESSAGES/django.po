@@ -2311,6 +2311,10 @@ msgid "Editing reminder"
 msgstr "リマインダーを編集中"
 
 #: apprise_api/api/templates/config.html:536
+msgid "Editing the series"
+msgstr "シリーズを編集中"
+
+#: apprise_api/api/templates/config.html:536
 msgid "Editing one time of"
 msgstr "1回分を編集中"
 

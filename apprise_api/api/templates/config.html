@@ -498,6 +498,31 @@
               <h5>{% trans "Notifications" %}</h5>
               <p>{% blocktrans %}You can send a notification using the loaded configuration:{% endblocktrans %}</p>
             </div>
+            {% if reminders_allowed %}
+              {# Shown while a saved reminder is loaded into the form: a small card like the access level on the login page. #}
+              <div id="notify-reminder-editing"
+                   class="page-section-heading__actions notify-reminder-editing"
+                   role="status"
+                   hidden>
+                <div class="auth-mode-status is-user" data-reminder-editing-card>
+                  <i class="material-icons" aria-hidden="true" data-reminder-editing-icon>event</i>
+                  <span class="auth-mode-status__copy">
+                    <span class="auth-mode-status__label"
+                          data-reminder-editing-label
+                          data-reminder-label="{% trans "Editing reminder" %}"
+                          data-series-label="{% trans "Editing the series" %}"
+                          data-occurrence-label="{% trans "Editing one time of" %}">{% trans "Editing reminder" %}</span>
+                    <strong data-reminder-editing-name></strong>
+                  </span>
+                </div>
+                <button type="button"
+                        class="btn-flat btn-icon btn-secondary notify-reminder-editing-cancel"
+                        title="{% trans "Cancel" %}"
+                        aria-label="{% trans "Cancel" %}">
+                  <i class="material-icons" aria-hidden="true">close</i>
+                </button>
+              </div>
+            {% endif %}
           </div>
           <div id="notify-target-guidance"
                class="notify-target-guidance"
@@ -521,30 +546,6 @@
                 action="{% url "notify" key %}"
                 autocomplete="off"
                 method="post">
-            {% if reminders_allowed %}
-              {# Shown at the top of the form while a saved reminder is loaded into it. #}
-              <div id="notify-reminder-editing"
-                   class="notify-target-guidance notify-reminder-editing"
-                   role="status"
-                   hidden>
-                <div class="notify-target-guidance-title">
-                  <span class="notify-target-guidance-icon" aria-hidden="true">
-                    {% include "icons/status-info.svg" %}
-                  </span>
-                  <span data-reminder-editing-label
-                        data-reminder-label="{% trans "Editing reminder" %}"
-                        data-occurrence-label="{% trans "Editing one time of" %}">{% trans "Editing reminder" %}</span>
-                </div>
-                <div class="notify-reminder-editing-body">
-                  <strong data-reminder-editing-name></strong>
-                  <button type="button"
-                          class="btn-flat btn-secondary notify-template-add notify-reminder-editing-cancel">
-                    <i class="material-icons" aria-hidden="true">close</i>
-                    <span>{% trans "Cancel" %}</span>
-                  </button>
-                </div>
-              </div>
-            {% endif %}
             <section class="notify-form-section notify-delivery-options"
                      aria-labelledby="notify-delivery-options-title">
               <div class="notify-section-heading">

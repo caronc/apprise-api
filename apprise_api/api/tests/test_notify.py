@@ -2499,6 +2499,10 @@ class NotifyTests(SimpleTestCase):
         Test workings of APPRISE_DENY_SERVICES and APPRISE_ALLOW_SERVICES
         """
 
+        # An allow list turns off every other service for the whole process, so
+        # turn the ones on now back on once this test is done
+        self.addCleanup(N_MGR.enable_only, *N_MGR.schemas(include_disabled=False))
+
         # Set our return value
         mock_send.return_value = True
 

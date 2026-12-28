@@ -7447,9 +7447,16 @@ Reminders
   min-width: 12rem;
   width: auto;
   height: auto;
+  /* Browsers space lists out, which would push it away from its button. */
+  margin: 0;
   padding: 0.3rem;
   opacity: 1;
   overflow: hidden;
+}
+
+/* The button's own tooltip would cover the menu while it is open. */
+body:has(> .reminder-menu) .material-tooltip[popover] {
+  display: none;
 }
 
 /* Materialize makes dropdown items tall and paints them light grey on hover,
@@ -8941,19 +8948,39 @@ Reminders
   overflow-wrap: anywhere;
 }
 
-/* The "Editing reminder" notice uses the same box as the other notices, with Cancel on the right. */
+/* The card in the heading that says what is being changed. It is the access
+   level card: blue for one reminder or one time, purple for a whole series. */
+#notify .page-section-heading:has(.notify-reminder-editing) .page-section-heading__copy {
+  flex: 1 1 18rem;
+}
+
+#notify .notify-reminder-editing {
+  flex-wrap: nowrap;
+}
+
 #notify .notify-reminder-editing[hidden] {
   display: none;
 }
 
-#notify .notify-reminder-editing-body {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
+/* Opening a reminder scrolls here; on a phone the page header stays on top. */
+#notify .page-section-heading:has(.notify-reminder-editing) {
+  scroll-margin-top: 4rem;
 }
 
-#notify .notify-reminder-editing-body strong {
+#notify .notify-reminder-editing .auth-mode-status>i.material-icons {
+  flex: 0 0 auto;
+  color: inherit;
+  font-size: 1.75rem;
+}
+
+.notify-reminder-editing strong {
+  max-width: 22rem;
   overflow-wrap: anywhere;
+}
+
+#notify .notify-reminder-editing .notify-reminder-editing-cancel {
+  flex: 0 0 auto;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
 }
