@@ -313,33 +313,21 @@ El uso de variables de entorno le permite proporcionar anulaciones a la configur
 
 ## Entorno de Desarrollo
 
-Lo siguiente debería proporcionarle un entorno de desarrollo de trabajo para probar:
+Inicie un servidor de desarrollo a partir de una copia del código con [tox](https://tox.wiki/):
 
 ```bash
-# Create a virtual environment in the same directory you
-# cloned this repository to:
-python -m venv .
+git clone https://github.com/caronc/apprise-api.git
+cd apprise-api
 
-# Activate it now:
-. ./bin/activate
+# Inicia el servidor de desarrollo en modo de depuración:
+tox -e runserver
+# Luego visite: http://localhost:8000/
 
-# install dependencies
-pip install -r dev-requirements.txt -r requirements.txt
-
-# Run a dev server (debug mode) accessible from your browser at:
-# -> http://localhost:8000/
-./manage.py runserver
+# Ejecuta las pruebas unitarias y las comprobaciones de estilo:
+tox -e test,lint
 ```
 
-Algunas otras notas de desarrollo útiles:
-
-```bash
-# Check for any lint errors
-flake8 apprise_api
-
-# Run unit tests
-pytest apprise_api
-```
+Consulte [DEVELOPMENT.md](./DEVELOPMENT.md) (en inglés) para usar Docker Compose, crear su propia imagen, trabajar con las traducciones o prescindir de tox. Consulte [CONTRIBUTING.md](./CONTRIBUTING.md) (en inglés) para enviar un cambio.
 
 ## Integración con Apprise
 
