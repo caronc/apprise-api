@@ -1513,7 +1513,7 @@
         try {
           const headers = {'Accept': 'application/json'};
           if (button.dataset.qrConfigId) {
-            headers['X-Apprise-Config-ID'] = button.dataset.qrConfigId;
+            headers['X-Apprise-Config-ID'] = encodeURIComponent(button.dataset.qrConfigId);
           }
           const response = await appriseFetch(endpoint, {headers: headers});
           if (!response.ok) {
@@ -1585,7 +1585,12 @@
   }
 
   function appriseValidConfigId(configId) {
-    return /^[-\w]{1,{{ CONFIG_KEY_MAX_LENGTH }}}$/u.test(configId);
+    // The letters and numbers of every language, as the server allows. Its
+    // limit is in bytes: an accented letter is 2, a Japanese one 3.
+    // The four characters named are blank ones that count as letters.
+    return /^[-_\p{L}\p{N}]+$/u.test(configId) &&
+      !/[\u115f\u1160\u3164\uffa0]/.test(configId) &&
+      new TextEncoder().encode(configId).length <= {{ CONFIG_KEY_MAX_LENGTH }};
   }
 
   // Generate a valid, hard-to-guess Config ID for new destinations.
@@ -1781,7 +1786,7 @@
         method: 'GET',
         headers: {
           'Accept': 'application/json',
-          {% if AUTH_PERMISSION == 'user' %}'X-Apprise-Config-ID': '{{ DEFAULT_CONFIG_ID|escapejs }}',{% endif %}
+          {% if AUTH_PERMISSION == 'user' %}'X-Apprise-Config-ID': '{{ DEFAULT_CONFIG_ID|urlencode|escapejs }}',{% endif %}
         },
       });
 

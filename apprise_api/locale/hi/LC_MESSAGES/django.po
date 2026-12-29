@@ -3791,16 +3791,21 @@ msgstr "[{} पहले] {}"
 msgid "A reminder can hold at most {} nudges"
 msgstr "एक रिमाइंडर में अधिकतम {} अतिरिक्त सूचनाएँ हो सकती हैं"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:446
-#: apprise_api/api/views.py:5971
-#, python-brace-format
-msgid "A reminder that repeats more often than every {} seconds cannot have nudges"
-msgstr "हर {} सेकंड से अधिक बार दोहराए जाने वाले रिमाइंडर में अतिरिक्त सूचनाएँ नहीं हो सकतीं"
+#: apprise_api/api/views.py:6189
+msgid "A nudge cannot be more than {} years after its reminder"
+msgstr "अतिरिक्त सूचना अपने रिमाइंडर के {} वर्ष से अधिक बाद नहीं हो सकती"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:453
-#: apprise_api/api/views.py:5977
-msgid "A nudge must be closer to its reminder than the next time it repeats"
-msgstr "अतिरिक्त सूचना अपने रिमाइंडर के अगले दोहराव से अधिक निकट होनी चाहिए"
+#: apprise_api/api/templates/config.html:703
+msgid "Some nudges do not fit this schedule"
+msgstr "कुछ अतिरिक्त सूचनाएँ इस शेड्यूल में फ़िट नहीं होतीं"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:447
+msgid "Saved but not sent: {}. Change the marked ones, or the schedule, to use them."
+msgstr "सहेजी जाएँगी, पर भेजी नहीं जाएँगी: {}। इनका उपयोग करने के लिए चिह्नित सूचनाएँ या शेड्यूल बदलें।"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:324
+msgid "Not sent"
+msgstr "नहीं भेजी जाएँगी"
 
 #: apprise_api/api/templates/components/config_reminders_script.html:468
 #: apprise_api/api/views.py:5986

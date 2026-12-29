@@ -24,10 +24,12 @@
 
 import base64
 import importlib.util
+import io
 import json
 import logging
 import os
 import tempfile
+import time
 from unittest import mock
 
 import apprise
@@ -68,6 +70,27 @@ def _load_settings(extra_env=None):
     with mock.patch.dict(os.environ, env, clear=True):
         spec.loader.exec_module(mod)
     return mod
+
+
+class DefaultConfigIdTests(SimpleTestCase):
+    """Test the Config ID the web pages open by default."""
+
+    def test_an_invalid_default_falls_back(self):
+        """Every page links to it, so one that cannot be used is replaced and logged."""
+        for value in ("my key", "my.key", "\u3164", "\u00e9" * 100):
+            with self.subTest(value=value), self.assertLogs(level="WARNING") as logs:
+                self.assertEqual(
+                    _load_settings({"APPRISE_DEFAULT_CONFIG_ID": value}).APPRISE_DEFAULT_CONFIG_ID, "apprise"
+                )
+                self.assertIn("APPRISE_DEFAULT_CONFIG_ID", logs.output[0])
+
+    def test_a_valid_or_blank_default(self):
+        """A blank value is the same as none, and any valid Config ID is kept."""
+        for value, expected in (("", "apprise"), ("  ", "apprise"), (" home ", "home"), ("caf\u00e9", "caf\u00e9")):
+            with self.subTest(value=value):
+                loaded = _load_settings({"APPRISE_DEFAULT_CONFIG_ID": value})
+                self.assertEqual(loaded.APPRISE_DEFAULT_CONFIG_ID, expected)
+        self.assertEqual(_load_settings().APPRISE_DEFAULT_CONFIG_ID, "apprise")
 
 
 class BooleanParsingTests(SimpleTestCase):
@@ -173,6 +196,67 @@ class LogLevelParsingTests(SimpleTestCase):
         """Invalid request and configured values fall back safely."""
         self.assertEqual(parse_log_level("invalid", "ERROR"), logging.ERROR)
         self.assertEqual(parse_log_level("invalid", "invalid"), logging.WARNING)
+
+
+class DevelopmentServerLogTests(SimpleTestCase):
+    """Check how the development server logs its requests."""
+
+    def logged(self, message, *args, **extra):
+        """Log a line as the development server does, and return it as shown."""
+        logger = logging.getLogger("django.server")
+        with mock.patch.object(logger.handlers[0], "stream", io.StringIO()) as shown:
+            logger.info(message, *args, extra=extra)
+        return shown.getvalue().rpartition("django.server: ")[2].rstrip("\n")
+
+    def test_a_request_starts_with_the_address_it_came_from(self):
+        """A percent sign in an IPv6 address is kept as it is."""
+        for address in (("192.168.0.42", 40498), ("fe80::1%eth0", 40498, 0, 2)):
+            with self.subTest(address=address):
+                connection = mock.Mock()
+                connection.getpeername.return_value = address
+                self.assertEqual(
+                    self.logged('"%s" %s %s', "GET /status HTTP/1.1", "200", "309", request=connection),
+                    f'{address[0]} - - "GET /status HTTP/1.1" 200 309',
+                )
+
+    def test_a_notification_is_logged_without_its_query_string(self):
+        """It may hold the message or a private address; the same requests are shortened as nginx does."""
+        connection = mock.Mock()
+        connection.getpeername.return_value = ("10.0.0.1", 1)
+        closed = mock.Mock()
+        closed.getpeername.side_effect = OSError()
+        for request, shown in (
+            ("POST /notify/key?attach=https://x/?sig=secret HTTP/1.1", "POST /notify/key HTTP/1.1"),
+            ("POST /apprise/notify?body=secret HTTP/1.1", "POST /apprise/notify HTTP/1.1"),
+            # An encoded character could spell notify, so it is treated as one
+            ("POST /%6eotify/key?body=secret HTTP/1.1", "POST /%6eotify/key HTTP/1.1"),
+            ("GET /cfg/key?next=/notify HTTP/1.1", "GET /cfg/key?next=/notify HTTP/1.1"),
+            ("POST /notify/key?body=secret", "POST /notify/key"),
+            ("POST /notify/key?body= HTTP/secret", "POST /notify/key"),
+            ("POST /notify/key HTTP/1.1", "POST /notify/key HTTP/1.1"),
+        ):
+            with self.subTest(request=request):
+                self.assertEqual(self.logged('"%s"', request, request=connection), f'10.0.0.1 - - "{shown}"')
+                self.assertEqual(self.logged('"%s"', request, request=closed), f'"{shown}"')
+
+    def test_a_long_address_is_logged_quickly(self):
+        """The longest one the server takes, full of encoded characters, is no slower than any other."""
+        path = "/" + "%41" * 21800
+        began = time.monotonic()
+        for query in ("", "?body=secret", "?" + " HTTP/1" * 5000):
+            with self.subTest(query=query[:20]):
+                shown = self.logged(
+                    "%s", f"GET {path}{query} HTTP/1.1", request=mock.Mock(**{"getpeername.side_effect": OSError})
+                )
+                self.assertEqual(shown, f"GET {path} HTTP/1.1")
+        self.assertLess(time.monotonic() - began, 2)
+
+    def test_a_line_without_an_address_is_left_as_it_is(self):
+        """The connection may be closed already, or there may be none."""
+        closed = mock.Mock()
+        closed.getpeername.side_effect = OSError()
+        self.assertEqual(self.logged("%s", "x", request=closed), "x")
+        self.assertEqual(self.logged("- Broken pipe from %s", "x"), "- Broken pipe from x")
 
 
 class LogLevelSettingsTests(SimpleTestCase):

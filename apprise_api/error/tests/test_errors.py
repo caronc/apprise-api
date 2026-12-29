@@ -24,7 +24,7 @@
 
 from pathlib import Path
 
-from api.utils import CONFIG_KEY_MAX_LENGTH
+from apprise.utils.parse import CONFIG_ID_MAXLEN
 from django.test import SimpleTestCase
 from django.test.utils import override_settings
 import yaml
@@ -113,7 +113,9 @@ class ErrorTests(SimpleTestCase):
             "error_page 500 = /_/50x/;",
             "error_page 502 503 504 /50x.html;",
         )
-        qr_location = 'location ~ "^/qr(/([\\w_-]{{1,{}}}|@))?/?$"'.format(CONFIG_KEY_MAX_LENGTH)
+        # A Config ID, counting any UTF-8 character as one
+        key = r"(?:[\w-]|[\xC2-\xF4][\x80-\xBF]{{1,3}}){{1,{}}}".format(CONFIG_ID_MAXLEN)
+        qr_location = 'location ~ "^/qr(/({}|@))?/?$"'.format(key)
         for filename in ("nginx.conf", "nginx-strict.conf"):
             config = (etc_dir / filename).read_text(encoding="utf-8")
             with self.subTest(filename=filename):
@@ -138,10 +140,8 @@ class ErrorTests(SimpleTestCase):
                 assert "proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;" in config
                 assert 'location ~ "^/notify/?$"' in config
                 assert 'location ~ "^/cfg/?$"' in config
-                assert 'location ~ "^/cfg/([\\w_-]{{1,{}}}|@)/?$"'.format(CONFIG_KEY_MAX_LENGTH) in config
-                assert (
-                    'location ~ "^/(status(/([\\w_-]{{1,{}}}|@))?|metrics)/?$"'.format(CONFIG_KEY_MAX_LENGTH) in config
-                )
+                assert 'location ~ "^/cfg/({}|@)/?$"'.format(key) in config
+                assert 'location ~ "^/(status(/({}|@))?|metrics)/?$"'.format(key) in config
                 assert qr_location in config
 
                 qr_start = config.index(qr_location)
@@ -173,7 +173,7 @@ class ErrorTests(SimpleTestCase):
         assert "zone=auth:10m" not in regular
         assert "zone=key_auth:10m" not in regular
         assert 'location ~ "^/logout/?$"' in strict
-        assert 'location ~ "^/auth(/([\\w_-]{{1,{}}}|@))?/?$"'.format(CONFIG_KEY_MAX_LENGTH) in strict
+        assert 'location ~ "^/auth(/({}|@))?/?$"'.format(key) in strict
         assert "return 444;" not in strict
         assert "return 404;" in strict
 

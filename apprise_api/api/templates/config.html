@@ -690,6 +690,21 @@
             {% if reminders_allowed %}
               {% include "components/config_reminders.html" %}
             {% endif %}
+            {# Names the nudges that are saved but not sent. #}
+            {% if reminders_allowed %}
+              <div id="reminder-nudges-ignored"
+                   class="apprise-qr-note apprise-qr-note--warning"
+                   role="status"
+                   hidden>
+                <span class="apprise-qr-warning-icon">
+                  {% include "icons/status-warning.svg" %}
+                </span>
+                <span class="apprise-qr-note-copy">
+                  <strong class="apprise-qr-warning-title">{% trans "Some nudges do not fit this schedule" %}</strong>
+                  <span class="apprise-qr-note-text"></span>
+                </span>
+              </div>
+            {% endif %}
             <div class="notify-form-actions">
               <span class="btn btn-danger btn-clear-form waves-effect waves-light">
                 <span class="btn-text">{% trans "Clear Form" %}</span>
@@ -787,7 +802,7 @@
     try {
       const response = await appriseFetch(card.dataset.qrUrl, {
         // The cookie may name another one by now, such as one opened in another tab.
-        headers: {'Accept': 'application/json', 'X-Apprise-Config-ID': card.dataset.qrConfigId}
+        headers: {'Accept': 'application/json', 'X-Apprise-Config-ID': encodeURIComponent(card.dataset.qrConfigId)}
       });
       if (!response.ok) {
         throw new Error('{% trans "The QR code could not be loaded." %}');
@@ -1093,7 +1108,7 @@
       target = '{% url "s_notify" %}';
       formData.append('urls', entry.testUrl);
       // Only says who is asking; the URL above is the one sent to.
-      headers['X-Apprise-Config-ID'] = '{{ key|escapejs }}';
+      headers['X-Apprise-Config-ID'] = '{{ key|urlencode|escapejs }}';
     }
     Object.keys(templateValues || {}).forEach(function (name) {
       const value = String(templateValues[name] || '').trim();
@@ -3913,7 +3928,7 @@
         form.append('urls', urls.join('\n'));
         requests.push({
           url: '{% url "s_notify" %}',
-          options: {method: 'POST', body: form, headers: {'X-Apprise-Log-Level': 'info', 'X-Apprise-Config-ID': '{{ key|escapejs }}'}}
+          options: {method: 'POST', body: form, headers: {'X-Apprise-Log-Level': 'info', 'X-Apprise-Config-ID': '{{ key|urlencode|escapejs }}'}}
         });
       }
       {% endif %}

@@ -353,16 +353,26 @@
     });
   }
 
+  // The nudges already saved, in seconds: those of the reminder being changed,
+  // or of the series one of its times is changed in.
+  function reminderNudgesStored() {
+    const source = reminderEditing || (reminderOccurrence ? reminderOccurrence.series : null);
+    return (source && source.nudges ? source.nudges : []).map(function (nudge) { return nudge.offset; });
+  }
+
   // Match a row to its choices: the least and most its unit allows, and its icon.
   function reminderNudgeSync(row) {
     const input = row.querySelector('.reminder-interval');
     const size = Number(row.querySelector('select').value);
     input.min = String(Math.ceil(Number(reminderElement('reminder-nudge-rows').dataset.nudgeGap) / size));
-    input.max = String(Math.floor(Number(reminderElement('reminder-drift').dataset.driftMax) / size));
-    if (Number(input.value) > Number(input.max)) {
+    const after = row.querySelector('[value="after"]').checked;
+    const most = after ? reminderElement('reminder-nudge-rows').dataset.nudgeAfterMax : reminderElement('reminder-drift').dataset.driftMax;
+    input.max = String(Math.floor(Number(most) / size));
+    // One already saved past the limit is kept, as the server does.
+    if (Number(input.value) > Number(input.max) && !reminderNudgesStored().includes(reminderNudgeOffset(row))) {
       input.value = input.max;
     }
-    row.querySelector('.reminder-nudge-icon').textContent = row.querySelector('[value="after"]').checked ? 'update' : 'history';
+    row.querySelector('.reminder-nudge-icon').textContent = after ? 'update' : 'history';
   }
 
   // Add Nudge waits until every row is filled in, and stops at the most allowed.
@@ -411,70 +421,111 @@
       reminderNudgesSort();
       reminderNudgesRefused(false);
       reminderNudgeCards();
+      reminderNudgesCheck();
     };
     clearTimeout(reminderNudgesTimer);
     reminderNudgesTimer = setTimeout(settle, 0);
+  }
+
+  // The nudges that do not fit how the reminder repeats, in seconds, as the
+  // server last answered. They are saved, but not sent.
+  let reminderNudgesUnfit = [];
+  // The nudges the server was last asked about, so it is asked once.
+  let reminderNudgesAsked = null;
+  // Whether the server has answered for the schedule in the form.
+  let reminderPreviewAnswered = false;
+
+  // Mark the nudges in the form that are saved but not sent, and name them
+  // above the Save button.
+  function reminderNudgesWarn() {
+    const ignored = reminderNudgeRows().filter(function (row) {
+      const unfit = reminderNudgesUnfit.includes(reminderNudgeOffset(row));
+      row.classList.toggle('is-ignored', unfit);
+      if (unfit) {
+        row.querySelector('.reminder-interval').classList.add('invalid');
+      }
+      return unfit;
+    });
+    const note = reminderElement('reminder-nudges-ignored');
+    if (ignored.length && note.hidden) {
+      // Shown once, so the section can still be closed.
+      reminderNudgesExpand(true);
+    }
+    note.hidden = !ignored.length;
+    const names = ignored.map(function (row) { return reminderNudgeLabel(reminderNudgeOffset(row)); });
+    note.querySelector('.apprise-qr-note-text').textContent =
+      '{% trans "Saved but not sent: {}. Change the marked ones, or the schedule, to use them." %}'
+        .replace('{}', new Intl.ListFormat(reminderLocale).format(names));
+  }
+
+  // Ask the server which nudges do not fit, once they change. A changed
+  // schedule asks along with its next send times, and again once they arrive
+  // when the nudges changed in the meantime.
+  async function reminderNudgesCheck() {
+    if (!reminderRecurring() || !reminderPreviewAnswered || reminderNudgesAsked === reminderNudgeOffsets()) {
+      return;
+    }
+    const run = reminderPreviewRun;
+    const params = reminderFormPreviewParams(reminderWhen(reminderUsesDefaultStart()), 1);
+    const asked = reminderNudgesAsked;
+    let answer = null;
+    try {
+      answer = await reminderGetJson(reminderUrls.preview + '?' + params.toString());
+    } catch (e) {
+      // Saving checks them again; until then nothing is marked.
+    }
+    if (run === reminderPreviewRun && asked === reminderNudgesAsked) {
+      reminderNudgesUnfit = answer && answer.nudges_ignored || [];
+      reminderNudgesRefused(false);
+      reminderNudgeCards();
+    }
+  }
+
+  // The nudges in the form as the preview takes them, such as "-86400,3600".
+  function reminderNudgeOffsets() {
+    return Array.from(new Set(reminderNudgeRows().map(reminderNudgeOffset).filter(Boolean))).join(',');
   }
 
   // What is wrong with the nudges, as {field, message, input}, or null.
   // The server checks the same again when the reminder is saved.
   function reminderNudgeProblem() {
     const rows = reminderNudgeRows().filter(reminderNudgeOffset);
-    const source = reminderEditing || (reminderOccurrence ? reminderOccurrence.series : null);
-    const stored = (source && source.nudges ? source.nudges : []).map(function (nudge) { return nudge.offset; });
+    const stored = reminderNudgesStored();
     const offsets = rows.map(reminderNudgeOffset);
     // Nudges already saved are kept as they are.
     if (new Set(offsets).size === offsets.length && offsets.every(function (offset) { return stored.includes(offset); })) {
       return null;
     }
-    const clash = reminderNudgeClash(offsets);
-    return clash && {
-      field: 'nudges', message: clash.message,
-      input: rows[offsets.indexOf(clash.offset)].querySelector('.reminder-interval')
+    const close = reminderNudgeTooClose(offsets);
+    return close === undefined ? null : {
+      field: 'nudges',
+      message: '{% trans "A reminder and its nudges must be at least {} seconds apart" %}'
+        .replace('{}', reminderElement('reminder-nudge-rows').dataset.nudgeGap),
+      input: rows[offsets.indexOf(close)].querySelector('.reminder-interval')
     };
   }
 
-  // Why nudges this far off do not fit, as {offset, message}, or null when they do.
-  function reminderNudgeClash(offsets) {
-    if (!offsets.length) {
-      return null;
-    }
+  // The first nudge too close to its reminder or to another one, or undefined
+  // when there is none.
+  // - gap: the seconds until the reminder is sent again, whose nudges count too.
+  function reminderNudgeTooClose(offsets, gap) {
     const least = Number(reminderElement('reminder-nudge-rows').dataset.nudgeGap);
     // Where each send falls around one of the reminder's times, at 0.
     const sends = [0].concat(offsets).map(function (offset) { return {at: offset, offset: offset}; });
-    const gaps = reminderUpcomingGaps();
-    if (gaps.length) {
-      const gap = Math.min(...gaps);
-      if (gap < least) {
-        return {
-          offset: offsets[0],
-          message: '{% trans "A reminder that repeats more often than every {} seconds cannot have nudges" %}'.replace('{}', least)
-        };
-      }
-      const far = offsets.find(function (offset) { return Math.abs(offset) >= gap; });
-      if (far !== undefined) {
-        return {
-          offset: far,
-          message: '{% trans "A nudge must be closer to its reminder than the next time it repeats" %}'
-        };
-      }
-    }
-    // Around that time and the one after it, for each time between the two.
-    // One sent once has only the first.
-    for (const gap of gaps.length ? new Set(gaps) : [null]) {
-      const line = gap === null ? sends.slice() : sends.concat(sends.map(function (send) {
-        return {at: send.at + gap, offset: send.offset};
-      }));
-      line.sort(function (a, b) { return a.at - b.at; });
-      const close = line.findIndex(function (send, index) { return index && send.at - line[index - 1].at < least; });
-      if (close > 0) {
-        return {
-          offset: line[close].offset || line[close - 1].offset,
-          message: '{% trans "A reminder and its nudges must be at least {} seconds apart" %}'.replace('{}', least)
-        };
-      }
-    }
-    return null;
+    const line = !gap ? sends : sends.concat(sends.map(function (send) {
+      return {at: send.at + gap, offset: send.offset};
+    }));
+    line.sort(function (a, b) { return a.at - b.at; });
+    const close = line.findIndex(function (send, index) { return index && send.at - line[index - 1].at < least; });
+    return close > 0 ? line[close].offset || line[close - 1].offset : undefined;
+  }
+
+  // Whether nudges fit between the upcoming times of the reminder.
+  function reminderNudgesFit(offsets) {
+    return reminderNudgeTooClose(offsets) === undefined && reminderUpcomingGaps().every(function (gap) {
+      return offsets.every(function (offset) { return Math.abs(offset) < gap; })
+        && reminderNudgeTooClose(offsets, gap) === undefined;
+    });
   }
 
   // The nudges offered as cards, in seconds before, the most useful first:
@@ -494,15 +545,16 @@
     if (offsets.length >= most || !reminderUpcomingTimes.length) {
       return [];
     }
-    // Ones that already clash are left out, so they do not hide every suggestion.
-    const beside = reminderNudgeClash(offsets) ? [] : offsets;
+    // Ones that are not sent, or already clash, do not hide every suggestion.
+    const sent = offsets.filter(function (offset) { return !reminderNudgesUnfit.includes(offset); });
+    const beside = reminderNudgesFit(sent) ? sent : [];
     const wait = reminderUpcomingTimes[0] - Date.now() / 1000;
     // Chosen before looking at the nudges there are, so picking one card does
     // not make another appear.
     return reminderNudgeIdeas.filter(function (offset) {
-      return (reminderRecurring() || wait + offset > 0) && !reminderNudgeClash([offset]);
+      return (reminderRecurring() || wait + offset > 0) && reminderNudgesFit([offset]);
     }).slice(0, reminderNudgeIdeasShown).filter(function (offset) {
-      return !offsets.includes(offset) && !reminderNudgeClash(beside.concat(offset));
+      return !offsets.includes(offset) && reminderNudgesFit(beside.concat(offset));
     });
   }
 
@@ -519,6 +571,8 @@
       const box = document.createElement('input');
       const text = document.createElement('span');
       const icon = document.createElement('i');
+      // One that is not sent stands out like its row.
+      card.classList.toggle('is-ignored', reminderNudgesUnfit.includes(offset) && offsets.includes(offset));
       box.type = 'checkbox';
       box.value = String(offset);
       box.checked = offsets.includes(offset);
@@ -531,6 +585,7 @@
       return card;
     }));
     holder.parentElement.hidden = !all.length;
+    reminderNudgesWarn();
     if (focused !== null) {
       const same = Array.from(holder.querySelectorAll('input')).find(function (box) { return box.value === focused; });
       (same || reminderElement('reminder-nudges-toggle')).focus({preventScroll: true});
@@ -1110,12 +1165,25 @@
     return params;
   }
 
+  // The preview's query for the reminder in the form, with its nudges.
+  function reminderFormPreviewParams(when, limit) {
+    const params = reminderPreviewParams(when, reminderEnds(), limit);
+    // A reminder being changed may keep times that repeat more often than allowed.
+    if (reminderEditing) {
+      params.set('id', reminderEditing.id);
+    }
+    reminderNudgesAsked = reminderNudgeOffsets();
+    params.set('nudges', reminderNudgesAsked);
+    return params;
+  }
+
   // Ask the server for the next few send times as the choices change.
   function reminderSchedulePreview() {
     clearTimeout(reminderPreviewTimer);
     // The times shown no longer match the form, and any answer still on its
     // way is out of date.
     reminderUpcomingTimes = [];
+    reminderPreviewAnswered = false;
     const run = ++reminderPreviewRun;
     reminderPreviewTimer = setTimeout(async function () {
       const useDefaultStart = reminderUsesDefaultStart();
@@ -1127,14 +1195,11 @@
       if (noHoliday || reminderEndsBeforeStart(false) || reminderEmptyPick(false)) {
         reminderUpcomingTimes = [];
         reminderElement('reminder-upcoming-list').closest('.reminder-upcoming').hidden = true;
+        reminderNudgesUnfit = [];
         reminderNudgeCards();
         return;
       }
-      const params = reminderPreviewParams(when, reminderEnds(), reminderUpcomingCount);
-      // A reminder being changed may keep times that repeat more often than allowed.
-      if (reminderEditing) {
-        params.set('id', reminderEditing.id);
-      }
+      const params = reminderFormPreviewParams(when, reminderUpcomingCount);
       // What to say when nothing would ever be sent.
       const never = '{% trans "This reminder would never be sent" %}';
       try {
@@ -1142,11 +1207,14 @@
           headers: {'Accept': 'application/json'}
         });
         const data = response.ok ? await response.json() : null;
+        const failure = data ? null : await appriseResponseFailure(response, never);
+        // Checked once the whole answer is read, as a newer one may be shown by then.
         if (run !== reminderPreviewRun) {
           return;
         }
+        reminderNudgesUnfit = data && data.nudges_ignored || [];
         if (!data) {
-          reminderShowUpcoming([], false, await appriseResponseFailure(response, never));
+          reminderShowUpcoming([], false, failure);
           return;
         }
         if (useDefaultStart && reminderUsesDefaultStart() && data.next.length) {
@@ -1161,8 +1229,11 @@
         // With nothing ahead, the server says why. It can still be saved, but is not sent.
         const unsent = data.warning ? {field: data.field, warning: true, message: data.warning} : null;
         reminderShowUpcoming(data.next, reminderShowsSeconds(when, reminderEnds().start), unsent);
+        reminderPreviewAnswered = true;
+        reminderNudgesCheck();
       } catch (e) {
         if (run === reminderPreviewRun) {
+          reminderNudgesUnfit = [];
           reminderShowUpcoming([], false, {message: never});
         }
       }
@@ -1945,6 +2016,7 @@
   // what it held before is still being saved.
   function reminderFormReused() {
     reminderFormUse += 1;
+    reminderNudgesUnfit = [];
     document.querySelector('#donotify').inert = false;
   }
 
@@ -2302,6 +2374,9 @@
     const editing = reminderEditing;
     const occurrence = reminderOccurrence;
     let formUse = reminderFormUse;
+    // The nudges this form has already said are not sent. Another reminder may
+    // be open by the time the save answers.
+    const named = reminderNudgesUnfit;
     const payload = reminderPayload();
     {% if CONFIG_LOCK %}
     // A URL without a reference gets one when the page is loaded again.
@@ -2351,6 +2426,11 @@
       // One with nothing left to send is saved too, with a warning saying why.
       const answer = await response.json();
       const saved = answer.reminder;
+      // The nudges saved but not sent that the form has not named yet, as it
+      // was saved before the preview answered.
+      const unsent = (saved.nudges || []).filter(function (nudge) {
+        return nudge.ignored && !named.includes(nudge.offset);
+      }).map(function (nudge) { return reminderNudgeLabel(nudge.offset); });
       // Another reminder opened while this one was saving is left alone.
       if (formUse === reminderFormUse) {
         reminderDraftDate = null;
@@ -2365,9 +2445,13 @@
         fields.inert = true;
       }
       const done = '{% trans "Reminder saved." %}';
-      if (answer.warning) {
+      const warnings = answer.warning ? [answer.warning] : [];
+      if (unsent.length) {
+        warnings.push('{% trans "Not sent" %}: ' + new Intl.ListFormat(reminderLocale).format(unsent));
+      }
+      if (warnings.length) {
         // Shown longer, as there is more to read.
-        appriseShowToast(done + ' ' + answer.warning, 'warning', 7000);
+        appriseShowToast([done].concat(warnings).join(' '), 'warning', 7000);
       } else {
         appriseShowStatusToast(done, true);
       }

@@ -28,6 +28,7 @@ from pathlib import Path
 import re
 import subprocess
 import tempfile
+import time
 from unittest.mock import patch
 
 from django.conf import settings
@@ -114,6 +115,33 @@ class CommandTests(SimpleTestCase):
                     match = pattern.search(request)
                     found = match and match["apprise_log_path"] + (match["apprise_log_protocol"] or "")
                     self.assertEqual(found, logged)
+
+            # The longest address nginx takes, full of encoded characters, is passed over at once
+            began = time.monotonic()
+            self.assertIsNone(pattern.search("GET /" + "%41" * 2700 + " HTTP/1.1"))
+            self.assertLess(time.monotonic() - began, 0.2)
+
+    def test_nginx_accepts_the_same_config_ids_as_django(self):
+        """Both nginx configurations let through every Config ID the application accepts."""
+        for filename in ("nginx.conf", "nginx-strict.conf"):
+            content = (Path(settings.BASE_DIR) / "etc" / filename).read_text()
+            # nginx compares the bytes of a decoded address
+            found = [re.compile(item.encode()) for item in re.findall(r'location ~ "(.+?)" \{', content)]
+            for name in ("notify", "status", "json/urls", "qr", "cfg", "get", "auth", "attach", "resolve", "reminder"):
+                for key, accepted in (
+                    ("Plain-key_1", True),
+                    ("caf\u00e9", True),
+                    ("\u65e5\u672c" * 64, True),
+                    ("\U00020000" * 128, True),
+                    ("\u65e5" * 129, False),
+                    ("a" * 129, False),
+                    ("with space", False),
+                    ("a.b", False),
+                    ("a/../b", False),
+                ):
+                    with self.subTest(filename=filename, name=name, key=key):
+                        path = f"/{name}/{key}".encode()
+                        self.assertEqual(any(item.search(path) for item in found), accepted)
 
     def test_strict_nginx_keeps_refused_notifications_out_of_its_error_log(self):
         """A rate limited notification is only in the access log, as the error log shows its query string."""

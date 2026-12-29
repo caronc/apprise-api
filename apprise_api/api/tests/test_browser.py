@@ -37,6 +37,7 @@ import sys
 import time
 import unittest
 from unittest import mock
+from urllib.parse import quote
 
 from apprise.manager_plugins import NotificationManager
 from django.conf import settings
@@ -1499,7 +1500,7 @@ class PageBrowserTests(BrowserTestCase):
         self.assertEqual([nudge["offset"] for nudge in self.save_reminder()["nudges"]], [-300])
 
     def test_nudges_that_do_not_fit_are_pointed_out(self):
-        """Two at one time, or one past the next time it repeats, is shown under the rows and not saved."""
+        """Two at one time are shown under the rows and not saved; one past the next time is only marked."""
         self.open(f"/cfg/{KEY}#notify")
         self.page.fill("#id_body", "Hi")
         self.page.click("#notify-add-reminder")
@@ -1527,9 +1528,228 @@ class PageBrowserTests(BrowserTestCase):
           document.querySelector('#reminder-unit').value = 'days';
           document.querySelector('#reminder-unit').dispatchEvent(new Event('change'));
         }""")
-        expect(error).to_contain_text("closer to its reminder")
-        self.nudge(rows.nth(0), unit="Hours")
+        note = self.page.locator("#reminder-nudges-ignored")
+        expect(note).to_be_visible()
         expect(error).to_have_count(0)
+        self.nudge(rows.nth(0), unit="Hours")
+        expect(note).to_be_hidden()
+
+        # The same goes for one added once the schedule is set
+        self.page.click("#reminder-nudge-add")
+        self.nudge(rows.last, "2", unit="Days")
+        self.page.click("#reminder-name")
+        expect(note).to_contain_text("2 days before")
+        expect(self.page.locator(".reminder-nudge-row.is-ignored")).to_have_count(1)
+
+    def test_nudges_that_will_not_be_sent_are_named_and_saved(self):
+        """Changing how often it repeats says which nudges are not sent, and saving keeps them."""
+        self.assertTrue(self.cache.put(KEY, "urls:\n  - json://localhost\n", "yaml"))
+        saved = self.call_reminders(
+            "post",
+            payload={
+                "name": "Trip",
+                "body": "Pack",
+                "when": {"tz": "Etc/UTC", "at": "2099-06-01T09:00:00"},
+                "nudges": [{"offset": -3 * 86400}, {"offset": -3600}],
+            },
+        )
+        self.open(f"/cfg/{KEY}#notify/{saved['id']}")
+        rows = self.page.locator(".reminder-nudge-row")
+        expect(rows).to_have_count(2)
+        note = self.page.locator("#reminder-nudges-ignored")
+        expect(note).to_be_hidden()
+
+        toggle = self.page.locator(".reminder-recurring-toggle")
+        toggle.click()
+        self.page.evaluate("""() => {
+          document.querySelector('#reminder-unit').value = 'days';
+          document.querySelector('#reminder-unit').dispatchEvent(new Event('change'));
+        }""")
+        expect(note).to_contain_text("3 days before")
+        expect(note).not_to_contain_text("1 hour before")
+        expect(self.page.locator("#reminder-nudges-panel .reminder-field-error")).to_have_count(0)
+        # Its row, its field and its card are marked, and no others
+        expect(self.page.locator(".reminder-nudge-row.is-ignored")).to_have_count(1)
+        expect(rows.nth(0).locator("input.invalid")).to_have_value("3")
+        expect(self.page.locator("#reminder-nudge-cards label.is-ignored")).to_contain_text("3 days before")
+
+        # Changed to a time that fits, it is sent
+        self.nudge(rows.nth(0), unit="Hours")
+        self.page.click("#reminder-name")
+        expect(note).to_be_hidden()
+        expect(self.page.locator("#reminder-form .is-ignored, .reminder-nudge-row .invalid")).to_have_count(0)
+        self.nudge(rows.nth(0), unit="Days")
+        self.page.click("#reminder-name")
+        expect(note).to_be_visible()
+
+        # Sent once again, all of them fit
+        toggle.click()
+        expect(note).to_be_hidden()
+        toggle.click()
+        expect(note).to_be_visible()
+        nudges = self.save_reminder()["nudges"]
+        self.assertEqual([(n["offset"], n["ignored"]) for n in nudges], [(-3 * 86400, True), (-3600, False)])
+        expect(note).to_be_hidden()
+
+    def test_a_nudge_changed_while_the_schedule_is_checked_is_checked_too(self):
+        """An answer for the earlier nudges is followed by one for those in the form."""
+        self.open(f"/cfg/{KEY}#notify")
+        self.page.fill("#id_body", "Hi")
+        self.page.click("#notify-add-reminder")
+        self.page.click("#reminder-nudges-toggle")
+        row = self.page.locator(".reminder-nudge-row")
+        self.nudge(row, "2", unit="Hours")
+        self.settle()
+
+        # Hold the next answer until the nudge has changed
+        held = []
+        self.page.route(re.compile(r"/preview\?"), held.append, times=1)
+        self.page.locator(".reminder-recurring-toggle").click()
+        self.page.evaluate("""() => {
+          document.querySelector('#reminder-unit').value = 'days';
+          document.querySelector('#reminder-unit').dispatchEvent(new Event('change'));
+        }""")
+        for _ in range(100):
+            if held:
+                break
+            self.page.wait_for_timeout(50)
+        self.assertIn("nudges=-7200", held[0].request.url)
+        self.nudge(row, unit="Days")
+        self.page.click("#reminder-name")
+        self.page.wait_for_timeout(200)
+        held[0].continue_()
+
+        note = self.page.locator("#reminder-nudges-ignored")
+        expect(note).to_contain_text("2 days before")
+        expect(self.page.locator(".reminder-nudge-row.is-ignored")).to_have_count(1)
+
+    def test_a_late_preview_error_does_not_replace_a_newer_answer(self):
+        """An error still being read when the next preview answers is dropped."""
+        self.open(f"/cfg/{KEY}#notify")
+        self.page.click("#notify-add-reminder")
+        self.settle()
+
+        # Hold the text of the first answer, an error, until the second is shown
+        self.page.evaluate("""() => {
+          const real = window.appriseFetch;
+          window.appriseFetch = async function () {
+            window.appriseFetch = real;
+            return {
+              ok: false,
+              json: function () {
+                return new Promise(function (resolve) { window.lateError = resolve; });
+              }
+            };
+          };
+          reminderSchedulePreview();
+        }""")
+        self.page.wait_for_function("() => window.lateError")
+        with self.page.expect_response(re.compile(r"/preview/?\?")):
+            self.page.evaluate("reminderSchedulePreview()")
+        self.page.wait_for_function("() => reminderPreviewAnswered")
+        shown = self.page.locator(".reminder-upcoming").inner_text()
+        self.page.evaluate("""async () => {
+          window.lateError({error: 'Out of date'});
+          await new Promise(function (resolve) { setTimeout(resolve, 100); });
+        }""")
+        self.assertEqual(self.page.locator(".reminder-upcoming").inner_text(), shown)
+        self.assertTrue(self.page.evaluate("reminderUpcomingTimes.length > 0"))
+        expect(self.page.get_by_text("Out of date")).to_have_count(0)
+
+    def test_saving_names_an_ignored_nudge_the_form_had_not(self):
+        """Saved before the preview answers, the message says which one is not sent."""
+        self.assertTrue(self.cache.put(KEY, "urls:\n  - json://localhost\n", "yaml"))
+        daily = {"tz": "Etc/UTC", "cron": "0 0 9 * * *"}
+        nudges = [{"offset": -2 * 86400}, {"offset": -3600}]
+        saved = self.call_reminders("post", payload={"name": "Trip", "body": "Pack", "when": daily, "nudges": nudges})
+        toast = self.page.locator(".toast, .swal2-toast").filter(has_text="Reminder saved.")
+        note = self.page.locator("#reminder-nudges-ignored")
+        for answers in (False, True):
+            with self.subTest(preview_answers=answers):
+                if not answers:
+                    self.page.route(re.compile(r"/preview/?\?"), lambda route: route.abort())
+                self.open(f"/cfg/{KEY}#notify/{saved['id']}")
+                expect(self.page.locator("#reminder-name")).to_have_value("Trip")
+                if answers:
+                    # Named above the Save button, so the message does not repeat it
+                    expect(note).to_contain_text("2 days before")
+                else:
+                    expect(note).to_be_hidden()
+                self.page.click("#notify-add-reminder")
+                expect(toast).to_be_visible()
+                if answers:
+                    expect(toast).not_to_contain_text("Not sent")
+                else:
+                    expect(toast).to_contain_text("Reminder saved. Not sent: 2 days before")
+                self.page.unroute_all()
+                self.page.goto("about:blank")
+
+    def test_a_late_save_names_its_own_ignored_nudges(self):
+        """What the form warns about for the next reminder does not count for the one still saving."""
+        self.assertTrue(self.cache.put(KEY, "urls:\n  - json://localhost\n", "yaml"))
+        daily = {"tz": "Etc/UTC", "cron": "0 0 9 * * *"}
+        first, second = (
+            self.call_reminders(
+                "post", payload={"name": name, "body": name, "when": daily, "nudges": [{"offset": -2 * 86400}]}
+            )
+            for name in ("First", "Second")
+        )
+        preview = re.compile(r"/preview/?\?")
+        self.page.route(preview, lambda route: route.abort())
+        self.open(f"/cfg/{KEY}#notify/{first['id']}")
+        expect(self.page.locator("#reminder-name")).to_have_value("First")
+        held = self.hold_changes()
+        self.page.click("#notify-add-reminder")
+        self.asked(held)
+
+        # The next one has the same nudge, and is warned about it
+        self.page.unroute(preview)
+        self.page.evaluate("hash => { window.location.hash = hash; }", f"#notify/{second['id']}")
+        expect(self.page.locator("#reminder-name")).to_have_value("Second")
+        expect(self.page.locator("#reminder-nudges-ignored")).to_contain_text("2 days before")
+        held[0].continue_()
+        toast = self.page.locator(".toast, .swal2-toast").filter(has_text="Reminder saved.")
+        expect(toast).to_contain_text("Reminder saved. Not sent: 2 days before")
+        self.settle()
+
+    def test_a_nudge_after_its_reminder_stops_at_the_limit(self):
+        """A larger number becomes the most its unit allows, and only after the reminder."""
+        self.open(f"/cfg/{KEY}#notify")
+        self.page.fill("#id_body", "Hi")
+        self.page.click("#notify-add-reminder")
+        self.page.click("#reminder-nudges-toggle")
+        row = self.page.locator(".reminder-nudge-row")
+        self.nudge(row, "4000", unit="Days")
+        expect(row.locator(".reminder-interval")).to_have_value("4000")
+        self.nudge(row, side="After")
+        expect(row.locator(".reminder-interval")).to_have_value("3650")
+        self.settle()
+
+    def test_a_saved_nudge_past_the_limit_is_kept(self):
+        """Changing something else leaves it as it is; changing it brings back the limit."""
+        self.assertTrue(self.cache.put(KEY, "urls:\n  - json://localhost\n", "yaml"))
+        offset = 4000 * 86400
+        with mock.patch("api.views.NUDGE_AFTER_MAX", offset):
+            saved = self.call_reminders(
+                "post",
+                payload={
+                    "name": "Trip",
+                    "body": "Pack",
+                    "when": {"tz": "Etc/UTC", "at": "2050-06-01T09:00:00"},
+                    "nudges": [{"offset": offset}],
+                },
+            )
+        self.open(f"/cfg/{KEY}#notify/{saved['id']}")
+        field = self.page.locator(".reminder-nudge-row .reminder-interval")
+        expect(field).to_have_value("4000")
+        self.page.fill("#reminder-name", "Holiday")
+        reminder = self.save_reminder()
+        self.assertEqual((reminder["name"], [n["offset"] for n in reminder["nudges"]]), ("Holiday", [offset]))
+
+        self.open(f"/cfg/{KEY}#notify/{saved['id']}")
+        expect(field).to_have_value("4000")
+        field.fill("4001")
+        expect(field).to_have_value("3650")
 
     def test_a_new_nudge_starts_in_the_unit_that_fits_the_schedule(self):
         """Room between sends, or until a single one, picks days, hours or minutes until the user does."""
@@ -3075,6 +3295,64 @@ class PageBrowserTests(BrowserTestCase):
             self.page.click("#config-id-select-form .config-id-qr")
         self.assertIn(KEY, answer.value.json()["url"])
         self.assertNotIn(other, answer.value.json()["url"])
+
+    def test_a_config_id_in_any_language_can_be_used(self):
+        """
+        A Config ID with letters no header can carry works like any other:
+        - it can be typed into the selector, and has its QR codes
+        - its login can be saved, then reset
+        """
+        # Japanese, then accented letters a header could carry as they are
+        for key in ("\u65e5\u672c_browser", "caf\u00e9_browser"):
+            with self.subTest(key=key):
+                self.assertTrue(self.cache.put(key, "urls:\n  - json://localhost\n", "yaml"))
+                self.addCleanup(self.cache.clear, key)
+                self.assertTrue(self.cache.set_auth(key, "carol", "secret", access="user"))
+                self.addCleanup(self.cache.clear_auth, key)
+
+                self.open(f"/cfg/{KEY}")
+                self.page.fill("#page-config-id", key)
+                self.page.press("#page-config-id", "Enter")
+                # The Overview tab asks for its code as the page loads
+                with self.page.expect_response(re.compile("/qr/")) as answer:
+                    self.page.locator(".swal2-confirm").click()
+                self.assertIn(quote(key), answer.value.json()["url"])
+                expect(self.page.locator("#page-config-id")).to_have_value(key)
+                with self.page.expect_response(re.compile("/qr/")) as answer:
+                    self.page.click("#config-id-select-form .config-id-qr")
+                self.assertIn(quote(key), answer.value.json()["url"])
+
+                self.open(f"/auth/{key}")
+                self.page.fill("#id_password", "new-secret")
+                self.page.click("#auth-form button[type=submit]")
+                self.page.locator(".swal2-confirm").click()
+                expect(self.page.locator(".swal2-container")).to_have_count(0)
+                self.assertTrue(self.cache.verify_auth(key, "carol", "new-secret"))
+
+                self.page.click("#auth-remove")
+                # Only the login is reset; the configuration stays
+                self.page.click("#swal-reset-configuration")
+                with self.page.expect_response(lambda response: response.request.method == "DELETE") as answer:
+                    self.page.locator(".swal2-confirm").click()
+                self.assertEqual(answer.value.status, 200)
+                self.assertFalse(self.cache.has_auth(key))
+
+    def test_a_moved_configuration_opens_at_its_new_id(self):
+        """After a move the page shows the new Config ID, never the one opened in another tab."""
+        destination = f"{KEY}_moved"
+        self.open(f"/auth/{KEY}")
+        self.open_another_tab()
+        self.addCleanup(self.cache.clear, destination)
+        self.addCleanup(self.cache.clear_auth, destination)
+        self.page.fill("#id_to", destination)
+        self.page.click("#move-form button[type=submit]")
+        with self.page.expect_response(re.compile("/move/")) as answer:
+            self.page.locator(".swal2-confirm").click()
+        self.assertEqual(answer.value.status, 200)
+        with self.page.expect_navigation(url=re.compile("/auth/@$")):
+            self.page.locator(".swal2-confirm", has_text="OK").click()
+        expect(self.page.locator("#page-config-id")).to_have_value(destination)
+        self.settle()
 
     def test_login_save_waits_for_a_change(self):
         """

@@ -32,6 +32,7 @@ from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
 from apprise import ConfigFormat
+from apprise.utils.parse import CONFIG_ID_MAXLEN
 from django.core.exceptions import RequestDataTooBig
 from django.test import SimpleTestCase
 from django.test.utils import override_settings
@@ -40,7 +41,7 @@ from django.urls import resolve
 from .. import views
 from ..auth import Authentication
 from ..forms import AUTO_DETECT_CONFIG_KEYWORD
-from ..utils import CONFIG_KEY_MAX_LENGTH, ConfigCache
+from ..utils import ConfigCache
 
 
 def _basic(user, password):
@@ -70,7 +71,7 @@ class AddTests(SimpleTestCase):
         key = h.hexdigest()
 
         # Our limit
-        assert len(key) == CONFIG_KEY_MAX_LENGTH
+        assert len(key) == CONFIG_ID_MAXLEN
 
         # Add our URL
         response = self.client.post("/add/{}".format(key), {"urls": "mailto://user:pass@yahoo.ca"})

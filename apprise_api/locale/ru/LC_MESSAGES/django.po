@@ -3798,16 +3798,21 @@ msgstr "[{} назад] {}"
 msgid "A reminder can hold at most {} nudges"
 msgstr "Напоминание может содержать не более {} дополнительных уведомлений"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:446
-#: apprise_api/api/views.py:5971
-#, python-brace-format
-msgid "A reminder that repeats more often than every {} seconds cannot have nudges"
-msgstr "У напоминания, которое повторяется чаще, чем раз в {} сек., не может быть дополнительных уведомлений"
+#: apprise_api/api/views.py:6189
+msgid "A nudge cannot be more than {} years after its reminder"
+msgstr "Дополнительное уведомление не может приходить позже чем через {} лет после своего напоминания"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:453
-#: apprise_api/api/views.py:5977
-msgid "A nudge must be closer to its reminder than the next time it repeats"
-msgstr "Дополнительное уведомление должно быть ближе к своему напоминанию, чем следующее повторение"
+#: apprise_api/api/templates/config.html:703
+msgid "Some nudges do not fit this schedule"
+msgstr "Некоторые дополнительные уведомления не подходят к этому расписанию"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:447
+msgid "Saved but not sent: {}. Change the marked ones, or the schedule, to use them."
+msgstr "Сохраняются, но не отправляются: {}. Измените отмеченные или расписание, чтобы их использовать."
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:324
+msgid "Not sent"
+msgstr "Не отправляются"
 
 #: apprise_api/api/templates/components/config_reminders_script.html:468
 #: apprise_api/api/views.py:5986

@@ -21,12 +21,12 @@
 # LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 # THE SOFTWARE.
+from apprise.utils.parse import CONFIG_ID_PATTERN
 from django.urls import re_path
 
 from . import views
-from .utils import CONFIG_KEY_REGEX
 
-_KEY = r"(?P<key>{})".format(CONFIG_KEY_REGEX)
+_KEY = r"(?P<key>{})".format(CONFIG_ID_PATTERN)
 # The same reminder ID shape a new reminder may choose.
 _REMINDER_ID = r"(?P<rid>{})".format(views.REMINDER_ID_RE.pattern)
 # Passed to the views of '@' routes, which use the current configuration.

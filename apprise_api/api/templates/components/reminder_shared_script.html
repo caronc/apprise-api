@@ -313,21 +313,26 @@
 
   // How many nudges a reminder has, and when the next one still to come is
   // sent: "2 · Next: May 31, 2027, 5:00 AM". Empty when it has none.
+  // Those that do not fit how it repeats are counted: "2 · Not sent: 1".
   // - at: only count down to the nudges of this one of its times.
   // - past: that time has already been sent, so only follow-ups are left.
   function reminderNudgesText(reminder, at, past) {
     const nudges = reminder.nudges || [];
     const now = Date.now() / 1000;
-    const coming = reminder.enabled === false ? [] : nudges.map(function (nudge) {
+    const sent = nudges.filter(function (nudge) { return !nudge.ignored; });
+    const count = nudges.length + (sent.length < nudges.length
+      ? ' · {% trans "Not sent" %}: ' + (nudges.length - sent.length)
+      : '');
+    const coming = reminder.enabled === false ? [] : sent.map(function (nudge) {
       const due = at && !past ? at + nudge.offset : nudge.next;
       // A next time that belongs to a later send is not this one's.
       return {due: due && !(past && due - nudge.offset > now) ? due : 0, offset: nudge.offset};
     }).filter(function (nudge) { return nudge.due > now; }).sort(function (a, b) { return a.due - b.due; });
     if (!coming.length) {
-      return nudges.length ? String(nudges.length) : '';
+      return nudges.length ? count : '';
     }
     const seconds = reminderShowsSeconds(reminder.when, reminder.start) || coming[0].offset % 60 !== 0;
-    return nudges.length + ' · {% trans "Next" %}: ' + reminderFormatTime(coming[0].due, seconds);
+    return count + ' · {% trans "Next" %}: ' + reminderFormatTime(coming[0].due, seconds);
   }
 
   // Drift units, largest first, with their length in seconds.

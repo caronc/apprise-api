@@ -366,7 +366,7 @@ Sin etiqueta, una solicitud con estado notifica solo las URL que no tienen etiqu
 
 ### Notas de la API
 
-*   `{KEY}` debe tener una longitud de 1-64 caracteres alfanuméricos. Además de esto, el subrayado (`_`) y guión (`-`) también se aceptan.
+*   `{KEY}` debe contener letras o números, con una longitud máxima de 128 bytes. Además de esto, el subrayado (`_`) y guión (`-`) también se aceptan. Se recomiendan letras simples (`a-z`). Las de otros idiomas también funcionan y ocupan de 2 a 4 bytes cada una, pero no se aceptan los signos separados de acento o de vocal, como en hindi y tailandés.
 *   Especifique el `Content-Type` de `application/json` Para utilizar la compatibilidad con JSON, de lo contrario, el formato esperado predeterminado es `application/x-www-form-urlencoded` (ya sea que se especifique o no).
 *   No se requiere autenticación (o cifrado SSL) para usar esta API; esto es por diseño. La intención aquí es ser un microservicio ligero y rápido.
 *   No hay dependencias adicionales (como requisitos de base de datos, etc.) si decide utilizar el almacén persistente opcional (montado como `/config`).

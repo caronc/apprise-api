@@ -4554,6 +4554,15 @@ Authentication Editor
   box-sizing: border-box;
 }
 
+.apprise-qr-note--warning[hidden] {
+  display: none;
+}
+
+/* The nudges saved but not sent, between the form and its buttons. */
+#reminder-nudges-ignored {
+  margin-top: 0.75rem;
+}
+
 .apprise-qr-warning-icon,
 .apprise-qr-warning-icon svg {
   width: 1.75rem;
@@ -8528,6 +8537,18 @@ body:has(> .reminder-menu) .material-tooltip[popover] {
   font-size: 1rem;
 }
 
+/* A nudge saved but not sent, as its card and as its row. */
+#reminder-form .reminder-nudge-quick label.is-ignored input+span,
+#reminder-form .reminder-nudge-row.is-ignored {
+  background: var(--notify-log-warning-bg);
+  border-color: var(--notify-log-warning-border);
+}
+
+#reminder-form .reminder-nudge-quick label.is-ignored input+span,
+#reminder-form .reminder-nudge-row.is-ignored .reminder-nudge-icon {
+  color: var(--toast-warning-text);
+}
+
 /* Add Nudge moves under the description when both do not fit. */
 #reminder-form .reminder-nudges .notify-section-heading {
   flex-wrap: wrap;
@@ -8542,7 +8563,7 @@ body:has(> .reminder-menu) .material-tooltip[popover] {
   grid-template-columns: auto auto minmax(0, 1fr) 2.5rem;
   align-items: center;
   gap: 0.55rem 0.75rem;
-  padding: 0.4rem 0;
+  padding: 0.4rem;
 }
 
 #reminder-form .reminder-nudge-icon {
@@ -8593,9 +8614,39 @@ body:has(> .reminder-menu) .material-tooltip[popover] {
 
 @media (max-width: 600px) {
 
-  /* On a phone, Before and After go on a line of their own under the number. */
+  /* On a phone the cards sit two to a row, all as wide, and an odd one out
+     takes a row of its own. */
+  #reminder-form .reminder-nudge-quick {
+    display: grid;
+    flex-basis: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-right: -2.25rem;
+  }
+
+  #reminder-nudge-lead,
+  #reminder-form .reminder-nudge-quick label:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  #reminder-form .reminder-nudge-quick input+span {
+    width: 100%;
+    padding: 0 0.4rem;
+  }
+
+  /* Each nudge is a card: its number and unit, then Before and After across it. */
   #reminder-form .reminder-nudge-row {
     grid-template-columns: auto minmax(0, 1fr) 2.5rem;
+    padding: 0.6rem;
+  }
+
+  #reminder-form .reminder-nudge-row:not(.is-ignored) {
+    border-color: var(--reminder-card-border);
+  }
+
+  #reminder-form .reminder-nudge-row .reminder-unit {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
   }
 
   #reminder-form .reminder-nudge-row .notify-template-remove {
@@ -8604,8 +8655,25 @@ body:has(> .reminder-menu) .material-tooltip[popover] {
   }
 
   #reminder-form .reminder-nudge-choices {
-    grid-column: 2 / -1;
+    grid-column: 1 / -1;
     grid-row: 2;
+    justify-self: stretch;
+  }
+
+  #reminder-form .reminder-nudge-choices label {
+    flex: 1 1 0;
+  }
+
+  #reminder-form .reminder-nudge-choices input+span {
+    width: calc(100% + 2px);
+  }
+}
+
+@media (max-width: 360px) {
+
+  /* The description is above Add Nudge here, so it is only as tall as its text. */
+  #reminder-form .reminder-nudges .notify-section-heading p {
+    flex: 0 0 auto;
   }
 }
 

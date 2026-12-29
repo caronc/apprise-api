@@ -35,7 +35,7 @@ from unittest.mock import PropertyMock, patch
 from urllib.parse import urlencode
 from zoneinfo import ZoneInfo
 
-from api import views as runtime_views
+from api import utils as runtime_utils, views as runtime_views
 from api.scheduler import Scheduler
 import apprise
 from apprise.utils.flock import FileLock
@@ -171,6 +171,23 @@ class ReminderCrudTests(ReminderTestCase):
         self.assertEqual(response.status_code, 404)
         self.assertEqual(self.client.get(path).status_code, 405)
         self.assertEqual(self.stored(), before)
+
+    def test_a_damaged_schedule_has_no_time_to_skip(self):
+        """A schedule that cannot be read is refused, not an error, and is left as it is."""
+        for when in (5, "x", {}, {"tz": "Nowhere/Here", "cron": "0 0 9"}, {"tz": "Etc/UTC", "cron": "x"}):
+            with self.subTest(when=when):
+                series = loads(self.add().content)["reminder"]
+                with ConfigCache.reminder_guard():
+                    events = self.stored()
+                    events[-1]["when"] = when
+                    ConfigCache.write_reminders(ConfigCache.reminder_path(self.key), events)
+
+                before = self.stored()
+                path = f"/reminder/{self.key}/{series['id']}/skip/"
+                response = self.send("post", path, {"occurrence": series["next"]})
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(loads(response.content)["field"], "occurrence")
+                self.assertEqual(self.stored(), before)
 
     def test_the_only_time_left_is_not_skipped(self):
         """A reminder with one time left is paused or removed instead."""

@@ -162,6 +162,7 @@ paths:
         - Persistent
       parameters:
         - $ref: '#/components/parameters/key'
+        - $ref: '#/components/parameters/ConfigIdHeader'
       responses:
         '200':
           description: Server is healthy.
@@ -173,6 +174,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/StatusResponse'
+        '400':
+          description: Bad Request. X-Apprise-Config-ID is invalid.
         '401':
           description: Unauthorized (this key's authentication requirements were not met).
         '417':
@@ -468,6 +471,7 @@ paths:
         - Persistent
       parameters:
         - $ref: '#/components/parameters/key'
+        - $ref: '#/components/parameters/ConfigIdHeader'
       requestBody:
         required: false
         content:
@@ -521,11 +525,14 @@ paths:
         - Persistent
       parameters:
         - $ref: '#/components/parameters/key'
+        - $ref: '#/components/parameters/ConfigIdHeader'
       responses:
         '204':
           description: >
             No content. The configuration was removed, or there was nothing to
             remove.
+        '400':
+          description: Bad Request. X-Apprise-Config-ID is invalid.
         '401':
           description: Unauthorized (this key's authentication requirements were not met).
         '403':
@@ -550,6 +557,7 @@ paths:
         - Persistent
       parameters:
         - $ref: '#/components/parameters/key'
+        - $ref: '#/components/parameters/ConfigIdHeader'
       requestBody:
         required: true
         content:
@@ -622,6 +630,7 @@ paths:
         - Persistent
       parameters:
         - $ref: '#/components/parameters/key'
+        - $ref: '#/components/parameters/ConfigIdHeader'
       responses:
         '200':
           description: Configuration returned.
@@ -639,6 +648,8 @@ paths:
                 $ref: '#/components/schemas/ConfigResponse'
         '204':
           description: No content (Key found but empty).
+        '400':
+          description: Bad Request. X-Apprise-Config-ID is invalid.
         '401':
           description: Unauthorized (this key's authentication requirements were not met).
         '403':
@@ -663,6 +674,7 @@ paths:
         - basicAuth: []
       parameters:
         - $ref: '#/components/parameters/key'
+        - $ref: '#/components/parameters/ConfigIdHeader'
       responses:
         '200':
           description: Current authentication state.
@@ -685,6 +697,8 @@ paths:
             text/html:
               schema:
                 type: string
+        '400':
+          description: Bad Request. X-Apprise-Config-ID is invalid.
         '401':
           description: Unauthorized.
         '403':
@@ -708,6 +722,7 @@ paths:
         - basicAuth: []
       parameters:
         - $ref: '#/components/parameters/key'
+        - $ref: '#/components/parameters/ConfigIdHeader'
       requestBody:
         required: true
         content:
@@ -776,6 +791,7 @@ paths:
         - basicAuth: []
       parameters:
         - $ref: '#/components/parameters/key'
+        - $ref: '#/components/parameters/ConfigIdHeader'
         - $ref: '#/components/parameters/KeepReminders'
       responses:
         '200':
@@ -788,6 +804,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AuthChangeResponse'
+        '400':
+          description: Bad Request. X-Apprise-Config-ID is invalid.
         '401':
           description: Unauthorized because the supplied credentials are invalid.
         '403':
@@ -810,6 +828,7 @@ paths:
         - Persistent
       parameters:
         - $ref: '#/components/parameters/key'
+        - $ref: '#/components/parameters/ConfigIdHeader'
       responses:
         '200':
           description: Apprise Mobile setup URL.
@@ -817,6 +836,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MobileQrResponse'
+        '400':
+          description: Bad Request. X-Apprise-Config-ID is invalid.
         '401':
           description: Unauthorized.
         '403':
@@ -835,6 +856,7 @@ paths:
         - Persistent
       parameters:
         - $ref: '#/components/parameters/key'
+        - $ref: '#/components/parameters/ConfigIdHeader'
       responses:
         '200':
           description: Configuration returned.
@@ -850,6 +872,8 @@ paths:
                 $ref: '#/components/schemas/ConfigResponse'
         '204':
           description: No content.
+        '400':
+          description: Bad Request. X-Apprise-Config-ID is invalid.
         '401':
           description: Unauthorized (this key's authentication requirements were not met).
         '403':
@@ -882,6 +906,7 @@ paths:
         - Persistent
       parameters:
         - $ref: '#/components/parameters/key'
+        - $ref: '#/components/parameters/ConfigIdHeader'
         - $ref: '#/components/parameters/RecursionHeader'
         - $ref: '#/components/parameters/IdHeader'
         - $ref: '#/components/parameters/LogLevelHeader'
@@ -973,6 +998,7 @@ paths:
         - Persistent
       parameters:
         - $ref: '#/components/parameters/key'
+        - $ref: '#/components/parameters/ConfigIdHeader'
         - in: query
           name: privacy
           schema:
@@ -1002,6 +1028,8 @@ paths:
                 $ref: '#/components/schemas/JsonUrlsResponse'
         '204':
           description: No content.
+        '400':
+          description: Bad Request. X-Apprise-Config-ID is invalid.
         '401':
           description: Unauthorized (this key's authentication requirements were not met).
         '403':
@@ -1028,6 +1056,7 @@ paths:
         - basicAuth: []
       parameters:
         - $ref: '#/components/parameters/key'
+        - $ref: '#/components/parameters/ConfigIdHeader'
       requestBody:
         required: true
         content:
@@ -1131,6 +1160,7 @@ paths:
         - basicAuth: []
       parameters:
         - $ref: '#/components/parameters/key'
+        - $ref: '#/components/parameters/ConfigIdHeader'
       requestBody:
         required: true
         content:
@@ -1184,6 +1214,7 @@ paths:
         - basicAuth: []
       parameters:
         - $ref: '#/components/parameters/ReminderKey'
+        - $ref: '#/components/parameters/ConfigIdHeader'
         - $ref: '#/components/parameters/ReminderWindowStart'
         - $ref: '#/components/parameters/ReminderWindowEnd'
         - $ref: '#/components/parameters/ReminderShowDisabled'
@@ -1247,6 +1278,7 @@ paths:
         - basicAuth: []
       parameters:
         - $ref: '#/components/parameters/ReminderKey'
+        - $ref: '#/components/parameters/ConfigIdHeader'
         - $ref: '#/components/parameters/ReminderPrivacy'
         - $ref: '#/components/parameters/NotifyTitleHeader'
         - $ref: '#/components/parameters/NotifyTypeHeader'
@@ -1355,6 +1387,7 @@ paths:
         - basicAuth: []
       parameters:
         - $ref: '#/components/parameters/ReminderKey'
+        - $ref: '#/components/parameters/ConfigIdHeader'
         - in: query
           name: at
           schema:
@@ -1394,6 +1427,11 @@ paths:
             than the caller may set is refused (400, field `when`), exactly as
             saving it would be; the reminder named here may keep times it
             already repeats at.
+        - in: query
+          name: nudges
+          schema:
+            type: string
+          description: Comma-separated nudge offsets, e.g. `-86400,3600`, to check against the schedule; see `nudges_ignored`. Defaults to those of the reminder named by `id`.
         - in: query
           name: months
           schema:
@@ -1467,6 +1505,8 @@ paths:
                     type: array
                     items:
                       type: integer
+                  nudges_ignored:
+                    $ref: '#/components/schemas/ReminderNudgesIgnored'
         '202':
           description: >
             Nothing would be sent. `next` is empty, and `warning` says why. It
@@ -1483,6 +1523,8 @@ paths:
                         items:
                           type: integer
                         maxItems: 0
+                      nudges_ignored:
+                        $ref: '#/components/schemas/ReminderNudgesIgnored'
                   - $ref: '#/components/schemas/ReminderUnsent'
         '400':
           description: >
@@ -1518,6 +1560,7 @@ paths:
         - basicAuth: []
       parameters:
         - $ref: '#/components/parameters/ReminderKey'
+        - $ref: '#/components/parameters/ConfigIdHeader'
         - in: query
           name: country
           schema:
@@ -1598,6 +1641,7 @@ paths:
         - basicAuth: []
       parameters:
         - $ref: '#/components/parameters/ReminderKey'
+        - $ref: '#/components/parameters/ConfigIdHeader'
       responses:
         '200':
           description: The limits.
@@ -1641,6 +1685,7 @@ paths:
         - basicAuth: []
       parameters:
         - $ref: '#/components/parameters/ReminderKey'
+        - $ref: '#/components/parameters/ConfigIdHeader'
       requestBody:
         required: true
         content:
@@ -1697,6 +1742,7 @@ paths:
         - basicAuth: []
       parameters:
         - $ref: '#/components/parameters/ReminderKey'
+        - $ref: '#/components/parameters/ConfigIdHeader'
         - $ref: '#/components/parameters/ReminderId'
         - $ref: '#/components/parameters/ReminderPrivacy'
       responses:
@@ -1739,6 +1785,7 @@ paths:
         - basicAuth: []
       parameters:
         - $ref: '#/components/parameters/ReminderKey'
+        - $ref: '#/components/parameters/ConfigIdHeader'
         - $ref: '#/components/parameters/ReminderId'
         - $ref: '#/components/parameters/ReminderPrivacy'
         - $ref: '#/components/parameters/NotifyTitleHeader'
@@ -1838,6 +1885,7 @@ paths:
         - basicAuth: []
       parameters:
         - $ref: '#/components/parameters/ReminderKey'
+        - $ref: '#/components/parameters/ConfigIdHeader'
         - $ref: '#/components/parameters/ReminderId'
         - $ref: '#/components/parameters/ReminderPrivacy'
         - $ref: '#/components/parameters/NotifyTitleHeader'
@@ -1937,6 +1985,7 @@ paths:
         - basicAuth: []
       parameters:
         - $ref: '#/components/parameters/ReminderKey'
+        - $ref: '#/components/parameters/ConfigIdHeader'
         - $ref: '#/components/parameters/ReminderId'
       responses:
         '204':
@@ -1971,6 +2020,7 @@ paths:
         - basicAuth: []
       parameters:
         - $ref: '#/components/parameters/ReminderKey'
+        - $ref: '#/components/parameters/ConfigIdHeader'
         - $ref: '#/components/parameters/ReminderId'
         - $ref: '#/components/parameters/StreamQueryParam'
         - $ref: '#/components/parameters/LogLevelHeader'
@@ -2032,6 +2082,7 @@ paths:
         - basicAuth: []
       parameters:
         - $ref: '#/components/parameters/ReminderKey'
+        - $ref: '#/components/parameters/ConfigIdHeader'
         - $ref: '#/components/parameters/ReminderId'
         - $ref: '#/components/parameters/ReminderPrivacy'
       requestBody:
@@ -2127,6 +2178,7 @@ paths:
         - basicAuth: []
       parameters:
         - $ref: '#/components/parameters/ReminderKey'
+        - $ref: '#/components/parameters/ConfigIdHeader'
         - $ref: '#/components/parameters/ReminderId'
         - in: query
           name: privacy
@@ -2820,7 +2872,10 @@ components:
         type: string
         minLength: 1
         maxLength: 128
-      description: Configuration key (1-128 chars, alphanumeric, _, -).
+      description: >
+        Configuration key (letters and numbers of any language, _, -). Up to
+        128 bytes of UTF-8: 128 plain letters, or fewer with letters outside of
+        ASCII. Combining marks, as in Hindi and Thai, are not accepted.
     ReminderKey:
       in: path
       name: key
@@ -2830,8 +2885,8 @@ components:
         minLength: 1
         maxLength: 128
       description: >
-        Configuration key (1-128 chars, alphanumeric, _, -), or `@` to read it
-        from X-Apprise-Config-ID (or else the browser login). The header takes
+        Configuration key (letters and numbers of any language, _, -; up to 128
+        bytes of UTF-8, without combining marks), or `@` to read it from X-Apprise-Config-ID (or else the browser login). The header takes
         precedence over a key in the path.
     ReminderWindowStart:
       in: query
@@ -2918,12 +2973,13 @@ components:
       schema:
         type: string
         minLength: 1
-        maxLength: 128
       description: >
         Supplies the key outside the URL. It takes precedence over a URL key.
         On /notify it selects the saved configuration when `urls` are absent;
         with explicit `urls`, it only scopes configuration-user authentication.
-        Invalid values return 400. /cfg does not accept this header.
+        Percent-encode a key with letters outside of ASCII; its 128 byte
+        (UTF-8) limit applies to the key before it is encoded. Invalid values return
+        400. The bare /cfg listing does not accept this header.
     ConfigIdHeaderRequired:
       in: header
       name: X-Apprise-Config-ID
@@ -2931,10 +2987,11 @@ components:
       schema:
         type: string
         minLength: 1
-        maxLength: 128
       description: >
-        Supplies the key for a route without a {key} path segment. Invalid
-        values return 400.
+        Supplies the key for a route without a {key} path segment.
+        Percent-encode a key with letters outside of ASCII; its 128 byte
+        (UTF-8) limit applies to the key before it is encoded. Invalid values return
+        400.
     NotifyTitleHeader:
       in: header
       name: X-Apprise-Title
@@ -3440,7 +3497,10 @@ components:
             it, and skip the times it skips. When a PUT leaves `nudges` out,
             the reminder keeps the ones it has; null or an empty list removes
             them. A one-off that stands in for a time of a series takes the
-            series' nudges unless it is sent some of its own.
+            series' nudges unless it is sent some of its own. One that does
+            not fit between two sends of a repeating reminder is saved but
+            `ignored`, keeping those nearest the reminder first, until the
+            nudge or the schedule is changed so that it fits.
           items:
             $ref: '#/components/schemas/ReminderNudgeInput'
         language:
@@ -3472,12 +3532,14 @@ components:
           description: >
             Seconds from when the reminder is sent (its own `drift` included);
             negative is before, positive is after, and 0 is refused. No two may
-            be the same. On a repeating reminder, it must be shorter than the
-            time between two sends. Nudges must be at least 60 seconds from
+            be the same. On a repeating reminder, one as long as the time
+            between two sends, or that meets a nudge of the next one, is
+            saved but not sent. Nudges must be at least 60 seconds from
             the reminder and from each other, or for everyone but the
             administrator, APPRISE_REMINDER_USER_MIN_INTERVAL seconds when that
-            is longer. A reminder that repeats more often than this takes no
-            nudges. A time already gone by is saved but not sent.
+            is longer. A reminder that repeats more often than this sends no
+            nudges. One may be sent at most 10 years after its reminder, the
+            `nudge_after_max` of `/reminder/{key}/limits`. A time already gone by is saved but not sent.
         title:
           type: string
           maxLength: 250
@@ -3524,6 +3586,9 @@ components:
         - $ref: '#/components/schemas/ReminderNudgeInput'
         - type: object
           properties:
+            ignored:
+              type: boolean
+              description: Whether it is saved but not sent, as it does not fit how the reminder repeats now. Its `next` is then null.
             url_ids:
               type: array
               items:
@@ -3714,7 +3779,19 @@ components:
           type: integer
           description: >
             The fewest seconds between a reminder and its nudges. A reminder
-            that repeats more often than this cannot have any.
+            that repeats more often than this sends none.
+        nudge_after_max:
+          type: integer
+          description: The most seconds after its reminder a nudge can be sent.
+
+    ReminderNudgesIgnored:
+      type: array
+      description: >
+        The `offset` of each nudge that does not fit this schedule, so it
+        would be saved but not sent. Only present when `nudges` is given or
+        `id` names a saved reminder.
+      items:
+        type: integer
 
     Reminder:
       allOf:

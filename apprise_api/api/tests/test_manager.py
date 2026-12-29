@@ -30,13 +30,13 @@ import re
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from apprise.utils.parse import CONFIG_ID_MAXLEN
 from django.conf import settings
 from django.test import SimpleTestCase, override_settings
 from django.urls import Resolver404, resolve
 
 from ..auth import Authentication, ConfigAuthRecord, ConfigAuthState
 from ..utils import (
-    CONFIG_KEY_MAX_LENGTH,
     AppriseStoreMode,
     ConfigCache,
 )
@@ -173,8 +173,9 @@ class ManagerPageTests(SimpleTestCase):
         assert 'name="next"' in content
         assert 'value="config_current"' in content
         assert 'data-explicit-config-base="/cfg/"' in content
-        assert 'maxlength="{}"'.format(CONFIG_KEY_MAX_LENGTH) in content
-        assert "return /^[-\\w]{{1,{}}}$/u.test(configId);".format(CONFIG_KEY_MAX_LENGTH) in content
+        assert 'maxlength="{}"'.format(CONFIG_ID_MAXLEN) in content
+        assert "return /^[-_\\p{L}\\p{N}]+$/u.test(configId) &&" in content
+        assert "new TextEncoder().encode(configId).length <= {};".format(CONFIG_ID_MAXLEN) in content
         assert 'class="btn-flat btn-icon btn-small config-id-apply"' in content
         assert 'class="btn-flat btn-icon btn-small config-id-revert"' in content
         assert "check_circle" in content

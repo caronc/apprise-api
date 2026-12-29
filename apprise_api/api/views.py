@@ -21,7 +21,7 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 # THE SOFTWARE.
 from collections import deque
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from contextlib import ExitStack, contextmanager, suppress
 from datetime import UTC, datetime, timedelta
 import functools
@@ -39,7 +39,7 @@ import tempfile
 import threading
 import time
 from typing import Any
-from urllib.parse import parse_qs, parse_qsl, quote, urlencode, urlsplit
+from urllib.parse import parse_qs, parse_qsl, quote, unquote, urlencode, urlsplit
 from uuid import uuid4
 from zoneinfo import ZoneInfo
 
@@ -49,7 +49,7 @@ from apprise.config.base import ConfigBase
 from apprise.exception import AppriseInvalidData
 from apprise.fields import fields_to_url, hide_fields, parse_fields
 from apprise.utils import yaml as apprise_yaml
-from apprise.utils.parse import parse_urls
+from apprise.utils.parse import is_config_id, parse_urls
 from core.middleware.locale import supported_language
 from core.utils import parse_bool, parse_log_level
 from dateblock import DRIFT_MAX, DRIFT_MIN
@@ -114,6 +114,7 @@ from .schedule import (
     holiday_language,
     holiday_start,
     is_drift,
+    is_ignored,
     is_moment,
     is_one_off,
     is_waiting,
@@ -121,12 +122,12 @@ from .schedule import (
     log_time,
     needs_config,
     new_start,
-    next_nudge,
     next_run,
     note_passed_time,
     nudges_of,
     parse_time_of_day,
     parts,
+    plan_nudge,
     plan_nudges,
     send_gaps,
     shortest_gap,
@@ -137,8 +138,6 @@ from .stream_manager import StreamManager
 from .utils import (
     ATTACH_HTTP_SCHEME,
     ATTACH_PREVIEW_FILTER,
-    CONFIG_KEY_HEADER,
-    CONFIG_KEY_PATTERN,
     MIME_IS_JSON,
     AttachmentPayload,
     ConfigCache,
@@ -150,6 +149,7 @@ from .utils import (
     config_apprise,
     config_key_header_present_but_invalid,
     extract_template_fields,
+    header_config_key,
     healthcheck,
     is_html_response,
     is_json_response,
@@ -1380,7 +1380,7 @@ def build_apprise_mobile_url(request, key):
     else:
         userinfo = "@" if password_required else ""
 
-    return "{}://{}{}{}/{}".format(scheme, userinfo, host, base, key)
+    return "{}://{}{}{}/{}".format(scheme, userinfo, host, base, quote(key, safe=""))
 
 
 def choose_mobile_credentials(request, key):
@@ -1527,7 +1527,7 @@ class WelcomeView(View):
         # Examples use the key's username when one is saved. The password is
         # always shown as a placeholder and is never read from storage.
         example_username = settings.APPRISE_USER
-        if settings.APPRISE_AUTH_REQUIRED and CONFIG_KEY_PATTERN.match(key):
+        if settings.APPRISE_AUTH_REQUIRED and is_config_id(key):
             example_username = Authentication.config_state(key, request).username or example_username
 
         return render(
@@ -1552,7 +1552,8 @@ def find_login_config_key(request, next_url):
     ):
         return ""
 
-    path = urlsplit(next_url).path
+    # Django matches routes against the decoded path.
+    path = unquote(urlsplit(next_url).path)
     if settings.BASE_URL and path.startswith("{}/".format(settings.BASE_URL)):
         path = path[len(settings.BASE_URL) :]
 
@@ -1560,7 +1561,7 @@ def find_login_config_key(request, next_url):
         key = resolve(path).kwargs.get("key", "")
     except Resolver404:
         return ""
-    return key if isinstance(key, str) and CONFIG_KEY_PATTERN.match(key) else ""
+    return key if is_config_id(key) else ""
 
 
 _LOGOUT_NOTICE_COOKIE = "apprise_logout_notice"
@@ -1581,13 +1582,13 @@ class LoginView(View):
 
         next_url = request.GET.get("next", "")
         key = request.GET.get("key", "").strip()
-        if not CONFIG_KEY_PATTERN.match(key):
+        if not is_config_id(key):
             key = find_login_config_key(request, next_url)
         if not key:
             # A Config ID switch stores the destination in the private key
             # cookie so it does not need to appear in the login URL.
-            remembered_key = request.COOKIES.get("key", "").strip()
-            key = remembered_key if CONFIG_KEY_PATTERN.match(remembered_key) else ""
+            remembered_key = unquote(request.COOKIES.get("key", "")).strip()
+            key = remembered_key if is_config_id(remembered_key) else ""
 
         logged_out = request.COOKIES.get(_LOGOUT_NOTICE_COOKIE) == "1"
         response = render(
@@ -1642,7 +1643,7 @@ class LoginView(View):
             if Authentication.global_credentials_ok(username, password):
                 mode = Authentication.ROLE_ADMIN
                 key = None
-            elif CONFIG_KEY_PATTERN.match(key) and Authentication.key_credentials_ok(request, key, username, password):
+            elif is_config_id(key) and Authentication.key_credentials_ok(request, key, username, password):
                 if not Authentication.config_state(key, request).disabled:
                     mode = Authentication.ROLE_USER
                 else:
@@ -1666,10 +1667,11 @@ class LoginView(View):
                     # Store the selected key and shorten matching browser URLs.
                     # Older keyed URLs remain valid when cookies are unavailable.
                     request.default_config_id = key
-                    destination = urlsplit(next_url).path.rstrip("/")
-                    if destination == reverse("config", kwargs={"key": key}).rstrip("/"):
+                    # Compared decoded, as one address can be encoded several ways.
+                    destination = unquote(urlsplit(next_url).path).rstrip("/")
+                    if destination == unquote(reverse("config", kwargs={"key": key})).rstrip("/"):
                         next_url = reverse("config_current")
-                    elif destination == reverse("auth", kwargs={"key": key}).rstrip("/"):
+                    elif destination == unquote(reverse("auth", kwargs={"key": key})).rstrip("/"):
                         next_url = reverse("auth_current")
 
                 else:
@@ -1806,7 +1808,7 @@ class HealthCheckView(View):
 
     def get(self, request):
         """Return status, applying per-key auth when the header supplies a key."""
-        raw_config_key = request.headers.get(CONFIG_KEY_HEADER, "").strip()
+        raw_config_key = header_config_key(request)
         if raw_config_key:
             config_key = resolve_config_key(request, "")
             if not config_key:
@@ -1868,7 +1870,7 @@ class DetailsView(View):
         # Whether the caller signed in with a configuration's own login.
         user = getattr(request, "apprise_auth_permission", None) == Authentication.ROLE_USER
         # The Config ID the page is for, when one is given or signed in to.
-        if user or request.headers.get(CONFIG_KEY_HEADER, "").strip():
+        if user or header_config_key(request):
             _key, refused = check_config_id_access(request, "@")
             if refused is not None:
                 return refused
@@ -1960,6 +1962,8 @@ class ConfigView(View):
         if not Authentication.key_ok(request, key):
             return key_access_denied_response(request, key)
 
+        # The one shown is the one remembered, even when a header chose it.
+        request.default_config_id = key
         auth_state = Authentication.config_state(key, request)
         auth_username = auth_state.username
         # Times on the page are shown in the configuration's own timezone, when it sets one.
@@ -1996,6 +2000,8 @@ class ConfigView(View):
                 # How many nudges a reminder can hold, and the fewest seconds between them.
                 "reminder_nudges_max": REMINDER_NUDGES_MAX,
                 "reminder_nudge_gap": nudge_gap_limit(request),
+                # The most seconds after its reminder a nudge can be sent.
+                "reminder_nudge_after_max": NUDGE_AFTER_MAX,
                 # The last year a holiday can be looked up, like the holidays endpoint.
                 "reminder_holiday_last": datetime.now(ZoneInfo(settings.TIME_ZONE)).year + HOLIDAY_YEARS - 1,
                 # A notice shows when nothing is running to send reminders.
@@ -2021,7 +2027,7 @@ def get_browser_config_key(request):
         if request.apprise_auth_permission == Authentication.ROLE_USER
         else getattr(request, "default_config_id", None)
     )
-    return key if isinstance(key, str) and CONFIG_KEY_PATTERN.match(key) else None
+    return key if is_config_id(key) else None
 
 
 @method_decorator(never_cache, name="dispatch")
@@ -2759,7 +2765,7 @@ class MoveView(View):
             return None, None, parse_error
 
         to_config_id = content.get("to")
-        if not isinstance(to_config_id, str) or not CONFIG_KEY_PATTERN.match(to_config_id) or to_config_id == key:
+        if not is_config_id(to_config_id) or to_config_id == key:
             status = ResponseCode.bad_request
             msg = _("A valid destination (to), different from the source, is required")
             return None, None, error_response(request, msg, status, field="to")
@@ -3030,6 +3036,8 @@ class AuthView(ReminderLockView):
                 status=ResponseCode.okay,
             )
 
+        # The one shown is the one remembered, even when a header chose it.
+        request.default_config_id = key
         can_use_reminders = reminders_allowed(request, key)
         return render(
             request,
@@ -4276,7 +4284,7 @@ class StatelessNotifyView(View):
 
     def post(self, request):
         """Send statelessly, or preserve a header-scoped stateful v2 call."""
-        raw_config_key = request.headers.get(CONFIG_KEY_HEADER, "").strip()
+        raw_config_key = header_config_key(request)
         config_key = None
         if raw_config_key:
             config_key = resolve_config_key(request, "")
@@ -4966,8 +4974,9 @@ class AttachPreviewView(View):
             return stateful_mode_unavailable_response(request)
 
         # The caller must be allowed to use this Config ID.
-        if not Authentication.key_ok(request, key):
-            return key_access_denied_response(request, key)
+        key, refused = check_key_access(request, key)
+        if refused is not None:
+            return refused
 
         # Only a saved configuration can preview attachments, so a made-up
         # key cannot be used to download anything.
@@ -5061,8 +5070,15 @@ REMINDER_FIELDS = (
 REMINDER_NUDGES_MAX = 10
 
 # The fewest seconds between a reminder and its nudges, whoever sets them. One
-# that repeats more often than this takes none.
+# that repeats more often than this sends none.
 NUDGE_GAP_MIN = 60
+
+# How many years after its reminder a nudge may be sent. Change it here only:
+# the API, its limits and the web form all follow.
+NUDGE_YEARS_MAX = 10
+
+# The same in seconds, counting 365 days to a year.
+NUDGE_AFTER_MAX = NUDGE_YEARS_MAX * 365 * 86400
 
 # The longest reminder name.
 REMINDER_NAME_MAX = 100
@@ -6177,60 +6193,115 @@ def check_reminder_gap(request, event: dict, now: int, stored: dict | None = Non
         raise ReminderFieldError(_("A reminder cannot repeat more often than every {} seconds").format(limit), "when")
 
 
-def check_nudges_fit(request, event: dict, now: int, stored: dict | None = None) -> None:
-    """Refuse nudges that do not fit between the times a reminder is sent.
+def check_nudges(request, event: dict, stored: dict | None = None) -> None:
+    """Refuse nudges that no schedule could send.
 
-    - Each must be closer to its reminder than the next time it repeats.
-    - Every send, nudge or not, must be at least ``nudge_gap_limit()`` apart.
+    - A new one may be at most NUDGE_YEARS_MAX years after its reminder.
+    - The reminder and its nudges must be at least ``nudge_gap_limit()`` apart.
     - ``stored``: the reminder being changed, or the series a one-off stands
       in for. Nudges it already has are kept as they are.
+    - Those that only fail to fit how the reminder repeats are saved, but
+      ignored; see ``mark_ignored_nudges()``.
     - Raises ``ReminderFieldError``.
     """
     offsets = {nudge["offset"] for nudge in event["nudges"]}
-    if not offsets:
-        return
+    new = offsets - {nudge["offset"] for nudge in nudges_of(stored or {})}
+    if any(offset > NUDGE_AFTER_MAX for offset in new):
+        raise ReminderFieldError(
+            _("A nudge cannot be more than {} years after its reminder").format(NUDGE_YEARS_MAX), "nudges"
+        )
 
-    once = is_one_off(event["when"])
-    if (
-        stored is not None
-        and offsets <= {nudge["offset"] for nudge in nudges_of(stored)}
-        and (once or event["when"] == stored.get("when"))
-    ):
-        return
+    least = nudge_gap_limit(request)
+    if new and not are_sends_apart(offsets, least):
+        raise ReminderFieldError(
+            _("A reminder and its nudges must be at least {} seconds apart").format(least), "nudges"
+        )
+
+
+def are_sends_apart(offsets: Iterable[int], least: int, gap: int | None = None) -> bool:
+    """Return whether a reminder and its nudges, this many seconds off, are at least ``least`` seconds apart.
+
+    - ``gap``: how long until the reminder is sent again. That time and its
+      nudges count too, and none may be as far off as that.
+    """
+    sends = [0, *offsets]
+    if gap is not None:
+        if max(map(abs, sends)) >= gap:
+            return False
+
+        sends += [send + gap for send in sends]
+
+    return all(later - earlier >= least for earlier, later in itertools.pairwise(sorted(sends)))
+
+
+def find_ignored_nudges(request, event: dict, offsets: set[int], now: int, stored: dict | None = None) -> set[int]:
+    """Return which nudges do not fit between the times a reminder repeats, by offset.
+
+    - The ones closest to the reminder are kept first.
+    - ``stored``: the reminder being changed. With the same schedule and no
+      new nudges, those it sends now are kept, whoever set them.
+    - None are for a reminder sent once.
+    - Raises ``ReminderFieldError`` when the schedule cannot be read.
+    """
+    if is_one_off(event["when"]):
+        return set()
+
+    kept: list[int] = []
+    if stored is not None and event["when"] == stored.get("when"):
+        ignored = {nudge["offset"]: is_ignored(nudge) for nudge in nudges_of(stored)}
+        if offsets <= ignored.keys():
+            kept = [offset for offset in offsets if not ignored[offset]]
+
+    left = offsets.difference(kept)
+    if not left:
+        return left
 
     try:
-        gaps = set() if once else send_gaps(event, datetime.fromtimestamp(now, UTC))
+        gaps = send_gaps(event, datetime.fromtimestamp(now, UTC))
 
     except SCHEDULE_ERRORS:
         raise invalid_reminder_field_error("when") from None
 
-    # Where each send falls around one of the reminder's times, at 0.
-    sends = [0, *offsets]
     least = nudge_gap_limit(request)
-    if gaps:
-        if min(gaps) < least:
-            raise ReminderFieldError(
-                _("A reminder that repeats more often than every {} seconds cannot have nudges").format(least),
-                "nudges",
-            )
+    for offset in sorted(left, key=lambda offset: (abs(offset), offset)):
+        if all(are_sends_apart([*kept, offset], least, gap) for gap in gaps):
+            kept.append(offset)
 
-        if any(abs(offset) >= min(gaps) for offset in offsets):
-            raise ReminderFieldError(
-                _("A nudge must be closer to its reminder than the next time it repeats"), "nudges"
-            )
+    return offsets.difference(kept)
 
-    # Around that time and the one after it, for each length of time between
-    # the two. One sent once has only the first.
-    if any(
-        later - earlier < least
-        for gap in gaps or {None}
-        for earlier, later in itertools.pairwise(
-            sorted(sends if gap is None else [*sends, *(send + gap for send in sends)])
-        )
-    ):
-        raise ReminderFieldError(
-            _("A reminder and its nudges must be at least {} seconds apart").format(least), "nudges"
-        )
+
+def mark_ignored_nudges(request, event: dict, now: int, stored: dict | None = None) -> None:
+    """Note on each of a reminder's nudges whether it is ignored; see ``find_ignored_nudges()``."""
+    ignored = find_ignored_nudges(request, event, {nudge["offset"] for nudge in event["nudges"]}, now, stored)
+    before = {nudge["offset"] for nudge in nudges_of(stored or {}) if is_ignored(nudge)}
+    for nudge in event["nudges"]:
+        if nudge["offset"] in ignored:
+            nudge["ignored"] = True
+
+        if (nudge["offset"] in ignored) != (nudge["offset"] in before):
+            # Its next time is worked out again.
+            nudge.pop("next", None)
+
+
+def read_preview_nudges(query, stored: dict | None) -> set[int] | None:
+    """Return the offsets a preview is asked about, or None when it is not.
+
+    - ``nudges`` in the query lists them, separated by commas. Without it,
+      they are those of the reminder being changed.
+    """
+    if "nudges" not in query:
+        return None if stored is None else {nudge["offset"] for nudge in nudges_of(stored)}
+
+    try:
+        offsets = {int(offset) for offset in query["nudges"].split(",") if offset.strip()}
+
+    except ValueError:
+        raise invalid_reminder_field_error("nudges") from None
+
+    if len(offsets) > REMINDER_NUDGES_MAX or not all(offset and is_drift(offset) for offset in offsets):
+        raise invalid_reminder_field_error("nudges")
+
+    return offsets
 
 
 def check_reminder_access(request, key):
@@ -6948,6 +7019,10 @@ def repair_reminder(event: dict, now: int) -> bool:
     def _kept(nudge: dict) -> bool:
         """Return whether a nudge's next time can be trusted."""
         due = nudge.get("next")
+        if is_ignored(nudge):
+            # Never sent, so it has no next time.
+            return due is None
+
         if moved:
             # The reminder may have moved on, so only one that follows a time
             # already sent still belongs to anything.
@@ -7110,8 +7185,9 @@ def hide_private_fields(holder: dict, private: bool, url_key: str | None) -> dic
     - ``private``: hide the secrets in its URLs.
     """
     public = {name: value for name, value in holder.items() if name not in REMINDER_HIDDEN_FIELDS}
-    if public.get("next") is not None and not is_moment(public["next"]):
-        # Damaged on disk; it is worked out again when the reminder is saved.
+    if public.get("next") is not None and (is_ignored(holder) or not is_moment(public["next"])):
+        # Damaged on disk, or left on a nudge that is never sent; it is put
+        # right when the reminder is saved.
         public["next"] = None
 
     if public.get("urls"):
@@ -7158,7 +7234,9 @@ def apply_reminder_privacy(request, events: list[dict], key: str | None = None, 
         # Everything a caller may see; see REMINDER_HIDDEN_FIELDS.
         url_key = usable_url_key(event)
         public = hide_private_fields(event, private, url_key)
-        public["nudges"] = [hide_private_fields(nudge, private, url_key) for nudge in nudges_of(event)]
+        public["nudges"] = [
+            {**hide_private_fields(nudge, private, url_key), "ignored": is_ignored(nudge)} for nudge in nudges_of(event)
+        ]
         # What its nudges are written in; null when none that can be used is saved.
         public["language"] = supported_language(event.get("language"))
 
@@ -7391,7 +7469,8 @@ class ReminderListView(ReminderLockView):
             event["next"] = plan_reminder(event, now)
             check_reminder_gap(request, event, now)
             # Nudges whose time has gone by are saved, but wait for the next one.
-            check_nudges_fit(request, event, now, series)
+            check_nudges(request, event, series)
+            mark_ignored_nudges(request, event, now)
             note_passed_time(event, now)
             plan_nudges(event, now)
 
@@ -7866,6 +7945,8 @@ class ReminderView(ReminderLockView):
 
                 event["last"] = None
 
+            mark_ignored_nudges(request, event, now, stored)
+
             # Work out the next time again when the timing changed or it was
             # just resumed; otherwise keep the one already planned.
             changed = {
@@ -7880,7 +7961,7 @@ class ReminderView(ReminderLockView):
                 # One already finished can be resumed for the nudges that follow it.
                 finished = not retimed and event.get("next") is None
                 if not (keep_waiting and is_waiting(event, now)) and not (
-                    finished and any(next_nudge(event, nudge["offset"], now) for nudge in event["nudges"])
+                    finished and any(plan_nudge(event, nudge, now) for nudge in event["nudges"])
                 ):
                     event["next"] = plan_reminder(event, now)
 
@@ -7893,10 +7974,10 @@ class ReminderView(ReminderLockView):
             for nudge in event["nudges"]:
                 if "next" not in nudge:
                     # A new one; a time already gone by is passed over.
-                    nudge["next"] = next_nudge(event, nudge["offset"], now)
+                    nudge["next"] = plan_nudge(event, nudge, now)
 
             check_reminder_gap(request, event, now, stored)
-            check_nudges_fit(request, event, now, stored)
+            check_nudges(request, event, stored)
 
         except ReminderFieldError as e:
             return None, error_response(request, e.message, ResponseCode.bad_request, field=e.field)
@@ -8147,6 +8228,9 @@ class ReminderPreviewView(View):
         - A rule that repeats more often than the caller may set is refused,
           exactly as saving it would be. ``id`` names the reminder being
           changed, which may keep times that repeat more often.
+        - ``nudges`` (offsets separated by commas), or else those of the
+          reminder being changed: ``nudges_ignored`` in the answer lists the
+          ones that would be saved but not sent.
         - With no schedule, it previews what adding one would save: a
           one-off at ``start``, or else at ``new_start()``.
         """
@@ -8173,6 +8257,13 @@ class ReminderPreviewView(View):
             if query.get("id"):
                 stored = find_reminder(ConfigCache.read_reminders(ConfigCache.reminder_path(key)) or [], query["id"])
             check_reminder_gap(request, cleaned, int(now.timestamp()), stored)
+            # The nudges this schedule leaves no room for.
+            offsets = read_preview_nudges(query, stored)
+            ignored = {}
+            if offsets is not None:
+                found = find_ignored_nudges(request, cleaned, offsets, int(now.timestamp()), stored)
+                ignored["nudges_ignored"] = sorted(found)
+
             # A one-off whose time has passed has nothing left to show.
             times = [due for due in times if due >= now.timestamp()]
             unsent = {}
@@ -8188,7 +8279,9 @@ class ReminderPreviewView(View):
                 request, _("The {} field is invalid").format("when"), ResponseCode.bad_request, field="when"
             )
 
-        return JsonResponse({"next": times, **unsent}, status=ResponseCode.accepted if unsent else ResponseCode.okay)
+        return JsonResponse(
+            {"next": times, **unsent, **ignored}, status=ResponseCode.accepted if unsent else ResponseCode.okay
+        )
 
 
 @method_decorator((gzip_page, never_cache), name="dispatch")
@@ -8315,7 +8408,8 @@ class ReminderLimitsView(ReminderLockView):
         # - ``urls_max``: the most ``urls`` a reminder can hold (0 is none).
         # - ``nudges_max``: the most nudges a reminder can hold.
         # - ``nudge_min_interval``: the fewest seconds between a reminder and
-        #   its nudges; one that repeats more often than this cannot have any.
+        #   its nudges; one that repeats more often than this sends none.
+        # - ``nudge_after_max``: the most seconds after its reminder a nudge can be sent.
         rules = {
             "min_interval": reminder_gap_limit(request),
             "drift_min": DRIFT_MIN,
@@ -8326,6 +8420,7 @@ class ReminderLimitsView(ReminderLockView):
             "urls_max": get_reminder_urls_max(),
             "nudges_max": REMINDER_NUDGES_MAX,
             "nudge_min_interval": nudge_gap_limit(request),
+            "nudge_after_max": NUDGE_AFTER_MAX,
         }
         return JsonResponse(
             {"limits": summarize_limits(limits, events), "rules": rules},

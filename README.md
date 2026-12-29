@@ -801,7 +801,7 @@ data: {"status": "SUCCESS"}
 
 ### API Notes
 
-- `{KEY}` must be 1-128 alphanumeric characters in length. In addition to this, the underscore (`_`) and dash (`-`) are also accepted.
+- `{KEY}` must be letters or numbers, up to 128 bytes in length. In addition to this, the underscore (`_`) and dash (`-`) are also accepted. Plain letters (`a-z`) are recommended. Letters of other languages work too and take 2 to 4 bytes each, but separate accent or vowel marks, as in Hindi and Thai, are not accepted.
   - Consider using keys like `sha1`, `sha512`, `uuid`, etc to secure shared namespaces if you wish to open your platform to others. Or keep it simple in a controlled environment and just use the default string `apprise` as your key (and as illustrated in the examples above). You can override this default value by setting the `APPRISE_DEFAULT_CONFIG_ID`(see below).
 - Specify the `Content-Type` of `application/json` to use the JSON support otherwise the default expected format is `application/x-www-form-urlencoded` (whether it is specified or not).
 - Authentication is disabled by default. Set `APPRISE_AUTH_REQUIRED=yes` to enable it; see [Authentication](#authentication).

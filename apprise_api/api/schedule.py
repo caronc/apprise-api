@@ -732,8 +732,20 @@ def nudges_of(event: dict) -> list[dict]:
 
 
 def last_offset(event: dict) -> int:
-    """Return how many seconds after a reminder its last nudge is sent, or 0 when none follow it."""
-    return max((0, *(nudge["offset"] for nudge in nudges_of(event))))
+    """Return how many seconds after a reminder its last nudge is sent, or 0 when none follow it.
+
+    - One ignored is never sent, so it does not count.
+    """
+    return max((0, *(nudge["offset"] for nudge in nudges_of(event) if not is_ignored(nudge))))
+
+
+def is_ignored(nudge: dict) -> bool:
+    """Return whether a nudge is saved but not sent, as it does not fit how its reminder repeats.
+
+    - Worked out each time the reminder is saved, so it is sent again once
+      its schedule leaves room for it.
+    """
+    return nudge.get("ignored") is True
 
 
 def nudge_part(event: dict, nudge: dict) -> dict:
@@ -747,8 +759,8 @@ def nudge_part(event: dict, nudge: dict) -> dict:
 
 
 def parts(event: dict) -> list[dict]:
-    """Return everything a reminder sends: itself, then each of its nudges."""
-    return [event, *(nudge_part(event, nudge) for nudge in nudges_of(event))]
+    """Return everything a reminder sends: itself, then each of its nudges that is not ignored."""
+    return [event, *(nudge_part(event, nudge) for nudge in nudges_of(event) if not is_ignored(nudge))]
 
 
 def next_nudge(event: dict, offset: int, now: int) -> int | None:
@@ -780,6 +792,11 @@ def next_nudge(event: dict, offset: int, now: int) -> int | None:
         due = next_run({**event, "runs": runs}, datetime.fromtimestamp(after, UTC))
 
     return None
+
+
+def plan_nudge(event: dict, nudge: dict, now: int) -> int | None:
+    """Return the next time after ``now`` that one of a reminder's nudges is due, or None when it is ignored."""
+    return None if is_ignored(nudge) else next_nudge(event, nudge["offset"], now)
 
 
 def note_passed_time(event: dict, now: int) -> None:
@@ -840,7 +857,7 @@ def plan_nudges(event: dict, now: int, keep_waiting: bool = False) -> None:
         event["nudges"] = [
             {**nudge}
             if keep_waiting and is_waiting(event, now, nudge)
-            else {**nudge, "next": next_nudge(event, nudge["offset"], now)}
+            else {**nudge, "next": plan_nudge(event, nudge, now)}
             for nudge in nudges_of(event)
         ]
 

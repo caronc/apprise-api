@@ -31,6 +31,7 @@ import tempfile
 
 import apprise
 from apprise.utils.disk import sync_file
+from apprise.utils.parse import is_config_id
 from core.settings.env import (
     env_asset,
     env_bool,
@@ -198,6 +199,9 @@ LOGGING = {
     "formatters": {
         "standard": {"format": "%(asctime)s [%(levelname)s] %(name)s: %(message)s"},
     },
+    "filters": {
+        "development_log": {"()": "core.utils.DevelopmentLogFilter"},
+    },
     "handlers": {
         "console": {
             "class": "logging.StreamHandler",
@@ -205,12 +209,24 @@ LOGGING = {
             # Keep console output at the configured global level.
             "level": _LOG_LEVEL,
         },
+        "server": {
+            "class": "logging.StreamHandler",
+            "formatter": "standard",
+            "level": _LOG_LEVEL,
+            "filters": ["development_log"],
+        },
     },
     "loggers": {
         "django": {
             "handlers": ["console"],
             "level": _LOG_LEVEL,
             # Prevent double-logging
+            "propagate": False,
+        },
+        # Requests to the development server; nginx logs them in the container.
+        "django.server": {
+            "handlers": ["server"],
+            "level": _LOG_LEVEL,
             "propagate": False,
         },
         "apprise": {
@@ -243,7 +259,11 @@ _raw_base = os.environ.get("APPRISE_BASE_URL", "").strip().strip("/")
 BASE_URL = f"/{_raw_base}" if _raw_base else ""
 
 # Define our default configuration ID to use
-APPRISE_DEFAULT_CONFIG_ID = os.environ.get("APPRISE_DEFAULT_CONFIG_ID", "apprise")
+APPRISE_DEFAULT_CONFIG_ID = os.environ.get("APPRISE_DEFAULT_CONFIG_ID", "").strip() or "apprise"
+if not is_config_id(APPRISE_DEFAULT_CONFIG_ID):
+    # Every page links to it, so none of them could be shown.
+    logging.warning("APPRISE_DEFAULT_CONFIG_ID is not a valid Config ID; using 'apprise' instead.")
+    APPRISE_DEFAULT_CONFIG_ID = "apprise"
 
 # Define our Prometheus Namespace
 PROMETHEUS_METRIC_NAMESPACE = "apprise"

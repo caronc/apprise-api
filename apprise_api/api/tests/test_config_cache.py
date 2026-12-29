@@ -37,6 +37,7 @@ import time
 from unittest.mock import patch
 
 from apprise import ConfigFormat
+from apprise.utils.parse import CONFIG_ID_MAXLEN
 from django.test import override_settings
 import pytest
 
@@ -235,6 +236,24 @@ def test_apprise_config_list_includes_lock_only_key(tmpdir):
 
     keys = acc_obj.keys()
     assert sorted(keys) == sorted(["lockonly", "withcontent"])
+
+
+@pytest.mark.parametrize("letter", ["a", "\u00e9", "\u65e5", "\U00020bb7"])
+def test_the_longest_config_id_fits_a_file_name(tmpdir, letter):
+    """Everything kept for the longest Config ID can be saved, listed and removed."""
+    store = AppriseConfigCache(str(tmpdir), mode=AppriseStoreMode.SIMPLE)
+    key = letter * (CONFIG_ID_MAXLEN // len(letter.encode()))
+    assert store.put(key, "json://localhost", "text") is True
+    assert store.set_auth(key, "alice", "secret") is True
+    assert store.write_reminders(store.reminder_path(key), []) is True
+    assert store.keys() == [key]
+
+    # The longest name of all is the one reminders take while being removed
+    with open(store.reminder_path(key), "w") as f:
+        f.write("{}")
+    assert store.clear(key) is True
+    assert store.clear_auth(key) is True
+    assert store.keys() == []
 
 
 def test_apprise_config_list_hash_mode(tmpdir):
@@ -2661,3 +2680,15 @@ def test_process_space():
     assert isinstance(process_space(), int)
     with patch("os.stat", side_effect=OSError("no /proc")):
         assert process_space() is None
+
+
+def test_a_file_that_is_no_config_id_is_not_listed(tmpdir, caplog):
+    """A file whose name no page could open is logged, not listed."""
+    store = AppriseConfigCache(str(tmpdir), salt="", mode=AppriseStoreMode.SIMPLE)
+    assert store.put("usable", "json://localhost", "text")
+    for name in ("caf\u00e9.cfg", "my alerts.yml"):
+        tmpdir.join(name).write("json://localhost")
+
+    with caplog.at_level("INFO", logger="django"):
+        assert store.keys() == ["caf\u00e9", "usable"]
+    assert "my alerts" in caplog.text
