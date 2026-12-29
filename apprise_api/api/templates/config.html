@@ -12,6 +12,7 @@
     <div class="config-id-bar">
       {% if AUTH_ENABLED %}
         <a class="btn-flat btn-small config-auth-link"
+           data-config-page="auth_current"
            href="{% if COOKIE_CONFIG_URLS %}{% url 'auth_current' %}{% else %}{% url 'auth' key %}{% endif %}">
           {% include "components/config_auth_status.html" %}
         </a>
@@ -155,7 +156,8 @@
               </section>
               <aside class="getting-started-card mobile-setup-card"
                      data-mobile-setup-card
-                     data-qr-url="{% if COOKIE_CONFIG_URLS %}{% url 'qr_current' %}{% else %}{% url 'qr' key %}{% endif %}">
+                     data-qr-url="{% if COOKIE_CONFIG_URLS %}{% url 'qr_current' %}{% else %}{% url 'qr' key %}{% endif %}"
+                     data-qr-config-id="{{ key }}">
                 <div class="mobile-setup-card__heading page-section-heading page-section-heading--card">
                   <div class="page-section-heading__copy">
                     <h5>{% trans "Apprise Mobile Quick Setup" %}</h5>
@@ -784,7 +786,8 @@
 
     try {
       const response = await appriseFetch(card.dataset.qrUrl, {
-        headers: {'Accept': 'application/json'}
+        // The cookie may name another one by now, such as one opened in another tab.
+        headers: {'Accept': 'application/json', 'X-Apprise-Config-ID': card.dataset.qrConfigId}
       });
       if (!response.ok) {
         throw new Error('{% trans "The QR code could not be loaded." %}');

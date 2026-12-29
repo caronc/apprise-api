@@ -2996,6 +2996,86 @@ class PageBrowserTests(BrowserTestCase):
         self.assertEqual(dice.get_attribute("aria-label"), "Randomize the Selected Fields")
         self.assertEqual(dice.locator("svg").count(), 1)
 
+    def open_another_tab(self):
+        """Open another configuration in a second tab, so the browser remembers that one."""
+        other = f"{KEY}_other"
+        self.assertTrue(self.cache.put(other, "urls:\n  - json://localhost\n", "yaml"))
+        self.addCleanup(self.cache.clear, other)
+        self.assertTrue(self.cache.set_auth(other, "bob", "other-secret", access="user"))
+        self.addCleanup(self.cache.clear_auth, other)
+        tab = self.context.new_page()
+        tab.goto(f"{self.live_server_url}/auth/{other}")
+        self.assertIn(other, [cookie["value"] for cookie in self.context.cookies() if cookie["name"] == "key"])
+        tab.close()
+        return other
+
+    def test_login_changes_stay_with_the_configuration_shown(self):
+        """Saving or resetting a login never changes the one opened in another tab."""
+        self.open(f"/auth/{KEY}")
+        other = self.open_another_tab()
+        self.page.fill("#id_password", "new-secret")
+        self.page.click("#auth-form button[type=submit]")
+        self.page.locator(".swal2-confirm").click()
+        # Closed fully, so the next dialog's button is the one clicked
+        expect(self.page.locator(".swal2-container")).to_have_count(0)
+        self.assertTrue(self.cache.verify_auth(KEY, "alice", "new-secret"))
+        self.assertTrue(self.cache.verify_auth(other, "bob", "other-secret"))
+
+        # Opened again elsewhere, as saving makes the browser remember this one
+        self.context.add_cookies([{"name": "key", "value": other, "url": self.live_server_url}])
+        self.page.click("#auth-remove")
+        # Only the login is reset; the configuration stays
+        self.page.click("#swal-reset-configuration")
+        with self.page.expect_response(lambda response: response.request.method == "DELETE") as answer:
+            self.page.locator(".swal2-confirm").click()
+        self.assertEqual(answer.value.status, 200)
+        self.assertFalse(self.cache.verify_auth(KEY, "alice", "new-secret"))
+        self.assertTrue(self.cache.verify_auth(other, "bob", "other-secret"))
+
+    def test_links_stay_with_the_configuration_shown(self):
+        """Links between the Configuration and login pages never open the one in another tab."""
+        other = self.open_another_tab()
+        shown = self.page.locator("#page-config-id")
+        for path, link, arrives in (
+            ("cfg", ".config-auth-link", "auth"),
+            ("cfg", "#cfg-auth", "auth"),
+            ("cfg", ".auth-account:visible", "auth"),
+            ("auth", ".config-auth-link", "cfg"),
+            ("auth", ".side-nav-item[data-config-page=config_current]", "cfg"),
+        ):
+            for modifiers in ([], ["Control"]):
+                with self.subTest(path=path, link=link, modifiers=modifiers):
+                    self.open(f"/{path}/{KEY}")
+                    self.context.add_cookies([{"name": "key", "value": other, "url": self.live_server_url}])
+                    address = f"{self.live_server_url}/{arrives}/@"
+                    if modifiers:
+                        # Opened beside this page, which stays as it is
+                        with self.context.expect_page() as opened:
+                            self.page.locator(link).first.click(modifiers=modifiers)
+                        expect(opened.value.locator("#page-config-id")).to_have_value(KEY)
+                        self.assertEqual(opened.value.url, address)
+                        opened.value.close()
+                        self.assertIn(f"/{path}/", self.page.url)
+                    else:
+                        self.page.locator(link).first.click()
+                        # The Config ID is never part of the address
+                        self.page.wait_for_url(address)
+                        expect(shown).to_have_value(KEY)
+                        self.settle()
+
+    def test_qr_codes_stay_with_the_configuration_shown(self):
+        """A QR code is never for the configuration opened in another tab."""
+        # The Overview tab asks for its code as the page loads
+        with self.page.expect_request(re.compile("/qr/")) as asked:
+            self.open(f"/cfg/{KEY}")
+        self.assertEqual(asked.value.headers.get("x-apprise-config-id"), KEY)
+
+        other = self.open_another_tab()
+        with self.page.expect_response(re.compile("/qr/")) as answer:
+            self.page.click("#config-id-select-form .config-id-qr")
+        self.assertIn(KEY, answer.value.json()["url"])
+        self.assertNotIn(other, answer.value.json()["url"])
+
     def test_login_save_waits_for_a_change(self):
         """
         The login form's Save waits for something to change:
