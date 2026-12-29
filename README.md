@@ -1236,81 +1236,21 @@ spec:
 ```
 
 ## Development Environment
-The following should get you a working development server to test with:
+Start a development server from a copy of the code with [tox](https://tox.wiki/):
 
-### Bare Metal
 ```bash
+git clone https://github.com/caronc/apprise-api.git
+cd apprise-api
+
 # Start the development server in debug mode:
 tox -e runserver
 # Then visit: http://localhost:8000/
 
-# If you want to run on a different port:
-tox -e runserver -- "localhost:8080"
-# Then visit: http://localhost:8000/
-
-# You can also bind it to all of your interfaces like so:
-tox -e runserver -- "0.0.0.0:8080"
-```
-
-To test Apprise API against a specific Apprise core branch:
-
-```bash
-tox -e runserver -- --branch=1341-retries-and-priorities
-```
-
-The `--branch` option force-reinstalls Apprise from the named GitHub branch with
-pip caching disabled. Running `tox -e runserver` without `--branch` switches the
-environment back to the PyPI Apprise package when a branch build had previously
-been installed.
-
-### Docker Compose for Development
-Running `docker compose up` in a fresh checkout will automatically apply `docker-compose.override.yml`.
-This mounts the local source tree and static assets into the container so UI and template changes are
-reflected immediately without rebuilding the image.
-```bash
-# Pre-create the paths you will mount to
-mkdir -p attach config plugin
-```
-
-Then:
-```bash
-PUID=$(id -u) PGID=$(id -g) docker compose up
-```
-
-### Quality Assurance and Testing (via Tox)
-
-The project uses `tox` to manage linting, testing, and formatting in a reproducible way.
-
-```bash
-# Run unit tests
-tox -e test
-
-# Test structure; calls ruff under the hood
-tox -e lint
-```
-
-**Note**: You can combine environments, e.g.:
-```bash
+# Run the unit tests and the lint checks:
 tox -e test,lint
 ```
 
-Automatically format your code if possible to pass linting after changes:
-```bash
-tox -e format
-```
-
-### Manual Tools (optional)
-The following also works assuming you have provided all development dependencies (`pip install .[dev]`)
-```bash
-# Run unit tests manually (if needed)
-pytest apprise_api
-
-# Lint code with Ruff
-ruff check .
-
-# Format code with Ruff
-ruff format .
-```
+See [DEVELOPMENT.md](./DEVELOPMENT.md) for Docker Compose, building your own image, translations and working without tox. See [CONTRIBUTING.md](./CONTRIBUTING.md) to submit a change.
 
 ## Apprise Integration
 
