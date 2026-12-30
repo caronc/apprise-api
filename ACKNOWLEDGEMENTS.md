@@ -1,4 +1,4 @@
-# Contributions to the Apprise API project
+# Contributions to Apprise Server
 
 ## Creator & Maintainer
 

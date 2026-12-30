@@ -43,15 +43,48 @@ from ..context_processors import apprise_metadata
 
 class VersionTests(SimpleTestCase):
     def test_ui_uses_api_version_independently_of_library_version(self):
-        """The API footer and asset URLs use the API's own release version."""
+        """The header logo and asset URLs use the API's own release version."""
         with patch("apprise.__version__", "library-test-version"):
             metadata = apprise_metadata(None)
             self.assertEqual(metadata["APPRISE_LIB_VERSION"], "library-test-version")
             self.assertEqual(metadata["APPRISE_API_VERSION"], __version__)
             response = self.client.get("/")
 
-        self.assertContains(response, f"v{__version__}</a>")
         self.assertContains(response, f"css/base.css?v={__version__}")
+        # The header logo carries the API version under its name.
+        self.assertContains(response, f">v{__version__}</text>")
+
+    def test_release_link_opens_a_new_tab_without_an_opener(self):
+        """The version link in the logo can't reach back into this page."""
+        response = self.client.get("/").content.decode()
+        expected = f'href="{settings.APP_URL}" target="_blank" rel="nofollow noopener noreferrer"'
+
+        # Only the header logo links to the release page.
+        self.assertEqual(response.count(expected), 1)
+
+    def test_footer_has_no_version(self):
+        """The footer keeps only the copyright and license, no version number."""
+        response = self.client.get("/").content.decode()
+        start = response.index('class="page-footer-legal"')
+        footer = response[start : response.index("</footer>", start)]
+
+        self.assertNotIn(__version__, footer)
+        self.assertIn("Licensed under the MIT License.", footer)
+
+    def test_both_versions_show_together_on_the_services_page(self):
+        """
+        The services page ends with both version numbers, side by side.
+
+        - Apprise: this server's own release.
+        - Apprise Core: the library it runs on, kept off every other page.
+        """
+        with patch("apprise.__version__", "library-test-version"):
+            home = self.client.get("/")
+            services = self.client.get("/details/")
+
+        self.assertNotContains(home, "library-test-version")
+        self.assertContains(services, '<p class="details-lib-version">')
+        self.assertContains(services, f"Apprise v{__version__} · Apprise Core vlibrary-test-version")
 
     def test_version_survives_renamed_source_deployment(self):
         """Docker and LXC copies can read the version without an installed package."""

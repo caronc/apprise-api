@@ -1,6 +1,6 @@
 ---
 name: ❓ Support Question
-about: Ask a question about the Apprise API (prefer Discussions)
+about: Ask a question about Apprise Server (prefer Discussions)
 title: ''
 labels: 'question'
 assignees: ''
@@ -16,8 +16,8 @@ If you are filing an issue anyway, include:
 <!-- Ask your question here -->
 
 ## Environment
-- Apprise API version:
-- Apprise version:
+- Apprise version: <!-- bottom of the Services page (/details) -->
+- Apprise Core version: <!-- bottom of the Services page (/details) -->
 - Python version:
 - OS and distribution:
 - Install method:

@@ -242,8 +242,7 @@ class AddTests(SimpleTestCase):
             assert response.status_code == 500
 
         # Test the handling of underlining disk/write exceptions
-        with patch("gzip.open") as mock_open:
-            mock_open.side_effect = OSError()
+        with patch("tempfile.mkstemp", side_effect=OSError()):
             # We'll fail to write our key now
             response = self.client.post(
                 "/add/{}".format(key),
@@ -322,8 +321,7 @@ class AddTests(SimpleTestCase):
         assert response.status_code == 400
 
         # Test the handling of underlining disk/write exceptions
-        with patch("gzip.open") as mock_open:
-            mock_open.side_effect = OSError()
+        with patch("tempfile.mkstemp", side_effect=OSError()):
             # We'll fail to write our key now
             response = self.client.post(
                 "/add/{}".format(key),

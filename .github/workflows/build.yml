@@ -1,4 +1,4 @@
-name: Build Apprise API Image
+name: Build Apprise Image
 
 on:
   push:

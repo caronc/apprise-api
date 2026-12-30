@@ -21,7 +21,7 @@
 # LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 # THE SOFTWARE.
-"""Exceptions raised by Apprise API.
+"""Exceptions raised by Apprise Server.
 
 Each error also inherits from its related built-in exception so existing
 handlers remain compatible.
@@ -46,7 +46,7 @@ class AppriseAPIImproperlyConfigured(AppriseAPIError, TypeError, ValueError, Att
 
 
 class AppriseAPIStorageError(AppriseAPIError, OSError):
-    """Raised when an Apprise API storage operation fails."""
+    """Raised when a storage operation fails."""
 
     def __init__(self, message, error_code=errno.EIO):
         super().__init__(message, error_code=error_code)

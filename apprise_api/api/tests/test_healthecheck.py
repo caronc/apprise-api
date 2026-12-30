@@ -431,6 +431,33 @@ class HealthCheckTests(SimpleTestCase):
         assert result["can_write_config"] is True
         assert result["persistent_storage"] is True
 
+    def test_healthcheck_trusts_a_recent_storage_test(self):
+        """
+        A lazy check writes to persistent storage at most once every 30 seconds.
+
+        - A forced check always writes.
+        - A test older than 30 seconds is made again.
+        """
+        # Pass a storage test now
+        assert healthcheck(lazy=False)["persistent_storage"] is True
+
+        # Only the storage test saves a value, so count the saves
+        with mock.patch("apprise.PersistentStore.set", return_value=True) as save:
+            # A lazy check trusts the test that just passed
+            assert healthcheck(lazy=True)["persistent_storage"] is True
+            assert save.call_count == 0
+
+            # A forced check writes again
+            assert healthcheck(lazy=False)["persistent_storage"] is True
+            assert save.call_count == 1
+
+            # A test passed over 30 seconds ago is not trusted
+            old_time = time.time() - 60
+            with mock.patch("apprise_api.api.utils.os.path.getmtime", return_value=old_time):
+                assert healthcheck(lazy=True)["persistent_storage"] is True
+
+            assert save.call_count == 2
+
     def test_healthcheck_memory_storage_mode(self):
         """
         Test that when APPRISE_STORAGE_MODE is 'memory' the persistent-storage

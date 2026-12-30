@@ -54,7 +54,7 @@ import tarfile
 #   and docker-compose.yml's service/container_name.
 # - Deliberately distinct from the apprise-api repo/image name so the
 #   release asset (<APP_ID>.tar.gz) can never be mistaken for the
-#   Apprise API application itself. The *displayed* app name shown in
+#   Apprise Server image itself. The *displayed* app name shown in
 #   the TOS App Center is unrelated -- that's "name" in the .lang file.
 APP_ID = "apprise-terramaster-tos7-app"
 

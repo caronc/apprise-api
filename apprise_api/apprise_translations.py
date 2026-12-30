@@ -21,12 +21,12 @@
 # LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 # THE SOFTWARE.
-"""Compiles the translation catalogs that Apprise API and the Apprise library read.
+"""Compiles the translation catalogs that the server and the Apprise library read.
 
 Only compiled ``.mo`` catalogs are read, and without them every language
 quietly falls back to English. Two sets are compiled in place:
 
-- Apprise API's own catalogs under ``apprise_api/locale``; only the ``.po``
+- The server's own catalogs under ``apprise_api/locale``; only the ``.po``
   sources are kept in git.
 - The Apprise library's catalogs, which an install from git (for example a
   ``--branch`` install) or an older release can leave out.
@@ -41,7 +41,7 @@ import sys
 
 
 def api_locale_dir():
-    """Where Apprise API keeps its own catalogs."""
+    """Where the server keeps its own catalogs."""
     return Path(__file__).resolve().parent / "locale"
 
 
@@ -86,7 +86,7 @@ def compile_apprise_translations(i18n_dir=None):
 
 
 def compile_all_translations():
-    """Compiles Apprise API's own catalogs, then the Apprise library's.
+    """Compiles the server's own catalogs, then the Apprise library's.
 
     - Returns how many catalogs were compiled in total.
     """

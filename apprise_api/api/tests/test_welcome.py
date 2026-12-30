@@ -57,7 +57,7 @@ class WelcomePageTests(SimpleTestCase):
         with self.assertNoLogs("django.template", level="DEBUG"):
             response = self.client.get("/", HTTP_HOST="testserver")
 
-        self.assertContains(response, 'content="Apprise API - notification service API"')
+        self.assertContains(response, 'content="Apprise - self-hosted notification hub"')
         self.assertContains(response, 'content="apprise,notifications,api,alerts"')
 
     def test_mobile_app_dialog_is_available(self):
@@ -122,6 +122,14 @@ class WelcomePageTests(SimpleTestCase):
         self.assertIn("appriseCopyToClipboard(copyText, 'Copied to clipboard');", content)
         self.assertNotIn("function copyToClipboard(", content)
         self.assertNotIn("function showCopyToast(", content)
+
+    def test_intro_mentions_scheduled_reminders(self):
+        """The intro lists scheduled reminders only while they are turned on."""
+        text = "Scheduled reminders send a notification later"
+        self.assertContains(self.client.get("/"), text)
+
+        with override_settings(APPRISE_REMINDER_ENABLED=False):
+            self.assertNotContains(self.client.get("/"), text)
 
     @override_settings(APPRISE_STATELESS_MODE="disabled")
     def test_disabled_stateless_mode_hides_endpoint_help(self):

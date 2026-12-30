@@ -1,8 +1,8 @@
-# Contributing to Apprise API
+# Contributing to Apprise Server
 
-Thank you for your interest in contributing to Apprise API.
+Thank you for your interest in contributing to Apprise Server.
 
-Apprise API is the web application and API layer that wraps the Apprise core library. Contributions are welcome across code, bug fixes, UI improvements, documentation, and deployment tooling.
+This repository holds Apprise Server: the web application and REST API built on Apprise Core. Contributions are welcome across code, bug fixes, UI improvements, documentation, and deployment tooling.
 
 This repository uses the MIT License.
 
@@ -56,10 +56,10 @@ GitHub Actions runs the tests, the lint checks and a Docker test build on your P
 - Building an image
 - Preparing a release
 
-The same information is on the [Apprise documentation site](https://appriseit.com/contributing/api/).
+The same information is on the [Apprise documentation site](https://appriseit.com/contributing/server/).
 
 ## Thank You
 
-Your contributions help keep Apprise API reliable and maintainable. Thank you.
+Your contributions help keep Apprise reliable and maintainable. Thank you.
 
 See [ACKNOWLEDGEMENTS.md](./ACKNOWLEDGEMENTS.md) for a list of contributors.

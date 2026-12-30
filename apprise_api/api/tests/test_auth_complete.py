@@ -37,7 +37,7 @@ from django.http import HttpResponse
 from django.test import RequestFactory, SimpleTestCase
 from django.test.utils import override_settings
 
-from .. import views
+from .. import utils as utils_module, views
 from ..auth import Authentication, AuthStorageError, ConfigAuthRecord, ConfigAuthState
 from ..forms import AuthForm
 from ..utils import (
@@ -112,8 +112,11 @@ class AuthUtilityCoverageTests(SimpleTestCase):
             self.assertFalse(store.verify_auth("key", "user", "pass"))
 
         self.assertFalse(store.verify_auth("missing", "user", "pass"))
+        # A saved login is needed, or there is nothing to remove
+        self.assertTrue(store.set_auth("key", "user", "pass"))
         with patch("os.remove", side_effect=OSError(13, "denied")):
-            self.assertFalse(store.clear_auth("key"))
+            self.assertIs(store.clear_auth("key"), False)
+        self.assertTrue(store.clear_auth("key"))
 
     def test_atomic_auth_write_failures(self):
         store = AppriseConfigCache("/tmp/auth-coverage", mode=AppriseStoreMode.SIMPLE)
@@ -123,24 +126,23 @@ class AuthUtilityCoverageTests(SimpleTestCase):
         with patch("os.makedirs", side_effect=OSError):
             self.assertFalse(store.set_auth("mkdir", "user", "pass"))
         with (
-            patch.object(store, "_acquire_auth_guard", return_value=10),
+            patch.object(store, "_auth_guard", return_value=nullcontext(True)),
             patch.object(store, "reminder_guard", nullcontext),
-            patch.object(store, "_release_auth_guard"),
             patch("os.makedirs", side_effect=OSError),
         ):
             # The root guard can succeed while the hashed key directory fails.
             self.assertFalse(store.set_auth("key-dir", "user", "pass"))
         with patch("tempfile.mkstemp", side_effect=OSError):
             self.assertFalse(store.set_auth("temp", "user", "pass"))
-        with (
-            patch("tempfile.mkstemp", return_value=(10, "/tmp/auth-write-failure")),
-            patch("os.fdopen", side_effect=OSError),
-            patch("os.remove"),
-        ):
+        with patch.object(utils_module, "atomic_write", side_effect=OSError):
+            # The record could not be written
             self.assertFalse(store.set_auth("write", "user", "pass"))
 
-        with patch.object(store, "_acquire_auth_guard", side_effect=OSError):
-            self.assertFalse(store.clear_auth("guard-failure"))
+        # A saved login is needed, or the guard is never asked for
+        self.assertTrue(store.set_auth("guard-failure", "user", "pass"))
+        with patch.object(store, "_auth_guard", return_value=nullcontext(False)):
+            self.assertIs(store.clear_auth("guard-failure"), False)
+        self.assertTrue(store.clear_auth("guard-failure"))
 
         with patch("tempfile.mkstemp", side_effect=OSError):
             self.assertFalse(store._exclusive_copy("source", "/tmp/auth-coverage/destination"))
@@ -157,14 +159,7 @@ class AuthUtilityCoverageTests(SimpleTestCase):
         store = AppriseConfigCache("/tmp/auth-coverage", mode=AppriseStoreMode.SIMPLE)
         with patch("os.makedirs"), patch("tempfile.mkstemp", side_effect=OSError):
             self.assertFalse(store.put("temp", "content", "text"))
-        with (
-            patch("os.makedirs"),
-            patch("tempfile.mkstemp", return_value=(10, "/tmp/config-move-failure")),
-            patch("os.close"),
-            patch("builtins.open", mock_open()),
-            patch("shutil.move", side_effect=OSError),
-            patch("os.remove"),
-        ):
+        with patch("os.replace", side_effect=OSError):
             self.assertFalse(store.put("move", "content", "text"))
 
     def test_hash_prune_skips_unreadable_directories(self):
