@@ -1545,7 +1545,7 @@ class PageBrowserTests(BrowserTestCase):
         self.page.click("#reminder-nudge-add")
         self.nudge(rows.last, "5")
         self.page.click("#reminder-name")
-        expect(error).to_contain_text("60 seconds apart")
+        expect(error).to_contain_text("30 seconds apart")
 
         sent = []
         self.page.on("request", lambda request: sent.append(request.method))
@@ -1815,7 +1815,7 @@ class PageBrowserTests(BrowserTestCase):
         shows(60, 90 * day, 90 * day + 3600)
         shows(86400, 60, 60 + 7 * day)
 
-        # A unit that was picked stays; seconds can be, but not under a minute
+        # A unit that was picked stays; seconds can be, but not under 30
         row = self.page.locator(".reminder-nudge-row")
         self.nudge(row, unit="Seconds")
         times[:] = [60, 60 + 30 * day]
@@ -1823,10 +1823,10 @@ class PageBrowserTests(BrowserTestCase):
             self.page.evaluate("reminderSchedulePreview()")
         expect(unit).to_have_value("1")
         error = self.page.locator("#reminder-nudges-panel .reminder-field-error")
-        self.nudge(row, "59")
+        self.nudge(row, "29")
         self.page.click("#reminder-name")
-        expect(error).to_contain_text("60 seconds apart")
-        row.locator(".reminder-interval").fill("60")
+        expect(error).to_contain_text("30 seconds apart")
+        row.locator(".reminder-interval").fill("30")
         self.page.click("#reminder-name")
         expect(error).to_have_count(0)
 
