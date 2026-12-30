@@ -1325,8 +1325,8 @@ msgid "Nudges"
 msgstr "Pemberitahuan tambahan"
 
 #: apprise_api/api/templates/components/config_reminders.html:289
-msgid "Send a short message before or after the reminder."
-msgstr "Hantar mesej ringkas sebelum atau selepas peringatan."
+msgid "Be notified before or after the reminder."
+msgstr "Terima pemberitahuan sebelum atau selepas peringatan."
 
 #: apprise_api/api/templates/components/config_reminders.html:283
 msgid "Remind me"

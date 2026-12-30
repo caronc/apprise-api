@@ -1360,6 +1360,20 @@ class PageBrowserTests(BrowserTestCase):
         expect(self.page.locator(f"{marked}:not([data-earlier])")).to_be_in_viewport()
         expect(self.page.locator(marked)).to_have_count(0)
 
+    def test_a_saved_reminder_left_with_nudges_ends_a_search_that_hides_it(self):
+        """Its card shows, whatever was searched for before."""
+        payload = json.loads(_reminder("Standup"))
+        self.call_reminders("post", payload=payload)
+        self.open(f"/cfg/{KEY}#reminders")
+        self.page.fill("#reminder-search", "Nothing like it")
+        expect(self.page.locator("#reminder-calendar .reminder-card")).to_be_hidden()
+
+        self.page.evaluate("reminderReveal({...reminderItems[0], next: null})")
+
+        expect(self.page.locator("#reminder-search")).to_have_value("")
+        expect(self.view_tab("All")).to_have_attribute("aria-selected", "true")
+        expect(self.page.locator("#reminder-calendar .reminder-card-saved")).to_be_in_viewport()
+
     def test_leaving_the_form_keeps_one_history_entry(self):
         """After Cancel or Save, Back leaves the page rather than showing the reminders a second time."""
         self.call_reminders("post", payload=json.loads(_reminder("Standup")))
@@ -2262,6 +2276,10 @@ class PageBrowserTests(BrowserTestCase):
         expect(toast).to_contain_text("This time has already passed, so the reminder will not be sent.")
         self.assertIsNone(saved["next"])
         self.assertGreater(saved["nudges"][0]["next"], time.time())
+        # With no time of its own left, the calendar cannot show it, so its card does
+        expect(self.view_tab("All")).to_have_attribute("aria-selected", "true")
+        expect(self.page.locator("#reminders .reminder-card-saved")).to_be_in_viewport()
+        expect(self.page.locator("#reminders .reminder-card-saved")).to_have_count(0)
         self.open("/reminders")
         card = self.page.locator("#reminder-list .reminder-card")
         expect(card).to_contain_text("Skipped")

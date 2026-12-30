@@ -2123,7 +2123,8 @@
 
   // After saving, go back to the Reminders tab and show the reminder at its
   // first time, so it is clear it was saved and the form is not sent again by
-  // mistake. One with no time left (such as a paused one) is just listed there.
+  // mistake. The calendar has no next time to show for one that is paused, or
+  // has only nudges left to send, so its card in the All view shows instead.
   let reminderRevealing = null;
   function reminderReveal(reminder) {
     if (!configTabsInstance) {
@@ -2148,6 +2149,21 @@
       reminderCalendar.changeView('listMonth', reminderZoneStamp(reminder.next));
       if (shown() === before) {
         reminderCalendar.refetchEvents();
+      }
+    } else if (reminderCalendar && !reminderRevealing) {
+      // A search left on could hide it.
+      const search = reminderElement('reminder-search');
+      if (search.value) {
+        reminderSearchFrom = null;
+        search.value = '';
+        reminderSearchFilter();
+      }
+      reminderCalendar.changeView('reminderAll');
+      const card = reminderAllList.children[reminderItems.findIndex(function (item) { return item.id === reminder.id; })];
+      if (card) {
+        card.scrollIntoView({behavior: 'smooth', block: 'center'});
+        card.classList.add('reminder-card-saved');
+        setTimeout(function () { card.classList.remove('reminder-card-saved'); }, 4000);
       }
     }
   }

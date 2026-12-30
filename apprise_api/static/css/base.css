@@ -8154,9 +8154,13 @@ body:has(> .reminder-menu) .material-tooltip[popover] {
   display: none;
 }
 
-/* A reminder just saved is outlined for a moment on the calendar. */
+/* A reminder just saved is outlined for a moment on the calendar, or in the All view. */
 #reminders .reminder-calendar-event.reminder-event-saved {
   box-shadow: inset 0 0 0 2px var(--mobile-app-accent);
+}
+
+#reminders .reminder-card.reminder-card-saved {
+  outline: 2px solid var(--mobile-app-accent);
 }
 
 /* "Show times in" sits above the calendar until it moves into its toolbar, with
@@ -8679,6 +8683,9 @@ body:has(> .reminder-menu) .material-tooltip[popover] {
 #reminder-form .reminder-nudge-quick label.is-ignored input+span,
 #reminder-form .reminder-nudge-row.is-ignored {
   background: var(--notify-log-warning-bg);
+}
+
+#reminder-form .reminder-nudge-quick label.is-ignored input+span {
   border-color: var(--notify-log-warning-border);
 }
 
@@ -8687,21 +8694,47 @@ body:has(> .reminder-menu) .material-tooltip[popover] {
   color: var(--toast-warning-text);
 }
 
-/* Add Nudge moves under the description when both do not fit. */
+/* The nudges are a list in a card, like the weekdays and months. */
+#reminder-form #reminder-nudges-panel {
+  margin-top: 0.6rem;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--reminder-card-border);
+  border-radius: 10px;
+  background: var(--reminder-card-bg);
+}
+
+/* Its first line has a faint band of its own. Add Nudge moves under the
+   description when both do not fit. */
 #reminder-form .reminder-nudges .notify-section-heading {
   flex-wrap: wrap;
+  margin: 0;
+  padding: 0.45rem 0.75rem;
+  background: color-mix(in srgb, var(--reminder-muted) 10%, transparent);
+}
+
+#reminder-nudge-rows {
+  gap: 0;
 }
 
 #reminder-form .reminder-nudges .notify-section-heading p {
   flex: 1 1 11rem;
 }
 
-/* A nudge: its icon, how far off, before or after, then its remove button. */
+/* A nudge: its icon, how far off, before or after, then its remove button.
+   A line sets it apart from the one above. */
 #reminder-form .reminder-nudge-row {
   grid-template-columns: auto auto minmax(0, 1fr) 2.5rem;
   align-items: center;
   gap: 0.55rem 0.75rem;
-  padding: 0.4rem;
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  border-top: 1px solid var(--reminder-card-border);
+  border-radius: 0;
+}
+
+#reminder-form .reminder-nudge-row:not(.is-ignored):hover {
+  background: color-mix(in srgb, var(--reminder-muted) 6%, transparent);
 }
 
 #reminder-form .reminder-nudge-icon {
@@ -8771,14 +8804,10 @@ body:has(> .reminder-menu) .material-tooltip[popover] {
     padding: 0 0.4rem;
   }
 
-  /* Each nudge is a card: its number and unit, then Before and After across it. */
+  /* Each nudge has its number and unit, then Before and After across it. */
   #reminder-form .reminder-nudge-row {
     grid-template-columns: auto minmax(0, 1fr) 2.5rem;
     padding: 0.6rem;
-  }
-
-  #reminder-form .reminder-nudge-row:not(.is-ignored) {
-    border-color: var(--reminder-card-border);
   }
 
   #reminder-form .reminder-nudge-row .reminder-unit {
