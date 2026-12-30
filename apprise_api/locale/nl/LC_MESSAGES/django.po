@@ -1233,6 +1233,10 @@ msgstr "Volgend jaar"
 msgid "Make recurring"
 msgstr "Herhalen"
 
+#: apprise_api/api/templates/components/config_reminders.html:22
+msgid "Enabled"
+msgstr "Ingeschakeld"
+
 #: apprise_api/api/templates/components/config_reminders.html:154
 msgid "Ends (optional)"
 msgstr "Eindigt (optioneel)"
@@ -1995,6 +1999,10 @@ msgstr "Herhalen"
 #: apprise_api/api/templates/components/reminder_shared_script.html:637
 msgid "Next"
 msgstr "Volgende"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:840
+msgid "Next Nudge"
+msgstr "Volgende seintje"
 
 #: apprise_api/api/templates/components/reminder_shared_script.html:646
 msgid "Last"

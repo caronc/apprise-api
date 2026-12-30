@@ -517,6 +517,13 @@
                     <strong data-reminder-editing-name></strong>
                   </span>
                 </div>
+                {# Asks first. One time of a series is deleted from the calendar instead. #}
+                <button type="button"
+                        class="btn-flat btn-icon btn-danger notify-reminder-editing-delete"
+                        title="{% trans "Delete" %}"
+                        aria-label="{% trans "Delete" %}">
+                  <i class="material-icons" aria-hidden="true">delete</i>
+                </button>
                 <button type="button"
                         class="btn-flat btn-icon btn-secondary notify-reminder-editing-cancel"
                         title="{% trans "Cancel" %}"

@@ -4785,7 +4785,7 @@ class ReminderDiagnosticsTests(ReminderTestCase):
         self.assertIn("const actions = reminderActions(reminder, reminderPage, clear);", html)
         # A click on a row, away from its buttons, opens the reminder
         self.assertIn("if (!info.jsEvent.target.closest('button')) {\n      reminderPage.onEdit(", html)
-        self.assertIn("if (!remove && (reminder.enabled === false || reminder.next)) {", html)
+        self.assertIn("if (!remove && !reminderFinished(reminder)) {", html)
         # Coloured by the page's highlighter, keeping its indentation
         self.assertIn("code.innerHTML = hljs.highlight(shown, {language: 'json'}).value;", html)
         # Links to how to read them, and reads left to right

@@ -311,28 +311,39 @@
     return !wanted || (past ? (now === 'active' ? [last] : [now, last]) : [now]).includes(wanted);
   }
 
-  // How many nudges a reminder has, and when the next one still to come is
-  // sent: "2 · Next: May 31, 2027, 5:00 AM". Empty when it has none.
-  // Those that do not fit how it repeats are counted: "2 · Not sent: 1".
-  // - at: only count down to the nudges of this one of its times.
-  // - past: that time has already been sent, so only follow-ups are left.
-  function reminderNudgesText(reminder, at, past) {
+  // How many nudges a reminder has. Those that do not fit how it repeats are
+  // counted too: "2 · Not sent: 1". Empty when it has none.
+  function reminderNudgesCount(reminder) {
     const nudges = reminder.nudges || [];
+    const ignored = nudges.filter(function (nudge) { return nudge.ignored; }).length;
+    return nudges.length ? nudges.length + (ignored ? ' · {% trans "Not sent" %}: ' + ignored : '') : '';
+  }
+
+  // A reminder's nudges still to be sent, the soonest first; none while paused.
+  // - at: only those of this one of its times.
+  // - past: that time has already been sent, so only follow-ups are left.
+  function reminderNudgesComing(reminder, at, past) {
     const now = Date.now() / 1000;
-    const sent = nudges.filter(function (nudge) { return !nudge.ignored; });
-    const count = nudges.length + (sent.length < nudges.length
-      ? ' · {% trans "Not sent" %}: ' + (nudges.length - sent.length)
-      : '');
-    const coming = reminder.enabled === false ? [] : sent.map(function (nudge) {
+    const sent = reminder.enabled === false ? [] : (reminder.nudges || []).filter(function (nudge) { return !nudge.ignored; });
+    return sent.map(function (nudge) {
       const due = at && !past ? at + nudge.offset : nudge.next;
       // A next time that belongs to a later send is not this one's.
       return {due: due && !(past && due - nudge.offset > now) ? due : 0, offset: nudge.offset};
     }).filter(function (nudge) { return nudge.due > now; }).sort(function (a, b) { return a.due - b.due; });
-    if (!coming.length) {
-      return nudges.length ? count : '';
-    }
-    const seconds = reminderShowsSeconds(reminder.when, reminder.start) || coming[0].offset % 60 !== 0;
-    return count + ' · {% trans "Next" %}: ' + reminderFormatTime(coming[0].due, seconds);
+  }
+
+  // When a nudge is sent, with seconds only when its time needs them. A dash
+  // when there is none, such as one that is being sent right now.
+  function reminderNextNudgeTime(reminder, nudge) {
+    return nudge ? reminderFormatTime(nudge.due, reminderShowsSeconds(reminder.when, reminder.start) || nudge.offset % 60 !== 0) : '-';
+  }
+
+  // How many nudges a reminder has, and when the next one still to come is
+  // sent: "2 · Next: May 31, 2027, 5:00 AM". Empty when it has none.
+  // - at, past: as for reminderNudgesComing().
+  function reminderNudgesText(reminder, at, past) {
+    const [coming] = reminderNudgesComing(reminder, at, past);
+    return reminderNudgesCount(reminder) + (coming ? ' · {% trans "Next" %}: ' + reminderNextNudgeTime(reminder, coming) : '');
   }
 
   // Drift units, largest first, with their length in seconds.
@@ -813,7 +824,10 @@
     const repeat = document.createElement('div');
     repeat.className = 'reminder-shared-line';
     repeat.append(reminderLine('{% trans "Repeat" %}', reminderSummary(reminder)));
-    const nudges = reminderNudgesText(reminder);
+    // Once only nudges are left to send, Next gives the time of the first of them,
+    // which says why the reminder is still here; the count does not repeat it.
+    const nudgesLeft = !paused && !finished && !reminder.next;
+    const nudges = nudgesLeft ? reminderNudgesCount(reminder) : reminderNudgesText(reminder);
     if (nudges) {
       repeat.append(reminderLine('{% trans "Nudges" %}', nudges));
     }
@@ -822,7 +836,9 @@
     // row with the buttons at its right, so both fit on even a narrow card.
     const footer = document.createElement('div');
     footer.className = 'reminder-card-footer';
-    const next = reminderLine('{% trans "Next" %}', paused ? '-' : reminderFormatTime(reminder.next, reminderShowsSeconds(reminder.when, reminder.start)));
+    const next = nudgesLeft
+      ? reminderLine('{% trans "Next Nudge" %}', reminderNextNudgeTime(reminder, reminderNudgesComing(reminder)[0]))
+      : reminderLine('{% trans "Next" %}', paused ? '-' : reminderFormatTime(reminder.next, reminderShowsSeconds(reminder.when, reminder.start)));
     // One whose details keep its own timezone says which one Next is in.
     const shown = reminderShownInTag(reminder);
     if (shown) {
@@ -862,8 +878,9 @@
   function reminderActions(reminder, page, remove) {
     const actions = document.createElement('div');
     actions.className = 'reminder-card-actions';
-    // Finished: nothing left to send, so there is nothing to pause.
-    if (!remove && (reminder.enabled === false || reminder.next)) {
+    // Finished: nothing left to send, so there is nothing to pause. One with a
+    // nudge still to come can be paused, which stops the nudge too.
+    if (!remove && !reminderFinished(reminder)) {
       actions.append(reminderPauseButton(reminder, page));
     }
     actions.append(reminderButton('edit', '{% trans "Edit" %}', function () { page.onEdit(reminder); }));

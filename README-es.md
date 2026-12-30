@@ -39,7 +39,7 @@ Visite la [documentación del servidor](https://appriseit.com/server/) para ver 
 
 ## Cómo Funciona
 
-Por ejemplo, envíe un solo mensaje a la etiqueta `family` y el servidor lo entrega a toda la familia, en el servicio que cada uno ya usa:
+Por ejemplo, un mensaje enviado a la etiqueta `family` llega a todos los servicios que tienen esa etiqueta en la configuración del servidor:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/caronc/apprise-api/master/Apprise-server-dark.svg">
@@ -53,7 +53,7 @@ Todo lo que usted ejecuta puede compartir el mismo servidor. Cada uno nombra una
   <img alt="Home Assistant, Immich, la CLI de Apprise y sus propios scripts envían a un solo Apprise Server, que entrega a Discord, correo electrónico, Home Assistant, ntfy y Telegram" src="https://raw.githubusercontent.com/caronc/apprise-api/master/Apprise-server-hub.svg">
 </picture>
 
-También puede recordar cosas por usted. Cree un [recordatorio](https://appriseit.com/server/reminders/), una vez o repetido, y el servidor lo entrega a tiempo a todos los que lo necesitan:
+El servidor también puede enviar [recordatorios](https://appriseit.com/server/reminders/), una sola vez o de forma recurrente:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/caronc/apprise-api/master/Apprise-server-reminders-dark.svg">

@@ -1233,6 +1233,10 @@ msgstr "Năm sau"
 msgid "Make recurring"
 msgstr "Lặp lại"
 
+#: apprise_api/api/templates/components/config_reminders.html:22
+msgid "Enabled"
+msgstr "Đã bật"
+
 #: apprise_api/api/templates/components/config_reminders.html:154
 msgid "Ends (optional)"
 msgstr "Kết thúc (không bắt buộc)"
@@ -1995,6 +1999,10 @@ msgstr "Lặp lại"
 #: apprise_api/api/templates/components/reminder_shared_script.html:637
 msgid "Next"
 msgstr "Tiếp theo"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:840
+msgid "Next Nudge"
+msgstr "Thông báo kèm theo tiếp theo"
 
 #: apprise_api/api/templates/components/reminder_shared_script.html:646
 msgid "Last"

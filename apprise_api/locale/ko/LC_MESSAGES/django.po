@@ -1233,6 +1233,10 @@ msgstr "다음 연도"
 msgid "Make recurring"
 msgstr "반복"
 
+#: apprise_api/api/templates/components/config_reminders.html:22
+msgid "Enabled"
+msgstr "사용"
+
 #: apprise_api/api/templates/components/config_reminders.html:154
 msgid "Ends (optional)"
 msgstr "종료 (선택)"
@@ -1995,6 +1999,10 @@ msgstr "반복"
 #: apprise_api/api/templates/components/reminder_shared_script.html:637
 msgid "Next"
 msgstr "다음"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:840
+msgid "Next Nudge"
+msgstr "다음 추가 알림"
 
 #: apprise_api/api/templates/components/reminder_shared_script.html:646
 msgid "Last"

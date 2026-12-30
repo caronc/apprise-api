@@ -1233,6 +1233,10 @@ msgstr "次の年"
 msgid "Make recurring"
 msgstr "繰り返す"
 
+#: apprise_api/api/templates/components/config_reminders.html:22
+msgid "Enabled"
+msgstr "有効"
+
 #: apprise_api/api/templates/components/config_reminders.html:154
 msgid "Ends (optional)"
 msgstr "終了 (任意)"
@@ -1995,6 +1999,10 @@ msgstr "繰り返し"
 #: apprise_api/api/templates/components/reminder_shared_script.html:637
 msgid "Next"
 msgstr "次回"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:840
+msgid "Next Nudge"
+msgstr "次回の追加通知"
 
 #: apprise_api/api/templates/components/reminder_shared_script.html:646
 msgid "Last"

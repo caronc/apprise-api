@@ -1233,6 +1233,10 @@ msgstr "Tahun berikutnya"
 msgid "Make recurring"
 msgstr "Jadikan berulang"
 
+#: apprise_api/api/templates/components/config_reminders.html:22
+msgid "Enabled"
+msgstr "Diaktifkan"
+
 #: apprise_api/api/templates/components/config_reminders.html:154
 msgid "Ends (optional)"
 msgstr "Tamat (pilihan)"
@@ -1995,6 +1999,10 @@ msgstr "Ulang"
 #: apprise_api/api/templates/components/reminder_shared_script.html:637
 msgid "Next"
 msgstr "Seterusnya"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:840
+msgid "Next Nudge"
+msgstr "Pemberitahuan tambahan seterusnya"
 
 #: apprise_api/api/templates/components/reminder_shared_script.html:646
 msgid "Last"

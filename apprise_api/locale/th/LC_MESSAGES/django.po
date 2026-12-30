@@ -1233,6 +1233,10 @@ msgstr "ปีถัดไป"
 msgid "Make recurring"
 msgstr "ทำซ้ำ"
 
+#: apprise_api/api/templates/components/config_reminders.html:22
+msgid "Enabled"
+msgstr "เปิดใช้งาน"
+
 #: apprise_api/api/templates/components/config_reminders.html:154
 msgid "Ends (optional)"
 msgstr "สิ้นสุด (ไม่บังคับ)"
@@ -1995,6 +1999,10 @@ msgstr "ทำซ้ำ"
 #: apprise_api/api/templates/components/reminder_shared_script.html:637
 msgid "Next"
 msgstr "ครั้งถัดไป"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:840
+msgid "Next Nudge"
+msgstr "การแจ้งเตือนเสริมครั้งถัดไป"
 
 #: apprise_api/api/templates/components/reminder_shared_script.html:646
 msgid "Last"

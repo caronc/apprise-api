@@ -1233,6 +1233,10 @@ msgstr "Año siguiente"
 msgid "Make recurring"
 msgstr "Hacer recurrente"
 
+#: apprise_api/api/templates/components/config_reminders.html:22
+msgid "Enabled"
+msgstr "Activado"
+
 #: apprise_api/api/templates/components/config_reminders.html:154
 msgid "Ends (optional)"
 msgstr "Termina (opcional)"
@@ -1995,6 +1999,10 @@ msgstr "Repetir"
 #: apprise_api/api/templates/components/reminder_shared_script.html:637
 msgid "Next"
 msgstr "Próximo"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:840
+msgid "Next Nudge"
+msgstr "Próximo aviso"
 
 #: apprise_api/api/templates/components/reminder_shared_script.html:646
 msgid "Last"

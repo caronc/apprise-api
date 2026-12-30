@@ -8111,6 +8111,41 @@ body:has(> .reminder-menu) .material-tooltip[popover] {
   transform: rotate(180deg);
 }
 
+/* The whole heading opens the section, except its switch, which sits beside the arrow. */
+#notify-reminder .reminder-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding-right: 2.25rem;
+}
+
+#notify-reminder .reminder-head .reminder-toggle {
+  flex: 1 1 auto;
+  width: auto;
+}
+
+#notify-reminder .reminder-head .reminder-toggle::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+#notify-reminder .reminder-head .reminder-toggle-arrow {
+  position: absolute;
+  right: 0;
+}
+
+#notify-reminder .reminder-enabled-toggle {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 auto;
+}
+
+#notify-reminder .reminder-enabled-toggle[hidden] {
+  display: none;
+}
+
 #notify-reminder .reminder-panel {
   padding-top: 0.5rem;
 }
@@ -8295,6 +8330,33 @@ body:has(> .reminder-menu) .material-tooltip[popover] {
   line-height: 1.2;
 }
 
+/* The weekdays and the months each have a card of their own. */
+#reminder-form>.reminder-days {
+  margin: 0.6rem 0.75rem 0.4rem;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--reminder-card-border);
+  border-radius: 10px;
+  background: var(--reminder-card-bg);
+}
+
+/* Its title has a faint band of its own, with the buttons at the end. */
+#reminder-form>.reminder-days .reminder-field-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  padding: 0.35rem 0.6rem;
+  border-bottom: 1px solid var(--reminder-card-border);
+  background: color-mix(in srgb, var(--reminder-muted) 10%, transparent);
+}
+
+#reminder-form>.reminder-days .reminder-days-list {
+  gap: 0.4rem 0.25rem;
+  margin-bottom: 0;
+  padding: 0.6rem;
+}
+
 /* Weekdays and months are pills that light up when chosen. */
 #reminder-form .reminder-days-list {
   display: flex;
@@ -8349,6 +8411,7 @@ body:has(> .reminder-menu) .material-tooltip[popover] {
 }
 
 /* "Make recurring" uses the same switch as the Review tab's filter. */
+#notify-reminder .reminder-enabled-toggle,
 #reminder-form .reminder-recurring-toggle {
   display: inline-flex;
   align-items: center;
@@ -8388,6 +8451,11 @@ body:has(> .reminder-menu) .material-tooltip[popover] {
 #reminder-form .reminder-span-field {
   flex: 1 1 17.5rem;
   min-width: 0;
+}
+
+/* The start and its switch only become one group on a large screen. */
+#reminder-form .reminder-start {
+  display: contents;
 }
 
 /* A holiday's start also holds its two year buttons. */
@@ -8466,6 +8534,62 @@ body:has(> .reminder-menu) .material-tooltip[popover] {
 #reminder-form .reminder-drift .reminder-unit {
   flex-basis: 9rem;
   width: 9rem;
+}
+
+/* A large screen fits the start beside "Send on" and the timezone, so none is
+   far wider than what it holds. Ends then shares the line below with "Every". */
+@media (min-width: 1200px) {
+  #reminder-form .reminder-span {
+    display: contents;
+  }
+
+  /* "Send on" only has two short choices, but some languages need a little
+     more than its two columns, so it borrows that from the timezone. */
+  #reminder-form>.reminder-send-field {
+    grid-column: auto / span 2;
+    margin-right: -2rem;
+  }
+
+  #reminder-form>.reminder-timezone-field {
+    grid-column: auto / span 3;
+    margin-left: 2rem;
+  }
+
+  #reminder-form>.input-field:has(#reminder-region),
+  #reminder-form>.input-field:has(#reminder-holiday),
+  #reminder-form .reminder-span>.reminder-span-field {
+    grid-column: auto / span 4;
+  }
+
+  #reminder-form .reminder-start {
+    display: flex;
+    grid-column: auto / span 7;
+    gap: 0 1.5rem;
+    padding: 0 0.75rem;
+  }
+
+  #reminder-form .reminder-start>.reminder-span-field {
+    flex-basis: 0;
+  }
+
+  /* A holiday's year buttons need more of the line it shares with its name. */
+  #reminder-form .reminder-start:has(.reminder-holiday-step:not([hidden])) {
+    grid-column: auto / span 8;
+  }
+
+  #reminder-form .reminder-span>.reminder-span-field,
+  #reminder-form .reminder-span .reminder-hint {
+    padding-right: 0.75rem;
+    padding-left: 0.75rem;
+  }
+
+  #reminder-form .reminder-span .reminder-hint {
+    grid-column: 1 / -1;
+  }
+
+  #reminder-form .reminder-every {
+    grid-column: auto / span 8;
+  }
 }
 
 /* The nudges are set apart from the schedule above by a line. */
@@ -9122,7 +9246,11 @@ body:has(> .reminder-menu) .material-tooltip[popover] {
   overflow-wrap: anywhere;
 }
 
-#notify .notify-reminder-editing .notify-reminder-editing-cancel {
+#notify .notify-reminder-editing .btn-icon[hidden] {
+  display: none;
+}
+
+#notify .notify-reminder-editing .btn-icon {
   flex: 0 0 auto;
   width: 2.25rem;
   height: 2.25rem;

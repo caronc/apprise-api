@@ -60,7 +60,7 @@ Apprise provides one consistent notification interface for your apps, automation
   </picture>
 </a>
 
-For example, send one message to the `family` tag, and the server delivers it to everyone in the family, on the service each one already uses:
+For example, a message sent to the `family` tag goes to every service with that tag in the server's configuration:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/caronc/apprise-api/master/Apprise-server-dark.svg">
@@ -74,7 +74,7 @@ Everything you run can share the same server. Each one names a tag, and the serv
   <img alt="Home Assistant, Immich, the Apprise CLI and your own scripts all send to one Apprise Server, which delivers to Discord, email, Home Assistant, ntfy and Telegram" src="https://raw.githubusercontent.com/caronc/apprise-api/master/Apprise-server-hub.svg">
 </picture>
 
-It can also remember things for you. Set a [reminder](https://appriseit.com/server/reminders/) once or on a repeat, and the server delivers it on time to everyone who needs it:
+The server can also send [reminders](https://appriseit.com/server/reminders/), once or recurring:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/caronc/apprise-api/master/Apprise-server-reminders-dark.svg">

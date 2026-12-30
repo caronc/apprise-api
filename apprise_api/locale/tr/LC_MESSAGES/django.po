@@ -1233,6 +1233,10 @@ msgstr "Sonraki yıl"
 msgid "Make recurring"
 msgstr "Yinelensin"
 
+#: apprise_api/api/templates/components/config_reminders.html:22
+msgid "Enabled"
+msgstr "Etkin"
+
 #: apprise_api/api/templates/components/config_reminders.html:154
 msgid "Ends (optional)"
 msgstr "Bitiş (isteğe bağlı)"
@@ -1995,6 +1999,10 @@ msgstr "Tekrar"
 #: apprise_api/api/templates/components/reminder_shared_script.html:637
 msgid "Next"
 msgstr "Sonraki"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:840
+msgid "Next Nudge"
+msgstr "Sonraki ek bildirim"
 
 #: apprise_api/api/templates/components/reminder_shared_script.html:646
 msgid "Last"

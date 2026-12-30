@@ -1233,6 +1233,10 @@ msgstr "Susunod na taon"
 msgid "Make recurring"
 msgstr "Gawing umuulit"
 
+#: apprise_api/api/templates/components/config_reminders.html:22
+msgid "Enabled"
+msgstr "Naka-enable"
+
 #: apprise_api/api/templates/components/config_reminders.html:154
 msgid "Ends (optional)"
 msgstr "Magtatapos (opsyonal)"
@@ -1995,6 +1999,10 @@ msgstr "Ulitin"
 #: apprise_api/api/templates/components/reminder_shared_script.html:637
 msgid "Next"
 msgstr "Susunod"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:840
+msgid "Next Nudge"
+msgstr "Susunod na pahabol"
 
 #: apprise_api/api/templates/components/reminder_shared_script.html:646
 msgid "Last"

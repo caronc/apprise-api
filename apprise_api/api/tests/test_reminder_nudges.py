@@ -293,6 +293,22 @@ def test_a_paused_reminder_sends_no_nudges(store):
     assert _play(BEGIN + 9 * DAY) == []
 
 
+@pytest.mark.parametrize("enabled,sent", [(True, [(DAY, DAY)]), (False, [])])
+def test_pausing_a_sent_reminder_stops_its_last_nudge(store, enabled, sent):
+    """A nudge still to follow a reminder already sent goes out only while it is not paused."""
+    event = {
+        "when": {"at": _at(BEGIN)},
+        "runs": 1,
+        "next": None,
+        "occurred": BEGIN,
+        "enabled": enabled,
+        "nudges": [{"offset": DAY}],
+    }
+    _save(store, event)
+    assert event["nudges"][0]["next"] == BEGIN + DAY
+    assert _play(BEGIN + 9 * DAY) == sent
+
+
 def test_only_what_needs_a_configuration_waits_for_one(store):
     """Without one, a nudge with URLs of its own goes out while its reminder waits, and the reverse."""
     elsewhere = {"offset": -HOUR, "urls": ["json://localhost"]}

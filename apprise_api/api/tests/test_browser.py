@@ -1104,6 +1104,56 @@ class PageBrowserTests(BrowserTestCase):
         self.page.click(".reminder-picker-confirm")
         expect(self.page.locator("#reminder-until-date")).to_have_value("")
 
+    def test_the_start_joins_the_fields_above_on_a_large_screen(self):
+        """It shares their line only when there is room, and its switch stays put when turned on."""
+        self.open(f"/cfg/{KEY}#notify")
+        self.page.click("#notify-add-reminder")
+
+        def places(*names):
+            """Where each field's label or switch is, as (left, top)."""
+            return self.page.evaluate(
+                """names => names.map(name => {
+                  const box = document.querySelector(name).getBoundingClientRect();
+                  return [Math.round(box.left), Math.round(box.top + scrollY)];
+                })""",
+                names,
+            )
+
+        fields = ("label[for=reminder-send]", "label[for=reminder-timezone]", "label[for=reminder-at]")
+        switch = ".reminder-recurring-toggle"
+        for width, lines in ((1600, 1), (1200, 1), (1199, 2), (375, 3)):
+            with self.subTest(width=width):
+                self.page.set_viewport_size({"width": width, "height": 900})
+                self.assertEqual(len({top for _, top in places(*fields)}), lines)
+
+        self.page.set_viewport_size({"width": 1600, "height": 900})
+        before = places(switch)
+        self.page.click(switch)
+        expect(self.page.locator("#reminder-until-at")).to_be_visible()
+        self.assertEqual(places(switch), before)
+        # Ends leads the next line, below Send on
+        [send, ends] = places("label[for=reminder-send]", "label[for=reminder-until-at]")
+        self.assertEqual(ends[0], send[0])
+        self.assertGreater(ends[1], send[1])
+
+        # A holiday has more to show, so its start moves down beside the holiday's name
+        self.page.evaluate("""() => {
+          const send = document.querySelector('#reminder-send');
+          send.value = 'holiday';
+          send.dispatchEvent(new Event('change', {bubbles: true}));
+        }""")
+        [send, holiday, start] = places(fields[0], "label[for=reminder-holiday]", fields[2])
+        self.assertEqual(holiday[1], start[1])
+        self.assertGreater(start[1], send[1])
+        # Its date and time still show in full
+        self.page.set_viewport_size({"width": 1200, "height": 900})
+        self.assertTrue(
+            self.page.evaluate("""() => {
+          const start = document.querySelector('#reminder-at');
+          return start.scrollWidth <= start.clientWidth;
+        }""")
+        )
+
     def test_clicking_a_listed_reminder_edits_it(self):
         """A click on a row opens its reminder, in List and in the rows under Week and Month."""
         response = self.client.post(
@@ -1201,6 +1251,53 @@ class PageBrowserTests(BrowserTestCase):
         # The calendar is still loading its reminders
         self.settle()
 
+    def test_a_reminder_is_paused_and_deleted_from_the_form(self):
+        """The Enabled switch is saved with the form, and Delete asks before the saved reminder goes."""
+        path = self.cache.reminder_path(KEY)
+        self.assertTrue(self.cache.put(KEY, "urls:\n  - json://localhost\n", "yaml"))
+        self.open(f"/cfg/{KEY}#notify")
+        switch = self.page.locator(".reminder-enabled-toggle")
+        enabled = self.page.locator("#reminder-enabled")
+        delete = self.page.locator("#notify-reminder-editing").get_by_role("button", name="Delete", exact=True)
+        self.page.fill("#id_body", "Hi")
+        # The switch belongs to the open section, and using it does not close that
+        expect(switch).to_be_hidden()
+        self.page.click("#notify-add-reminder")
+        expect(enabled).to_be_checked()
+        expect(delete).to_be_hidden()
+        switch.click()
+        expect(self.page.locator("#reminder-panel")).to_be_visible()
+        saved = self.save_reminder()
+        self.assertIs(saved["enabled"], False)
+
+        # Opened again it is still off, and turning it on is a change to save
+        button = self.page.locator("#notify-add-reminder")
+        self.page.goto("about:blank")
+        self.open(f"/cfg/{KEY}#notify/{saved['id']}")
+        expect(enabled).not_to_be_checked()
+        switch.click()
+        expect(button).to_have_class(re.compile("is-unsaved"))
+        self.assertIs(self.save_reminder()["enabled"], True)
+
+        # Keeping it leaves the changes in the form; deleting it goes back to the reminders
+        self.page.goto("about:blank")
+        self.open(f"/cfg/{KEY}#notify/{saved['id']}")
+        self.page.fill("#id_body", "Changed")
+        prompt = self.page.locator(".reminder-delete-popup")
+        delete.click()
+        prompt.get_by_role("button", name="Cancel").click()
+        expect(prompt).to_have_count(0)
+        expect(self.page.locator("#id_body")).to_have_value("Changed")
+        self.assertEqual(len(self.cache.read_reminders(path)), 1)
+        delete.click()
+        prompt.get_by_role("button", name="Delete", exact=True).click()
+        expect(self.page.locator("#reminders")).to_be_visible()
+        self.settle()
+        self.assertFalse(self.cache.read_reminders(path))
+        self.page.click(".tabs.config-overview a[href='#notify']")
+        expect(self.page.locator("#id_body")).to_have_value("")
+        expect(delete).to_be_hidden()
+
     def test_back_returns_to_the_reminders_as_they_were_left(self):
         """Back from the form shows the same calendar dates and scroll position; Forward keeps the form."""
         self.call_reminders("post", payload=json.loads(_reminder("Standup")))
@@ -1244,6 +1341,24 @@ class PageBrowserTests(BrowserTestCase):
                 expect(body).to_have_value("Changed")
                 self.page.go_back()
                 expect(rows.nth(12)).to_be_visible()
+
+    def test_a_saved_reminder_stays_marked_when_drawn_again(self):
+        """Newer reminders arriving do not take the mark away early, and it still goes by itself."""
+        self.call_reminders("post", payload=json.loads(_reminder("Standup")))
+        self.open(f"/cfg/{KEY}#reminders")
+        self.page.evaluate("reminderReveal(reminderItems[0])")
+        marked = "#reminder-calendar .reminder-event-saved"
+        expect(self.page.locator(marked)).to_have_count(1)
+        # Whatever is marked now is replaced by the next drawing
+        self.page.evaluate(
+            """marked => {
+          document.querySelector(marked).dataset.earlier = '';
+          reminderCalendar.refetchEvents();
+        }""",
+            marked,
+        )
+        expect(self.page.locator(f"{marked}:not([data-earlier])")).to_be_in_viewport()
+        expect(self.page.locator(marked)).to_have_count(0)
 
     def test_leaving_the_form_keeps_one_history_entry(self):
         """After Cancel or Save, Back leaves the page rather than showing the reminders a second time."""
@@ -2294,6 +2409,47 @@ class PageBrowserTests(BrowserTestCase):
         expect(button).to_be_hidden()
         self.page.evaluate("reminderCalendar.changeView('listMonth')")
         expect(button).to_be_visible()
+
+    def test_a_sent_reminder_can_be_paused_until_its_last_nudge(self):
+        """Its card has a Pause button while a nudge is still to come, and none once finished."""
+        for name, nudges in (("Finished", []), ("Nudged", [{"offset": 86400}])):
+            when = {"tz": "Etc/UTC", "at": "2099-01-01T09:00:00"}
+            self.call_reminders("post", payload={**json.loads(_reminder(name)), "when": when, "nudges": nudges})
+        path = self.cache.reminder_path(KEY)
+        sent = int(time.time()) - 60
+        with self.cache.reminder_guard():
+            events = self.cache.read_reminders(path)
+            for event in events:
+                event.update({"next": None, "runs": 1, "occurred": sent, "last": {"at": sent, "ok": True}})
+                for nudge in event["nudges"]:
+                    nudge["next"] = sent + nudge["offset"]
+            self.cache.write_reminders(path, events)
+
+        self.open("/reminders")
+        cards = self.page.locator("#reminder-list .reminder-card")
+        expect(cards).to_have_count(2)
+        expect(cards.filter(has_text="Finished").get_by_role("button", name="Pause", exact=True)).to_have_count(0)
+        card = cards.filter(has_text="Nudged")
+        line = card.locator(".reminder-card-line", has_text="Next")
+        due = self.page.evaluate("due => reminderFormatTime(due)", sent + 86400)
+        for button, enabled in (("Pause", False), ("Resume", True)):
+            # Next names the nudge it waits for, which the count then leaves out
+            expect(line).to_have_text("Next: -" if enabled else f"Next Nudge: {due}")
+            expect(card.locator(".reminder-card-line", has_text="Nudges")).to_have_text("Nudges: 1")
+            card.get_by_role("button", name=button, exact=True).click()
+            expect(card.get_by_role("button", name="Pause" if enabled else "Resume", exact=True)).to_be_visible()
+            saved = next(event for event in self.cache.read_reminders(path) if event["name"] == "Nudged")
+            self.assertEqual((saved["enabled"], saved["nudges"][0]["next"]), (enabled, sent + 86400))
+
+        # It still takes one line on a phone
+        self.page.set_viewport_size({"width": 375, "height": 800})
+        expect(line).to_have_text(f"Next Nudge: {due}")
+        last = card.locator(".reminder-card-line", has_text="Last")
+        heights = [part.evaluate("part => part.getBoundingClientRect().height") for part in (line, last)]
+        self.assertAlmostEqual(*heights, delta=2)
+        expect(cards.filter(has_text="Finished").locator(".reminder-card-line", has_text="Next")).to_have_text(
+            "Next: -"
+        )
 
     def test_deleting_a_reminder_always_asks_first(self):
         """A past row clears its result at once, but asks before its whole reminder is deleted."""

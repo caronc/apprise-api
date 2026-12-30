@@ -1899,6 +1899,8 @@
   function reminderExpand(open) {
     reminderElement('reminder-panel').hidden = !open;
     reminderElement('reminder-toggle').setAttribute('aria-expanded', open ? 'true' : 'false');
+    // The switch is about the reminder, so it hides while the section is closed.
+    reminderElement('reminder-enabled').closest('label').hidden = !open;
     reminderShowEditing();
     // The tab may have been open for a while before someone starts a reminder.
     if (open && reminderUsesDefaultStart()) {
@@ -1933,6 +1935,8 @@
     // The name, and whether it is sent on a date or a holiday.
     reminderElement('reminder-name').value = reminder ? reminder.name : (occurrence ? occurrence.series.name : '');
     reminderNamePlaceholder();
+    // A paused reminder opens switched off; a new one is on.
+    reminderElement('reminder-enabled').checked = !reminder || reminder.enabled !== false;
     // Apprise URLs added through the API are not shown here, but are kept
     // when it is saved, copied or one of its times is changed.
     const source = reminder || (occurrence ? occurrence.series : null);
@@ -1996,6 +2000,7 @@
     const button = reminderElement('notify-add-reminder');
     const label = banner.querySelector('[data-reminder-editing-label]');
     banner.hidden = !reminderEditing && !reminderOccurrence;
+    banner.querySelector('.notify-reminder-editing-delete').hidden = !reminderEditing;
     // Say whether one time, a whole series or a one-off reminder is being
     // changed. A series has its own colour, and the icons are the Edit menu's.
     const series = Boolean(reminderEditing) && !reminderIsOneOff(reminderEditing.when);
@@ -2099,6 +2104,21 @@
     reminderStopEditing();
     reminderExpand(false);
     reminderLeave(function () { reminderShowList(reminderLeftAt || 0); });
+  }
+
+  // Delete beside the card: ask first, then remove the saved reminder and go
+  // back to the reminders. Keeping it leaves the form as it was.
+  function reminderDeleteEditing() {
+    reminderConfirmDelete(reminderEditing, {
+      itemUrl: reminderItemUrl,
+      onChange: function (removed) {
+        // Another reminder may have been opened before the server answered.
+        if (reminderEditing && reminderEditing.id === removed.id) {
+          reminderCancel();
+        }
+        reminderLoad();
+      }
+    }, null, true);
   }
 
   // After saving, go back to the Reminders tab and show the reminder at its
@@ -2265,7 +2285,7 @@
     // Without a name, the server names the reminder after its title or message.
     const payload = Object.assign({
       name: reminderElement('reminder-name').value.trim() || null,
-      enabled: editing ? editing.enabled !== false : true,
+      enabled: reminderElement('reminder-enabled').checked,
       title: document.querySelector('#id_title').value,
       body: document.querySelector('#id_body').value,
       type: document.querySelector('#donotify select[name="type"]').value,
@@ -3323,11 +3343,22 @@
         if (!reminderRevealing || props.past || props.reminder.id !== reminderRevealing.id || props.at !== reminderRevealing.at) {
           return;
         }
-        reminderRevealing = null;
-        reminderDaysPick([reminderClock(props.at, reminderViewZone).date], true);
+        // The calendar can draw it again as newer reminders arrive, so it is
+        // remembered until its mark is due to go.
+        const again = Boolean(reminderRevealing.until);
+        if (!again) {
+          reminderRevealing.until = Date.now() + 4000;
+          reminderDaysPick([reminderClock(props.at, reminderViewZone).date], true);
+        }
+        const left = reminderRevealing.until - Date.now();
+        if (left <= 0) {
+          reminderRevealing = null;
+          return;
+        }
         arg.el.classList.add('reminder-event-saved');
-        arg.el.scrollIntoView({behavior: 'smooth', block: 'center'});
-        setTimeout(function () { arg.el.classList.remove('reminder-event-saved'); }, 4000);
+        // Drawn again, it only scrolls when it is out of sight.
+        arg.el.scrollIntoView({behavior: 'smooth', block: again ? 'nearest' : 'center'});
+        setTimeout(function () { arg.el.classList.remove('reminder-event-saved'); }, left);
       },
       eventContent: reminderEventContent,
       // In the week and month views, one click picks the hour or day and
@@ -3601,6 +3632,7 @@
       reminderSave();
     });
     document.querySelector('#notify-reminder-editing .notify-reminder-editing-cancel').addEventListener('click', reminderCancel);
+    document.querySelector('#notify-reminder-editing .notify-reminder-editing-delete').addEventListener('click', reminderDeleteEditing);
     // Clearing the form also stops changing a saved reminder. It runs once the
     // form is reset, which would otherwise empty the timezone filled in here.
     window.__appriseReminderFormCleared = reminderStopEditing;
