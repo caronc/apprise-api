@@ -854,6 +854,36 @@ def test_removing_a_config_id_without_a_login_skips_the_auth_guard(tmpdir):
     guard.assert_called_once_with()
 
 
+def test_removing_a_login_that_was_just_removed(tmpdir):
+    """A login removed by another request during the wait for the guard counts as already gone."""
+    store = AppriseConfigCache(str(tmpdir), mode=AppriseStoreMode.SIMPLE)
+    assert store.set_auth("key", "user", "pass")
+
+    def removed_first():
+        os.remove(os.path.join(*store.auth_path("key")))
+        return nullcontext(True)
+
+    with patch.object(store, "_auth_guard", side_effect=removed_first):
+        assert store.clear_auth("key") is None
+
+
+@patch.object(utils_module, "AUTH_GUARD_WAIT", 0)
+def test_a_login_is_not_changed_while_another_change_holds_the_guard(tmpdir):
+    """A login change gives up, and keeps the old login, when the guard stays busy."""
+    store = AppriseConfigCache(str(tmpdir), mode=AppriseStoreMode.SIMPLE)
+    assert store.set_auth("key", "user", "pass")
+
+    holder = os.open(os.path.join(str(tmpdir), ".auth.guard"), os.O_RDWR | os.O_CREAT)
+    fcntl.flock(holder, fcntl.LOCK_EX)
+    try:
+        assert store.set_auth("key", "user", "other") is False
+
+    finally:
+        os.close(holder)
+
+    assert store.verify_auth("key", "user", "pass")
+
+
 @patch.object(utils_module, "AUTH_GUARD_WAIT", 0.3)
 def test_auth_guard_waits_briefly_for_a_busy_writer(tmpdir):
     """A second credential writer waits for the first, and gives up after AUTH_GUARD_WAIT."""
@@ -965,7 +995,7 @@ def test_prune_releases_guard_after_unexpected_failure(tmpdir):
 
 
 def test_login_changes_need_reminder_lock(tmpdir):
-    """Login changes and pruning stop cleanly if the reminder lock cannot be opened."""
+    """Login changes, moves and pruning stop cleanly if the reminder lock cannot be opened."""
     acc_obj = AppriseConfigCache(str(tmpdir), mode=AppriseStoreMode.SIMPLE)
     assert acc_obj.set_auth("key", "user", "pass")
 
@@ -973,6 +1003,7 @@ def test_login_changes_need_reminder_lock(tmpdir):
         assert acc_obj.set_auth("key", "user", "other") is False
         assert acc_obj.set_access("key", "disabled") is False
         assert acc_obj.clear_auth("key") is False
+        assert acc_obj.move("key", "other") == MoveResult.FAILED
         assert acc_obj.prune_unused_locks(older_than_seconds=0) == 0
 
     # The login was left as it was
