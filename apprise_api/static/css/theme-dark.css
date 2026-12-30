@@ -458,11 +458,6 @@ Dropdowns & Selects
   border-color: var(--select-border) !important;
 }
 
-.select-wrapper input.select-dropdown:focus {
-  border-color: #2cb6a6 !important;
-  box-shadow: 0 0 0 3px var(--select-focus-ring) !important;
-}
-
 /* Caret arrow */
 .select-wrapper .caret {
   fill: var(--select-caret);

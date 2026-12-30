@@ -1086,11 +1086,6 @@ li.social-theme-nav>button:focus-visible,
   border-color: var(--select-border-hover);
 }
 
-.language-selector:focus-visible {
-  border-color: var(--mobile-app-accent);
-  box-shadow: 0 0 0 3px var(--select-focus-ring);
-}
-
 .language-selector-submit {
   min-width: 0;
   height: 1.7rem;
@@ -3628,6 +3623,39 @@ body .tabs .tab.disabled a:hover i {
   border-color: var(--select-border-hover) !important;
 }
 
+/* Every boxed field in use gets the same border and soft teal ring. Add new
+   boxed fields here rather than giving them a focus rule of their own.
+   Changing --select-border recolours the fields whose own border rule is
+   stronger than this one. */
+.select-wrapper input.select-dropdown:focus,
+.notify-message-fields :is(input, textarea):focus,
+.notify-form-section .chips:focus-within,
+.notify-template-row input:focus,
+#reminder-form input:not([type="checkbox"]):focus,
+.reminder-view-zone input:focus,
+.details-step :is(input:not([type="checkbox"]), select):focus,
+.list-search input:focus,
+.config-id-input:focus,
+.apprise-config-editor textarea:focus,
+select.language-selector:focus-visible {
+  --select-border: var(--select-border-hover);
+  border-color: var(--select-border-hover) !important;
+  outline: none;
+  box-shadow: 0 0 0 3px var(--select-focus-ring) !important;
+}
+
+/* The list's own box is highlighted above, so its wrapper needs no outline. */
+.select-wrapper:focus-within {
+  outline: none;
+}
+
+/* These sit in a box that would cut off a ring around them, so theirs is
+   drawn inside. */
+.config-id-input:focus,
+.apprise-config-editor textarea:focus {
+  box-shadow: inset 0 0 0 3px var(--select-focus-ring) !important;
+}
+
 .select-wrapper input.select-dropdown[disabled] {
   opacity: 0.58;
 }
@@ -5905,12 +5933,6 @@ html[data-privacy="off"] [data-privacy-eye]:not(button) {
   padding: 0 0.65rem;
 }
 
-#notify #reminder-form input:not([type="checkbox"]):focus,
-#reminders .reminder-view-zone input:focus {
-  border-color: var(--select-border-hover) !important;
-  box-shadow: 0 0 0 3px var(--select-focus-ring) !important;
-}
-
 #notify .notify-form-section .chips {
   min-height: 2.75rem;
   margin: 0;
@@ -6079,14 +6101,6 @@ html[data-privacy="off"] [data-privacy-eye]:not(button) {
   background: var(--select-bg);
   color: var(--select-text);
   font-family: monospace;
-}
-
-#notify .notify-template-row input:focus,
-.details-step input:not([type="checkbox"]):focus,
-.details-step select:focus,
-.list-search input:focus {
-  border-color: var(--select-border-hover) !important;
-  box-shadow: 0 0 0 3px var(--select-focus-ring) !important;
 }
 
 /* A field whose value is not in the form its service expects. */

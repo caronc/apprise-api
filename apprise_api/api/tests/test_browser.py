@@ -269,6 +269,40 @@ class TagFieldBrowserTests(BrowserTestCase):
         )
         return [text.strip() for text in self.page.locator("#notify .autocomplete-content li").all_text_contents()]
 
+    def test_selected_fields_share_one_highlight(self):
+        """Every kind of field shows the same border and ring when selected, in both themes.
+
+        - The browser's own blue outline never shows
+        """
+        fields = {
+            "tags": ("#notify .chips input.input", "#notify .chips"),
+            "title": ("#id_title", "#id_title"),
+            "body": ("#id_body", "#id_body"),
+            "url": ("#notify .notify-url", "#notify .notify-url"),
+            "type": ("#notify .notify-top-row input.select-dropdown", "#notify .notify-top-row input.select-dropdown"),
+        }
+        for theme in ("light", "dark"):
+            self.context.add_cookies([{"name": "theme", "value": theme, "url": self.live_server_url}])
+            self.page.reload()
+            self.settle()
+            self.page.locator("#notify-url-add").click()
+            looks = {}
+            for name, (field, box) in fields.items():
+                self.page.locator(field).first.focus()
+                looks[name] = self.page.locator(box).first.evaluate(
+                    """box => {
+                      box.getAnimations().forEach(animation => animation.finish());
+                      const look = getComputedStyle(box);
+                      return [look.borderTopColor, look.boxShadow, look.outlineStyle,
+                              getComputedStyle(box.parentElement).outlineStyle];
+                    }"""
+                )
+
+            with self.subTest(theme=theme):
+                self.assertEqual(looks, dict.fromkeys(fields, looks["body"]))
+                self.assertIn("0px 0px 0px 3px", looks["body"][1])
+                self.assertEqual(looks["body"][2:], ["none", "none"])
+
     def test_hostile_tag_names_are_shown_as_plain_text(self):
         """Tag names that look like markup are listed as text, and none of them runs."""
         self.field.click()
