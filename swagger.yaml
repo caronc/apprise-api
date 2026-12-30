@@ -3470,7 +3470,7 @@ components:
           description: >
             Only when adding a one-off: the ID of a repeating reminder it stands
             in for at `occurrence`. That time is added to the repeating
-            reminder's `skip`.
+            reminder's `skip`. Refused when the one-off has nothing left to send.
         occurrence:
           type: integer
           description: With `series`, the UNIX timestamp of the time being replaced.

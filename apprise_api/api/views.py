@@ -6844,12 +6844,21 @@ def apply_stand_in(request, events: list, event: dict, content: dict, now: int) 
 
     - Does nothing for a reminder that is not a stand-in.
     - Changes ``events`` and ``event``; see ``replace_occurrence()``.
+    - One with nothing left to send is refused, so the time it would replace
+      is still sent.
     - Returns ``None``, or the response to send back when it cannot stand in.
     """
     if "series" not in event:
         return None
 
     try:
+        # One overdue by more than the grace time is never sent, as this may
+        # have waited since its times were worked out.
+        times = [event["next"], *(nudge.get("next") for nudge in event["nudges"])]
+        if all(due is None or now - due > settings.APPRISE_REMINDER_GRACE for due in times):
+            unsent = explain_nothing_to_send(event, datetime.fromtimestamp(now, UTC))
+            raise ReminderFieldError(unsent["warning"], unsent["field"])
+
         replace_occurrence(events, event, content.get("occurrence"), now)
 
     except ReminderFieldError as e:

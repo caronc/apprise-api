@@ -2357,6 +2357,51 @@ class ReminderSeriesTests(ReminderTestCase):
         self.assertEqual(self.send("delete", path).status_code, 204)
         self.assertEqual([event["id"] for event in self.stored()], [other["id"]])
 
+    def test_an_expired_replacement_keeps_the_time(self):
+        """A one-off with nothing left to send is refused, and the series still sends that time."""
+        series = loads(self.add().content)["reminder"]
+        now = int(time.time())
+        gone = {"tz": "Etc/UTC", "at": datetime.fromtimestamp(now - 7200, UTC).strftime("%Y-%m-%dT%H:%M:%S")}
+        for nudges in ([], [{"offset": 3600}]):
+            response = self.stand_in(series, series["next"], when=gone, nudges=nudges)
+            self.assertEqual(response.status_code, 400)
+            self.assertEqual(loads(response.content)["field"], "when")
+            self.assertEqual([(event["next"], event["skip"]) for event in self.stored()], [(series["next"], [])])
+
+        # A nudge still to come is something to send
+        response = self.stand_in(series, series["next"], when=gone, nudges=[{"offset": 86400}])
+        self.assertLess(response.status_code, 300)
+        self.assertEqual(self.stored()[0]["skip"], [series["next"]])
+
+    @override_settings(APPRISE_REMINDER_GRACE=60)
+    def test_a_replacement_that_expires_while_waiting_keeps_the_time(self):
+        """One overdue by more than the grace time once the lock is held is refused; within it, it is saved."""
+        series = loads(self.add().content)["reminder"]
+        started = int(time.time())
+        soon = {
+            "tz": "Etc/UTC",
+            "at": datetime.fromtimestamp(started + 10, UTC).strftime("%Y-%m-%dT%H:%M:%S"),
+        }
+        hold = runtime_views.hold_reminder_lock
+        for waited, status, skip in ((71, 400, []), (70, 200, [series["next"]])):
+            clock = [started]
+
+            @contextmanager
+            def slow_lock(clock=clock, waited=waited):
+                """Take the lock only after waiting for it."""
+                with hold():
+                    clock[0] += waited
+                    yield
+
+            with (
+                patch("api.views.time.time", side_effect=lambda clock=clock: clock[0]),
+                patch("api.views.hold_reminder_lock", slow_lock),
+            ):
+                response = self.stand_in(series, series["next"], when=soon, nudges=[])
+
+            self.assertEqual(response.status_code, status, waited)
+            self.assertEqual(self.stored()[0]["skip"], skip, waited)
+
     def test_repeating_rule_times_can_be_replaced(self):
         """A reminder that repeats with an ``every`` rule can have one time replaced."""
         weekly = {"tz": "Etc/UTC", "at": "2026-01-05T09:00:00", "every": {"unit": "weeks"}}
