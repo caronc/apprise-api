@@ -3534,11 +3534,9 @@ components:
             negative is before, positive is after, and 0 is refused. No two may
             be the same. On a repeating reminder, one as long as the time
             between two sends, or that meets a nudge of the next one, is
-            saved but not sent. Nudges must be at least 60 seconds from
-            the reminder and from each other, or for everyone but the
-            administrator, APPRISE_REMINDER_USER_MIN_INTERVAL seconds when that
-            is longer. A reminder that repeats more often than this sends no
-            nudges. One may be sent at most 10 years after its reminder, the
+            saved but not sent. Nudges must be at least 30 seconds from
+            the reminder and from each other, whoever sets them. A reminder
+            that repeats more often than this sends no nudges. One may be sent at most 10 years after its reminder, the
             `nudge_after_max` of `/reminder/{key}/limits`. A time already gone by is saved but not sent.
         title:
           type: string

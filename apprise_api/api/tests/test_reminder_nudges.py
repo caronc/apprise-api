@@ -44,7 +44,14 @@ from ..diagnostics import check_diagnostics, reminder_diagnostics
 from ..schedule import NUDGE_SEARCH_MAX, last_offset, next_nudge, next_run, nudges_of, plan_nudges
 from ..scheduler import Scheduler, deliver, nudge_event, written_duration
 from ..utils import AppriseConfigCache, AppriseStoreMode, ConfigCache
-from ..views import NUDGE_AFTER_MAX, NUDGE_YEARS_MAX, REMINDER_NUDGES_MAX, expand_kept_urls, undo_reminder_release
+from ..views import (
+    NUDGE_AFTER_MAX,
+    NUDGE_GAP_MIN,
+    NUDGE_YEARS_MAX,
+    REMINDER_NUDGES_MAX,
+    expand_kept_urls,
+    undo_reminder_release,
+)
 from .test_reminder_api import ReminderTestCase
 
 MINUTE, HOUR, DAY = 60, 3600, 86400
@@ -714,24 +721,18 @@ class ReminderNudgeApiTests(ReminderTestCase):
     @override_settings(APPRISE_REMINDER_USER_MIN_INTERVAL=0)
     def test_a_reminder_that_repeats_quickly_sends_no_nudges(self):
         """One sent every few seconds has no room for them."""
-        quick = {"body": "x", "when": {"every": {"unit": "seconds", "interval": 30}}, "nudges": [{"offset": 60}]}
-        self.assertEqual(self.unsent(quick), [60])
+        quick = {"body": "x", "when": {"every": {"unit": "seconds", "interval": 20}}, "nudges": [{"offset": 30}]}
+        self.assertEqual(self.unsent(quick), [30])
 
-    @override_settings(APPRISE_REMINDER_USER_MIN_INTERVAL=0)
-    def test_nudges_are_at_least_a_minute_apart(self):
-        """Without any other limit, one cannot be sent a moment before or after another."""
-        for offsets in ([-1], [1], [-59], [60, 119]):
-            with self.subTest(offsets=offsets):
-                self.assertIn("60", self.refused(self.one_off(*({"offset": offset} for offset in offsets))))
+    def test_nudges_are_at_least_half_a_minute_apart(self):
+        """One cannot be sent a moment before or after another, however often a reminder may repeat."""
+        for limit in (0, 60, 300):
+            with override_settings(APPRISE_REMINDER_USER_MIN_INTERVAL=limit):
+                for offsets in ([-1], [1], [-29], [30, 59]):
+                    with self.subTest(limit=limit, offsets=offsets):
+                        self.assertIn("30", self.refused(self.one_off(*({"offset": offset} for offset in offsets))))
 
-        self.saved(self.one_off({"offset": -60}, {"offset": 60}, {"offset": 120}))
-
-    @override_settings(APPRISE_REMINDER_USER_MIN_INTERVAL=300)
-    def test_nudges_keep_to_the_shortest_time_between_sends(self):
-        """They cannot be used to send more often than a reminder may repeat."""
-        self.assertIn("300", self.refused(self.one_off({"offset": -299})))
-        self.refused(self.one_off({"offset": 600}, {"offset": 899}))
-        self.saved(self.one_off({"offset": -300}, {"offset": 300}))
+                self.saved(self.one_off({"offset": -30}, {"offset": 30}, {"offset": 60}))
 
     def test_a_schedule_that_cannot_be_read_is_refused(self):
         """A failure while comparing times names the schedule."""
@@ -954,7 +955,7 @@ class ReminderNudgeApiTests(ReminderTestCase):
         """No schedule leaves room for both, so nothing is saved."""
         reminder = self.saved({**self.daily, "nudges": [{"offset": -HOUR}]})
         path = f"/reminder/{self.key}/{reminder['id']}/"
-        response = self.send("patch", path, {"nudges": [{"offset": -HOUR}, {"offset": -HOUR + 30}]})
+        response = self.send("patch", path, {"nudges": [{"offset": -HOUR}, {"offset": -HOUR + 29}]})
         self.assertEqual((response.status_code, loads(response.content)["field"]), (400, "nudges"))
 
     def test_a_stand_in_keeps_the_nudges_of_its_series(self):
@@ -1911,5 +1912,5 @@ class ReminderNudgeApiTests(ReminderTestCase):
     def test_the_rules_tell_an_app_how_many_it_may_add(self):
         """An app can offer nudges only where the server takes them."""
         rules = loads(self.client.get(f"/reminder/{self.key}/limits/").content)["rules"]
-        self.assertEqual((rules["nudges_max"], rules["nudge_min_interval"]), (REMINDER_NUDGES_MAX, 60))
+        self.assertEqual((rules["nudges_max"], rules["nudge_min_interval"]), (REMINDER_NUDGES_MAX, NUDGE_GAP_MIN))
         self.assertEqual(rules["nudge_after_max"], NUDGE_AFTER_MAX)

@@ -1999,7 +1999,7 @@ class ConfigView(View):
                 "reminder_drift_max": DRIFT_MAX,
                 # How many nudges a reminder can hold, and the fewest seconds between them.
                 "reminder_nudges_max": REMINDER_NUDGES_MAX,
-                "reminder_nudge_gap": nudge_gap_limit(request),
+                "reminder_nudge_gap": NUDGE_GAP_MIN,
                 # The most seconds after its reminder a nudge can be sent.
                 "reminder_nudge_after_max": NUDGE_AFTER_MAX,
                 # The last year a holiday can be looked up, like the holidays endpoint.
@@ -5071,7 +5071,7 @@ REMINDER_NUDGES_MAX = 10
 
 # The fewest seconds between a reminder and its nudges, whoever sets them. One
 # that repeats more often than this sends none.
-NUDGE_GAP_MIN = 60
+NUDGE_GAP_MIN = 30
 
 # How many years after its reminder a nudge may be sent. Change it here only:
 # the API, its limits and the web form all follow.
@@ -6149,14 +6149,6 @@ def reminder_gap_limit(request) -> int:
     return settings.APPRISE_REMINDER_USER_MIN_INTERVAL
 
 
-def nudge_gap_limit(request) -> int:
-    """Return the fewest seconds the caller must leave between a reminder and its nudges.
-
-    - The same limit as repeating a reminder, but never under NUDGE_GAP_MIN.
-    """
-    return max(NUDGE_GAP_MIN, reminder_gap_limit(request))
-
-
 def check_reminder_gap(request, event: dict, now: int, stored: dict | None = None) -> None:
     """Refuse a reminder that repeats more often than the caller may set.
 
@@ -6193,11 +6185,11 @@ def check_reminder_gap(request, event: dict, now: int, stored: dict | None = Non
         raise ReminderFieldError(_("A reminder cannot repeat more often than every {} seconds").format(limit), "when")
 
 
-def check_nudges(request, event: dict, stored: dict | None = None) -> None:
+def check_nudges(event: dict, stored: dict | None = None) -> None:
     """Refuse nudges that no schedule could send.
 
     - A new one may be at most NUDGE_YEARS_MAX years after its reminder.
-    - The reminder and its nudges must be at least ``nudge_gap_limit()`` apart.
+    - The reminder and its nudges must be at least ``NUDGE_GAP_MIN`` seconds apart.
     - ``stored``: the reminder being changed, or the series a one-off stands
       in for. Nudges it already has are kept as they are.
     - Those that only fail to fit how the reminder repeats are saved, but
@@ -6211,10 +6203,9 @@ def check_nudges(request, event: dict, stored: dict | None = None) -> None:
             _("A nudge cannot be more than {} years after its reminder").format(NUDGE_YEARS_MAX), "nudges"
         )
 
-    least = nudge_gap_limit(request)
-    if new and not are_sends_apart(offsets, least):
+    if new and not are_sends_apart(offsets, NUDGE_GAP_MIN):
         raise ReminderFieldError(
-            _("A reminder and its nudges must be at least {} seconds apart").format(least), "nudges"
+            _("A reminder and its nudges must be at least {} seconds apart").format(NUDGE_GAP_MIN), "nudges"
         )
 
 
@@ -6234,7 +6225,7 @@ def are_sends_apart(offsets: Iterable[int], least: int, gap: int | None = None) 
     return all(later - earlier >= least for earlier, later in itertools.pairwise(sorted(sends)))
 
 
-def find_ignored_nudges(request, event: dict, offsets: set[int], now: int, stored: dict | None = None) -> set[int]:
+def find_ignored_nudges(event: dict, offsets: set[int], now: int, stored: dict | None = None) -> set[int]:
     """Return which nudges do not fit between the times a reminder repeats, by offset.
 
     - The ones closest to the reminder are kept first.
@@ -6262,17 +6253,16 @@ def find_ignored_nudges(request, event: dict, offsets: set[int], now: int, store
     except SCHEDULE_ERRORS:
         raise invalid_reminder_field_error("when") from None
 
-    least = nudge_gap_limit(request)
     for offset in sorted(left, key=lambda offset: (abs(offset), offset)):
-        if all(are_sends_apart([*kept, offset], least, gap) for gap in gaps):
+        if all(are_sends_apart([*kept, offset], NUDGE_GAP_MIN, gap) for gap in gaps):
             kept.append(offset)
 
     return offsets.difference(kept)
 
 
-def mark_ignored_nudges(request, event: dict, now: int, stored: dict | None = None) -> None:
+def mark_ignored_nudges(event: dict, now: int, stored: dict | None = None) -> None:
     """Note on each of a reminder's nudges whether it is ignored; see ``find_ignored_nudges()``."""
-    ignored = find_ignored_nudges(request, event, {nudge["offset"] for nudge in event["nudges"]}, now, stored)
+    ignored = find_ignored_nudges(event, {nudge["offset"] for nudge in event["nudges"]}, now, stored)
     before = {nudge["offset"] for nudge in nudges_of(stored or {}) if is_ignored(nudge)}
     for nudge in event["nudges"]:
         if nudge["offset"] in ignored:
@@ -7469,8 +7459,8 @@ class ReminderListView(ReminderLockView):
             event["next"] = plan_reminder(event, now)
             check_reminder_gap(request, event, now)
             # Nudges whose time has gone by are saved, but wait for the next one.
-            check_nudges(request, event, series)
-            mark_ignored_nudges(request, event, now)
+            check_nudges(event, series)
+            mark_ignored_nudges(event, now)
             note_passed_time(event, now)
             plan_nudges(event, now)
 
@@ -7945,7 +7935,7 @@ class ReminderView(ReminderLockView):
 
                 event["last"] = None
 
-            mark_ignored_nudges(request, event, now, stored)
+            mark_ignored_nudges(event, now, stored)
 
             # Work out the next time again when the timing changed or it was
             # just resumed; otherwise keep the one already planned.
@@ -7977,7 +7967,7 @@ class ReminderView(ReminderLockView):
                     nudge["next"] = plan_nudge(event, nudge, now)
 
             check_reminder_gap(request, event, now, stored)
-            check_nudges(request, event, stored)
+            check_nudges(event, stored)
 
         except ReminderFieldError as e:
             return None, error_response(request, e.message, ResponseCode.bad_request, field=e.field)
@@ -8261,7 +8251,7 @@ class ReminderPreviewView(View):
             offsets = read_preview_nudges(query, stored)
             ignored = {}
             if offsets is not None:
-                found = find_ignored_nudges(request, cleaned, offsets, int(now.timestamp()), stored)
+                found = find_ignored_nudges(cleaned, offsets, int(now.timestamp()), stored)
                 ignored["nudges_ignored"] = sorted(found)
 
             # A one-off whose time has passed has nothing left to show.
@@ -8419,7 +8409,7 @@ class ReminderLimitsView(ReminderLockView):
             "preview_max": REMINDER_PREVIEW_MAX,
             "urls_max": get_reminder_urls_max(),
             "nudges_max": REMINDER_NUDGES_MAX,
-            "nudge_min_interval": nudge_gap_limit(request),
+            "nudge_min_interval": NUDGE_GAP_MIN,
             "nudge_after_max": NUDGE_AFTER_MAX,
         }
         return JsonResponse(
