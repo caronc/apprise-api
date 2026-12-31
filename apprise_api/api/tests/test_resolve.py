@@ -119,8 +119,8 @@ class ResolveTests(SimpleTestCase):
         changed, plain = loads(
             self.resolve(["bulksms://user:secret@abcd/?route=ECONOMY&batch=no", "json://localhost"]).content
         )["urls"]
-        self.assertEqual(changed["url"], "bulksms://user:secret@@abcd/?route=ECONOMY")
-        self.assertEqual(changed["privacy_url"], "bulksms://u...r:****@@abcd/?route=ECONOMY")
+        self.assertEqual(changed["url"], "bulksms://user:secret@%40abcd/?route=ECONOMY")
+        self.assertEqual(changed["privacy_url"], "bulksms://u...r:****@%40abcd/?route=ECONOMY")
         self.assertEqual(plain["url"], "json://localhost/")
         # The shorter URL loads to exactly what the full one does
         full = apprise.Apprise.instantiate("bulksms://user:secret@abcd/?route=ECONOMY").url()
