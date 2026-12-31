@@ -661,27 +661,29 @@ def test_move_reports_source_restore_failure(tmpdir):
 
 
 def test_move_skips_missing_staging_file_during_rollback(tmpdir):
-    """Rollback ignores a staging file removed outside the move."""
+    """Rollback restores the rest when a staging file was removed outside the move."""
     acc_obj = AppriseConfigCache(str(tmpdir), mode=AppriseStoreMode.SIMPLE)
     source = "move_missingstage_src"
     destination = "move_missingstage_dst"
     content = "mailto://test:pass@gmail.com"
     assert acc_obj.put(source, content, ConfigFormat.TEXT.value)
+    assert acc_obj.set_auth(source, "user", "pass")
 
-    real_exists = os.path.exists
-
-    def exists_side_effect(path):
-        if os.path.basename(path).startswith(".move-source-"):
-            return False
-        return real_exists(path)
+    def remove_stage(stage, _destination):
+        # The login is published first, so it is the one that goes missing
+        os.remove(stage)
+        raise OSError("publish failed")
 
     with (
-        patch("os.link", side_effect=OSError("publish failed")),
+        patch("os.link", side_effect=remove_stage),
         patch.object(acc_obj, "_exclusive_copy", return_value=False),
-        patch("os.path.exists", side_effect=exists_side_effect),
+        patch.object(utils_module.logger, "error", wraps=utils_module.logger.error) as error,
     ):
         assert acc_obj.move(source, destination) == MoveResult.FAILED
 
+    # The missing file is reported and the configuration is still put back
+    assert any("Could not restore move source" in call.args[0] for call in error.call_args_list)
+    assert acc_obj.get(source) == (content, ConfigFormat.TEXT.value)
     assert acc_obj.get(destination) == (None, "")
 
 
@@ -852,6 +854,150 @@ def test_removing_a_config_id_without_a_login_skips_the_auth_guard(tmpdir):
         assert store.clear_auth("login") is True
 
     guard.assert_called_once_with()
+
+
+def test_a_login_on_failing_storage_is_never_reported_as_absent(tmpdir):
+    """A login that cannot be looked up is removed or reported as a failure."""
+    store = AppriseConfigCache(str(tmpdir), mode=AppriseStoreMode.SIMPLE)
+    failure = OSError(errno.EIO, "storage failed")
+    for remove_error, expected in ((failure, False), (None, True)):
+        assert store.set_auth("key", "user", "pass")
+        auth_file = os.path.join(*store.auth_path("key"))
+        real_lstat, real_remove = os.lstat, os.remove
+
+        def lstat(path, *args, real=real_lstat, auth_file=auth_file, **kwargs):
+            if path == auth_file:
+                raise failure
+
+            return real(path, *args, **kwargs)
+
+        def remove(path, *args, real=real_remove, auth_file=auth_file, error=remove_error, **kwargs):
+            if path == auth_file and error:
+                raise error
+
+            return real(path, *args, **kwargs)
+
+        with patch("os.lstat", side_effect=lstat), patch("os.remove", side_effect=remove):
+            assert store.clear_auth("key") is expected
+
+        # The login only stops working once it was really removed
+        assert store.verify_auth("key", "user", "pass") is not expected
+
+
+@pytest.mark.parametrize("mode", [AppriseStoreMode.HASH, AppriseStoreMode.SIMPLE])
+def test_failing_storage_never_leaves_a_configuration_unprotected(tmpdir, mode):
+    """A move or prune stops when it cannot tell which files are there."""
+    store = AppriseConfigCache(str(tmpdir), mode=mode)
+    assert store.put("key", "json://localhost", ConfigFormat.TEXT.value)
+    assert store.set_auth("key", "user", "pass")
+    auth_file = os.path.join(*store.auth_path("key"))
+    os.utime(auth_file, (1, 1))
+    real_stat = os.stat
+
+    def failing(*broken):
+        """Fail every lookup of these files."""
+
+        def lookup(path, *args, **kwargs):
+            if path in broken:
+                raise OSError(errno.EIO, "storage failed")
+
+            return real_stat(path, *args, **kwargs)
+
+        return patch("os.stat", side_effect=lookup)
+
+    with failing(auth_file):
+        assert store.move("key", "other") == MoveResult.FAILED
+
+    with failing(*store._content_paths("key")):
+        assert store.prune_unused_locks(1) == 0
+
+    # Reading reports the failure rather than nothing being saved
+    with failing(*store._content_paths("key")), patch("builtins.open", side_effect=OSError(errno.EIO, "failed")):
+        assert store.get("key") == (None, None)
+
+    # The configuration and its login are still together
+    assert store.get("key")[0] == "json://localhost"
+    assert store.verify_auth("key", "user", "pass")
+    assert store.get("other") == (None, "")
+
+    # Both work again with the storage
+    assert store.move("key", "other") == MoveResult.MOVED
+    assert store.verify_auth("other", "user", "pass")
+
+
+@pytest.mark.parametrize("problem", [None, "taken", "unpublished"])
+def test_one_failed_lookup_never_splits_a_move(tmpdir, problem):
+    """Whichever single file lookup fails, a configuration stays with its own login.
+
+    - ``taken``: the new Config ID already has a login of its own.
+    - ``unpublished``: the files cannot be put in place, so the move is undone.
+    """
+    # Prepared once, as saving a login takes a while
+    ready = AppriseConfigCache(str(tmpdir.mkdir("ready")), mode=AppriseStoreMode.SIMPLE)
+    assert ready.put("key", "json://localhost", ConfigFormat.TEXT.value)
+    assert ready.set_auth("key", "user", "pass")
+    if problem == "taken":
+        assert ready.set_auth("other", "someone", "else")
+
+    login = ready.get_auth("key")
+    real_stat = os.stat
+    results = set()
+    failed_at = 0
+    finished = False
+    while not finished:
+        failed_at += 1
+        store = AppriseConfigCache(str(tmpdir.join(str(failed_at))), mode=AppriseStoreMode.SIMPLE)
+        shutil.copytree(ready.root, store.root)
+        lookups = 0
+
+        def lookup(path, *args, root=store.root, failed_at=failed_at, **kwargs):
+            """Fail only one of the lookups made in this store."""
+            nonlocal lookups
+            if str(path).startswith(root + os.sep):
+                lookups += 1
+                if lookups == failed_at:
+                    raise OSError(errno.EIO, "storage failed")
+
+            return real_stat(path, *args, **kwargs)
+
+        broken_link = OSError(errno.EIO, "storage failed") if problem == "unpublished" else None
+        with patch("os.stat", side_effect=lookup), patch("os.link", side_effect=broken_link, wraps=os.link):
+            result = store.move("key", "other")
+
+        # Every lookup had its turn once one more than there are is reached
+        finished = lookups < failed_at
+        results.add(result)
+        moved = result == MoveResult.MOVED
+        assert store.get("other" if moved else "key")[0] == "json://localhost"
+        assert store.get_auth("other" if moved else "key") == login
+        assert store.get("key" if moved else "other") == (None, "")
+        assert store.has_auth("key") is not moved
+        assert store.has_auth("other") is (moved or problem == "taken")
+
+    assert failed_at > 10
+    assert MoveResult.FAILED in results
+    assert (MoveResult.MOVED in results) is (problem is None)
+
+
+def test_undoing_a_move_puts_the_login_back_first(tmpdir):
+    """A configuration put back after a failed move is never there without its login."""
+    store = AppriseConfigCache(str(tmpdir), mode=AppriseStoreMode.SIMPLE)
+    assert store.put("key", "json://localhost", ConfigFormat.TEXT.value)
+    assert store.set_auth("key", "user", "pass")
+    real_replace = os.replace
+    restored = []
+
+    def replace(source, destination):
+        real_replace(source, destination)
+        if os.path.basename(source).startswith(".move-source-"):
+            restored.append(store.has_auth("key"))
+
+    with patch("os.link", side_effect=OSError(errno.EIO, "failed")), patch("os.replace", side_effect=replace):
+        assert store.move("key", "other") == MoveResult.FAILED
+
+    assert restored
+    assert all(restored)
+    assert store.get("key")[0] == "json://localhost"
 
 
 def test_removing_a_login_that_was_just_removed(tmpdir):
@@ -2606,6 +2752,114 @@ def test_put_in_another_format_never_overlaps(tmpdir):
         first.join()
 
     assert store.get("key") == ("urls:\n  - json://localhost", ConfigFormat.YAML)
+
+
+@pytest.mark.parametrize("mode", [AppriseStoreMode.HASH, AppriseStoreMode.SIMPLE])
+def test_a_configuration_is_saved_without_file_locks(tmpdir, mode):
+    """Storage that has no file locks, such as some network shares, can still save."""
+    store = AppriseConfigCache(str(tmpdir), mode=mode)
+    with patch("fcntl.flock", side_effect=OSError(errno.ENOLCK, "no locks")):
+        assert store.put("key", "json://localhost", ConfigFormat.TEXT.value) is True
+        # The other format is still tidied up
+        assert store.put("key", "urls:\n  - json://localhost", ConfigFormat.YAML.value) is True
+
+    assert store.get("key") == ("urls:\n  - json://localhost", ConfigFormat.YAML.value)
+
+
+@pytest.mark.parametrize("configured", [True, False])
+def test_an_earlier_removal_waits_for_file_locks(tmpdir, configured):
+    """Reminders left aside by a removal are only touched while the lock is held."""
+    store = AppriseConfigCache(str(tmpdir), mode=AppriseStoreMode.SIMPLE)
+    if configured:
+        assert store.put("key", "json://localhost", ConfigFormat.TEXT.value) is True
+
+    before = store.get("key")
+    aside = store.reminder_path("key") + utils_module.REMOVING_SUFFIX
+    assert store.write_reminders(aside, [{"id": "a"}])
+
+    with patch("fcntl.flock", side_effect=OSError(errno.ENOLCK, "no locks")):
+        assert store.put("key", "xml://localhost", ConfigFormat.TEXT.value) is False
+
+    # Nothing changed
+    assert store.get("key") == before
+    assert store.read_reminders(aside) == [{"id": "a"}]
+
+    # It is finished once locks work again
+    assert store.put("key", "xml://localhost", ConfigFormat.TEXT.value) is True
+    assert not os.path.exists(aside)
+    assert store.read_reminders(store.reminder_path("key")) == ([{"id": "a"}] if configured else [])
+
+
+def test_saves_in_both_formats_without_file_locks_keep_one(tmpdir):
+    """Two processes saving one Config ID in different formats never leave it with neither."""
+    store = AppriseConfigCache(str(tmpdir), mode=AppriseStoreMode.SIMPLE)
+    clear = store.clear
+    others = [("urls:\n  - json://localhost", ConfigFormat.YAML.value)]
+
+    def other_process_saves(key, formats=None):
+        """Let another process save the other format just before the tidy up."""
+        if others:
+            store._put(key, *others.pop())
+
+        return clear(key, formats)
+
+    with (
+        patch("fcntl.flock", side_effect=OSError(errno.ENOLCK, "no locks")),
+        patch.object(store, "clear", side_effect=other_process_saves),
+    ):
+        # Each one removes the other's copy
+        assert store.put("key", "json://localhost", ConfigFormat.TEXT.value) is True
+
+    assert store.get("key") == ("json://localhost", ConfigFormat.TEXT.value)
+
+
+@patch.object(utils_module, "REMINDER_GUARD_WAIT", 0.05)
+def test_a_save_is_refused_while_another_thread_has_the_lock(tmpdir):
+    """A save is refused while another thread is busy, with or without file locks."""
+    for error in (None, OSError(errno.ENOLCK, "no locks")):
+        store = AppriseConfigCache(
+            str(tmpdir.mkdir("locks" if error is None else "none")), mode=AppriseStoreMode.SIMPLE
+        )
+        with patch("fcntl.flock", side_effect=error):
+            assert store.put("key", "json://localhost", ConfigFormat.TEXT) is True
+            taken = threading.Event()
+            done = threading.Event()
+
+            def keep_busy(lock=store.reminder_lock(), taken=taken, done=done):
+                with lock.hold(1):
+                    taken.set()
+                    done.wait(10)
+
+            thread = threading.Thread(target=keep_busy)
+            thread.start()
+            try:
+                assert taken.wait(10)
+                assert store.put("key", "xml://localhost", ConfigFormat.TEXT) is False
+
+            finally:
+                done.set()
+                thread.join()
+
+            assert store.get("key") == ("json://localhost", ConfigFormat.TEXT)
+
+
+@patch.object(utils_module, "REMINDER_GUARD_WAIT", 0)
+def test_a_configuration_is_not_saved_while_the_lock_is_busy(tmpdir, caplog):
+    """A save is refused, and keeps the old configuration, while another process holds the lock."""
+    store = AppriseConfigCache(str(tmpdir), mode=AppriseStoreMode.SIMPLE)
+    assert store.put("key", "json://localhost", ConfigFormat.TEXT) is True
+
+    holder = os.open(os.path.join(str(tmpdir), ".reminder.guard"), os.O_RDWR | os.O_CREAT)
+    fcntl.flock(holder, fcntl.LOCK_EX)
+    try:
+        with caplog.at_level("ERROR", logger="django"):
+            assert store.put("key", "xml://localhost", ConfigFormat.TEXT) is False
+
+    finally:
+        os.close(holder)
+
+    assert "Could not lock configuration save for KEY: key" in caplog.text
+    assert store.get("key") == ("json://localhost", ConfigFormat.TEXT)
 
 
 def test_unused_files_kept_when_unsure(tmpdir):

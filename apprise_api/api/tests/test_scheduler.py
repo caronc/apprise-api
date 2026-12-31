@@ -2153,6 +2153,45 @@ def test_recheck_reads_only_the_files_left_waiting(store):
     assert scheduler.should_recheck() is False
 
 
+def test_recheck_keeps_the_next_time_of_what_was_already_sent(store):
+    """A repeating reminder sent before the pool filled up still wakes the scheduler for its next time."""
+    now = int(time.time())
+    repeating = _save(store, "repeating", [{"id": "r", "when": {"cron": "0 0 0", "tz": "Etc/UTC"}, "next": now - 20}])
+    due = [{"id": rid, "when": {"at": "2000-01-01T00:00:00"}, "next": now - 10} for rid in "abc"]
+    _save(store, "busy", due)
+    scheduler = Scheduler(workers=1, grace=3600)
+    with patch.object(scheduler.pool, "submit"):
+        scheduler.scan()
+        (event,) = store.read_reminders(repeating)
+        assert event["next"] > now
+        assert scheduler.waiting
+
+        scheduler.queued = 0
+        assert scheduler.recheck() == event["next"]
+
+    assert scheduler.waiting == []
+
+
+def test_recheck_keeps_the_retry_of_a_file_that_could_not_be_saved(store):
+    """A file that could not be saved is still tried again soon after a recheck."""
+    now = int(time.time())
+    broken = _save(store, "broken", [{"id": "x", "when": {"at": "2000-01-01T00:00:00"}, "next": now - 20}])
+    due = [{"id": rid, "when": {"at": "2000-01-01T00:00:00"}, "next": now - 10} for rid in "abcd"]
+    _save(store, "busy", due)
+    scheduler = Scheduler(workers=1, grace=3600)
+    claim = scheduler.claim
+
+    def claim_unless_broken(path, *args, **kwargs):
+        return None if path == broken else claim(path, *args, **kwargs)
+
+    with patch.object(scheduler.pool, "submit"), patch.object(scheduler, "claim", side_effect=claim_unless_broken):
+        scheduler.scan()
+        assert scheduler.waiting
+
+        scheduler.queued = 0
+        assert now + RECHECK <= scheduler.recheck() <= now + RECHECK + 5
+
+
 def test_files_wait_unread_once_the_pool_is_full(store):
     """Due files are not read once the pool is full; they wait for a send to finish.
 

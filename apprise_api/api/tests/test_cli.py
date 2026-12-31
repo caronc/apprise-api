@@ -121,6 +121,22 @@ class CommandTests(SimpleTestCase):
             self.assertIsNone(pattern.search("GET /" + "%41" * 2700 + " HTTP/1.1"))
             self.assertLess(time.monotonic() - began, 0.2)
 
+    def test_nginx_leaves_queries_out_of_the_logged_referrer(self):
+        """Both nginx configurations log the page a request came from without its query string."""
+        for filename in ("nginx.conf", "nginx-strict.conf"):
+            content = (Path(settings.BASE_DIR) / "etc" / filename).read_text()
+            self.assertIn('"$apprise_logged_referer" "$http_user_agent"', content)
+            block = content[content.index("map $http_referer $apprise_logged_referer {") :]
+            pattern = re.compile(re.search(r'"~(.+?)" "', block).group(1).replace("(?<", "(?P<"))
+            for referrer, logged in (
+                ("https://example.com/notify/key?body=secret", "https://example.com/notify/key"),
+                ("https://example.com/?a=1?b=secret", "https://example.com/"),
+                ("https://example.com/cfg/key", None),
+            ):
+                with self.subTest(filename=filename, referrer=referrer):
+                    match = pattern.search(referrer)
+                    self.assertEqual(match and match["apprise_log_referer"], logged)
+
     def test_nginx_accepts_the_same_config_ids_as_django(self):
         """Both nginx configurations let through every Config ID the application accepts."""
         for filename in ("nginx.conf", "nginx-strict.conf"):

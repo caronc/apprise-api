@@ -51,7 +51,7 @@ from apprise.fields import fields_to_url, hide_fields, parse_fields
 from apprise.utils import yaml as apprise_yaml
 from apprise.utils.parse import is_config_id, parse_urls
 from core.middleware.locale import supported_language
-from core.utils import parse_bool, parse_log_level
+from core.utils import https_only_cookies, parse_bool, parse_log_level
 from dateblock import DRIFT_MAX, DRIFT_MIN
 from django.conf import settings
 from django.core.exceptions import RequestDataTooBig
@@ -1721,13 +1721,12 @@ class LogoutView(View):
         request.clear_config_cookie = True
         response = redirect("login")
         Authentication.clear_web_cookie(response)
-        secure = request.is_secure() or f"https://{request.get_host()}".lower() in settings.APPRISE_TRUSTED_ORIGINS
         response.set_cookie(
             _LOGOUT_NOTICE_COOKIE,
             "1",
             max_age=60,
             httponly=True,
-            secure=secure,
+            secure=https_only_cookies(request),
             samesite="Lax",
             path=settings.BASE_URL or "/",
         )
@@ -2227,6 +2226,18 @@ def own_logs(level: int, fmt: str = "%(message)s") -> Iterator[StringIO]:
         _CAPTURE_LEVELS.remove(level)
 
 
+class SectionDumper(yaml.SafeDumper):
+    """Writes YAML back out, with each number as the configuration wrote it."""
+
+
+# Apprise keeps how a number such as 010 or 0x1F was written, in a type of its
+# own that PyYAML cannot write.
+SectionDumper.add_representer(
+    apprise_yaml.WrittenNumber,
+    lambda dumper, number: dumper.represent_scalar("tag:yaml.org,2002:int", number.written),
+)
+
+
 def is_yaml_refused(content, asset):
     """Whether Apprise would refuse this YAML configuration as a whole.
 
@@ -2255,7 +2266,7 @@ def is_yaml_refused(content, asset):
 
     # Only the file's own sections; its URLs are judged one by one
     try:
-        sections = yaml.safe_dump({**document, "urls": []})
+        sections = yaml.dump({**document, "urls": []}, Dumper=SectionDumper)
 
     except RecursionError:
         # Writing YAML back out gives up at a shallower depth than reading
@@ -4296,7 +4307,7 @@ class StatelessNotifyView(View):
             return invalid
 
         if config_key is not None and not content.get("urls"):
-            # Apprise API v2 keeps the saved Config ID out of the URL. Preserve
+            # Apprise Server v2 keeps the saved Config ID out of the URL. Preserve
             # that established stateful contract when no arbitrary destination
             # URLs were supplied. Explicit URLs identify a stateless request
             # and use the key only as its authentication scope.

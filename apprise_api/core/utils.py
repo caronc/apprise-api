@@ -22,6 +22,9 @@
 # THE SOFTWARE.
 import logging
 
+from django.conf import settings
+from django.http import HttpRequest
+
 # Keep accepted names and their logging values in one shared lookup.
 _LOG_LEVELS = {
     "CRITICAL": logging.CRITICAL,
@@ -35,6 +38,20 @@ _LOG_LEVELS = {
 # Existing query options accept these familiar truthy first characters, and
 # "on", which a ticked HTML checkbox sends.
 _TRUE_PREFIXES = frozenset(("a", "y", "1", "t", "e", "+"))
+
+
+def https_only_cookies(request: HttpRequest) -> bool:
+    """Return whether a browser should only send this server's cookies over HTTPS.
+
+    - Yes when the request came over HTTPS, or this host is listed as https://.
+    - No when the host is listed for http:// too, as logins there would fail.
+    """
+    if request.is_secure():
+        return True
+
+    host = request.get_host().lower()
+    trusted = settings.APPRISE_TRUSTED_ORIGINS
+    return f"https://{host}" in trusted and f"http://{host}" not in [*trusted, *settings.APPRISE_PLAIN_ORIGINS]
 
 
 def hide_notify_query(line: str) -> str:

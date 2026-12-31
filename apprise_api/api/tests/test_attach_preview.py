@@ -191,6 +191,16 @@ class AttachPreviewTests(SimpleTestCase):
             self.assertEqual(content["setting"], setting)
             self.assertEqual(content["help"], ATTACH_BLOCKED_HELP)
 
+    def test_preview_blames_no_rule_for_an_unusable_address(self):
+        """An address that cannot be read is refused without naming a setting to change."""
+        for url in ("http://[::1/a.png", "http://a@b@example.com/a.png", "http://example.com:99999/a.png"):
+            response = self.preview({"url": url})
+            self.assertEqual(response.status_code, 424, url)
+            content = loads(response.content)
+            self.assertTrue(content["error"])
+            self.assertNotIn("reason", content)
+            self.assertNotIn("setting", content)
+
     def test_preview_looks_a_host_up_only_when_it_matters(self):
         """
         A host is only looked up when local addresses are refused.

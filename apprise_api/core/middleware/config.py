@@ -30,6 +30,7 @@ from urllib.parse import quote, unquote
 from api.auth import Authentication
 from api.utils import header_config_key
 from apprise.utils.parse import CONFIG_ID_PATTERN, is_config_id
+from core.utils import https_only_cookies
 from django.conf import settings
 from django.http import Http404, HttpRequest
 
@@ -94,17 +95,13 @@ class DetectConfigMiddleware:
             response.delete_cookie("key", path="/", samesite="Lax")
         else:
             # Remember the Config ID without exposing it to page scripts.
-            secure = (
-                request.is_secure()
-                or "https://{}".format(request.get_host()).lower() in settings.APPRISE_TRUSTED_ORIGINS
-            )
             response.set_cookie(
                 "key",
                 # Encoded, as a cookie cannot carry every letter a Config ID may use.
                 quote(getattr(request, "default_config_id", config)),
                 expires=expires,
                 httponly=True,
-                secure=secure,
+                secure=https_only_cookies(request),
                 samesite="Lax",
             )
 

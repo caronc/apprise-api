@@ -33,13 +33,19 @@ import apprise
 from apprise.utils.disk import sync_file
 from apprise.utils.parse import is_config_id
 from core.settings.env import (
+    browser_origin,
     env_asset,
     env_bool,
     env_choice,
+    env_hosts,
     env_int,
     env_optional_bool,
     env_paths,
-    env_renamed,
+    env_urls,
+    frame_policy,
+    host_names,
+    host_origins,
+    plain_host_origins,
 )
 from core.themes import SiteTheme
 from core.utils import parse_log_level
@@ -90,7 +96,12 @@ DEBUG = env_bool("DEBUG")
 
 # allow all hosts by default otherwise read from the
 # ALLOWED_HOSTS environment variable
-ALLOWED_HOSTS = os.environ.get("ALLOWED_HOSTS", "*").split(" ")
+_HOSTS = env_hosts("ALLOWED_HOSTS")
+ALLOWED_HOSTS = host_names(_HOSTS)
+
+# The same hosts may show the pages inside a frame, such as in a dashboard.
+# Every site may while all hosts are allowed.
+SECURE_CSP = frame_policy(_HOSTS)
 
 # Application definition
 INSTALLED_APPS = [
@@ -106,6 +117,8 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django_prometheus.middleware.PrometheusBeforeMiddleware",
+    # Ahead of the rest, so redirects and refused requests are covered too.
+    "django.middleware.csp.ContentSecurityPolicyMiddleware",
     "django.middleware.common.CommonMiddleware",
     # Select and activate one language before authentication or views run.
     "core.middleware.locale.AcceptLanguageLocaleMiddleware",
@@ -413,12 +426,12 @@ APPRISE_ATTACH_SIZE = env_int("APPRISE_ATTACH_SIZE", 200) * 1048576
 #     APPRISE_REJECT_URLS for that hardening.
 #
 # Deprecated: APPRISE_ATTACH_REJECT_URL and APPRISE_ATTACH_ALLOW_URL are the
-# old names; once they are no longer read, use env() here and below and
-# remove env_renamed().
-APPRISE_REJECT_URLS = env_renamed("APPRISE_REJECT_URLS", "APPRISE_ATTACH_REJECT_URL", "127.0.* localhost*").lower()
+# old names; once they are no longer read, remove env_renamed() and the
+# old names below.
+APPRISE_REJECT_URLS = env_urls("APPRISE_REJECT_URLS", "APPRISE_ATTACH_REJECT_URL", "127.0.* localhost*")
 
 # The Allow list which is processed after the Deny list above
-APPRISE_ALLOW_URLS = env_renamed("APPRISE_ALLOW_URLS", "APPRISE_ATTACH_ALLOW_URL", "*").lower()
+APPRISE_ALLOW_URLS = env_urls("APPRISE_ALLOW_URLS", "APPRISE_ATTACH_ALLOW_URL", "*")
 
 # Let the attachment preview (/attach) download from the local network
 # (loopback, private, link-local and other non-public addresses). It is off
@@ -611,9 +624,26 @@ APPRISE_WEB_AUTH_MAX_AGE = 24 * 60 * 60
 # Optional browser-origin allow-list using ``scheme://host[:port]``.
 # Without it, Origin validation compares host and port only because bundled
 # nginx does not forward the original scheme. HTTPS deployments should set it.
+# Full addresses in ALLOWED_HOSTS are trusted too.
 APPRISE_TRUSTED_ORIGINS = [
-    origin.strip().lower() for origin in os.environ.get("APPRISE_TRUSTED_ORIGINS", "").split(",") if origin.strip()
+    browser_origin(origin.strip().lower())
+    for origin in os.environ.get("APPRISE_TRUSTED_ORIGINS", "").split(",")
+    if origin.strip()
 ]
+
+# The server's own host passes too, unless origins are listed above while
+# ALLOWED_HOSTS accepts any host.
+APPRISE_TRUST_OWN_HOST = not APPRISE_TRUSTED_ORIGINS or "*" not in _HOSTS
+
+# Hosts in ALLOWED_HOSTS without a scheme pass with http and https, unless
+# listed above with one. They are kept apart because an https address in the
+# list above limits login cookies to HTTPS.
+APPRISE_PLAIN_ORIGINS = [
+    origin
+    for origin in plain_host_origins(_HOSTS)
+    if not any(trusted.endswith(origin.partition(":")[2]) for trusted in APPRISE_TRUSTED_ORIGINS)
+]
+APPRISE_TRUSTED_ORIGINS += host_origins(_HOSTS)
 
 # Stateless posts to /notify/ will resort to this set of URLs if none
 # were otherwise posted with the URL request.
@@ -692,7 +722,7 @@ APPRISE_MAX_ATTACHMENTS = env_int("APPRISE_MAX_ATTACHMENTS", 6, minimum=0)
 # traversal; keep it low to avoid abuse.
 APPRISE_WEBHOOK_MAPPING_MAX_DEPTH = env_int("APPRISE_WEBHOOK_MAPPING_MAX_DEPTH", 5, absolute=True)
 
-# Apprise API Only mode:
+# API Only mode:
 # - Disable entire Web Page and only allow the API interface to work
 # - Website requests returns 421 (Misdirected Request) for what would otherwise
 #   have been part of the Apprise Website host if this is set to 'no'.

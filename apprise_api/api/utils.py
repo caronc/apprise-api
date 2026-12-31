@@ -51,7 +51,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 import apprise
 from apprise.exception import AppriseTemplateError
 from apprise.utils.disk import atomic_write, sync_dir, sync_file
-from apprise.utils.flock import FileLock
+from apprise.utils.flock import AppriseLockState, FileLock
 
 # Shared with Apprise on purpose so both projects apply the same destination
 # checks; see the module notes in apprise/utils/http.py.
@@ -859,6 +859,10 @@ def preview_refusal(url: Any) -> dict[str, str] | None:
 
     # The allow and deny lists alone, without looking the host up
     if not ATTACH_PREVIEW_FILTER.is_allowed(url, resolve=False):
+        if not AppriseURLFilter("*", "").is_allowed(url, resolve=False):
+            # Not a usable address, so no rule is to blame
+            return None
+
         # The deny list names it, or else the allow list leaves it out. The
         # help page explains both lists.
         denied = not AppriseURLFilter("*", ATTACH_PREVIEW_FILTER.deny_list).is_allowed(url, resolve=False)
@@ -1144,18 +1148,44 @@ class AppriseConfigCache:
             # Do nothing
             return False
 
-        try:
-            # Held for the whole save, so a save in another format, a removal
-            # or a move of this Config ID never runs part way through it.
-            with self.reminder_guard():
-                return self._put(key, content, fmt)
-
-        except OSError:
+        # Held for the whole save, so a save in another format, a removal
+        # or a move of this Config ID never runs part way through it.
+        lock = self.reminder_lock()
+        if not lock.acquire(REMINDER_GUARD_WAIT):
+            # Another thread kept it, so its state says nothing about this one.
             logger.error("Could not lock configuration save for KEY: %s", key)
             return False
 
-    def _put(self, key: str, content: str, fmt: str) -> bool:
-        """put() once the reminder lock is held."""
+        try:
+            if lock.state is AppriseLockState.BUSY:
+                # Another process kept it
+                logger.error("Could not lock configuration save for KEY: %s", key)
+                return False
+
+            aside = self.reminder_path(key) + REMOVING_SUFFIX
+            if lock.state is AppriseLockState.UNSUPPORTED and _file_exists(aside) is not False:
+                # Finishing that removal changes reminders, which needs the lock
+                logger.error("Could not lock the reminders to finish an earlier removal of KEY: %s", key)
+                return False
+
+            saved = self._put(key, content, fmt)
+            if saved and not any(os.path.isfile(path) for path in self._content_paths(key)):
+                # Storage without file locks, such as some network shares, can
+                # still save. Another process saving the other format can then
+                # remove this copy. Saving it again without removing theirs
+                # leaves at least one.
+                saved = self._put(key, content, fmt, tidy=False)
+
+            return saved
+
+        finally:
+            lock.release()
+
+    def _put(self, key: str, content: str, fmt: str, tidy: bool = True) -> bool:
+        """put() once it is this save's turn.
+
+        - ``tidy``: remove a copy saved in the other format.
+        """
         # A removal of this Config ID stopped part way; finish it first.
         if _file_exists(self.reminder_path(key) + REMOVING_SUFFIX) is not False and not self._finish_removal(key):
             return False
@@ -1191,7 +1221,10 @@ class AppriseConfigCache:
 
         # perform tidy of any other lingering files of other type in case
         # configuration changed from TEXT -> YAML or YAML -> TEXT
-        if self.mode == AppriseStoreMode.HASH:
+        if not tidy:
+            logger.debug("Kept any other copy of the configuration using KEY: %s", key)
+
+        elif self.mode == AppriseStoreMode.HASH:
             if self.clear(key, set(apprise.CONFIG_FORMATS) - {fmt}) is False:
                 # We couldn't remove an existing entry; clear what we just
                 # created
@@ -1244,11 +1277,13 @@ class AppriseConfigCache:
             text_file = os.path.join(path, "{}.{}".format(filename, SimpleFileExtension.TEXT))
             yaml_file = os.path.join(path, "{}.{}".format(filename, SimpleFileExtension.YAML))
 
-        if os.path.isfile(text_file):
+        # A file that cannot be checked counts as there, so reading it reports
+        # the failure instead of nothing being saved.
+        if _file_exists(text_file) is not False:
             fmt = apprise.ConfigFormat.TEXT.value
             path = text_file
 
-        elif os.path.isfile(yaml_file):
+        elif _file_exists(yaml_file) is not False:
             fmt = apprise.ConfigFormat.YAML.value
             path = yaml_file
 
@@ -1882,8 +1917,15 @@ class AppriseConfigCache:
         # saved right after; the guard allows that order too, and pruning
         # removes a login whose configuration is gone.
         path, filename = self.auth_path(key)
-        if not os.path.lexists(os.path.join(path, filename)):
+        try:
+            os.lstat(os.path.join(path, filename))
+
+        except (FileNotFoundError, NotADirectoryError):
             return None
+
+        except OSError as e:
+            # It may still be there, so try to remove it anyway
+            logger.debug("Could not check authentication for KEY: %s (%s)", key, e)
 
         with self._auth_guard() as held:
             if not held:
@@ -2007,9 +2049,11 @@ class AppriseConfigCache:
 
                 # Reminders count too: one sent only to its own URLs needs no
                 # configuration, and its access record still decides if it runs.
+                # So does a file that cannot be checked, as it may be there.
                 has_content = any(
-                    os.path.isfile(os.path.join(directory, "{}.{}".format(name, ext))) for ext in content_extensions
-                ) or os.path.isfile(os.path.join(directory, ".{}{}".format(name, REMINDER_SUFFIX)))
+                    _file_exists(os.path.join(directory, "{}.{}".format(name, ext))) is not False
+                    for ext in content_extensions
+                ) or (_file_exists(os.path.join(directory, ".{}{}".format(name, REMINDER_SUFFIX))) is not False)
                 if has_content:
                     continue
 
@@ -2160,28 +2204,35 @@ class AppriseConfigCache:
             (src_text, dst_text),
             (src_yaml, dst_yaml),
             (src_lock, dst_lock),
+            (src_created, dst_created),
         ]
-        sources = [(source, destination) for source, destination in candidates if os.path.isfile(source)]
+        # Reminders, limits and the last-used stamp follow the configuration.
+        candidates.extend(
+            (self._sidecar_path(from_key, suffix), self._sidecar_path(to_key, suffix))
+            for suffix in (REMINDER_SUFFIX, LIMITS_SUFFIX, SEEN_SUFFIX)
+        )
+
+        # Each file is looked up once. One that cannot be checked could be left
+        # behind, such as the login that protects the configuration.
+        present = {path: _file_exists(path) for pair in candidates for path in pair}
+        if None in present.values():
+            logger.error("Could not check the files to move KEY %s to %s", from_key, to_key)
+            return MoveResult.FAILED
+
         # Reminders sent only to their own URLs need no configuration, so they
         # are enough to move on their own.
-        if not sources and not os.path.isfile(self.reminder_path(from_key)):
+        if not any(present[path] for path in (src_text, src_yaml, src_lock, self.reminder_path(from_key))):
             return MoveResult.NOT_FOUND
-        candidates.append((src_created, dst_created))
-        if os.path.isfile(src_created):
-            sources.append((src_created, dst_created))
-        # A last-used stamp left beside no reminders is stale, not a conflict.
-        if not os.path.isfile(self._sidecar_path(to_key, REMINDER_SUFFIX)):
-            self._remove_file(self._sidecar_path(to_key, SEEN_SUFFIX))
 
-        # Reminders, limits and the last-used stamp follow the configuration.
-        for suffix in (REMINDER_SUFFIX, LIMITS_SUFFIX, SEEN_SUFFIX):
-            src_sidecar = self._sidecar_path(from_key, suffix)
-            dst_sidecar = self._sidecar_path(to_key, suffix)
-            candidates.append((src_sidecar, dst_sidecar))
-            if os.path.isfile(src_sidecar):
-                sources.append((src_sidecar, dst_sidecar))
-        if any(os.path.isfile(destination) for _, destination in candidates):
+        # A last-used stamp left beside no reminders is stale, not a conflict.
+        dst_seen = self._sidecar_path(to_key, SEEN_SUFFIX)
+        if present[dst_seen] and not present[self.reminder_path(to_key)]:
+            present[dst_seen] = self._remove_file(dst_seen) is False
+
+        if any(present[destination] for _, destination in candidates):
             return MoveResult.CONFLICT
+
+        sources = [(source, destination) for source, destination in candidates if present[source]]
 
         staged = []
         published = []
@@ -2217,12 +2268,13 @@ class AppriseConfigCache:
             for destination in reversed(published):
                 with suppress(OSError):
                     os.remove(destination)
-            for stage, source, _destination in reversed(staged):
-                if os.path.exists(stage):
-                    try:
-                        os.replace(stage, source)
-                    except OSError as rollback_error:
-                        logger.error("Could not restore move source %s (%s)", source, rollback_error)
+            # The login goes back first, so its configuration is never unprotected
+            staged.sort(key=lambda item: not item[2].endswith(".lock"))
+            for stage, source, _destination in staged:
+                try:
+                    os.replace(stage, source)
+                except OSError as rollback_error:
+                    logger.error("Could not restore move source %s (%s)", source, rollback_error)
             destination_exists = any(os.path.isfile(path) for path in (dst_text, dst_yaml, dst_lock))
             return MoveResult.CONFLICT if destination_exists else MoveResult.FAILED
 
@@ -2476,9 +2528,13 @@ class AppriseConfigCache:
         - Yields False when it could not be taken; the reason was logged
           already. The block still runs and decides what to do.
         """
-        # One lock file in the root covers every Config ID's reminders.
-        with FileLock.get(os.path.join(self.root, ".reminder.guard")).hold(REMINDER_GUARD_WAIT) as held:
+        with self.reminder_lock().hold(REMINDER_GUARD_WAIT) as held:
             yield held
+
+    def reminder_lock(self) -> FileLock:
+        """Return the lock shared by every change to reminders or configurations."""
+        # One lock file in the root covers every Config ID's reminders.
+        return FileLock.get(os.path.join(self.root, ".reminder.guard"))
 
     @staticmethod
     def read_reminders(reminder_file: str, quiet: bool = False) -> list[dict] | None:

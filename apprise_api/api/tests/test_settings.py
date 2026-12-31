@@ -936,6 +936,128 @@ class AssetSettingsTests(SimpleTestCase):
             mod = _load_settings({old: "old.example", new: "new.example"})
             self.assertEqual(getattr(mod, new), "new.example")
 
+    def test_allowed_hosts_limit_who_shows_the_pages_in_a_frame(self):
+        """Naming hosts limits frames to them; every site may by default."""
+        for environ, sources in (
+            ({}, None),
+            ({"ALLOWED_HOSTS": "*"}, None),
+            ({"ALLOWED_HOSTS": "apprise.example.com *"}, None),
+            ({"ALLOWED_HOSTS": "192.168.1.20  nas.lan"}, ["http://192.168.1.20:*", "http://nas.lan:*"]),
+            (
+                {"ALLOWED_HOSTS": "http://localhost:8080, https://Apprise.example.ca/"},
+                ["http://localhost:8080", "https://apprise.example.ca"],
+            ),
+            (
+                {"ALLOWED_HOSTS": "nas.lan:8000,https://.example.com"},
+                ["http://nas.lan:8000", "https://example.com", "https://*.example.com"],
+            ),
+            ({"ALLOWED_HOSTS": ".example.com"}, ["http://example.com:*", "http://*.example.com:*"]),
+            ({"ALLOWED_HOSTS": "[::1] http://[::1]:8000 bad.example;script-src http://"}, []),
+            # This one is only for browser changes, not frames
+            ({"APPRISE_TRUSTED_ORIGINS": "https://apprise.example.com"}, None),
+        ):
+            with self.subTest(environ=environ):
+                policy = _load_settings(environ).SECURE_CSP
+                self.assertEqual(policy, {} if sources is None else {"frame-ancestors": ["'self'", *sources]})
+
+    def test_allowed_hosts_take_full_addresses(self):
+        """A full address allows its host name; plain names work as before."""
+        for value, expected in (
+            (None, ["*"]),
+            ("*", ["*"]),
+            ("apprise.example.com 192.168.1.20 .example.org", ["apprise.example.com", "192.168.1.20", ".example.org"]),
+            ("http://localhost:8080, https://apprise.example.ca", ["localhost", "apprise.example.ca"]),
+            ("http://[::1]:8000 [::1]", ["[::1]", "[::1]"]),
+        ):
+            with self.subTest(value=value):
+                environ = {} if value is None else {"ALLOWED_HOSTS": value}
+                self.assertEqual(_load_settings(environ).ALLOWED_HOSTS, expected)
+
+    def test_usual_ports_and_slashes_are_dropped_from_addresses(self):
+        """Browsers leave out the usual port, so addresses are compared without it."""
+        mod = _load_settings(
+            {
+                "ALLOWED_HOSTS": "https://a.example:443/apprise http://b.example:80 nas.lan:443/ https://c.example:80",
+                "APPRISE_TRUSTED_ORIGINS": "",
+            }
+        )
+        self.assertEqual(mod.ALLOWED_HOSTS, ["a.example", "b.example", "nas.lan", "c.example"])
+        self.assertEqual(mod.APPRISE_TRUSTED_ORIGINS, ["https://a.example", "http://b.example", "https://c.example:80"])
+        self.assertEqual(mod.APPRISE_PLAIN_ORIGINS, ["http://nas.lan:443", "https://nas.lan"])
+
+        mod = _load_settings({"APPRISE_TRUSTED_ORIGINS": "https://a.example:443, https://b.example/apprise/"})
+        self.assertEqual(mod.APPRISE_TRUSTED_ORIGINS, ["https://a.example", "https://b.example"])
+
+    def test_full_addresses_in_allowed_hosts_are_trusted(self):
+        """Full addresses are used as written; plain names get both http and https."""
+        for environ, origins, plain, own_host in (
+            ({}, [], [], True),
+            ({"ALLOWED_HOSTS": "*"}, [], [], True),
+            (
+                {"ALLOWED_HOSTS": "apprise.example.com nas.lan:8000"},
+                [],
+                [
+                    "http://apprise.example.com",
+                    "https://apprise.example.com",
+                    "http://nas.lan:8000",
+                    "https://nas.lan:8000",
+                ],
+                True,
+            ),
+            (
+                {"ALLOWED_HOSTS": "http://localhost:8080, https://apprise.example.ca/ nas.lan"},
+                ["http://localhost:8080", "https://apprise.example.ca"],
+                ["http://nas.lan", "https://nas.lan"],
+                True,
+            ),
+            (
+                {"ALLOWED_HOSTS": "https://a.example c.example", "APPRISE_TRUSTED_ORIGINS": "https://b.example"},
+                ["https://b.example", "https://a.example"],
+                ["http://c.example", "https://c.example"],
+                True,
+            ),
+            # A host already trusted with a scheme only passes with that one
+            (
+                {"ALLOWED_HOSTS": "a.example", "APPRISE_TRUSTED_ORIGINS": "https://a.example"},
+                ["https://a.example"],
+                [],
+                True,
+            ),
+            # Any host is accepted, so only the listed ones are trusted
+            ({"APPRISE_TRUSTED_ORIGINS": "https://a.example"}, ["https://a.example"], [], False),
+        ):
+            with self.subTest(environ=environ):
+                settings = _load_settings(environ)
+                self.assertEqual(settings.APPRISE_TRUSTED_ORIGINS, origins)
+                self.assertEqual(settings.APPRISE_PLAIN_ORIGINS, plain)
+                self.assertEqual(settings.APPRISE_TRUST_OWN_HOST, own_host)
+
+    def test_a_broken_url_rule_names_its_setting(self):
+        """A rule that can never match stops startup, saying which setting holds it."""
+        for new, old in (
+            ("APPRISE_ALLOW_URLS", "APPRISE_ATTACH_ALLOW_URL"),
+            ("APPRISE_REJECT_URLS", "APPRISE_ATTACH_REJECT_URL"),
+        ):
+            for name in (new, old):
+                with self.subTest(name=name), self.assertRaisesRegex(ImproperlyConfigured, rf"{new}: .*http://host:\*"):
+                    _load_settings({name: "example.com http://host:*"})
+
+    def test_a_broken_url_rule_hides_private_values(self):
+        """The startup error leaves out a login, path or query held in the rule."""
+        for rule in (
+            "https://user:secret@example.com/a",
+            "user:secret@example.com",
+            "http://[::1/a?token=secret",
+            "http://host:99999/secret?secret",
+            "http://host:99999/secret?next=http://other",
+            "host:99999/secret?next=http://other",
+        ):
+            with self.subTest(rule=rule), self.assertRaises(ImproperlyConfigured) as error:
+                _load_settings({"APPRISE_REJECT_URLS": rule})
+
+            self.assertIn("APPRISE_REJECT_URLS", str(error.exception))
+            self.assertNotIn("secret", str(error.exception))
+
     def test_clashing_options_stop_startup(self):
         """Options that only fail together are still caught at startup."""
         # The salt is encoded with the unknown encoding as the asset is built.

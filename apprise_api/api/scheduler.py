@@ -861,7 +861,8 @@ class Scheduler:
         if unread:
             soonest = _earliest(soonest, retry)
 
-        # What the other files hold, for a recheck to start from.
+        # What the other files hold, for a recheck to start from. Claiming
+        # adds the next times of the files it goes through.
         self.later = soonest
         self.scanned = time.monotonic()
         # The file overdue the longest is claimed first, so a busy Config ID
@@ -974,6 +975,7 @@ class Scheduler:
             if claimed is None:
                 # Try the file again soon rather than straight away.
                 soonest = _earliest(soonest, retry)
+                self.later = _earliest(self.later, retry)
                 continue
 
             # Reminders still due wait for room; only this file is read
@@ -985,7 +987,11 @@ class Scheduler:
             if left is not None:
                 self.waiting.append((left, reminder_file, has_config))
 
-            soonest = _earliest(soonest, *_entries(_sendable(claimed, has_config)))
+            entries = list(_entries(_sendable(claimed, has_config)))
+            soonest = _earliest(soonest, *entries)
+            # A recheck does not read this file again, so its next time is
+            # kept. What is still due is in ``waiting`` instead.
+            self.later = _earliest(self.later, *(entry for entry in entries if entry[0] > now))
 
         # Overdue the longest first, as a partly sent file may have moved.
         # The file breaks a tie, as the last field may be None.

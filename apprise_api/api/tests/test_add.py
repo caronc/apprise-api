@@ -779,6 +779,17 @@ class AddTests(SimpleTestCase):
 
         ConfigCache.clear(key)
 
+    def test_numbers_written_another_way_are_accepted(self):
+        """A YAML file without URLs may write numbers as 0x1F, 010 or 1_000."""
+        for number in ("0x1F", "010", "1_000"):
+            for config in (f"note: {number}\nurls: []", f"asset:\n  app_id: {number}\nurls: []"):
+                response = self.client.post("/add/yaml-numbers", {"config": config, "format": "yaml"})
+                self.assertEqual(response.status_code, 200, config)
+
+        # A version Apprise does not know is still refused
+        response = self.client.post("/add/yaml-numbers", {"config": "version: 010\nurls: []", "format": "yaml"})
+        self.assertEqual(response.status_code, 400)
+
     @override_settings(TIME_ZONE="UTC")
     def test_yaml_merge_chain_is_refused(self):
         """YAML whose merge keys (<<) loop or would copy millions of entries is refused.

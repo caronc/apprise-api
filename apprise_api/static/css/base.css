@@ -1521,7 +1521,7 @@ textarea {
   border-bottom: none;
 }
 
-/* Apprise API status indicator */
+/* Apprise Server status indicator */
 .api-status-icon {
   display: inline-flex;
   align-items: center;

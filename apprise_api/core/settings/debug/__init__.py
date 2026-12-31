@@ -31,9 +31,6 @@ from .. import *  # noqa F403
 # Debug is always on when running in debug mode
 DEBUG = True
 
-# ALLOWED_HOSTS environment variable
-ALLOWED_HOSTS = os.environ.get("ALLOWED_HOSTS", "*").split(" ")
-
 # Over-ride the default URLConf for debugging
 ROOT_URLCONF = "core.settings.debug.urls"
 

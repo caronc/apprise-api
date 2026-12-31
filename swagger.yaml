@@ -273,7 +273,7 @@ paths:
         configuration user must also send matching X-Apprise-Config-ID, and
         that configuration must use `user` access. `locked`, `public`, and
         `disabled` cannot authorize stateless destinations. For compatibility
-        with Apprise API v2 clients, X-Apprise-Config-ID without `urls` sends
+        with Apprise Server v2 clients, X-Apprise-Config-ID without `urls` sends
         through the saved configuration instead.
         A text/plain, text/html, or text/markdown body is the message itself,
         in that format unless `?format=` names another. Title, type, tag, and
