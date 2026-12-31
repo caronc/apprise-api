@@ -11,6 +11,7 @@
   {# Keep the Config ID concealed until the person explicitly reveals it. #}
   <div class="config-id-bar">
     <a class="btn-flat btn-small config-auth-link"
+       data-config-page="config_current"
        href="{% if COOKIE_CONFIG_URLS %}{% url 'config_current' %}{% else %}{% url 'config' key %}{% endif %}">
       {% include "components/config_auth_status.html" %}
     </a>
@@ -558,7 +559,9 @@
         method: 'POST',
         headers: {
           'Accept': 'application/json',
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          // The cookie may name another one by now, such as one opened in another tab.
+          'X-Apprise-Config-ID': encodeURIComponent(authConfigId)
         },
         body: JSON.stringify(authPayload)
       });
@@ -772,7 +775,7 @@
             resetConfiguration ? authDeleteConfigUrl : resetUrl.toString(),
             {
               method: resetConfiguration ? 'POST' : 'DELETE',
-              headers: {'Accept': 'application/json'}
+              headers: {'Accept': 'application/json', 'X-Apprise-Config-ID': encodeURIComponent(authConfigId)}
             }
           );
           if (!response.ok) {
@@ -956,8 +959,8 @@
         }).then(function () {
           if (movedFrom === pageConfigId) {
             // This page's own configuration no longer lives at this key.
-            // Reload the private alias after the server updates its Config ID.
-            window.location.href = '{% url "auth_current" %}';
+            // Named here, as the cookie may hold one opened in another tab.
+            apprisePostConfigId(destination, 'auth_current');
           }
         });
       } catch (error) {

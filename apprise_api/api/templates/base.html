@@ -221,6 +221,7 @@
                 <span class="auth-session-nav"{% if AUTH_USERNAME %} data-named{% endif %}>
                   {% if AUTH_USERNAME %}
                     <a class="auth-account"
+                       data-config-page="auth_current"
                        href="{% if COOKIE_CONFIG_URLS %}{% url 'auth_current' %}{% else %}{% url 'auth' DEFAULT_CONFIG_ID %}{% endif %}"
                        aria-label="{% trans "Open Authentication Settings" %}">
                       <span class="auth-account-icon" aria-hidden="true">
@@ -327,6 +328,7 @@
                 <div class="side-nav-label">{% trans "Site Controls" %}</div>
                 <nav class="side-nav-group">
                   <a class="side-nav-item"
+                     data-config-page="config_current"
                      href="{% if COOKIE_CONFIG_URLS %}{% url 'config_current' %}{% else %}{% url 'config' DEFAULT_CONFIG_ID %}{% endif %}">
                     <span class="menu-icon">
                       {% include "icons/settings.svg" %}
@@ -344,6 +346,7 @@
                   {% if AUTH_ENABLED %}
                     <a class="side-nav-item"
                        id="cfg-auth"
+                       data-config-page="auth_current"
                        href="{% if COOKIE_CONFIG_URLS %}{% url 'auth_current' %}{% else %}{% url 'auth' DEFAULT_CONFIG_ID %}{% endif %}">
                       <span class="menu-icon">
                         {% include "icons/lock.svg" %}
@@ -1493,6 +1496,8 @@
   appriseWireConfigIdCopy(document);
 
   // Fetch the private Mobile URL only when its QR button is clicked.
+  // - data-qr-config-id: names the configuration shown, as the cookie may
+  //   name another one by now, such as one opened in another tab.
   function appriseWireConfigIdQr(root) {
     root.querySelectorAll('[data-config-id-qr]').forEach(function(button) {
       if (button.dataset.qrWired === '1') {
@@ -1506,7 +1511,11 @@
         }
         button.disabled = true;
         try {
-          const response = await appriseFetch(endpoint, {headers: {'Accept': 'application/json'}});
+          const headers = {'Accept': 'application/json'};
+          if (button.dataset.qrConfigId) {
+            headers['X-Apprise-Config-ID'] = encodeURIComponent(button.dataset.qrConfigId);
+          }
+          const response = await appriseFetch(endpoint, {headers: headers});
           if (!response.ok) {
             const failure = await appriseResponseFailure(
               response,
@@ -1552,9 +1561,13 @@
 
   // Submit a Config ID as form data so it never appears in the address bar.
   // - tab: a page tab to open once there, such as '#reminders'.
-  function apprisePostConfigId(configId, nextName, tab) {
+  // - newWindow: open it in a new browser tab instead of this one.
+  function apprisePostConfigId(configId, nextName, tab, newWindow) {
     const form = document.createElement('form');
     form.method = 'post';
+    if (newWindow) {
+      form.target = '_blank';
+    }
     // The page answers with a redirect, which keeps the tab.
     form.action = '{% url "config_current" %}' + (tab || '');
     form.hidden = true;
@@ -1568,10 +1581,16 @@
     form.appendChild(nextField);
     document.body.appendChild(form);
     form.submit();
+    form.remove();
   }
 
   function appriseValidConfigId(configId) {
-    return /^[-\w]{1,{{ CONFIG_KEY_MAX_LENGTH }}}$/u.test(configId);
+    // The letters and numbers of every language, as the server allows. Its
+    // limit is in bytes: an accented letter is 2, a Japanese one 3.
+    // The four characters named are blank ones that count as letters.
+    return /^[-_\p{L}\p{N}]+$/u.test(configId) &&
+      !/[\u115f\u1160\u3164\uffa0]/.test(configId) &&
+      new TextEncoder().encode(configId).length <= {{ CONFIG_KEY_MAX_LENGTH }};
   }
 
   // Generate a valid, hard-to-guess Config ID for new destinations.
@@ -1679,6 +1698,24 @@
       }
     });
     updateConfigIdState();
+
+    // Links between the Configuration and login pages keep to the
+    // configuration shown. Followed as they are, they would open the one the
+    // cookie names, such as one opened since in another tab.
+    if (useCookieAlias) {
+      const openShownConfig = function(event) {
+        const link = event.target.closest('a[data-config-page]');
+        // A right click opens the browser's own menu.
+        if (!link || event.defaultPrevented || event.button > 1) {
+          return;
+        }
+        event.preventDefault();
+        const newWindow = event.button === 1 || event.ctrlKey || event.metaKey || event.shiftKey;
+        apprisePostConfigId(originalConfigId, link.dataset.configPage, '', newWindow);
+      };
+      document.addEventListener('click', openShownConfig);
+      document.addEventListener('auxclick', openShownConfig);
+    }
   }
 
 {% block jsfooter %}
@@ -1749,7 +1786,7 @@
         method: 'GET',
         headers: {
           'Accept': 'application/json',
-          {% if AUTH_PERMISSION == 'user' %}'X-Apprise-Config-ID': '{{ DEFAULT_CONFIG_ID|escapejs }}',{% endif %}
+          {% if AUTH_PERMISSION == 'user' %}'X-Apprise-Config-ID': '{{ DEFAULT_CONFIG_ID|urlencode|escapejs }}',{% endif %}
         },
       });
 

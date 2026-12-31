@@ -22,13 +22,13 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 # THE SOFTWARE.
 import apprise
+from apprise.utils.parse import CONFIG_ID_MAXLEN
 from apprise.utils.template import TEMPLATE_NAME_MAXLEN
 from django.conf import settings
 from django.http import HttpRequest
 
 from .auth import Authentication
 from .utils import (
-    CONFIG_KEY_MAX_LENGTH,
     ConfigCache,
     gen_unique_config_id,
     reminders_enabled,
@@ -128,7 +128,7 @@ def default_config_id(request):
     # Authentication can reject a request before config detection runs.
     config_id = getattr(request, "default_config_id", settings.APPRISE_DEFAULT_CONFIG_ID)
     return {
-        "CONFIG_KEY_MAX_LENGTH": CONFIG_KEY_MAX_LENGTH,
+        "CONFIG_KEY_MAX_LENGTH": CONFIG_ID_MAXLEN,
         "DEFAULT_CONFIG_ID": config_id,
     }
 

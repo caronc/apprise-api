@@ -101,6 +101,16 @@
 
         {# Every view follows it. #}
         {% include "components/reminder_state_filter.html" %}
+
+        {# Closes or opens every day in the list; the page script hides it in the other views. #}
+        <button id="reminder-days-toggle"
+                type="button"
+                class="btn-flat btn-icon btn-secondary"
+                aria-label="{% trans "Collapse All" %}"
+                title="{% trans "Collapse All" %}"
+                hidden>
+          <i class="material-icons" aria-hidden="true">unfold_less</i>
+        </button>
       </div>
     </div>
     {# The calendar is drawn here by the page script the first time this tab opens. #}

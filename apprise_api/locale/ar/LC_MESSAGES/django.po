@@ -1233,6 +1233,10 @@ msgstr "السنة التالية"
 msgid "Make recurring"
 msgstr "اجعله متكرراً"
 
+#: apprise_api/api/templates/components/config_reminders.html:22
+msgid "Enabled"
+msgstr "مفعّل"
+
 #: apprise_api/api/templates/components/config_reminders.html:154
 msgid "Ends (optional)"
 msgstr "ينتهي (اختياري)"
@@ -1321,8 +1325,8 @@ msgid "Nudges"
 msgstr "التنبيهات الإضافية"
 
 #: apprise_api/api/templates/components/config_reminders.html:289
-msgid "Send a short message before or after the reminder."
-msgstr "أرسل رسالة قصيرة قبل التذكير أو بعده."
+msgid "Be notified before or after the reminder."
+msgstr "تلقَّ إشعارًا قبل التذكير أو بعده."
 
 #: apprise_api/api/templates/components/config_reminders.html:283
 msgid "Remind me"
@@ -1512,6 +1516,14 @@ msgstr "لا شيء (الخدمات غير الموسومة فقط)"
 #: apprise_api/api/templates/reminder_list.html:112
 msgid "Series"
 msgstr "السلسلة"
+
+#: apprise_api/api/templates/components/config_reminders_tab.html:109
+msgid "Collapse All"
+msgstr "طي الكل"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:2850
+msgid "Expand All"
+msgstr "توسيع الكل"
 
 #: apprise_api/api/templates/components/config_reminders_script.html:1963
 #: apprise_api/api/templates/components/reminder_shared_script.html:378
@@ -1960,6 +1972,14 @@ msgstr "حذف الإدخال"
 msgid "Delete Series"
 msgstr "حذف السلسلة"
 
+#: apprise_api/api/templates/components/config_reminders_script.html:2671
+msgid "Result cleared."
+msgstr "تم مسح النتيجة."
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:703
+msgid "Entry removed."
+msgstr "تمت إزالة الإدخال."
+
 #: apprise_api/api/templates/components/reminder_shared_script.html:600
 msgid "Reminder removed."
 msgstr "تمت إزالة التذكير."
@@ -1979,6 +1999,10 @@ msgstr "التكرار"
 #: apprise_api/api/templates/components/reminder_shared_script.html:637
 msgid "Next"
 msgstr "التالي"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:840
+msgid "Next Nudge"
+msgstr "التنبيه الإضافي التالي"
 
 #: apprise_api/api/templates/components/reminder_shared_script.html:646
 msgid "Last"
@@ -3790,16 +3814,21 @@ msgstr "[قبل {}] {}"
 msgid "A reminder can hold at most {} nudges"
 msgstr "يمكن أن يحتوي التذكير على {} من التنبيهات الإضافية كحد أقصى"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:446
-#: apprise_api/api/views.py:5971
-#, python-brace-format
-msgid "A reminder that repeats more often than every {} seconds cannot have nudges"
-msgstr "لا يمكن أن يحتوي تذكير يتكرر أكثر من مرة كل {} ثانية على تنبيهات إضافية"
+#: apprise_api/api/views.py:6189
+msgid "A nudge cannot be more than {} years after its reminder"
+msgstr "لا يمكن أن يتأخر التنبيه الإضافي عن تذكيره أكثر من {} سنوات"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:453
-#: apprise_api/api/views.py:5977
-msgid "A nudge must be closer to its reminder than the next time it repeats"
-msgstr "يجب أن يكون التنبيه الإضافي أقرب إلى تذكيره من موعد تكراره التالي"
+#: apprise_api/api/templates/config.html:703
+msgid "Some nudges do not fit this schedule"
+msgstr "بعض التنبيهات الإضافية لا تناسب هذا الجدول"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:447
+msgid "Saved but not sent: {}. Change the marked ones, or the schedule, to use them."
+msgstr "محفوظة لكن لن تُرسل: {}. غيّر المميّزة منها أو الجدول لاستخدامها."
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:324
+msgid "Not sent"
+msgstr "لن تُرسل"
 
 #: apprise_api/api/templates/components/config_reminders_script.html:468
 #: apprise_api/api/views.py:5986

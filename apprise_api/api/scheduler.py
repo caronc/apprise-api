@@ -72,13 +72,14 @@ from .schedule import (
     DAMAGED_ERRORS,
     PAUSED_ACCESS,
     REMINDER_TIME_MAX,
+    is_ignored,
     log_time,
     needs_config,
-    next_nudge,
     next_run,
     nudge_part,
     nudges_of,
     parts,
+    plan_nudge,
 )
 
 # The signals the main thread acts on:
@@ -280,7 +281,7 @@ def plan_next_nudge(event: dict, nudge: dict, now: int) -> int | None:
       stopped by returning ``None``. The reminder itself carries on.
     """
     try:
-        return next_nudge(event, nudge["offset"], now)
+        return plan_nudge(event, nudge, now)
 
     except DAMAGED_ERRORS as e:
         logger.warning(
@@ -1237,6 +1238,10 @@ class Scheduler:
         waiting = moved = 0
         for event in events:
             for nudge in nudges_of(event):
+                # An ignored nudge is never sent, even with a time left on it.
+                if is_ignored(nudge):
+                    continue
+
                 part = nudge_part(event, nudge)
                 if not _pending(part) or part["next"] > now or (not configured and needs_config(part)):
                     continue

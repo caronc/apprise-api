@@ -21,17 +21,18 @@
 # LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 # THE SOFTWARE.
+from typing import Any
 
 import apprise
+from apprise.utils.parse import CONFIG_ID_MAXLEN, is_config_id
 from django import forms
 from django.conf import settings
 from django.core.exceptions import ValidationError
+from django.core.validators import RegexValidator
 from django.utils.translation import gettext_lazy as _
 
 from .auth import Authentication
 from .utils import (
-    CONFIG_KEY_MAX_LENGTH,
-    CONFIG_KEY_PATTERN,
     TemplateValueError,
     extract_template_fields,
 )
@@ -77,6 +78,20 @@ CONFIG_ACCESS_MODES = (
 )
 
 
+class ConfigKeyField(forms.CharField):
+    """A Config ID, held to the same rules everywhere it can be typed."""
+
+    def __init__(self, **kwargs: Any) -> None:
+        """Apply the shared length, and keep any spaces so they are refused."""
+        super().__init__(max_length=CONFIG_ID_MAXLEN, strip=False, **kwargs)
+
+    def validate(self, value: str) -> None:
+        """Refuse anything that cannot be a Config ID."""
+        super().validate(value)
+        if value and not is_config_id(value):
+            raise ValidationError(RegexValidator.message, code="invalid")
+
+
 class BrowserLoginForm(forms.Form):
     """Collect credentials for the web interface's signed login cookie."""
 
@@ -92,11 +107,9 @@ class BrowserLoginForm(forms.Form):
         widget=forms.PasswordInput(attrs={"autocomplete": "current-password", "placeholder": " "}),
     )
     next = forms.CharField(required=False, max_length=2048, widget=forms.HiddenInput())
-    key = forms.RegexField(
-        regex=CONFIG_KEY_PATTERN,
+    key = ConfigKeyField(
         label=_("Config ID"),
         required=False,
-        max_length=CONFIG_KEY_MAX_LENGTH,
         widget=forms.PasswordInput(
             render_value=True,
             attrs={"autocomplete": "off", "placeholder": " "},
@@ -114,10 +127,7 @@ class BrowserLoginForm(forms.Form):
 class ConfigKeyForm(forms.Form):
     """Validate a Config ID selected through the browser interface."""
 
-    key = forms.RegexField(
-        regex=CONFIG_KEY_PATTERN,
-        max_length=CONFIG_KEY_MAX_LENGTH,
-    )
+    key = ConfigKeyField()
 
 
 class AuthForm(forms.Form):
@@ -300,8 +310,7 @@ class AddByConfigForm(forms.Form):
 class MoveConfigForm(forms.Form):
     """Validate the source and destination IDs used by a configuration move."""
 
-    source = forms.RegexField(
-        regex=CONFIG_KEY_PATTERN,
+    source = ConfigKeyField(
         label=_("From"),
         # Config IDs are secrets, so both fields begin concealed. They are text
         # fields drawn as dots, so password managers do not offer to fill them.
@@ -315,12 +324,10 @@ class MoveConfigForm(forms.Form):
                 "autocapitalize": "none",
             },
         ),
-        max_length=CONFIG_KEY_MAX_LENGTH,
         required=True,
     )
 
-    to = forms.RegexField(
-        regex=CONFIG_KEY_PATTERN,
+    to = ConfigKeyField(
         label=_("To"),
         widget=forms.TextInput(
             attrs={
@@ -331,7 +338,6 @@ class MoveConfigForm(forms.Form):
                 "autocapitalize": "none",
             },
         ),
-        max_length=CONFIG_KEY_MAX_LENGTH,
         required=True,
     )
 

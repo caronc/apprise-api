@@ -1233,6 +1233,10 @@ msgstr "次の年"
 msgid "Make recurring"
 msgstr "繰り返す"
 
+#: apprise_api/api/templates/components/config_reminders.html:22
+msgid "Enabled"
+msgstr "有効"
+
 #: apprise_api/api/templates/components/config_reminders.html:154
 msgid "Ends (optional)"
 msgstr "終了 (任意)"
@@ -1321,8 +1325,8 @@ msgid "Nudges"
 msgstr "追加通知"
 
 #: apprise_api/api/templates/components/config_reminders.html:289
-msgid "Send a short message before or after the reminder."
-msgstr "リマインダーの前後に短いメッセージを送信します。"
+msgid "Be notified before or after the reminder."
+msgstr "リマインダーの前後に通知を受け取ります。"
 
 #: apprise_api/api/templates/components/config_reminders.html:283
 msgid "Remind me"
@@ -1512,6 +1516,14 @@ msgstr "なし（タグのないサービスのみ）"
 #: apprise_api/api/templates/reminder_list.html:112
 msgid "Series"
 msgstr "シリーズ"
+
+#: apprise_api/api/templates/components/config_reminders_tab.html:109
+msgid "Collapse All"
+msgstr "すべて折りたたむ"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:2850
+msgid "Expand All"
+msgstr "すべて展開"
 
 #: apprise_api/api/templates/components/config_reminders_script.html:1963
 #: apprise_api/api/templates/components/reminder_shared_script.html:378
@@ -1960,6 +1972,14 @@ msgstr "この回を削除"
 msgid "Delete Series"
 msgstr "シリーズを削除"
 
+#: apprise_api/api/templates/components/config_reminders_script.html:2671
+msgid "Result cleared."
+msgstr "結果を消去しました。"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:703
+msgid "Entry removed."
+msgstr "この回を削除しました。"
+
 #: apprise_api/api/templates/components/reminder_shared_script.html:600
 msgid "Reminder removed."
 msgstr "リマインダーを削除しました。"
@@ -1979,6 +1999,10 @@ msgstr "繰り返し"
 #: apprise_api/api/templates/components/reminder_shared_script.html:637
 msgid "Next"
 msgstr "次回"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:840
+msgid "Next Nudge"
+msgstr "次回の追加通知"
 
 #: apprise_api/api/templates/components/reminder_shared_script.html:646
 msgid "Last"
@@ -3770,16 +3794,21 @@ msgstr "[{}前] {}"
 msgid "A reminder can hold at most {} nudges"
 msgstr "リマインダーに含められる追加通知は最大 {} 件です"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:446
-#: apprise_api/api/views.py:5971
-#, python-brace-format
-msgid "A reminder that repeats more often than every {} seconds cannot have nudges"
-msgstr "{} 秒ごとより頻繁に繰り返すリマインダーには追加通知を設定できません"
+#: apprise_api/api/views.py:6189
+msgid "A nudge cannot be more than {} years after its reminder"
+msgstr "追加通知は、リマインダーの {} 年後までにする必要があります"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:453
-#: apprise_api/api/views.py:5977
-msgid "A nudge must be closer to its reminder than the next time it repeats"
-msgstr "追加通知は、次の繰り返しよりもリマインダーに近い時刻にする必要があります"
+#: apprise_api/api/templates/config.html:703
+msgid "Some nudges do not fit this schedule"
+msgstr "一部の追加通知がこのスケジュールに合いません"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:447
+msgid "Saved but not sent: {}. Change the marked ones, or the schedule, to use them."
+msgstr "保存されますが送信されません: {}。使うには、印の付いたものかスケジュールを変更してください。"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:324
+msgid "Not sent"
+msgstr "送信されません"
 
 #: apprise_api/api/templates/components/config_reminders_script.html:468
 #: apprise_api/api/views.py:5986

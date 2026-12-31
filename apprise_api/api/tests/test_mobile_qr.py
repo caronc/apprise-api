@@ -622,14 +622,26 @@ const actual = [
   redact('apprises://secret@host/key'),
   redact('apprises://@host/key'),
   redact('apprises://:alice@host/key'),
-  redact('apprises://host/key')
+  redact('apprises://host/key'),
+  // Other letters are hidden by letter, not by their encoding
+  redact('apprises://host/%C3%A9'),
+  redact('apprises://host/%E6%9D%B1%E4%BA%AC'),
+  redact('apprises://host/%F0%A0%AE%B7'),
+  redact('apprises://host/%C3%A9cole%F0%A0%AE%B7'),
+  // One that can't be decoded is hidden as it is
+  redact('apprises://host/%zz')
 ];
 const expected = [
   'apprise://chris:*****@host:8080/a...e',
   'apprises://*****@host/k...y',
   'apprises://*****@host/k...y',
   'apprises://alice:*****@host/k...y',
-  'apprises://host/k...y'
+  'apprises://host/k...y',
+  'apprises://host/*',
+  'apprises://host/**',
+  'apprises://host/*',
+  'apprises://host/\u00e9...\\u{20bb7}',
+  'apprises://host/%...z'
 ];
 if (JSON.stringify(actual) !== JSON.stringify(expected)) process.exit(1);
 """

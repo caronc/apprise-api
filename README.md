@@ -60,7 +60,7 @@ Apprise provides one consistent notification interface for your apps, automation
   </picture>
 </a>
 
-For example, send one message to the `family` tag, and the server delivers it to everyone in the family, on the service each one already uses:
+For example, a message sent to the `family` tag goes to every service with that tag in the server's configuration:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/caronc/apprise-api/master/Apprise-server-dark.svg">
@@ -74,7 +74,7 @@ Everything you run can share the same server. Each one names a tag, and the serv
   <img alt="Home Assistant, Immich, the Apprise CLI and your own scripts all send to one Apprise Server, which delivers to Discord, email, Home Assistant, ntfy and Telegram" src="https://raw.githubusercontent.com/caronc/apprise-api/master/Apprise-server-hub.svg">
 </picture>
 
-It can also remember things for you. Set a [reminder](https://appriseit.com/server/reminders/) once or on a repeat, and the server delivers it on time to everyone who needs it:
+The server can also send [reminders](https://appriseit.com/server/reminders/), once or recurring:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/caronc/apprise-api/master/Apprise-server-reminders-dark.svg">
@@ -801,7 +801,7 @@ data: {"status": "SUCCESS"}
 
 ### API Notes
 
-- `{KEY}` must be 1-128 alphanumeric characters in length. In addition to this, the underscore (`_`) and dash (`-`) are also accepted.
+- `{KEY}` must be letters or numbers, up to 128 bytes in length. In addition to this, the underscore (`_`) and dash (`-`) are also accepted. Plain letters (`a-z`) are recommended. Letters of other languages work too and take 2 to 4 bytes each, but separate accent or vowel marks, as in Hindi and Thai, are not accepted.
   - Consider using keys like `sha1`, `sha512`, `uuid`, etc to secure shared namespaces if you wish to open your platform to others. Or keep it simple in a controlled environment and just use the default string `apprise` as your key (and as illustrated in the examples above). You can override this default value by setting the `APPRISE_DEFAULT_CONFIG_ID`(see below).
 - Specify the `Content-Type` of `application/json` to use the JSON support otherwise the default expected format is `application/x-www-form-urlencoded` (whether it is specified or not).
 - Authentication is disabled by default. Set `APPRISE_AUTH_REQUIRED=yes` to enable it; see [Authentication](#authentication).
@@ -1458,6 +1458,14 @@ The colon `:` prefix is the switch that starts the re-mapping rule engine.  You 
 1. `:existing_key=expected_key`: Rename an existing (expected) payload key to one Apprise expects
 1. `:existing_key=`: By setting no value, the existing key is simply removed from the payload entirely
 1. `:expected_key=A value to give it`: You can also fix an expected apprise key to a pre-generated string value.
+
+Send a private value, such as a signed attachment URL, in the POST body and map its field. Proxies often log query strings. The included nginx leaves them out of its access log for notifications, but its error log still shows them when a request fails:
+```bash
+curl -X POST \
+    -F "body=Message Body" \
+    -F "image=https://example.com/report.png?signature=abc123" \
+    "http://localhost:8000/notify/{KEY}?:image=attachment"
+```
 
 ### Nested / Subfield Mapping
 

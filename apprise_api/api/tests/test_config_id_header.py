@@ -25,10 +25,13 @@ import base64
 from json import dumps, loads
 import os
 from unittest import mock
+from urllib.parse import quote
 
 import apprise
+from django.conf import settings
 from django.test import SimpleTestCase
 from django.test.utils import override_settings
+import yaml
 
 from ..utils import ConfigCache
 
@@ -70,6 +73,67 @@ class ConfigIdHeaderTests(SimpleTestCase):
         self.assertEqual(by_url.status_code, 200)
         self.assertEqual(by_header.status_code, 200)
         self.assertEqual(by_url.content, by_header.content)
+
+    def test_an_encoded_header_names_any_config_id(self):
+        """A percent-encoded Config ID is read, and held to the same rules as a plain one."""
+        key = "header_\u65e5\u672c"
+        self.addCleanup(ConfigCache.clear, key)
+        self.assertTrue(ConfigCache.put(key, "json://localhost", "text"))
+        for header, status in (
+            (quote(key), 200),
+            (quote("../x", safe=""), 400),
+            ("%00", 400),
+            ("%20", 400),
+            # Blank and hidden characters
+            (quote(key + "\u3164"), 400),
+            (quote(key + "\u200b"), 400),
+            (quote(key + "\u00a0"), 400),
+            # A line break after a Config ID that is there
+            (quote(key) + "%0A", 400),
+        ):
+            with self.subTest(header=header):
+                response = self.client.post("/get/", headers={"X-Apprise-Config-ID": header})
+                self.assertEqual(response.status_code, status)
+
+    def test_a_config_id_is_limited_in_bytes(self):
+        """The longest Config ID works everywhere, and one letter more is refused everywhere."""
+        # 128 bytes each, from plain letters to ones that take four bytes
+        for key in ("a" * 128, "\u00e9" * 64, "\u65e5" * 42 + "ab", "\U00020bb7" * 32):
+            encoded = quote(key)
+            with self.subTest(key=key[:1]):
+                self.addCleanup(ConfigCache.clear, key)
+                self.assertEqual(self.client.post(f"/add/{encoded}", {"urls": "json://localhost"}).status_code, 200)
+                self.assertEqual(self.client.post(f"/get/{encoded}").status_code, 200)
+                header = {"X-Apprise-Config-ID": encoded}
+                self.assertEqual(self.client.post("/get/", headers=header).status_code, 200)
+                # Its QR code holds the whole of it, encoded
+                url = self.client.get(f"/qr/{encoded}").json()["url"]
+                self.assertTrue(url.endswith("/" + encoded))
+
+                longer = quote(key + "a")
+                for path in ("add", "get", "del", "notify", "cfg", "auth", "reminder", "json/urls"):
+                    self.assertEqual(self.client.get(f"/{path}/{longer}").status_code, 404, path)
+                header = {"X-Apprise-Config-ID": longer}
+                self.assertEqual(self.client.post("/get/", headers=header).status_code, 400)
+                # Nor can a configuration be moved to one
+                moved = self.client.post(f"/move/{encoded}", dumps({"to": key + "a"}), content_type="application/json")
+                self.assertEqual(moved.status_code, 400)
+                moved = self.client.post(f"/move/{encoded}", {"from": key, "to": key + "a"})
+                self.assertEqual(moved.status_code, 400)
+
+    @override_settings(APPRISE_AUTH_REQUIRED=True, APPRISE_BASIC_AUTH_TOKEN=_MASTER_TOKEN)
+    def test_examples_name_a_config_id_in_any_language(self):
+        """The welcome page's examples encode the Config ID wherever they send it."""
+        key = "header_\u65e5\u672c"
+        self.addCleanup(ConfigCache.clear_auth, key)
+        self.assertTrue(ConfigCache.set_auth(key, "alice", "secret"))
+        self.client.post(
+            "/login", {"username": "alice", "password": "secret", "key": key}, headers={"accept": "text/html"}
+        )
+        content = self.client.get("/", headers={"accept": "text/html"}).content.decode()
+        self.assertIn('add_header("X-Apprise-Config-ID", "<em>{}</em>")'.format(quote(key)), content)
+        self.assertIn("/notify/<em>{}</em>".format(quote(key)), content)
+        self.assertNotIn("testserver/notify/<em>{}</em>".format(key), content)
 
     def test_add_via_header(self):
         key = "header_add_key"
@@ -369,6 +433,23 @@ class ConfigIdHeaderTests(SimpleTestCase):
         self.assertIn("example.com", response.content.decode())
         self.assertNotIn("localhost", response.content.decode())
 
+    def test_an_attachment_preview_uses_the_header_key(self):
+        """It is previewed for the header's configuration, not the one in the URL."""
+        self.client.post("/add/header_get_key", {"urls": "json://localhost"})
+        for url_key, header_key, status in (
+            ("header_get_key", "header_status_key", 404),
+            # Found, so only its empty body is refused
+            ("header_status_key", "header_get_key", 400),
+        ):
+            with self.subTest(header_key=header_key):
+                response = self.client.post(
+                    f"/attach/{url_key}",
+                    "",
+                    content_type="application/json",
+                    headers={"X-Apprise-Config-ID": header_key},
+                )
+                self.assertEqual(response.status_code, status)
+
     def test_invalid_header_does_not_fall_back_to_url_key(self):
         """An invalid header is rejected even when the URL key is valid."""
         url_key = "header_reject_key"
@@ -379,6 +460,44 @@ class ConfigIdHeaderTests(SimpleTestCase):
             headers={"X-Apprise-Config-ID": "../../etc/passwd"},
         )
         self.assertEqual(response.status_code, 400)
+
+    @override_settings(
+        APPRISE_AUTH_REQUIRED=True, APPRISE_BASIC_AUTH_TOKEN=_MASTER_TOKEN, APPRISE_REMINDER_ENABLED=True
+    )
+    def test_every_keyed_operation_documents_the_header(self):
+        """Each one in swagger.yaml lists the header and its 400, and the server gives that 400."""
+        with open(os.path.join(settings.BASE_DIR, "..", "swagger.yaml"), encoding="utf-8") as spec:
+            paths = yaml.safe_load(spec)["paths"]
+
+        headers = {**_GOOD_MASTER, "X-Apprise-Config-ID": "bad key"}
+        keyed = [(path, method) for path in paths if "{key}" in path for method in paths[path]]
+        self.assertTrue(keyed)
+        for path, method in keyed:
+            with self.subTest(path=path, method=method):
+                operation = paths[path][method]
+                names = [entry.get("$ref", "").rpartition("/")[2] for entry in operation["parameters"]]
+                self.assertIn("ConfigIdHeader", names)
+                self.assertIn("400", operation["responses"])
+                url = path.format(key="header_reject_key", id="0" * 32)
+                response = self.client.generic(
+                    method.upper(), url, "{}", content_type="application/json", headers=headers
+                )
+                self.assertEqual(response.status_code, 400)
+                self.assertIn("X-Apprise-Config-ID", response.content.decode())
+
+    def test_a_blank_character_in_the_header_is_refused(self):
+        """Only the spaces and tabs HTTP allows are removed, and nothing falls back to the URL key."""
+        key = "header_blank_key"
+        self.client.post("/add/{}".format(key), {"urls": "json://localhost"})
+        for blank in ("\u00a0", "\u0085", "\u00a0{}".format(key), "{}\u00a0".format(key)):
+            with self.subTest(blank=blank):
+                headers = {"X-Apprise-Config-ID": blank}
+                self.assertEqual(self.client.post("/get/{}".format(key), headers=headers).status_code, 400)
+                self.assertEqual(self.client.get("/status", headers=headers).status_code, 400)
+                self.assertEqual(self.client.post("/notify", {"body": "x"}, headers=headers).status_code, 400)
+
+        response = self.client.post("/get/", headers={"X-Apprise-Config-ID": " \t{} ".format(key)})
+        self.assertEqual(response.status_code, 200)
 
     @override_settings(APPRISE_AUTH_REQUIRED=True, APPRISE_BASIC_AUTH_TOKEN=_MASTER_TOKEN)
     def test_cfg_header_controls_auth(self):
@@ -404,6 +523,24 @@ class ConfigIdHeaderTests(SimpleTestCase):
         )
         self.assertEqual(allowed.status_code, 200)
         self.assertIn(header_key, allowed.content.decode())
+
+    @override_settings(APPRISE_AUTH_REQUIRED=True, APPRISE_BASIC_AUTH_TOKEN=_MASTER_TOKEN)
+    def test_an_editor_opened_by_header_is_the_one_remembered(self):
+        """Opening the current configuration afterwards shows the same one; a refused one changes nothing."""
+        url_key, header_key = "header_reject_key", "header_cfg_key"
+        self.client.post("/login", {"username": "master", "password": "pass"}, headers={"accept": "text/html"})
+        for page in ("cfg", "auth"):
+            for header, status in ((header_key, 200), ("bad key", 400)):
+                with self.subTest(page=page, header=header):
+                    # Another one was open before
+                    self.client.cookies["key"] = "header_get_key"
+                    remembered = header_key if status == 200 else "header_get_key"
+                    headers = {"accept": "text/html", "X-Apprise-Config-ID": header}
+                    opened = self.client.get(f"/{page}/{url_key}", headers=headers)
+                    self.assertEqual(opened.status_code, status)
+                    self.assertEqual(opened.cookies["key"].value, remembered)
+                    current = self.client.get(f"/{page}/@", headers={"accept": "text/html"})
+                    self.assertEqual(current.context["key"], remembered)
 
     @override_settings(APPRISE_AUTH_REQUIRED=True, APPRISE_BASIC_AUTH_TOKEN=_MASTER_TOKEN)
     def test_html_auth_failure_does_not_copy_header_key_into_a_url(self):

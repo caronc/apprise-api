@@ -43,7 +43,7 @@ import stat
 import tempfile
 import time
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 from uuid import uuid4
 import zlib
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -56,7 +56,7 @@ from apprise.utils.flock import FileLock
 # Shared with Apprise on purpose so both projects apply the same destination
 # checks; see the module notes in apprise/utils/http.py.
 from apprise.utils.http import HTTPPolicySession, is_public_ip_address
-from apprise.utils.parse import GET_SCHEMA_RE, parse_paths
+from apprise.utils.parse import GET_SCHEMA_RE, IS_CONFIG_ID, is_config_id, parse_paths
 from apprise.utils.template import (
     TEMPLATE_NAME_PATTERN,
     TEMPLATE_NAME_RE,
@@ -75,7 +75,7 @@ from .exceptions import (
     AppriseAPIImproperlyConfigured,
     AppriseAPIStorageError,
 )
-from .schedule import DAMAGED_ERRORS, is_moment, last_offset, next_run, nudges_of, parts, plan_nudges
+from .schedule import DAMAGED_ERRORS, is_moment, is_waiting, last_offset, next_run, nudges_of, parts, plan_nudges
 from .scheduler_wait import STOP_SIGNALS, stamp_time
 
 # Get an instance of a logger
@@ -101,10 +101,9 @@ ACCEPT_ALL = frozenset({"", "*/*"})
 # it because headers bypass the URL pattern and may become SIMPLE filenames.
 CONFIG_KEY_HEADER = "X-Apprise-Config-ID"
 
-# Routes embed this expression; headers use the anchored pattern.
-CONFIG_KEY_MAX_LENGTH = 128
-CONFIG_KEY_REGEX = r"[\w_-]{{1,{}}}".format(CONFIG_KEY_MAX_LENGTH)
-CONFIG_KEY_PATTERN = re.compile(r"^{}$".format(CONFIG_KEY_REGEX))
+# Routes embed CONFIG_ID_PATTERN; everything else checks a key with
+# is_config_id(). Both come from Apprise, so its apprise:// service and this
+# server always accept the same keys.
 
 # Each Config ID keeps its reminders in a hidden file ending in
 # this suffix, beside its configuration.
@@ -940,6 +939,13 @@ def parse_attachments(attachment_payload, files_request):
     """
     attachments = []
 
+    # Blank text is no attachment, so no rule or limit below applies to it.
+    if isinstance(attachment_payload, str):
+        attachment_payload = attachment_payload if attachment_payload.strip() else None
+
+    elif isinstance(attachment_payload, tuple | list | set):
+        attachment_payload = [entry for entry in attachment_payload if not isinstance(entry, str) or entry.strip()]
+
     if settings.APPRISE_ATTACH_SIZE <= 0:
         if not (attachment_payload or files_request):
             # No further processing required
@@ -963,6 +969,10 @@ def parse_attachments(attachment_payload, files_request):
         # Convert and adjust counter
         attachment_payload = (attachment_payload,)
         count += 1
+
+    elif attachment_payload and not isinstance(attachment_payload, tuple | list | set):
+        # Such as a number or true
+        raise AppriseAPIImproperlyConfigured("An attachment must be text, an object or a list of them")
 
     if settings.APPRISE_MAX_ATTACHMENTS > 0 and count > settings.APPRISE_MAX_ATTACHMENTS:
         raise AppriseAPIImproperlyConfigured(f"There is a maximum of {settings.APPRISE_MAX_ATTACHMENTS} attachments")
@@ -1001,11 +1011,6 @@ def parse_attachments(attachment_payload, files_request):
             # Prepare our Attachment
             #
             if isinstance(entry, str):
-                if not entry.strip():
-                    # Ignore empty form entries and adjust the attachment count.
-                    count -= 1
-                    continue
-
                 attachment = build_http_attachment(entry, no, filename)
 
             elif isinstance(entry, dict) and AttachmentPayload.URL in entry and AttachmentPayload.BASE64 not in entry:
@@ -1584,7 +1589,8 @@ class AppriseConfigCache:
         """Return stored keys, including keys with only an access record or reminders.
 
         Those keys are listed because they are still occupied and must
-        remain visible to administrators.
+        remain visible to administrators. A file whose name is not a valid
+        Config ID cannot be opened, so it is logged and left out.
         """
         keys = set()
         if self.mode != AppriseStoreMode.SIMPLE:
@@ -1606,7 +1612,11 @@ class AppriseConfigCache:
                 key_name = os.path.splitext(filename)[0]
                 keys.add(key_name)
 
-        return sorted(keys)
+        unusable = {key for key in keys if not is_config_id(key)}
+        if unusable:
+            logger.info("Files not listed, as their names cannot be used as a Config ID: %s", sorted(unusable))
+
+        return sorted(keys - unusable)
 
     def auth_path(self, key):
         """Return the directory and hidden lock filename for a key.
@@ -1962,7 +1972,7 @@ class AppriseConfigCache:
 
         else:  # AppriseStoreMode.SIMPLE
             content_extensions = (SimpleFileExtension.TEXT, SimpleFileExtension.YAML)
-            name_pattern = CONFIG_KEY_PATTERN
+            name_pattern = IS_CONFIG_ID
             lock_dirs = [self.root] if os.path.isdir(self.root) else []
 
         lock_suffix = ".lock"
@@ -2424,8 +2434,11 @@ class AppriseConfigCache:
                     # A time given back may now be the next one to send. One
                     # too damaged to work out keeps the time it has.
                     with suppress(*DAMAGED_ERRORS):
-                        event["next"] = next_run(event, now)
-                        plan_nudges(event, int(now.timestamp()))
+                        moment = int(now.timestamp())
+                        if not is_waiting(event, moment):
+                            event["next"] = next_run(event, now)
+
+                        plan_nudges(event, moment, keep_waiting=True)
 
             return (before, events) if self.write_reminders(reminder_file, events) else None
 
@@ -3202,22 +3215,33 @@ ConfigCache = AppriseConfigCache(
 )
 
 
+def header_config_key(request: HttpRequest) -> str:
+    """Return the Config ID sent in the header, or an empty value without one.
+
+    - Headers cannot carry every letter a Config ID may use, so it may be
+      percent-encoded. A plain Config ID never holds a "%" and is kept as is.
+    - Only the spaces and tabs HTTP allows around a value are removed. Any
+      other blank character is kept, so the Config ID is refused.
+    """
+    return unquote(request.headers.get(CONFIG_KEY_HEADER, "").strip(" \t"))
+
+
 def resolve_config_key(request: HttpRequest, key: str) -> str:
     """Return the request's effective configuration key.
 
     A valid header takes precedence over the URL key. An invalid header
     returns an empty value instead of falling back to the URL.
     """
-    header_key = request.headers.get(CONFIG_KEY_HEADER, "").strip()
+    header_key = header_config_key(request)
     if not header_key:
         return key
-    return header_key if CONFIG_KEY_PATTERN.match(header_key) else ""
+    return header_key if is_config_id(header_key) else ""
 
 
 def config_key_header_present_but_invalid(request: HttpRequest) -> bool:
     """Return whether the request supplied an invalid config ID header."""
-    header_key = request.headers.get(CONFIG_KEY_HEADER, "").strip()
-    return bool(header_key) and not CONFIG_KEY_PATTERN.match(header_key)
+    header_key = header_config_key(request)
+    return bool(header_key) and not is_config_id(header_key)
 
 
 # A schema named in an allow or deny list, e.g. "json" in "json, xml".

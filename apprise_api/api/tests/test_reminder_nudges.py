@@ -41,10 +41,17 @@ from .. import (
     scheduler as scheduler_module,
 )
 from ..diagnostics import check_diagnostics, reminder_diagnostics
-from ..schedule import NUDGE_SEARCH_MAX, next_nudge, next_run, nudges_of, plan_nudges
+from ..schedule import NUDGE_SEARCH_MAX, last_offset, next_nudge, next_run, nudges_of, plan_nudges
 from ..scheduler import Scheduler, deliver, nudge_event, written_duration
 from ..utils import AppriseConfigCache, AppriseStoreMode, ConfigCache
-from ..views import REMINDER_NUDGES_MAX, undo_reminder_release
+from ..views import (
+    NUDGE_AFTER_MAX,
+    NUDGE_GAP_MIN,
+    NUDGE_YEARS_MAX,
+    REMINDER_NUDGES_MAX,
+    expand_kept_urls,
+    undo_reminder_release,
+)
 from .test_reminder_api import ReminderTestCase
 
 MINUTE, HOUR, DAY = 60, 3600, 86400
@@ -109,6 +116,30 @@ def _play(until, now=BEGIN, grace=60, limit=200):
             clock[0] = max(due, clock[0])
 
     raise AssertionError("The scheduler never settled")
+
+
+def test_an_ignored_nudge_is_never_sent(store):
+    """The scheduler passes over it, and it does not keep a finished reminder."""
+    event = {
+        "body": "x",
+        "when": {"cron": "0 0 9"},
+        "nudges": [{"offset": -2 * DAY, "ignored": True}, {"offset": -HOUR}, {"offset": 3 * DAY, "ignored": True}],
+    }
+    _save(store, event)
+    assert [nudge["next"] is None for nudge in event["nudges"]] == [True, False, True]
+    assert last_offset(event) == 0
+    assert {nudge for _, nudge in _play(BEGIN + 5 * DAY)} == {None, -HOUR}
+
+
+def test_an_ignored_nudge_with_a_time_left_on_it_is_never_sent(store):
+    """Another reminder due in the same file does not send it."""
+    damaged = {"body": "x", "when": {"cron": "0 0 9"}, "nudges": [{"offset": -2 * DAY, "ignored": True}]}
+    due = {"body": "y", "when": {"cron": "0 0 9"}, "next": BEGIN}
+    plan_nudges(damaged, BEGIN)
+    reminder_file = _save(store, damaged, due)
+    damaged["nudges"][0]["next"] = BEGIN
+    assert store.write_reminders(reminder_file, [damaged, due])
+    assert _play(BEGIN) == [(0, None)]
 
 
 @pytest.mark.parametrize(
@@ -262,6 +293,22 @@ def test_a_paused_reminder_sends_no_nudges(store):
     assert _play(BEGIN + 9 * DAY) == []
 
 
+@pytest.mark.parametrize("enabled,sent", [(True, [(DAY, DAY)]), (False, [])])
+def test_pausing_a_sent_reminder_stops_its_last_nudge(store, enabled, sent):
+    """A nudge still to follow a reminder already sent goes out only while it is not paused."""
+    event = {
+        "when": {"at": _at(BEGIN)},
+        "runs": 1,
+        "next": None,
+        "occurred": BEGIN,
+        "enabled": enabled,
+        "nudges": [{"offset": DAY}],
+    }
+    _save(store, event)
+    assert event["nudges"][0]["next"] == BEGIN + DAY
+    assert _play(BEGIN + 9 * DAY) == sent
+
+
 def test_only_what_needs_a_configuration_waits_for_one(store):
     """Without one, a nudge with URLs of its own goes out while its reminder waits, and the reverse."""
     elsewhere = {"offset": -HOUR, "urls": ["json://localhost"]}
@@ -294,7 +341,7 @@ def test_damaged_nudges_never_stop_the_scheduler(store, caplog):
     reminder_file = _save(store, event)
     with (
         caplog.at_level(logging.WARNING, "django"),
-        patch.object(scheduler_module, "next_nudge", side_effect=ValueError),
+        patch.object(schedule_module, "next_nudge", side_effect=ValueError),
     ):
         assert _play(BEGIN + 9 * DAY) == [(DAY - HOUR, -HOUR), (DAY, None)]
 
@@ -343,7 +390,7 @@ def test_a_nudge_that_cannot_be_planned_never_stops_its_reminder(store, caplog):
     scheduler.pool.shutdown()
     with (
         caplog.at_level(logging.WARNING, "django"),
-        patch.object(scheduler_module, "next_nudge", side_effect=plan),
+        patch.object(schedule_module, "next_nudge", side_effect=plan),
         patch.object(scheduler, "submit") as submit,
     ):
         scheduler.claim(reminder_file, due)
@@ -515,6 +562,12 @@ def test_diagnostics_show_each_nudge(store):
     assert "Nudge      -3600 seconds, next 2027-03-02 08:00:00; last 2027-03-01 09:00:00 sent" in report
     assert "Nudge      3600 seconds, next 2027-03-02 10:00:00" in report
 
+    # One that is never sent says why
+    event["nudges"][1]["ignored"] = True
+    plan_nudges(event, BEGIN)
+    report = check_diagnostics(dumps(reminder_diagnostics(reminder_file, event, BEGIN)))
+    assert "Nudge      3600 seconds, ignored as it does not fit how the reminder repeats" in report
+
     redacted = dumps(reminder_diagnostics(reminder_file, event, BEGIN, privacy=True))
     assert "family" not in redacted
     assert "localhost" not in redacted
@@ -556,14 +609,22 @@ class ReminderNudgeApiTests(ReminderTestCase):
         self.assertEqual(answer["field"], field)
         return answer["error"]
 
+    def unsent(self, payload):
+        """Add a reminder and return the offsets of the nudges it keeps but does not send."""
+        nudges = self.saved(payload)["nudges"]
+        self.assertEqual({nudge["offset"] for nudge in nudges}, {nudge["offset"] for nudge in payload["nudges"]})
+        # Only one that is sent has a next time
+        self.assertEqual([nudge["next"] is None for nudge in nudges], [nudge["ignored"] for nudge in nudges])
+        return [nudge["offset"] for nudge in nudges if nudge["ignored"]]
+
     def test_only_the_offset_is_needed(self):
         """Nothing else is saved for a field left out, and the type is always info."""
         reminder = self.saved(self.one_off({"offset": 60}, {"offset": -DAY}, type="failure"))
         self.assertEqual(
             reminder["nudges"],
             [
-                {"offset": -DAY, "type": "info", "last": None, "next": self.at - DAY},
-                {"offset": 60, "type": "info", "last": None, "next": self.at + 60},
+                {"offset": -DAY, "type": "info", "ignored": False, "last": None, "next": self.at - DAY},
+                {"offset": 60, "type": "info", "ignored": False, "last": None, "next": self.at + 60},
             ],
         )
         self.assertEqual(reminder["language"], "en")
@@ -619,26 +680,35 @@ class ReminderNudgeApiTests(ReminderTestCase):
         full = [{"offset": 60 * n} for n in range(1, REMINDER_NUDGES_MAX + 1)]
         self.assertEqual(len(self.saved(self.one_off(*full))["nudges"]), REMINDER_NUDGES_MAX)
 
-    def test_nudges_stay_between_the_times_of_a_series(self):
-        """One as far away as the next time, or landing on another send, is refused."""
-        for offsets in ([-DAY], [2 * DAY], [-2 * DAY], [-HOUR, DAY - HOUR]):
+    def test_nudges_outside_the_times_of_a_series_are_not_sent(self):
+        """One as far away as the next time, or landing on another send, is saved but ignored."""
+        for offsets, unsent in (
+            ([-DAY], [-DAY]),
+            ([2 * DAY], [2 * DAY]),
+            ([-2 * DAY, -HOUR], [-2 * DAY]),
+            # Both are sent at one time, so only the nearest is
+            ([-HOUR, DAY - HOUR], [DAY - HOUR]),
+            # As near as each other, the one before is sent
+            ([-12 * HOUR, 12 * HOUR], [12 * HOUR]),
+            ([60 - DAY, DAY - HOUR], []),
+            ([60 - DAY], []),
+        ):
             with self.subTest(offsets=offsets):
-                self.refused({**self.daily, "nudges": [{"offset": offset} for offset in offsets]})
-
-        kept = self.saved({**self.daily, "nudges": [{"offset": 60 - DAY}, {"offset": DAY - HOUR}]})
-        self.assertEqual(len(kept["nudges"]), 2)
+                nudges = [{"offset": offset} for offset in offsets]
+                self.assertEqual(self.unsent({**self.daily, "nudges": nudges}), unsent)
 
         # A month is as short as February
         monthly = {**self.daily, "when": {"tz": "Etc/UTC", "cron": "0 0 9 1"}}
-        self.refused({**monthly, "nudges": [{"offset": -29 * DAY}]})
-        self.saved({**monthly, "nudges": [{"offset": -27 * DAY}]})
+        self.assertEqual(self.unsent({**monthly, "nudges": [{"offset": -29 * DAY}]}), [-29 * DAY])
+        self.assertEqual(self.unsent({**monthly, "nudges": [{"offset": -27 * DAY}]}), [])
 
     def test_nudges_never_meet_when_the_time_between_sends_varies(self):
         """Every length of time between sends is checked, not only the shortest."""
         monthly = {**self.daily, "when": {"tz": "Etc/UTC", "cron": "0 0 9 1"}}
         # 15 days after one and 16 before the next meet in a month of 31 days
-        self.refused({**monthly, "nudges": [{"offset": 15 * DAY}, {"offset": -16 * DAY}]})
-        self.saved({**monthly, "nudges": [{"offset": 10 * DAY}, {"offset": -10 * DAY}]})
+        met = self.unsent({**monthly, "nudges": [{"offset": 15 * DAY}, {"offset": -16 * DAY}]})
+        self.assertEqual(met, [-16 * DAY])
+        self.assertEqual(self.unsent({**monthly, "nudges": [{"offset": 10 * DAY}, {"offset": -10 * DAY}]}), [])
 
     def test_nudges_fit_a_short_time_between_sends_later_in_the_year(self):
         """Two sends that are close together count, however long until they come."""
@@ -647,8 +717,8 @@ class ReminderNudgeApiTests(ReminderTestCase):
         closer = {**self.daily, "when": {"tz": "Etc/UTC", "cron": f"0 0 9 {days}"}}
         now = datetime(2027, 1, 1, 15, tzinfo=UTC).timestamp()
         with patch("api.views.time.time", return_value=now):
-            self.refused({**closer, "nudges": [{"offset": -30 * HOUR}]})
-            self.saved({**closer, "nudges": [{"offset": -20 * HOUR}]})
+            self.assertEqual(self.unsent({**closer, "nudges": [{"offset": -30 * HOUR}]}), [-30 * HOUR])
+            self.assertEqual(self.unsent({**closer, "nudges": [{"offset": -20 * HOUR}]}), [])
 
     def test_nudges_allow_for_clock_changes(self):
         """A day is 23 or 25 hours long twice a year, however far off that is when it is saved."""
@@ -657,33 +727,28 @@ class ReminderNudgeApiTests(ReminderTestCase):
         for month, day in ((6, 1), (3, 10)):
             now = datetime(2027, month, day, 15, tzinfo=UTC).timestamp()
             with patch("api.views.time.time", return_value=now):
-                for offsets in ([12 * HOUR, -12 * HOUR], [12 * HOUR, -11 * HOUR], [12 * HOUR, -13 * HOUR]):
-                    with self.subTest(month=month, offsets=offsets):
-                        self.refused({**zone, "nudges": [{"offset": offset} for offset in offsets]})
+                for before, unsent in ((-12, 12), (-11, 12), (-13, -13)):
+                    with self.subTest(month=month, before=before):
+                        nudges = [{"offset": 12 * HOUR}, {"offset": before * HOUR}]
+                        self.assertEqual(self.unsent({**zone, "nudges": nudges}), [unsent * HOUR])
 
-                self.saved({**zone, "nudges": [{"offset": 6 * HOUR}, {"offset": -6 * HOUR}]})
-
-    def test_a_reminder_that_repeats_quickly_takes_no_nudges(self):
-        """One sent every few seconds has no room for them."""
-        quick = {"body": "x", "when": {"every": {"unit": "seconds", "interval": 30}}, "nudges": [{"offset": 5}]}
-        with override_settings(APPRISE_REMINDER_USER_MIN_INTERVAL=0):
-            self.assertIn("cannot have nudges", self.refused(quick))
+                self.assertEqual(self.unsent({**zone, "nudges": [{"offset": 6 * HOUR}, {"offset": -6 * HOUR}]}), [])
 
     @override_settings(APPRISE_REMINDER_USER_MIN_INTERVAL=0)
-    def test_nudges_are_at_least_a_minute_apart(self):
-        """Without any other limit, one cannot be sent a moment before or after another."""
-        for offsets in ([-1], [1], [-59], [60, 119]):
-            with self.subTest(offsets=offsets):
-                self.assertIn("60", self.refused(self.one_off(*({"offset": offset} for offset in offsets))))
+    def test_a_reminder_that_repeats_quickly_sends_no_nudges(self):
+        """One sent every few seconds has no room for them."""
+        quick = {"body": "x", "when": {"every": {"unit": "seconds", "interval": 20}}, "nudges": [{"offset": 30}]}
+        self.assertEqual(self.unsent(quick), [30])
 
-        self.saved(self.one_off({"offset": -60}, {"offset": 60}, {"offset": 120}))
+    def test_nudges_are_at_least_half_a_minute_apart(self):
+        """One cannot be sent a moment before or after another, however often a reminder may repeat."""
+        for limit in (0, 60, 300):
+            with override_settings(APPRISE_REMINDER_USER_MIN_INTERVAL=limit):
+                for offsets in ([-1], [1], [-29], [30, 59]):
+                    with self.subTest(limit=limit, offsets=offsets):
+                        self.assertIn("30", self.refused(self.one_off(*({"offset": offset} for offset in offsets))))
 
-    @override_settings(APPRISE_REMINDER_USER_MIN_INTERVAL=300)
-    def test_nudges_keep_to_the_shortest_time_between_sends(self):
-        """They cannot be used to send more often than a reminder may repeat."""
-        self.assertIn("300", self.refused(self.one_off({"offset": -299})))
-        self.refused(self.one_off({"offset": 600}, {"offset": 899}))
-        self.saved(self.one_off({"offset": -300}, {"offset": 300}))
+                self.saved(self.one_off({"offset": -30}, {"offset": 30}, {"offset": 60}))
 
     def test_a_schedule_that_cannot_be_read_is_refused(self):
         """A failure while comparing times names the schedule."""
@@ -735,7 +800,16 @@ class ReminderNudgeApiTests(ReminderTestCase):
             changed = self.change(method, reminder, change)["nudges"]
             self.assertEqual(
                 changed,
-                [{"offset": -DAY, "type": "info", "title": "Soon", "next": None, "last": {"at": 5, "ok": True}}],
+                [
+                    {
+                        "offset": -DAY,
+                        "type": "info",
+                        "title": "Soon",
+                        "ignored": False,
+                        "next": None,
+                        "last": {"at": 5, "ok": True},
+                    }
+                ],
             )
 
         # One added beside it is planned on its own
@@ -785,14 +859,120 @@ class ReminderNudgeApiTests(ReminderTestCase):
         self.assertEqual(before[0]["nudges"][0]["next"], due + DAY - 60)
         self.assertEqual(after[0]["nudges"][0]["next"], due - 60)
 
-    def test_a_shorter_schedule_must_still_fit_the_nudges(self):
-        """A series cannot be made to repeat within the reach of its nudges."""
-        weekly = {**self.daily, "when": {"tz": "Etc/UTC", "cron": "0 0 9 * * Mon"}, "nudges": [{"offset": -2 * DAY}]}
-        reminder = self.saved(weekly)
+    def test_a_nudge_is_sent_again_once_the_schedule_fits_it(self):
+        """A new schedule keeps every nudge, and only sends the ones it has room for."""
+        nudges = [{"offset": -2 * DAY, "title": "Early"}, {"offset": -HOUR, "title": "Soon"}]
+        weekly = {"tz": "Etc/UTC", "cron": "0 0 9 * * Mon"}
+        for sent in ({}, {"nudges": nudges}):
+            with self.subTest(sent=sent):
+                reminder = self.saved({**self.daily, "when": weekly, "nudges": nudges})
+                self.assertEqual([nudge["ignored"] for nudge in reminder["nudges"]], [False, False])
+
+                early, soon = self.change("patch", reminder, {"when": self.daily["when"], **sent})["nudges"]
+                self.assertEqual((early["title"], early["ignored"], early["next"]), ("Early", True, None))
+                self.assertEqual((soon["title"], soon["ignored"]), ("Soon", False))
+                self.assertIsNotNone(soon["next"])
+
+                # Another change to the reminder does not send it either
+                early = self.change("patch", reminder, {"title": "New"})["nudges"][0]
+                self.assertEqual((early["ignored"], early["next"]), (True, None))
+
+                back = self.change("patch", reminder, {"when": weekly})
+                self.assertEqual([nudge["ignored"] for nudge in back["nudges"]], [False, False])
+                self.assertEqual(back["nudges"][0]["next"], reminder["nudges"][0]["next"])
+
+    def test_a_nudge_is_sent_again_once_the_one_in_its_way_is_gone(self):
+        """Removing a nudge makes room for the one it clashed with."""
+        reminder = self.saved({**self.daily, "nudges": [{"offset": -HOUR}, {"offset": DAY - HOUR}]})
+        self.assertEqual([nudge["ignored"] for nudge in reminder["nudges"]], [False, True])
+        kept = self.change("patch", reminder, {"nudges": [{"offset": DAY - HOUR}]})["nudges"][0]
+        self.assertFalse(kept["ignored"])
+        self.assertIsNotNone(kept["next"])
+
+    def test_a_nudge_nearer_the_reminder_takes_the_place_of_another(self):
+        """Added to the same schedule, the nearest is sent and the other is ignored."""
+        reminder = self.saved({**self.daily, "nudges": [{"offset": DAY - HOUR}]})
+        self.assertIsNotNone(reminder["nudges"][0]["next"])
+        nudges = self.change("patch", reminder, {"nudges": [{"offset": DAY - HOUR}, {"offset": -HOUR}]})["nudges"]
+        self.assertEqual([(n["offset"], n["ignored"]) for n in nudges], [(-HOUR, False), (DAY - HOUR, True)])
+        self.assertIsNone(nudges[1]["next"])
+
+    def test_a_caller_cannot_choose_what_is_ignored(self):
+        """The server works it out, whatever is sent."""
+        reminder = self.saved({**self.daily, "nudges": [{"offset": -HOUR, "ignored": True}]})
+        self.assertFalse(reminder["nudges"][0]["ignored"])
+        reminder = self.saved({**self.daily, "nudges": [{"offset": -2 * DAY, "ignored": False}]})
+        self.assertTrue(reminder["nudges"][0]["ignored"])
+
+    def test_a_one_off_made_to_repeat_sends_the_nudges_closest_to_it(self):
+        """Where two do not fit beside each other, the one nearer the reminder is sent."""
+        once = self.one_off({"offset": -12 * HOUR}, {"offset": 12 * HOUR}, {"offset": -HOUR}, {"offset": 2 * DAY})
+        reminder = self.saved(once)
+        changed = self.change("patch", reminder, {"when": self.daily["when"]})
+        self.assertEqual([n["offset"] for n in changed["nudges"] if n["ignored"]], [12 * HOUR, 2 * DAY])
+
+        # Sent once again, they all are
+        changed = self.change("patch", reminder, {"when": once["when"]})
+        self.assertEqual([n["next"] for n in changed["nudges"]], [self.at + n["offset"] for n in changed["nudges"]])
+
+    def test_a_nudge_follows_its_reminder_by_ten_years_at_most(self):
+        """One later is refused, while one already saved never blocks a change."""
+        self.saved(self.one_off({"offset": NUDGE_AFTER_MAX}))
+        self.assertIn(f"{NUDGE_YEARS_MAX} years", self.refused(self.one_off({"offset": NUDGE_AFTER_MAX + 1})))
+        # Before a reminder there is no such limit
+        self.saved(self.one_off({"offset": -NUDGE_AFTER_MAX - 1}))
+
+        with patch("api.views.NUDGE_AFTER_MAX", 2 * NUDGE_AFTER_MAX):
+            reminder = self.saved(self.one_off({"offset": NUDGE_AFTER_MAX + 1}))
+        for nudges in ([], [{"offset": -HOUR}]):
+            changed = self.change("patch", reminder, {"nudges": [{"offset": NUDGE_AFTER_MAX + 1}, *nudges]})
+            self.assertEqual(len(changed["nudges"]), 1 + len(nudges))
+
+    def preview(self, status=(200, 202), **query):
+        """Ask for the next times of a schedule and return the answer."""
+        response = self.client.get(
+            f"/reminder/{self.key}/preview/", {"tz": "Etc/UTC", **query}, headers={"Accept": "application/json"}
+        )
+        self.assertIn(response.status_code, status, response.content)
+        return loads(response.content)
+
+    def test_a_preview_lists_the_nudges_that_would_not_be_sent(self):
+        """It names the same ones that saving then ignores."""
+        offsets = [-12 * HOUR, 12 * HOUR, -HOUR, 2 * DAY]
+        reminder = self.saved(self.one_off(*({"offset": offset} for offset in offsets)))
+
+        # Only when there are nudges to check
+        self.assertNotIn("nudges_ignored", self.preview(cron="0 0 9"))
+        self.assertEqual(self.preview(at=_at(self.at + DAY), id=reminder["id"])["nudges_ignored"], [])
+        listed = self.preview(cron="0 0 9", id=reminder["id"])["nudges_ignored"]
+        self.assertEqual(listed, [12 * HOUR, 2 * DAY])
+        # Also when nothing is left to send
+        ended = self.preview(cron="0 0 9", until="2020-01-01", id=reminder["id"])
+        self.assertEqual((ended["next"], ended["nudges_ignored"]), ([], listed))
+
+        changed = self.change("patch", reminder, {"when": self.daily["when"]})
+        self.assertEqual([nudge["offset"] for nudge in changed["nudges"] if nudge["ignored"]], listed)
+
+    def test_a_preview_checks_the_nudges_it_is_given(self):
+        """Those in the query count, not the ones already saved."""
+        given = ",".join(str(offset) for offset in (-2 * DAY, -HOUR, DAY - HOUR))
+        self.assertEqual(self.preview(cron="0 0 9", nudges=given)["nudges_ignored"], [-2 * DAY, DAY - HOUR])
+
+        reminder = self.saved({**self.daily, "nudges": [{"offset": -2 * DAY}]})
+        self.assertEqual(self.preview(cron="0 0 9", id=reminder["id"], nudges="")["nudges_ignored"], [])
+        self.assertEqual(self.preview(cron="0 0 9", id=reminder["id"], nudges="-60")["nudges_ignored"], [])
+
+        many = ",".join(str(60 * number) for number in range(1, REMINDER_NUDGES_MAX + 2))
+        for wrong in ("soon", "0", "1.5", "9" * 30, many):
+            with self.subTest(wrong=wrong):
+                self.assertEqual(self.preview(status=(400,), cron="0 0 9", nudges=wrong)["field"], "nudges")
+
+    def test_a_nudge_too_close_to_a_saved_one_is_refused(self):
+        """No schedule leaves room for both, so nothing is saved."""
+        reminder = self.saved({**self.daily, "nudges": [{"offset": -HOUR}]})
         path = f"/reminder/{self.key}/{reminder['id']}/"
-        response = self.send("patch", path, {"when": self.daily["when"]})
+        response = self.send("patch", path, {"nudges": [{"offset": -HOUR}, {"offset": -HOUR + 29}]})
         self.assertEqual((response.status_code, loads(response.content)["field"]), (400, "nudges"))
-        self.change("patch", reminder, {"when": self.daily["when"], "nudges": []})
 
     def test_a_stand_in_keeps_the_nudges_of_its_series(self):
         """They follow the one-off to its own time, and the series gives that time's up."""
@@ -995,9 +1175,81 @@ class ReminderNudgeApiTests(ReminderTestCase):
         # A URL keeps its name through changes
         self.assertEqual(moved["url_refs"], reminder["url_refs"][1:])
 
-        # A change only names the reminder's own
-        response = self.send("put", f"/reminder/{self.key}/{copy['id']}/", self.one_off(urls=[names[1]]))
+        # Like a new reminder, a change can name a URL another reminder holds
+        self.assertEqual(self.change("put", copy, self.one_off(urls=[names[1]]))["urls"], [urls[1]])
+
+    def test_a_copy_can_be_changed_with_its_sources_names(self):
+        """A copy whose first answer was lost can be finished with the names its source gave."""
+        urls = ["json://localhost/a", "json://localhost/b"]
+        source = self.saved(self.one_off({"offset": 60, "urls": [urls[1]]}, urls=[urls[0]]))
+        names = [f"@{ref}" for ref in (source["url_refs"][0], source["nudges"][0]["url_refs"][0])]
+        sent = self.one_off({"offset": 60, "urls": [names[1]]}, urls=[names[0]])
+        copy = self.saved(sent)
+
+        # The same payload sent again as a change of the copy
+        again = self.change("put", copy, sent)
+        self.assertEqual(again["urls"], [urls[0]])
+        self.assertEqual(again["nudges"][0]["urls"], [urls[1]])
+        patched = self.change("patch", copy, {"urls": [f"@{source['url_ids'][0]}"]})
+        self.assertEqual(patched["urls"], [urls[0]])
+
+        # Once the source drops it, its name means nothing anywhere
+        self.change("patch", source, {"urls": ["json://localhost/c"]})
+        self.change("patch", copy, {"urls": ["json://localhost/d"]})
+        response = self.send("patch", f"/reminder/{self.key}/{copy['id']}/", {"urls": [names[0]]})
         self.assertEqual(response.status_code, 400)
+        self.assertEqual(loads(response.content)["field"], "urls")
+
+    def test_an_id_shared_with_another_reminder_means_its_own_url(self):
+        """Two reminders hold URLs sharing an ID: a change naming it keeps the changed one's."""
+        urls = [f"json://localhost/a?+X-Token={token}" for token in ("one", "two")]
+        mine = self.saved(self.one_off(urls=[urls[0]]))
+        self.saved(self.one_off(urls=[urls[1]]))
+        changed = self.change("patch", mine, {"urls": [f"@{mine['url_ids'][0]}"]})
+        self.assertEqual(changed["urls"], [urls[0]])
+
+    def test_naming_another_reminders_url_is_not_a_new_url(self):
+        """With new URLs turned off, a change may still name one this configuration holds, as a new reminder may."""
+        source = self.saved(self.one_off(urls=["json://localhost/a"]))
+        copy = self.saved(self.one_off(urls=["json://localhost/b"]))
+        name = f"@{source['url_refs'][0]}"
+        with override_settings(APPRISE_STATELESS_MODE="disabled"):
+            self.assertEqual(self.change("patch", copy, {"urls": [name]})["urls"], ["json://localhost/a"])
+            response = self.send("patch", f"/reminder/{self.key}/{copy['id']}/", {"urls": ["json://localhost/z"]})
+            self.assertEqual(response.status_code, 400)
+
+    def test_a_name_sent_many_times_is_only_filled_in_once(self):
+        """Repeating a name that stands for many URLs never makes the work grow with each repeat."""
+        urls = [f"json://localhost/a?+X-Token={count}" for count in range(50)]
+        known = [(url, "abc", "json://localhost/a?+X-Token=****") for url in urls]
+        self.assertEqual(expand_kept_urls(["@abc"] * 1000, known), (urls, urls))
+
+    def test_a_url_sent_by_name_and_in_full_is_saved_once(self):
+        """Naming a URL and writing it out as well never sends to it twice."""
+        reminder = self.saved(self.one_off(urls=["json://localhost/a", "json://localhost/b"]))
+        name = f"@{reminder['url_ids'][0]}"
+        for sent in ([name, "json://localhost/a"], ["json://localhost/a", name]):
+            with self.subTest(sent=sent):
+                self.assertEqual(self.change("patch", reminder, {"urls": sent})["urls"], ["json://localhost/a"])
+
+    def test_damaged_url_names_never_stop_other_reminders(self):
+        """Names that are not text are worked out again, so every reminder can still be added and changed."""
+        for bad in ({"ids": [5]}, {"ids": [None]}, {"hidden": [["x"]]}, {"hidden": [{}]}):
+            with self.subTest(bad=bad):
+                damaged = self.saved(self.one_off(urls=["json://localhost/a"]))
+                other = self.saved(self.one_off(urls=["json://localhost/b"]))
+                with ConfigCache.reminder_guard():
+                    stored = self.stored()
+                    event = next(event for event in stored if event["id"] == damaged["id"])
+                    event["url_views"].update(bad)
+                    ConfigCache.write_reminders(ConfigCache.reminder_path(self.key), stored)
+
+                changed = self.change("patch", other, {"urls": [f"@{other['url_ids'][0]}"]})
+                self.assertEqual(changed["urls"], ["json://localhost/b"])
+                self.saved(self.one_off(urls=["json://localhost/c"]))
+                # Its own names are right again
+                read = loads(self.client.get(f"/reminder/{self.key}/{damaged['id']}/").content)["reminder"]
+                self.assertEqual(read["url_ids"], damaged["url_ids"])
 
     def test_a_name_never_means_another_url_later(self):
         """Once its URL is removed or replaced, it is refused, even if another shares its ID."""
@@ -1180,6 +1432,23 @@ class ReminderNudgeApiTests(ReminderTestCase):
                             [due + nudge["offset"] for nudge in saved["nudges"]],
                         )
 
+    def test_a_time_left_on_an_ignored_nudge_is_cleared(self):
+        """It is never shown, and the next change to the reminder removes it."""
+        kept = {**self.daily, "nudges": [{"offset": -2 * DAY}]}
+        reminder = self.saved(kept)
+        with ConfigCache.reminder_guard():
+            events = self.stored()
+            events[0]["nudges"][0]["next"] = reminder["next"]
+            ConfigCache.write_reminders(ConfigCache.reminder_path(self.key), events)
+
+        for path in (f"/reminder/{self.key}/", f"/reminder/{self.key}/{reminder['id']}/"):
+            answer = loads(self.client.get(path).content)
+            shown = answer["reminder"] if "reminder" in answer else answer["reminders"][0]
+            self.assertEqual((shown["nudges"][0]["ignored"], shown["nudges"][0]["next"]), (True, None))
+
+        self.assertIsNone(self.change("patch", reminder, {"title": "Hi"})["nudges"][0]["next"])
+        self.assertIsNone(self.stored()[0]["nudges"][0]["next"])
+
     def test_nudges_move_with_a_repaired_next_time(self):
         """Only one that follows a time already sent stays where it was."""
         for occurred in (False, True):
@@ -1247,6 +1516,30 @@ class ReminderNudgeApiTests(ReminderTestCase):
         self.assertEqual(sum("was damaged on disk" in line for line in logs.output), 1)
         self.assertEqual(saved["next"], reminder["next"])
         self.assertEqual([nudge["next"] - saved["next"] for nudge in saved["nudges"]], [-60, 60])
+
+    def test_damaged_nudges_never_stop_a_change(self):
+        """Removing one time, pausing or clearing the last result only loses the nudges that are damaged."""
+        for bad in ({"drift": 60}, {"offset": 0}, {"offset": "x"}, {}, None, 5):
+            for change in ("skip", "enabled", "last"):
+                with self.subTest(bad=bad, change=change):
+                    reminder = self.damaged()
+                    good = reminder["nudges"][0]["offset"]
+                    self.damage_nudges([bad, reminder["nudges"][0]])
+                    value = {"skip": [reminder["next"]], "enabled": False, "last": self.stored()[0].get("last")}[change]
+                    saved = self.change("patch", reminder, {change: value})
+                    self.assertEqual([nudge["offset"] for nudge in saved["nudges"]], [good])
+        # A list that is not one at all is emptied
+        for bad in (5, "x", {"a": 1}):
+            with self.subTest(bad=bad):
+                reminder = self.damaged(nudges=bad)
+                self.assertEqual(self.change("patch", reminder, {"title": "Hi"})["nudges"], [])
+
+    def damage_nudges(self, nudges):
+        """Save these nudges on the first reminder, as they are."""
+        with ConfigCache.reminder_guard():
+            stored = self.stored()
+            stored[0]["nudges"] = nudges
+            ConfigCache.write_reminders(ConfigCache.reminder_path(self.key), stored)
 
     def test_damaged_attachments_are_left_out(self):
         """They never stop reminders being changed, added or counted."""
@@ -1499,6 +1792,29 @@ class ReminderNudgeApiTests(ReminderTestCase):
         # Checked even when the reminder itself needs no configuration
         self.refused(self.one_off({"offset": 60, "tag": "nobody"}, urls="json://a"))
 
+    def test_an_ignored_nudge_that_reaches_nothing_blocks_no_change(self):
+        """Where it goes only matters once it is sent again."""
+        path = f"/reminder/{self.key}/{{}}/"
+        weekly = {"tz": "Etc/UTC", "cron": "0 0 9 * * Mon"}
+        ConfigCache.put(self.key, "json://plain\nfamily=json://tagged", "text")
+        reminder = self.saved({**self.daily, "nudges": [{"offset": -2 * DAY, "tag": "family"}]})
+        self.assertTrue(reminder["nudges"][0]["ignored"])
+
+        # The service it named is gone
+        ConfigCache.put(self.key, "json://plain", "text")
+        self.assertEqual(self.change("patch", reminder, {"title": "New"})["nudges"][0]["tag"], "family")
+        response = self.send("patch", path.format(reminder["id"]), {"when": weekly})
+        self.assertEqual((response.status_code, loads(response.content)["field"]), (400, "nudges"))
+
+        ConfigCache.put(self.key, "json://plain\nfamily=json://tagged", "text")
+        self.assertFalse(self.change("patch", reminder, {"when": weekly})["nudges"][0]["ignored"])
+
+        # Nor does it need a configuration when the reminder has its own URLs
+        ConfigCache.clear(self.key)
+        alone = self.saved({**self.daily, "urls": "json://a", "nudges": [{"offset": -2 * DAY, "tag": "family"}]})
+        self.change("patch", alone, {"title": "New"})
+        self.assertEqual(self.send("patch", path.format(alone["id"]), {"when": weekly}).status_code, 404)
+
     def test_a_result_is_never_saved_on_a_nudge_added_since(self):
         """Not after it was removed and added again at the same offset; one only changed still gets it."""
         reminder = self.saved(self.one_off({"offset": 60}))
@@ -1612,4 +1928,5 @@ class ReminderNudgeApiTests(ReminderTestCase):
     def test_the_rules_tell_an_app_how_many_it_may_add(self):
         """An app can offer nudges only where the server takes them."""
         rules = loads(self.client.get(f"/reminder/{self.key}/limits/").content)["rules"]
-        self.assertEqual((rules["nudges_max"], rules["nudge_min_interval"]), (REMINDER_NUDGES_MAX, 60))
+        self.assertEqual((rules["nudges_max"], rules["nudge_min_interval"]), (REMINDER_NUDGES_MAX, NUDGE_GAP_MIN))
+        self.assertEqual(rules["nudge_after_max"], NUDGE_AFTER_MAX)

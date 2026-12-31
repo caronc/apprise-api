@@ -366,6 +366,8 @@ class AuthViewCoverageTests(SimpleTestCase):
     def test_login_key_resolution_and_mode_guards(self):
         request = self._request(path="/login")
         self.assertEqual(views.find_login_config_key(request, "/apprise/cfg/my-key"), "my-key")
+        self.assertEqual(views.find_login_config_key(request, "/apprise/cfg/caf%C3%A9"), "caf\u00e9")
+        self.assertEqual(views.find_login_config_key(request, "/apprise/cfg/my%20key"), "")
         self.assertEqual(views.find_login_config_key(request, "/not-a-route"), "")
 
         with override_settings(APPRISE_API_ONLY=True):

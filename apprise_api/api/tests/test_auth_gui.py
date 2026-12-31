@@ -722,6 +722,26 @@ class AuthGuiTests(SimpleTestCase):
         )
         self.assertEqual(auth_destination.url, "/auth/@")
 
+        # However its Config ID is written in the address
+        key = self.key + "\u00e9"
+        self.addCleanup(ConfigCache.clear, key)
+        self.addCleanup(ConfigCache.clear_auth, key)
+        ConfigCache.set_auth(key, "alice", "secret")
+        for encoded in ("%C3%A9", "%c3%a9", "\u00e9"):
+            for page in ("cfg", "auth"):
+                with self.subTest(encoded=encoded, page=page):
+                    destination = self.client.post(
+                        "/login",
+                        {
+                            "username": "alice",
+                            "password": "secret",
+                            "key": key,
+                            "next": "/{}/{}{}".format(page, self.key, encoded),
+                        },
+                        headers=_BROWSER,
+                    )
+                    self.assertEqual(destination.url, "/{}/@".format(page))
+
         welcome_destination = self.client.post(
             "/login",
             {
@@ -1329,6 +1349,42 @@ class AuthGuiTests(SimpleTestCase):
             headers={"accept": "application/json"},
         )
         self.assertEqual(api.status_code, 401)
+
+    @override_settings(APPRISE_AUTH_REQUIRED=True, APPRISE_BASIC_AUTH_TOKEN=_MASTER_TOKEN, APPRISE_USER="master")
+    def test_a_browser_login_follows_the_config_id_header(self):
+        """The header's Config ID decides access, whatever the address names."""
+        ConfigCache.set_auth(self.key, "alice", "secret")
+        ConfigCache.put(self.key, "json://localhost", "text")
+        other = "other_key"
+        self.client.post("/login", {"username": "alice", "password": "secret", "key": self.key}, headers=_BROWSER)
+        web = {"accept": "application/json", Authentication.WEB_HEADER: "1"}
+        for method, path, allowed in (
+            ("post", "/get/{}", 200),
+            ("get", "/json/urls/{}", 200),
+            # Allowed in, so only its missing body is refused
+            ("post", "/attach/{}", 400),
+        ):
+            for url_key, header_key, status in (
+                (other, self.key, allowed),
+                (self.key, other, 401),
+                (self.key, self.key, allowed),
+                (self.key, "bad key", 400),
+                (other, "bad key", 401),
+            ):
+                with self.subTest(path=path, url_key=url_key, header_key=header_key):
+                    response = getattr(self.client, method)(
+                        path.format(url_key), headers={**web, "X-Apprise-Config-ID": header_key}
+                    )
+                    self.assertEqual(response.status_code, status)
+
+        # A page is not sent to a login for the address's Config ID, nor is the header's put in one
+        page = self.client.get(f"/cfg/{self.key}", headers={**_BROWSER, "X-Apprise-Config-ID": other})
+        self.assertEqual(page.status_code, 401)
+        self.assertNotIn(other, page.content.decode())
+        # Without a login, the same Config ID in both still leads to it
+        self.client.cookies.clear()
+        page = self.client.get(f"/cfg/{self.key}", headers={**_BROWSER, "X-Apprise-Config-ID": self.key})
+        self.assertEqual(page.status_code, 302)
 
     @override_settings(APPRISE_AUTH_REQUIRED=True, APPRISE_BASIC_AUTH_TOKEN=_MASTER_TOKEN, APPRISE_USER="master")
     def test_current_aliases_follow_signed_browser_state(self):

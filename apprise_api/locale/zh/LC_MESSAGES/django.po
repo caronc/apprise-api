@@ -1233,6 +1233,10 @@ msgstr "下一年"
 msgid "Make recurring"
 msgstr "设为重复"
 
+#: apprise_api/api/templates/components/config_reminders.html:22
+msgid "Enabled"
+msgstr "启用"
+
 #: apprise_api/api/templates/components/config_reminders.html:154
 msgid "Ends (optional)"
 msgstr "结束（可选）"
@@ -1321,8 +1325,8 @@ msgid "Nudges"
 msgstr "附加通知"
 
 #: apprise_api/api/templates/components/config_reminders.html:289
-msgid "Send a short message before or after the reminder."
-msgstr "在提醒之前或之后发送一条简短消息。"
+msgid "Be notified before or after the reminder."
+msgstr "在提醒之前或之后收到通知。"
 
 #: apprise_api/api/templates/components/config_reminders.html:283
 msgid "Remind me"
@@ -1512,6 +1516,14 @@ msgstr "无（仅限没有标签的服务）"
 #: apprise_api/api/templates/reminder_list.html:112
 msgid "Series"
 msgstr "系列"
+
+#: apprise_api/api/templates/components/config_reminders_tab.html:109
+msgid "Collapse All"
+msgstr "全部折叠"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:2850
+msgid "Expand All"
+msgstr "全部展开"
 
 #: apprise_api/api/templates/components/config_reminders_script.html:1963
 #: apprise_api/api/templates/components/reminder_shared_script.html:378
@@ -1960,6 +1972,14 @@ msgstr "删除此项"
 msgid "Delete Series"
 msgstr "删除系列"
 
+#: apprise_api/api/templates/components/config_reminders_script.html:2671
+msgid "Result cleared."
+msgstr "结果已清除。"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:703
+msgid "Entry removed."
+msgstr "此项已删除。"
+
 #: apprise_api/api/templates/components/reminder_shared_script.html:600
 msgid "Reminder removed."
 msgstr "提醒已删除。"
@@ -1979,6 +1999,10 @@ msgstr "重复"
 #: apprise_api/api/templates/components/reminder_shared_script.html:637
 msgid "Next"
 msgstr "下次"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:840
+msgid "Next Nudge"
+msgstr "下次附加通知"
 
 #: apprise_api/api/templates/components/reminder_shared_script.html:646
 msgid "Last"
@@ -3770,16 +3794,21 @@ msgstr "[{}前] {}"
 msgid "A reminder can hold at most {} nudges"
 msgstr "一个提醒最多可包含 {} 个附加通知"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:446
-#: apprise_api/api/views.py:5971
-#, python-brace-format
-msgid "A reminder that repeats more often than every {} seconds cannot have nudges"
-msgstr "重复间隔少于 {} 秒的提醒不能有附加通知"
+#: apprise_api/api/views.py:6189
+msgid "A nudge cannot be more than {} years after its reminder"
+msgstr "附加通知最多只能在其提醒之后 {} 年内发送"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:453
-#: apprise_api/api/views.py:5977
-msgid "A nudge must be closer to its reminder than the next time it repeats"
-msgstr "附加通知与其提醒的间隔必须小于到下一次重复的间隔"
+#: apprise_api/api/templates/config.html:703
+msgid "Some nudges do not fit this schedule"
+msgstr "部分附加通知不适合此计划"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:447
+msgid "Saved but not sent: {}. Change the marked ones, or the schedule, to use them."
+msgstr "已保存但不会发送：{}。如需使用，请修改标记的项目或计划。"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:324
+msgid "Not sent"
+msgstr "不发送"
 
 #: apprise_api/api/templates/components/config_reminders_script.html:468
 #: apprise_api/api/views.py:5986

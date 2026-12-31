@@ -37,6 +37,7 @@ import time
 from unittest.mock import patch
 
 from apprise import ConfigFormat
+from apprise.utils.parse import CONFIG_ID_MAXLEN
 from django.test import override_settings
 import pytest
 
@@ -235,6 +236,24 @@ def test_apprise_config_list_includes_lock_only_key(tmpdir):
 
     keys = acc_obj.keys()
     assert sorted(keys) == sorted(["lockonly", "withcontent"])
+
+
+@pytest.mark.parametrize("letter", ["a", "\u00e9", "\u65e5", "\U00020bb7"])
+def test_the_longest_config_id_fits_a_file_name(tmpdir, letter):
+    """Everything kept for the longest Config ID can be saved, listed and removed."""
+    store = AppriseConfigCache(str(tmpdir), mode=AppriseStoreMode.SIMPLE)
+    key = letter * (CONFIG_ID_MAXLEN // len(letter.encode()))
+    assert store.put(key, "json://localhost", "text") is True
+    assert store.set_auth(key, "alice", "secret") is True
+    assert store.write_reminders(store.reminder_path(key), []) is True
+    assert store.keys() == [key]
+
+    # The longest name of all is the one reminders take while being removed
+    with open(store.reminder_path(key), "w") as f:
+        f.write("{}")
+    assert store.clear(key) is True
+    assert store.clear_auth(key) is True
+    assert store.keys() == []
 
 
 def test_apprise_config_list_hash_mode(tmpdir):
@@ -835,6 +854,36 @@ def test_removing_a_config_id_without_a_login_skips_the_auth_guard(tmpdir):
     guard.assert_called_once_with()
 
 
+def test_removing_a_login_that_was_just_removed(tmpdir):
+    """A login removed by another request during the wait for the guard counts as already gone."""
+    store = AppriseConfigCache(str(tmpdir), mode=AppriseStoreMode.SIMPLE)
+    assert store.set_auth("key", "user", "pass")
+
+    def removed_first():
+        os.remove(os.path.join(*store.auth_path("key")))
+        return nullcontext(True)
+
+    with patch.object(store, "_auth_guard", side_effect=removed_first):
+        assert store.clear_auth("key") is None
+
+
+@patch.object(utils_module, "AUTH_GUARD_WAIT", 0)
+def test_a_login_is_not_changed_while_another_change_holds_the_guard(tmpdir):
+    """A login change gives up, and keeps the old login, when the guard stays busy."""
+    store = AppriseConfigCache(str(tmpdir), mode=AppriseStoreMode.SIMPLE)
+    assert store.set_auth("key", "user", "pass")
+
+    holder = os.open(os.path.join(str(tmpdir), ".auth.guard"), os.O_RDWR | os.O_CREAT)
+    fcntl.flock(holder, fcntl.LOCK_EX)
+    try:
+        assert store.set_auth("key", "user", "other") is False
+
+    finally:
+        os.close(holder)
+
+    assert store.verify_auth("key", "user", "pass")
+
+
 @patch.object(utils_module, "AUTH_GUARD_WAIT", 0.3)
 def test_auth_guard_waits_briefly_for_a_busy_writer(tmpdir):
     """A second credential writer waits for the first, and gives up after AUTH_GUARD_WAIT."""
@@ -946,7 +995,7 @@ def test_prune_releases_guard_after_unexpected_failure(tmpdir):
 
 
 def test_login_changes_need_reminder_lock(tmpdir):
-    """Login changes and pruning stop cleanly if the reminder lock cannot be opened."""
+    """Login changes, moves and pruning stop cleanly if the reminder lock cannot be opened."""
     acc_obj = AppriseConfigCache(str(tmpdir), mode=AppriseStoreMode.SIMPLE)
     assert acc_obj.set_auth("key", "user", "pass")
 
@@ -954,6 +1003,7 @@ def test_login_changes_need_reminder_lock(tmpdir):
         assert acc_obj.set_auth("key", "user", "other") is False
         assert acc_obj.set_access("key", "disabled") is False
         assert acc_obj.clear_auth("key") is False
+        assert acc_obj.move("key", "other") == MoveResult.FAILED
         assert acc_obj.prune_unused_locks(older_than_seconds=0) == 0
 
     # The login was left as it was
@@ -2661,3 +2711,15 @@ def test_process_space():
     assert isinstance(process_space(), int)
     with patch("os.stat", side_effect=OSError("no /proc")):
         assert process_space() is None
+
+
+def test_a_file_that_is_no_config_id_is_not_listed(tmpdir, caplog):
+    """A file whose name no page could open is logged, not listed."""
+    store = AppriseConfigCache(str(tmpdir), salt="", mode=AppriseStoreMode.SIMPLE)
+    assert store.put("usable", "json://localhost", "text")
+    for name in ("caf\u00e9.cfg", "my alerts.yml"):
+        tmpdir.join(name).write("json://localhost")
+
+    with caplog.at_level("INFO", logger="django"):
+        assert store.keys() == ["caf\u00e9", "usable"]
+    assert "my alerts" in caplog.text

@@ -53,6 +53,7 @@ from .schedule import (
     DAMAGED_ERRORS,
     SCHEDULE_ERRORS,
     find_zone,
+    is_ignored,
     is_one_off,
     log_time,
     needs_config,
@@ -95,7 +96,7 @@ DIAGNOSTICS_FIELDS = (
 TIME_FIELDS = ("next", "occurrence", "created", "updated")
 
 # The fields copied from each nudge. Its title and body are left out too.
-NUDGE_FIELDS = ("offset", "type", "tag", "urls", "next", "last")
+NUDGE_FIELDS = ("offset", "type", "tag", "urls", "ignored", "next", "last")
 
 # The times in ``last``: when it was handled, and when it was due.
 LAST_TIME_FIELDS = ("at", "due")
@@ -442,7 +443,12 @@ def check_diagnostics(text: str) -> list[str]:
         if isinstance(sent, dict):
             result = f"; last {show(sent.get('at'))} {'sent' if sent.get('ok') else 'not sent'}"
 
-        report.append(f"Nudge      {nudge['offset']} seconds, next {show(nudge['next'])}{result}")
+        due = (
+            "ignored as it does not fit how the reminder repeats"
+            if is_ignored(nudge)
+            else f"next {show(nudge['next'])}"
+        )
+        report.append(f"Nudge      {nudge['offset']} seconds, {due}{result}")
 
     # Worked out again here, from the moment it was copied.
     after = datetime.fromtimestamp(copied, UTC)

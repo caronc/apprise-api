@@ -24,10 +24,14 @@
 #
 import datetime
 import re
+from typing import Any
+from urllib.parse import quote, unquote
 
 from api.auth import Authentication
-from api.utils import CONFIG_KEY_PATTERN, CONFIG_KEY_REGEX
+from api.utils import header_config_key
+from apprise.utils.parse import CONFIG_ID_PATTERN, is_config_id
 from django.conf import settings
+from django.http import Http404, HttpRequest
 
 
 class DetectConfigMiddleware:
@@ -37,7 +41,8 @@ class DetectConfigMiddleware:
 
     """
 
-    _is_cfg_path = re.compile(r"/(cfg|auth)/(?P<key>{})".format(CONFIG_KEY_REGEX))
+    # The whole address, as in urls.py, so part of an invalid one is never used.
+    _is_cfg_path = re.compile(r"/(cfg|auth)/(?P<key>{})/?".format(CONFIG_ID_PATTERN))
 
     def __init__(self, get_response):
         """
@@ -52,25 +57,24 @@ class DetectConfigMiddleware:
 
         # A shared login remains tied to its authenticated Config ID.
         shared_key = getattr(request, "apprise_web_auth_key", None)
-        if (
-            getattr(request, "apprise_auth_permission", None) == Authentication.ROLE_USER
-            and isinstance(shared_key, str)
-            and CONFIG_KEY_PATTERN.match(shared_key)
-        ):
+        if getattr(request, "apprise_auth_permission", None) == Authentication.ROLE_USER and is_config_id(shared_key):
             config = shared_key
         else:
             # path_info excludes APPRISE_BASE_URL, leaving the route itself.
-            result = self._is_cfg_path.match(request.path_info)
-            config = result.group("key") if result else None
+            # A Config ID header wins over the address, so the view remembers
+            # that one once it is allowed.
+            result = None if header_config_key(request) else self._is_cfg_path.fullmatch(request.path_info)
+            # One the address refuses leaves the remembered Config ID as it is.
+            config = result.group("key") if result and is_config_id(result.group("key")) else None
 
         if config is None:
             # Our current config
-            config = request.COOKIES.get("key", settings.APPRISE_DEFAULT_CONFIG_ID)
+            config = unquote(request.COOKIES.get("key", settings.APPRISE_DEFAULT_CONFIG_ID))
 
             # Extract our key (fall back to our default if not set)
             config = request.GET.get("key", config).strip()
 
-        if not config or not CONFIG_KEY_PATTERN.match(config):
+        if not is_config_id(config):
             # Invalid browser state never becomes a filename or route value.
             config = settings.APPRISE_DEFAULT_CONFIG_ID
 
@@ -96,7 +100,8 @@ class DetectConfigMiddleware:
             )
             response.set_cookie(
                 "key",
-                getattr(request, "default_config_id", config),
+                # Encoded, as a cookie cannot carry every letter a Config ID may use.
+                quote(getattr(request, "default_config_id", config)),
                 expires=expires,
                 httponly=True,
                 secure=secure,
@@ -105,3 +110,12 @@ class DetectConfigMiddleware:
 
         # return our response
         return response
+
+    def process_view(self, request: HttpRequest, view: Any, args: tuple, kwargs: dict[str, Any]) -> None:
+        """Refuse a Config ID in the address that is too long, as for any other invalid one.
+
+        - The address patterns count characters, while the limit is in bytes.
+        - ``@`` stands for the current Config ID, so it is let through.
+        """
+        if kwargs.get("key", "@") != "@" and not is_config_id(kwargs["key"]):
+            raise Http404()

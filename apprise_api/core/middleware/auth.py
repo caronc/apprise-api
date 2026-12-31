@@ -27,10 +27,10 @@ from urllib.parse import urlencode
 from api.auth import Authentication
 from api.responses import error_response
 from api.utils import (
-    CONFIG_KEY_HEADER,
-    CONFIG_KEY_PATTERN,
+    header_config_key,
     is_html_response,
 )
+from apprise.utils.parse import is_config_id
 from django.conf import settings
 from django.shortcuts import redirect
 from django.urls import Resolver404, resolve, reverse
@@ -58,6 +58,7 @@ _KEYED_ROUTES = frozenset(
         "reminder_holidays",
         "reminder_item",
         "reminder_test",
+        "reminder_skip",
         "reminder_diagnostics",
     }
 )
@@ -70,6 +71,7 @@ _REMINDER_CURRENT_ROUTES = frozenset(
         "reminder_holidays_current",
         "reminder_item_current",
         "reminder_test_current",
+        "reminder_skip_current",
         "reminder_diagnostics_current",
     }
 )
@@ -125,9 +127,9 @@ def _request_config_key(request, route_name, route_key):
 
     # A header intentionally overrides a key in the URL. If that header is
     # invalid, leave authentication to the view so it can return HTTP 400.
-    header_key = request.headers.get(CONFIG_KEY_HEADER, "").strip()
+    header_key = header_config_key(request)
     candidate = header_key if header_key else route_key
-    return candidate if isinstance(candidate, str) and CONFIG_KEY_PATTERN.match(candidate) else None
+    return candidate if is_config_id(candidate) else None
 
 
 def _view_authenticates_method(view_class, method):
@@ -196,10 +198,13 @@ class GlobalAuthMiddleware:
 
             requested_key = route_key if route_name in _KEYED_ROUTES else None
             key_from_header = False
-            if requested_key is None and route_name in _HEADER_ROUTES:
-                header_key = request.headers.get(CONFIG_KEY_HEADER, "").strip()
-                requested_key = header_key or None
-                key_from_header = requested_key is not None
+            if requested_key is not None or route_name in _HEADER_ROUTES:
+                # The header wins over a key in the URL, as it does in the
+                # view. An invalid one beside it is left for the view to refuse.
+                header_key = header_config_key(request)
+                if header_key and (requested_key is None or is_config_id(header_key)):
+                    key_from_header = header_key != requested_key
+                    requested_key = header_key
 
             if Authentication.restore_web(
                 request,
@@ -231,7 +236,7 @@ class GlobalAuthMiddleware:
 
         # Keyed requests may carry administrator or per-key credentials.
         has_key_in_url = route_name in _KEYED_ROUTES
-        has_key_in_header = bool(route_name in _HEADER_ROUTES and request.headers.get(CONFIG_KEY_HEADER, "").strip())
+        has_key_in_header = bool(route_name in _HEADER_ROUTES and header_config_key(request))
         keyed_request = has_key_in_url or has_key_in_header
         request.globally_authenticated = Authentication.is_authenticated(request)
         if request.globally_authenticated:

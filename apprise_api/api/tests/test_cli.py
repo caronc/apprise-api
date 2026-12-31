@@ -25,10 +25,13 @@
 import io
 import os
 from pathlib import Path
+import re
 import subprocess
 import tempfile
+import time
 from unittest.mock import patch
 
+from django.conf import settings
 from django.core import management
 from django.core.management.base import CommandError
 from django.test import SimpleTestCase, override_settings
@@ -87,6 +90,66 @@ class CommandTests(SimpleTestCase):
         self.assertIn("autorestart=true", supervisor)
         self.assertIn("stopasgroup=true", supervisor)
         self.assertIn("killasgroup=true", supervisor)
+
+    def test_nginx_leaves_notify_queries_out_of_its_log(self):
+        """Both nginx configurations log a notification without its query string."""
+        for filename in ("nginx.conf", "nginx-strict.conf"):
+            content = (Path(settings.BASE_DIR) / "etc" / filename).read_text()
+            self.assertIn("access_log /dev/stdout apprise if=$apprise_access_loggable;", content)
+            block = content[content.index("map $request $apprise_logged_request {") :]
+            # nginx and Python only differ in how a group is named
+            pattern = re.compile(re.search(r'"~(.+?)" "', block).group(1).replace("(?<", "(?P<"))
+            for request, logged in (
+                ("POST /notify?:attachment=secret HTTP/1.1", "POST /notify HTTP/1.1"),
+                ("POST /notify/?a=secret HTTP/2.0", "POST /notify/ HTTP/2.0"),
+                ("POST /base/notify/key?a=1&b=/x?secret HTTP/1.1", "POST /base/notify/key HTTP/1.1"),
+                ("POST /notify/key?a=secret", "POST /notify/key"),
+                ("POST //notify//key?a=secret HTTP/1.1", "POST //notify//key HTTP/1.1"),
+                # An encoded path reaches the same place
+                ("POST /n%6ftify/key?a=secret HTTP/1.1", "POST /n%6ftify/key HTTP/1.1"),
+                ("POST /%6Eotify?a=secret HTTP/1.1", "POST /%6Eotify HTTP/1.1"),
+                ("POST /notify/key HTTP/1.1", None),
+                ("GET /cfg/key?next=/notify/key HTTP/1.1", None),
+            ):
+                with self.subTest(filename=filename, request=request):
+                    match = pattern.search(request)
+                    found = match and match["apprise_log_path"] + (match["apprise_log_protocol"] or "")
+                    self.assertEqual(found, logged)
+
+            # The longest address nginx takes, full of encoded characters, is passed over at once
+            began = time.monotonic()
+            self.assertIsNone(pattern.search("GET /" + "%41" * 2700 + " HTTP/1.1"))
+            self.assertLess(time.monotonic() - began, 0.2)
+
+    def test_nginx_accepts_the_same_config_ids_as_django(self):
+        """Both nginx configurations let through every Config ID the application accepts."""
+        for filename in ("nginx.conf", "nginx-strict.conf"):
+            content = (Path(settings.BASE_DIR) / "etc" / filename).read_text()
+            # nginx compares the bytes of a decoded address
+            found = [re.compile(item.encode()) for item in re.findall(r'location ~ "(.+?)" \{', content)]
+            for name in ("notify", "status", "json/urls", "qr", "cfg", "get", "auth", "attach", "resolve", "reminder"):
+                for key, accepted in (
+                    ("Plain-key_1", True),
+                    ("caf\u00e9", True),
+                    ("\u65e5\u672c" * 64, True),
+                    ("\U00020000" * 128, True),
+                    ("\u65e5" * 129, False),
+                    ("a" * 129, False),
+                    ("with space", False),
+                    ("a.b", False),
+                    ("a/../b", False),
+                ):
+                    with self.subTest(filename=filename, name=name, key=key):
+                        path = f"/{name}/{key}".encode()
+                        self.assertEqual(any(item.search(path) for item in found), accepted)
+
+    def test_strict_nginx_keeps_refused_notifications_out_of_its_error_log(self):
+        """A rate limited notification is only in the access log, as the error log shows its query string."""
+        content = (Path(settings.BASE_DIR) / "etc" / "nginx-strict.conf").read_text()
+        blocks = re.findall(r'location ~ "\^/notify/.*?\n        }', content, re.DOTALL)
+        self.assertEqual(len(blocks), 2)
+        for block in blocks:
+            self.assertIn("limit_req_log_level warn;", block)
 
     def test_container_uses_nginx_without_rewriting_package(self):
         """Normal and strict mode render Supervisor configuration in /tmp."""

@@ -39,7 +39,7 @@ Visite la [documentación del servidor](https://appriseit.com/server/) para ver 
 
 ## Cómo Funciona
 
-Por ejemplo, envíe un solo mensaje a la etiqueta `family` y el servidor lo entrega a toda la familia, en el servicio que cada uno ya usa:
+Por ejemplo, un mensaje enviado a la etiqueta `family` llega a todos los servicios que tienen esa etiqueta en la configuración del servidor:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/caronc/apprise-api/master/Apprise-server-dark.svg">
@@ -53,7 +53,7 @@ Todo lo que usted ejecuta puede compartir el mismo servidor. Cada uno nombra una
   <img alt="Home Assistant, Immich, la CLI de Apprise y sus propios scripts envían a un solo Apprise Server, que entrega a Discord, correo electrónico, Home Assistant, ntfy y Telegram" src="https://raw.githubusercontent.com/caronc/apprise-api/master/Apprise-server-hub.svg">
 </picture>
 
-También puede recordar cosas por usted. Cree un [recordatorio](https://appriseit.com/server/reminders/), una vez o repetido, y el servidor lo entrega a tiempo a todos los que lo necesitan:
+El servidor también puede enviar [recordatorios](https://appriseit.com/server/reminders/), una sola vez o de forma recurrente:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/caronc/apprise-api/master/Apprise-server-reminders-dark.svg">
@@ -366,7 +366,7 @@ Sin etiqueta, una solicitud con estado notifica solo las URL que no tienen etiqu
 
 ### Notas de la API
 
-*   `{KEY}` debe tener una longitud de 1-64 caracteres alfanuméricos. Además de esto, el subrayado (`_`) y guión (`-`) también se aceptan.
+*   `{KEY}` debe contener letras o números, con una longitud máxima de 128 bytes. Además de esto, el subrayado (`_`) y guión (`-`) también se aceptan. Se recomiendan letras simples (`a-z`). Las de otros idiomas también funcionan y ocupan de 2 a 4 bytes cada una, pero no se aceptan los signos separados de acento o de vocal, como en hindi y tailandés.
 *   Especifique el `Content-Type` de `application/json` Para utilizar la compatibilidad con JSON, de lo contrario, el formato esperado predeterminado es `application/x-www-form-urlencoded` (ya sea que se especifique o no).
 *   No se requiere autenticación (o cifrado SSL) para usar esta API; esto es por diseño. La intención aquí es ser un microservicio ligero y rápido.
 *   No hay dependencias adicionales (como requisitos de base de datos, etc.) si decide utilizar el almacén persistente opcional (montado como `/config`).

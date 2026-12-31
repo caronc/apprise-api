@@ -4,18 +4,30 @@
 <section id="notify-reminder"
          class="notify-form-section notify-reminder-section"
          aria-labelledby="reminder-toggle">
-  {# The heading opens and closes the section. #}
-  <button id="reminder-toggle"
-          type="button"
-          class="reminder-toggle"
-          aria-expanded="false"
-          aria-controls="reminder-panel">
-    <span class="notify-section-title">
-      <i class="material-icons" aria-hidden="true">alarm</i>
-      <span class="notify-section-heading-label">{% trans "Reminder" %}</span>
-    </span>
-    <i class="material-icons reminder-toggle-arrow" aria-hidden="true">expand_more</i>
-  </button>
+  <div class="reminder-head">
+    {# The heading opens and closes the section. #}
+    <button id="reminder-toggle"
+            type="button"
+            class="reminder-toggle"
+            aria-expanded="false"
+            aria-controls="reminder-panel">
+      <span class="notify-section-title">
+        <i class="material-icons" aria-hidden="true">alarm</i>
+        <span class="notify-section-heading-label">{% trans "Reminder" %}</span>
+      </span>
+      <i class="material-icons reminder-toggle-arrow" aria-hidden="true">expand_more</i>
+    </button>
+    {# Off, the reminder is saved but not sent, the same as pausing it. #}
+    <label class="reminder-enabled-toggle" hidden>
+      <span>{% trans "Enabled" %}</span>
+      <span class="review-selected-filter">
+        <input id="reminder-enabled" type="checkbox" checked>
+        <span class="review-selected-filter-track" aria-hidden="true">
+          <span class="review-selected-filter-knob"></span>
+        </span>
+      </span>
+    </label>
+  </div>
   <div id="reminder-panel" class="reminder-panel" hidden>
     {% if not reminders_admin %}
       {% include "components/reminder_space_full.html" %}
@@ -45,7 +57,7 @@
         </div>
       </div>
       {# Send on a date, or on a holiday each year. #}
-      <div class="input-field col s12 m6">
+      <div class="input-field col s12 m6 reminder-send-field">
         <label for="reminder-send">{% trans "Send on" %}:</label>
         <select id="reminder-send" class="reminder-select">
           <option value="date">{% trans "A date" %}</option>
@@ -53,7 +65,7 @@
         </select>
       </div>
       {# The timezone its times are in; type to search the list. #}
-      <div class="input-field col s12 m6">
+      <div class="input-field col s12 m6 reminder-timezone-field">
         <label for="reminder-timezone">{% trans "Timezone" %}:</label>
         <div class="reminder-combobox">
           <input id="reminder-timezone"
@@ -109,57 +121,61 @@
       <input id="reminder-until-date" type="hidden">
       <input id="reminder-until-time" type="hidden" value="23:59">
       {# Starts, the "Make recurring" switch and Ends share one line, which wraps on a phone. #}
+      {# On a large screen the start joins the fields above, and Ends leads the line below. #}
       <div class="col s12 reminder-span">
-        <div class="input-field reminder-span-field">
-          {# Reads "Starts (optional)" while the reminder repeats. #}
-          <label for="reminder-at"
-                 data-once-label="{% trans "Date and time" %}:"
-                 data-repeat-label="{% trans "Starts (optional)" %}:">{% trans "Date and time" %}:</label>
-          <div class="reminder-start-row">
-            <div class="reminder-picker-anchor">
-              <input id="reminder-at"
-                     class="reminder-picker-field"
-                     type="text"
-                     readonly
-                     placeholder="{% trans "Now" %}"
-                     data-reminder-date="reminder-date"
-                     data-reminder-time="reminder-time"
-                     data-reminder-seconds
-                     aria-haspopup="dialog">
-              <i class="material-icons" aria-hidden="true">event</i>
-            </div>
-            {# A holiday's start moves to the same holiday a year earlier or later. #}
-            <div class="reminder-holiday-step" data-reminder-send="holiday">
-              <button id="reminder-holiday-previous"
-                      type="button"
-                      class="btn-flat btn-icon btn-secondary"
-                      title="{% trans "Previous year" %}"
-                      aria-label="{% trans "Previous year" %}">
-                <i class="material-icons" aria-hidden="true">chevron_left</i>
-              </button>
-              <button id="reminder-holiday-next"
-                      type="button"
-                      class="btn-flat btn-icon btn-secondary"
-                      data-last-year="{{ reminder_holiday_last }}"
-                      title="{% trans "Next year" %}"
-                      aria-label="{% trans "Next year" %}">
-                <i class="material-icons" aria-hidden="true">chevron_right</i>
-              </button>
+        {# These two stay side by side, so turning the switch on never moves it. #}
+        <div class="reminder-start">
+          <div class="input-field reminder-span-field">
+            {# Reads "Starts (optional)" while the reminder repeats. #}
+            <label for="reminder-at"
+                   data-once-label="{% trans "Date and time" %}:"
+                   data-repeat-label="{% trans "Starts (optional)" %}:">{% trans "Date and time" %}:</label>
+            <div class="reminder-start-row">
+              <div class="reminder-picker-anchor">
+                <input id="reminder-at"
+                       class="reminder-picker-field"
+                       type="text"
+                       readonly
+                       placeholder="{% trans "Now" %}"
+                       data-reminder-date="reminder-date"
+                       data-reminder-time="reminder-time"
+                       data-reminder-seconds
+                       aria-haspopup="dialog">
+                <i class="material-icons" aria-hidden="true">event</i>
+              </div>
+              {# A holiday's start moves to the same holiday a year earlier or later. #}
+              <div class="reminder-holiday-step" data-reminder-send="holiday">
+                <button id="reminder-holiday-previous"
+                        type="button"
+                        class="btn-flat btn-icon btn-secondary"
+                        title="{% trans "Previous year" %}"
+                        aria-label="{% trans "Previous year" %}">
+                  <i class="material-icons" aria-hidden="true">chevron_left</i>
+                </button>
+                <button id="reminder-holiday-next"
+                        type="button"
+                        class="btn-flat btn-icon btn-secondary"
+                        data-last-year="{{ reminder_holiday_last }}"
+                        title="{% trans "Next year" %}"
+                        aria-label="{% trans "Next year" %}">
+                  <i class="material-icons" aria-hidden="true">chevron_right</i>
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-        {# Off, a holiday is sent once, on the date chosen; on, every year it falls. #}
-        <div class="reminder-recurring">
-          {# The same switch as the Review tab's filter. #}
-          <label class="reminder-recurring-toggle">
-            <span class="review-selected-filter">
-              <input id="reminder-recurring" type="checkbox">
-              <span class="review-selected-filter-track" aria-hidden="true">
-                <span class="review-selected-filter-knob"></span>
+          {# Off, a holiday is sent once, on the date chosen; on, every year it falls. #}
+          <div class="reminder-recurring">
+            {# The same switch as the Review tab's filter. #}
+            <label class="reminder-recurring-toggle">
+              <span class="review-selected-filter">
+                <input id="reminder-recurring" type="checkbox">
+                <span class="review-selected-filter-track" aria-hidden="true">
+                  <span class="review-selected-filter-knob"></span>
+                </span>
               </span>
-            </span>
-            <span>{% trans "Make recurring" %}</span>
-          </label>
+              <span>{% trans "Make recurring" %}</span>
+            </label>
+          </div>
         </div>
         <div class="input-field reminder-span-field" data-reminder-until>
           <label for="reminder-until-at">{% trans "Ends (optional)" %}:</label>
@@ -297,7 +313,7 @@
         </div>
         <div id="reminder-nudges-panel" class="reminder-panel" hidden>
           <div class="notify-section-heading">
-            <p>{% trans "Send a short message before or after the reminder." %}</p>
+            <p>{% trans "Be notified before or after the reminder." %}</p>
             <button id="reminder-nudge-add"
                     type="button"
                     class="btn-flat btn-secondary notify-template-add">
@@ -309,7 +325,8 @@
           <div id="reminder-nudge-rows"
                class="notify-template-rows"
                data-nudges-max="{{ reminder_nudges_max }}"
-               data-nudge-gap="{{ reminder_nudge_gap }}"></div>
+               data-nudge-gap="{{ reminder_nudge_gap }}"
+               data-nudge-after-max="{{ reminder_nudge_after_max }}"></div>
         </div>
       </div>
     </div>

@@ -37,6 +37,49 @@ _LOG_LEVELS = {
 _TRUE_PREFIXES = frozenset(("a", "y", "1", "t", "e", "+"))
 
 
+def hide_notify_query(line: str) -> str:
+    """Return a request line without its query string when it is for /notify.
+
+    - The query can hold the message or a private address, so nginx.conf
+      leaves it out of its log too.
+    - An encoded character (%) could spell notify, so it is treated as one.
+    """
+    # Plain text checks, as an address can be long enough to slow down a pattern.
+    path, mark, query = line.partition("?")
+    if not mark or ("/notify" not in path and "%" not in path):
+        return line
+
+    # Keep the protocol that ends the line, such as HTTP/1.1.
+    version = query.rpartition(" HTTP/")[2]
+    return f"{path} HTTP/{version}" if version != query and version.replace(".", "").isdecimal() else path
+
+
+class DevelopmentLogFilter(logging.Filter):
+    """Log the development server's requests the way nginx does.
+
+    - Each one starts with the address it came from, when it is known.
+    - Notifications are logged without their query string.
+    """
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        """Rewrite a request's line. Every line is kept."""
+        # The connection; lines that are not about a request have none.
+        connection = getattr(record, "request", None)
+        if connection is not None:
+            record.args = tuple(hide_notify_query(value) if isinstance(value, str) else value for value in record.args)
+            try:
+                address = connection.getpeername()[0]
+
+            except OSError:
+                # Closed already.
+                return True
+
+            record.msg = f"%s - - {record.msg}"
+            record.args = (address, *record.args)
+
+        return True
+
+
 def parse_bool(value, default=False):
     """Parse a loose boolean from its first non-whitespace character."""
     # A missing option should behave exactly like the caller's default.

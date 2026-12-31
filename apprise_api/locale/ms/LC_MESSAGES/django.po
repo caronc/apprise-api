@@ -1233,6 +1233,10 @@ msgstr "Tahun berikutnya"
 msgid "Make recurring"
 msgstr "Jadikan berulang"
 
+#: apprise_api/api/templates/components/config_reminders.html:22
+msgid "Enabled"
+msgstr "Diaktifkan"
+
 #: apprise_api/api/templates/components/config_reminders.html:154
 msgid "Ends (optional)"
 msgstr "Tamat (pilihan)"
@@ -1321,8 +1325,8 @@ msgid "Nudges"
 msgstr "Pemberitahuan tambahan"
 
 #: apprise_api/api/templates/components/config_reminders.html:289
-msgid "Send a short message before or after the reminder."
-msgstr "Hantar mesej ringkas sebelum atau selepas peringatan."
+msgid "Be notified before or after the reminder."
+msgstr "Terima pemberitahuan sebelum atau selepas peringatan."
 
 #: apprise_api/api/templates/components/config_reminders.html:283
 msgid "Remind me"
@@ -1512,6 +1516,14 @@ msgstr "Tiada (perkhidmatan tanpa tag sahaja)"
 #: apprise_api/api/templates/reminder_list.html:112
 msgid "Series"
 msgstr "Siri"
+
+#: apprise_api/api/templates/components/config_reminders_tab.html:109
+msgid "Collapse All"
+msgstr "Runtuhkan Semua"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:2850
+msgid "Expand All"
+msgstr "Kembangkan Semua"
 
 #: apprise_api/api/templates/components/config_reminders_script.html:1963
 #: apprise_api/api/templates/components/reminder_shared_script.html:378
@@ -1960,6 +1972,14 @@ msgstr "Padam Entri"
 msgid "Delete Series"
 msgstr "Padam Siri"
 
+#: apprise_api/api/templates/components/config_reminders_script.html:2671
+msgid "Result cleared."
+msgstr "Hasil dikosongkan."
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:703
+msgid "Entry removed."
+msgstr "Entri dibuang."
+
 #: apprise_api/api/templates/components/reminder_shared_script.html:600
 msgid "Reminder removed."
 msgstr "Peringatan dibuang."
@@ -1979,6 +1999,10 @@ msgstr "Ulang"
 #: apprise_api/api/templates/components/reminder_shared_script.html:637
 msgid "Next"
 msgstr "Seterusnya"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:840
+msgid "Next Nudge"
+msgstr "Pemberitahuan tambahan seterusnya"
 
 #: apprise_api/api/templates/components/reminder_shared_script.html:646
 msgid "Last"
@@ -3770,16 +3794,21 @@ msgstr "[{} yang lalu] {}"
 msgid "A reminder can hold at most {} nudges"
 msgstr "Satu peringatan boleh memuatkan paling banyak {} pemberitahuan tambahan"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:446
-#: apprise_api/api/views.py:5971
-#, python-brace-format
-msgid "A reminder that repeats more often than every {} seconds cannot have nudges"
-msgstr "Peringatan yang berulang lebih kerap daripada setiap {} saat tidak boleh mempunyai pemberitahuan tambahan"
+#: apprise_api/api/views.py:6189
+msgid "A nudge cannot be more than {} years after its reminder"
+msgstr "Pemberitahuan tambahan tidak boleh melebihi {} tahun selepas peringatannya"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:453
-#: apprise_api/api/views.py:5977
-msgid "A nudge must be closer to its reminder than the next time it repeats"
-msgstr "Pemberitahuan tambahan mesti lebih dekat dengan peringatannya daripada ulangan seterusnya"
+#: apprise_api/api/templates/config.html:703
+msgid "Some nudges do not fit this schedule"
+msgstr "Sesetengah pemberitahuan tambahan tidak sesuai dengan jadual ini"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:447
+msgid "Saved but not sent: {}. Change the marked ones, or the schedule, to use them."
+msgstr "Disimpan tetapi tidak dihantar: {}. Ubah yang ditanda, atau jadualnya, untuk menggunakannya."
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:324
+msgid "Not sent"
+msgstr "Tidak dihantar"
 
 #: apprise_api/api/templates/components/config_reminders_script.html:468
 #: apprise_api/api/views.py:5986

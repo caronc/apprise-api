@@ -21,6 +21,7 @@
 # LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 # THE SOFTWARE.
+from django.http import QueryDict
 from django.test import SimpleTestCase, override_settings
 
 from ..payload_mapper import _get_nested, _parse_path, remap_fields
@@ -220,6 +221,16 @@ class NotifyPayloadMapper(SimpleTestCase):
 
         # There are no rules applied since nothing aligned
         assert payload == payload_orig
+
+    def test_swap_keeps_repeated_form_values(self):
+        """Swapping two form fields keeps every value of both."""
+        payload = QueryDict(mutable=True)
+        payload.setlist("attachment", ["a.png", "b.png"])
+        payload.setlist("tag", ["x", "y", "z"])
+
+        assert remap_fields({"attachment": "tag"}, payload) is True
+        assert payload.getlist("tag") == ["a.png", "b.png"]
+        assert payload.getlist("attachment") == ["x", "y", "z"]
 
     def test_remap_fields_subfields(self):
         """
