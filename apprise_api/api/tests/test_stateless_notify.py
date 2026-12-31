@@ -25,6 +25,7 @@ import json
 from unittest import mock
 
 import apprise
+from apprise.utils.pathfilter import PathRuleKind
 from django.core.exceptions import RequestDataTooBig
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.http import UnreadablePostError
@@ -728,6 +729,39 @@ class StatelessNotifyTests(SimpleTestCase):
         assert response.status_code == 400
         assert mock_notify.call_count == 0
 
+    @mock.patch("apprise.Apprise.notify", autospec=True)
+    def test_notify_urls_may_not_name_server_files(self, mock_notify):
+        """A caller's URLs can not name files on this server, such as a template."""
+        mock_notify.return_value = notify_result(True)
+
+        response = self.client.post("/notify", {"urls": "json://localhost", "body": "test"})
+        assert response.status_code == 200
+
+        # The Apprise object the notification was sent through allows no folder
+        assert mock_notify.call_args[0][0].asset.path_filter.allow_rules == ()
+
+    @override_settings(APPRISE_STATELESS_URLS="json://localhost")
+    @mock.patch("apprise.Apprise.notify", autospec=True)
+    def test_notify_default_urls_may_name_server_files(self, mock_notify):
+        """URLs the administrator defined may still name files on this server."""
+        mock_notify.return_value = notify_result(True)
+
+        response = self.client.post("/notify", {"body": "test"})
+        assert response.status_code == 200
+
+        # Any folder is allowed for them, even with APPRISE_ALLOW_PATHS empty
+        assert mock_notify.call_args[0][0].asset.path_filter.allow_rules == ((None, PathRuleKind.ANY),)
+
+    @override_settings(APPRISE_ALLOW_PATHS="*")
+    @mock.patch("apprise.Apprise.notify", autospec=True)
+    def test_notify_urls_may_name_server_files_when_allowed(self, mock_notify):
+        """APPRISE_ALLOW_PATHS lets a caller's URLs name files on this server."""
+        mock_notify.return_value = notify_result(True)
+
+        response = self.client.post("/notify", {"urls": "json://localhost", "body": "test"})
+        assert response.status_code == 200
+        assert mock_notify.call_args[0][0].asset.path_filter.allow_rules == ((None, PathRuleKind.ANY),)
+
     @override_settings(APPRISE_STATELESS_URLS="mailto://user:pass@localhost")
     @mock.patch("apprise.Apprise.notify")
     def test_notify_default_urls(self, mock_notify):
@@ -1238,17 +1272,72 @@ class StatelessNotifyTests(SimpleTestCase):
             (":attach=", {"attach": urls[0]}, None),
             # An empty mapped field does not hide another alias
             (":image=attachment", {"image": "", "attachments": urls[0]}, urls[:1]),
+            # Nor does one holding only spaces
+            (":image=attachment", {"image": "  ", "attachments": urls[0]}, urls[:1]),
         ):
             mock_attach.reset_mock()
             response = self.client.post(f"/notify/?{rule}", {**form_data, **extra})
             assert response.status_code == 200
             assert mock_attach.call_args.args[0] == expected
 
+        # Blank text hides no other alias in a JSON payload either
+        for blank in ("", "  ", [""], ["  "]):
+            mock_attach.reset_mock()
+            response = self.client.post(
+                "/notify/",
+                json.dumps({**form_data, "attach": blank, "attachments": urls}),
+                content_type="application/json",
+            )
+            assert response.status_code == 200
+            assert mock_attach.call_args.args[0] == urls
+
         # An attachment address does not make an invalid form acceptable
         mock_attach.reset_mock()
         response = self.client.post("/notify/", {**form_data, "format": "invalid", "attach": urls[0]})
         assert response.status_code == 400
         mock_attach.assert_not_called()
+
+    @mock.patch("apprise.Apprise.notify")
+    def test_stateless_notify_refuses_invalid_attachment_entries(self, mock_notify):
+        """An invalid attachment entry is refused, whether or not another alias is given."""
+        payload = {"urls": "mailto://user:pass@hotmail.com", "body": "test", "attach": [None]}
+        for other in ({}, {"attachments": "https://example.com/a.png"}):
+            response = self.client.post("/notify/", json.dumps({**payload, **other}), content_type="application/json")
+            assert response.status_code == 400
+        mock_notify.assert_not_called()
+
+    @mock.patch("apprise.Apprise.notify")
+    def test_stateless_notify_refuses_attachments_of_the_wrong_type(self, mock_notify):
+        """A number or true is no attachment, so it is refused rather than ignored."""
+        for name in ("attach", "attachment", "attachments"):
+            for value in (True, 5, 1.5):
+                payload = {"urls": "json://localhost", "body": "test", name: value}
+                response = self.client.post("/notify/", json.dumps(payload), content_type="application/json")
+                assert response.status_code == 400
+        mock_notify.assert_not_called()
+
+    @mock.patch("apprise.Apprise.notify")
+    def test_stateless_notify_accepts_false_as_no_attachment(self, mock_notify):
+        """False, 0 and null ask for no attachment, so the notification is still sent."""
+        mock_notify.return_value = notify_result(True)
+        for name in ("attach", "attachment", "attachments"):
+            for value in (False, 0, None):
+                mock_notify.reset_mock()
+                payload = {"urls": "json://localhost", "body": "test", name: value}
+                response = self.client.post("/notify/", json.dumps(payload), content_type="application/json")
+                assert response.status_code == 200
+                assert mock_notify.call_count == 1
+
+    @mock.patch("apprise.Apprise.notify")
+    def test_stateless_notify_ignores_blank_attachments(self, mock_notify):
+        """Blank attachment text is ignored under every name, even with attachments turned off."""
+        mock_notify.return_value = notify_result(True)
+        with override_settings(APPRISE_ATTACH_SIZE=0):
+            for name in ("attach", "attachment", "attachments"):
+                for blank in ("  ", ["", "  "]):
+                    payload = {"urls": "json://localhost", "body": "test", name: blank}
+                    response = self.client.post("/notify/", json.dumps(payload), content_type="application/json")
+                    assert response.status_code == 200
 
     @mock.patch("apprise.Apprise.notify")
     def test_notify_streams_logs_and_result(self, mock_notify):

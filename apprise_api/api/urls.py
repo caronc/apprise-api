@@ -21,12 +21,12 @@
 # LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 # THE SOFTWARE.
+from apprise.utils.parse import CONFIG_ID_PATTERN
 from django.urls import re_path
 
 from . import views
-from .utils import CONFIG_KEY_REGEX
 
-_KEY = r"(?P<key>{})".format(CONFIG_KEY_REGEX)
+_KEY = r"(?P<key>{})".format(CONFIG_ID_PATTERN)
 # The same reminder ID shape a new reminder may choose.
 _REMINDER_ID = r"(?P<rid>{})".format(views.REMINDER_ID_RE.pattern)
 # Passed to the views of '@' routes, which use the current configuration.
@@ -108,6 +108,11 @@ urlpatterns = [
         name="reminder_test",
     ),
     re_path(
+        r"^reminder/{}/{}/skip/?$".format(_KEY, _REMINDER_ID),
+        views.ReminderSkipView.as_view(),
+        name="reminder_skip",
+    ),
+    re_path(
         r"^reminder/{}/{}/diagnostics/?$".format(_KEY, _REMINDER_ID),
         views.ReminderDiagnosticsView.as_view(),
         name="reminder_diagnostics",
@@ -144,6 +149,12 @@ urlpatterns = [
         views.ReminderTestView.as_view(),
         _CURRENT,
         name="reminder_test_current",
+    ),
+    re_path(
+        r"^reminder/@/{}/skip/?$".format(_REMINDER_ID),
+        views.ReminderSkipView.as_view(),
+        _CURRENT,
+        name="reminder_skip_current",
     ),
     re_path(
         r"^reminder/@/{}/diagnostics/?$".format(_REMINDER_ID),

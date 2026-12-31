@@ -215,6 +215,12 @@
 
   // Fetch a list of reminders. A failure is shown as a message, and gives null.
   async function reminderReadList(url) {
+    const answer = await reminderRead(url);
+    return answer && answer.reminders;
+  }
+
+  // Fetch reminders. A failure is shown as a message, and gives null.
+  async function reminderRead(url) {
     try {
       const response = await appriseFetch(url, {headers: {'Accept': 'application/json'}});
       if (!response.ok) {
@@ -222,7 +228,7 @@
         appriseShowStatusToast(failure.message, false);
         return null;
       }
-      return (await response.json()).reminders;
+      return await response.json();
     } catch (e) {
       // The server could not be reached, or did not answer with JSON.
       appriseShowStatusToast('{% trans "The reminders could not be read" %}', false);
@@ -305,23 +311,39 @@
     return !wanted || (past ? (now === 'active' ? [last] : [now, last]) : [now]).includes(wanted);
   }
 
-  // How many nudges a reminder has, and when the next one still to come is
-  // sent: "2 · Next: May 31, 2027, 5:00 AM". Empty when it has none.
-  // - at: only count down to the nudges of this one of its times.
-  // - past: that time has already been sent, so only follow-ups are left.
-  function reminderNudgesText(reminder, at, past) {
+  // How many nudges a reminder has. Those that do not fit how it repeats are
+  // counted too: "2 · Not sent: 1". Empty when it has none.
+  function reminderNudgesCount(reminder) {
     const nudges = reminder.nudges || [];
+    const ignored = nudges.filter(function (nudge) { return nudge.ignored; }).length;
+    return nudges.length ? nudges.length + (ignored ? ' · {% trans "Not sent" %}: ' + ignored : '') : '';
+  }
+
+  // A reminder's nudges still to be sent, the soonest first; none while paused.
+  // - at: only those of this one of its times.
+  // - past: that time has already been sent, so only follow-ups are left.
+  function reminderNudgesComing(reminder, at, past) {
     const now = Date.now() / 1000;
-    const coming = reminder.enabled === false ? [] : nudges.map(function (nudge) {
+    const sent = reminder.enabled === false ? [] : (reminder.nudges || []).filter(function (nudge) { return !nudge.ignored; });
+    return sent.map(function (nudge) {
       const due = at && !past ? at + nudge.offset : nudge.next;
       // A next time that belongs to a later send is not this one's.
       return {due: due && !(past && due - nudge.offset > now) ? due : 0, offset: nudge.offset};
     }).filter(function (nudge) { return nudge.due > now; }).sort(function (a, b) { return a.due - b.due; });
-    if (!coming.length) {
-      return nudges.length ? String(nudges.length) : '';
-    }
-    const seconds = reminderShowsSeconds(reminder.when, reminder.start) || coming[0].offset % 60 !== 0;
-    return nudges.length + ' · {% trans "Next" %}: ' + reminderFormatTime(coming[0].due, seconds);
+  }
+
+  // When a nudge is sent, with seconds only when its time needs them. A dash
+  // when there is none, such as one that is being sent right now.
+  function reminderNextNudgeTime(reminder, nudge) {
+    return nudge ? reminderFormatTime(nudge.due, reminderShowsSeconds(reminder.when, reminder.start) || nudge.offset % 60 !== 0) : '-';
+  }
+
+  // How many nudges a reminder has, and when the next one still to come is
+  // sent: "2 · Next: May 31, 2027, 5:00 AM". Empty when it has none.
+  // - at, past: as for reminderNudgesComing().
+  function reminderNudgesText(reminder, at, past) {
+    const [coming] = reminderNudgesComing(reminder, at, past);
+    return reminderNudgesCount(reminder) + (coming ? ' · {% trans "Next" %}: ' + reminderNextNudgeTime(reminder, coming) : '');
   }
 
   // Drift units, largest first, with their length in seconds.
@@ -331,6 +353,14 @@
   function reminderDriftParts(seconds) {
     const unit = reminderDriftUnits.find(function (entry) { return seconds % entry[1] === 0; });
     return {unit: unit[0], size: unit[1], count: seconds / unit[1]};
+  }
+
+  // How far off a nudge is, in words, such as "1 day before".
+  function reminderNudgeLabel(offset) {
+    const size = Math.abs(offset);
+    const parts = size === 2592000 ? {unit: 'month', count: 1} : reminderDriftParts(size);
+    const length = new Intl.NumberFormat(reminderLocale, {style: 'unit', unit: parts.unit, unitDisplay: 'long'}).format(parts.count);
+    return (offset < 0 ? '{% trans "{} before" context "nudge" %}' : '{% trans "{} after" context "nudge" %}').replace('{}', length);
   }
 
   // Whether a reminder's details can only be told in its own timezone:
@@ -448,15 +478,29 @@
   // Sent, Skipped or Paused (amber), or Failed (red). Its full reason shows
   // when hovered, and is what a screen reader reads.
   function reminderResultPill(last) {
-    const reason = reminderLastResult(last);
-    const [look, icon, word] = !last.reason && last.ok
+    return reminderPill(...reminderResultLook(last), reminderLastResult(last));
+  }
+
+  // The look, icon and word of that label.
+  function reminderResultLook(last) {
+    return !last.reason && last.ok
       ? ['', 'check_circle', '{% trans "Sent" %}']
       : last.reason === 'late'
         ? [' is-warning', 'skip_next', '{% trans "Skipped" %}']
         : last.reason === 'idle'
           ? [' is-warning', 'pause_circle_filled', '{% trans "Paused" %}']
           : [' is-failed', 'error', '{% trans "Failed" %}'];
-    return reminderPill(look, icon, word, reason);
+  }
+
+  // The look, icon and word for what a reminder is doing now, the same on its
+  // card as on its times in the calendar's list.
+  function reminderStateLook(reminder) {
+    if (reminder.enabled === false) {
+      return [' is-warning', 'pause_circle_filled', '{% trans "Paused" %}'];
+    }
+    return reminderFinished(reminder)
+      ? [' is-finished', 'done_all', '{% trans "Finished" %}']
+      : [' is-upcoming', 'schedule', '{% trans "Active" %}'];
   }
 
   // A small label with an icon and a word. The reason, the word unless given,
@@ -466,7 +510,7 @@
     const shown = document.createElement('span');
     const symbol = document.createElement('i');
     const spoken = document.createElement('span');
-    pill.className = 'reminder-status reminder-result' + look;
+    pill.className = 'reminder-status' + look;
     shown.setAttribute('aria-hidden', 'true');
     symbol.className = 'material-icons';
     symbol.textContent = icon;
@@ -540,7 +584,7 @@
     // What each field means, on the documentation site.
     const help = document.createElement('a');
     help.className = 'reminder-diagnostics-help';
-    help.href = 'https://appriseit.com/api/reference/reminder-diagnostics/';
+    help.href = 'https://appriseit.com/server/reference/reminder-diagnostics/';
     help.target = '_blank';
     help.rel = 'nofollow noopener noreferrer';
     help.textContent = '{% trans "How to read these diagnostics" %}';
@@ -645,6 +689,13 @@
     name.textContent = reminder.name;
     detail.textContent = when ? reminderFormatTime(when) : reminderSummary(reminder);
     text.append(name, detail);
+    // Its nudges go with it, so each one is named.
+    const nudges = (reminder.nudges || []).map(function (nudge) { return reminderNudgeLabel(nudge.offset); });
+    if (nudges.length) {
+      const line = document.createElement('span');
+      line.textContent = '{% trans "Nudges" %}: ' + nudges.join(' · ');
+      text.append(line);
+    }
     card.append(icon, text);
     holder.append(card);
     if (single) {
@@ -670,10 +721,9 @@
     }).then(async function (result) {
       if (result.isConfirmed) {
         // The repeating reminder skips that one time.
-        const body = JSON.stringify({skip: (reminder.skip || []).concat([when])});
-        if (await reminderAction(page.itemUrl(reminder.id), {method: 'PATCH', body: body}, '{% trans "Reminder saved." %}')) {
-          page.onChange(null);
-        }
+        await reminderAction(page.itemUrl(reminder.id, 'skip/'), {method: 'POST', body: JSON.stringify({occurrence: when})}, '{% trans "Entry removed." %}');
+        // Listed again even when refused, as that time may have been moved since.
+        page.onChange(null);
         return;
       }
       if (result.isDenied && await reminderAction(page.itemUrl(reminder.id), {method: 'DELETE'}, '{% trans "Reminder removed." %}')) {
@@ -757,7 +807,6 @@
     const card = document.createElement('article');
     const header = document.createElement('div');
     const name = document.createElement('strong');
-    const status = document.createElement('span');
     const paused = reminder.enabled === false;
     const finished = reminderFinished(reminder);
     card.className = 'reminder-card' + (paused ? ' is-paused' : '') + (finished ? ' is-finished' : '');
@@ -767,9 +816,7 @@
     card.dataset.states = reminderStates(reminder);
     header.className = 'reminder-card-header';
     name.textContent = reminder.name;
-    status.className = 'reminder-status';
-    status.textContent = paused ? '{% trans "Paused" %}' : (finished ? '{% trans "Finished" %}' : '{% trans "Active" %}');
-    header.append(name, status, reminderLanguageTag(reminder));
+    header.append(name, reminderPill(...reminderStateLook(reminder)), reminderLanguageTag(reminder));
     // Then any extra lines from the page, how it repeats, when it is next
     // sent, and how its last send went.
     card.append(header, ...(page.lines ? page.lines(reminder) : []));
@@ -777,7 +824,10 @@
     const repeat = document.createElement('div');
     repeat.className = 'reminder-shared-line';
     repeat.append(reminderLine('{% trans "Repeat" %}', reminderSummary(reminder)));
-    const nudges = reminderNudgesText(reminder);
+    // Once only nudges are left to send, Next gives the time of the first of them,
+    // which says why the reminder is still here; the count does not repeat it.
+    const nudgesLeft = !paused && !finished && !reminder.next;
+    const nudges = nudgesLeft ? reminderNudgesCount(reminder) : reminderNudgesText(reminder);
     if (nudges) {
       repeat.append(reminderLine('{% trans "Nudges" %}', nudges));
     }
@@ -786,7 +836,9 @@
     // row with the buttons at its right, so both fit on even a narrow card.
     const footer = document.createElement('div');
     footer.className = 'reminder-card-footer';
-    const next = reminderLine('{% trans "Next" %}', paused ? '-' : reminderFormatTime(reminder.next, reminderShowsSeconds(reminder.when, reminder.start)));
+    const next = nudgesLeft
+      ? reminderLine('{% trans "Next Nudge" %}', reminderNextNudgeTime(reminder, reminderNudgesComing(reminder)[0]))
+      : reminderLine('{% trans "Next" %}', paused ? '-' : reminderFormatTime(reminder.next, reminderShowsSeconds(reminder.when, reminder.start)));
     // One whose details keep its own timezone says which one Next is in.
     const shown = reminderShownInTag(reminder);
     if (shown) {
@@ -826,8 +878,9 @@
   function reminderActions(reminder, page, remove) {
     const actions = document.createElement('div');
     actions.className = 'reminder-card-actions';
-    // Finished: nothing left to send, so there is nothing to pause.
-    if (!remove && (reminder.enabled === false || reminder.next)) {
+    // Finished: nothing left to send, so there is nothing to pause. One with a
+    // nudge still to come can be paused, which stops the nudge too.
+    if (!remove && !reminderFinished(reminder)) {
       actions.append(reminderPauseButton(reminder, page));
     }
     actions.append(reminderButton('edit', '{% trans "Edit" %}', function () { page.onEdit(reminder); }));

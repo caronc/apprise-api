@@ -24,7 +24,7 @@
 
 from pathlib import Path
 
-from api.utils import CONFIG_KEY_MAX_LENGTH
+from apprise.utils.parse import CONFIG_ID_MAXLEN
 from django.test import SimpleTestCase
 from django.test.utils import override_settings
 import yaml
@@ -73,7 +73,7 @@ class ErrorTests(SimpleTestCase):
         """Internal error pages remain reachable while authentication is on."""
         response = self.client.get("/_/401", HTTP_ACCEPT="text/html")
         assert response.status_code == 401
-        assert response["WWW-Authenticate"] == 'Basic realm="Apprise API"'
+        assert response["WWW-Authenticate"] == 'Basic realm="Apprise"'
         assert b"Authentication Required" in response.content
 
         response = self.client.get("/_/403", HTTP_ACCEPT="text/html")
@@ -113,7 +113,9 @@ class ErrorTests(SimpleTestCase):
             "error_page 500 = /_/50x/;",
             "error_page 502 503 504 /50x.html;",
         )
-        qr_location = 'location ~ "^/qr(/([\\w_-]{{1,{}}}|@))?/?$"'.format(CONFIG_KEY_MAX_LENGTH)
+        # A Config ID, counting any UTF-8 character as one
+        key = r"(?:[\w-]|[\xC2-\xF4][\x80-\xBF]{{1,3}}){{1,{}}}".format(CONFIG_ID_MAXLEN)
+        qr_location = 'location ~ "^/qr(/({}|@))?/?$"'.format(key)
         for filename in ("nginx.conf", "nginx-strict.conf"):
             config = (etc_dir / filename).read_text(encoding="utf-8")
             with self.subTest(filename=filename):
@@ -127,7 +129,7 @@ class ErrorTests(SimpleTestCase):
                 assert 'location ~ "^/login/?$"' in config
                 assert "limit_req_status 429;" in config
                 assert 'map "$uri:$status" $apprise_access_loggable {' in config
-                assert "access_log /dev/stdout combined if=$apprise_access_loggable;" in config
+                assert "access_log /dev/stdout apprise if=$apprise_access_loggable;" in config
                 assert "map $status $apprise_retry_after {" in config
                 assert "proxy_hide_header Retry-After;" in config
                 assert "add_header Retry-After $apprise_retry_after always;" in config
@@ -138,10 +140,8 @@ class ErrorTests(SimpleTestCase):
                 assert "proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;" in config
                 assert 'location ~ "^/notify/?$"' in config
                 assert 'location ~ "^/cfg/?$"' in config
-                assert 'location ~ "^/cfg/([\\w_-]{{1,{}}}|@)/?$"'.format(CONFIG_KEY_MAX_LENGTH) in config
-                assert (
-                    'location ~ "^/(status(/([\\w_-]{{1,{}}}|@))?|metrics)/?$"'.format(CONFIG_KEY_MAX_LENGTH) in config
-                )
+                assert 'location ~ "^/cfg/({}|@)/?$"'.format(key) in config
+                assert 'location ~ "^/(status(/({}|@))?|metrics)/?$"'.format(key) in config
                 assert qr_location in config
 
                 qr_start = config.index(qr_location)
@@ -163,6 +163,7 @@ class ErrorTests(SimpleTestCase):
         fallback = Path(__file__).resolve().parents[2] / "static" / "50x.html"
         assert fallback.is_file()
         assert "Service Temporarily Unavailable" in fallback.read_text(encoding="utf-8")
+        assert "Apprise cannot process this request" in fallback.read_text(encoding="utf-8")
 
         strict = (etc_dir / "nginx-strict.conf").read_text(encoding="utf-8")
         regular = (etc_dir / "nginx.conf").read_text(encoding="utf-8")
@@ -172,7 +173,7 @@ class ErrorTests(SimpleTestCase):
         assert "zone=auth:10m" not in regular
         assert "zone=key_auth:10m" not in regular
         assert 'location ~ "^/logout/?$"' in strict
-        assert 'location ~ "^/auth(/([\\w_-]{{1,{}}}|@))?/?$"'.format(CONFIG_KEY_MAX_LENGTH) in strict
+        assert 'location ~ "^/auth(/({}|@))?/?$"'.format(key) in strict
         assert "return 444;" not in strict
         assert "return 404;" in strict
 
@@ -211,14 +212,15 @@ class ErrorTests(SimpleTestCase):
         """The static authentication page includes its challenge header."""
         response = self.client.get("/_/401")
         assert response.status_code == 401
-        assert response["WWW-Authenticate"] == 'Basic realm="Apprise API"'
+        assert response["WWW-Authenticate"] == 'Basic realm="Apprise"'
 
     def test_get_404(self):
         """
         Test 404
         """
-        response = self.client.get("/_/404")
+        response = self.client.get("/_/404", HTTP_ACCEPT="text/html")
         assert response.status_code == 404
+        assert b"could not be found on this server." in response.content
 
     def test_get_403(self):
         """The permission page returns the forbidden status."""
@@ -268,5 +270,6 @@ class ErrorTests(SimpleTestCase):
         """
         Test 50x
         """
-        response = self.client.get("/_/50x")
+        response = self.client.get("/_/50x", HTTP_ACCEPT="text/html")
         assert response.status_code == 500
+        assert b"The server encountered an internal error" in response.content

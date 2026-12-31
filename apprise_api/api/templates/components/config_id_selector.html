@@ -65,6 +65,7 @@
               tabindex="-1"
               data-config-id-qr
               data-qr-url="{% if COOKIE_CONFIG_URLS %}{% url 'qr_current' %}{% else %}{% url 'qr' key %}{% endif %}"
+              data-qr-config-id="{{ key }}"
               aria-label="{% trans "Show Apprise Mobile Quick Config" %}"
               title="{% trans "Show Apprise Mobile Quick Config" %}">
         <span class="config-id-qr-icon" aria-hidden="true">

@@ -92,7 +92,7 @@ class LocalizationTests(SimpleTestCase):
         self.assertEqual(response.headers["Content-Language"], "de")
         self.assertContains(response, 'lang="de"')
         self.assertContains(response, 'dir="ltr"')
-        self.assertContains(response, "Die Apprise API")
+        self.assertContains(response, "Zustandslose Endpunkte")
 
     @override_settings(
         LANGUAGES=[
@@ -128,7 +128,8 @@ class LocalizationTests(SimpleTestCase):
         self.assertEqual(response.headers["Content-Language"], "en")
         self.assertContains(response, 'lang="en"')
         self.assertContains(response, 'dir="ltr"')
-        self.assertContains(response, "The Apprise API")
+        self.assertContains(response, "Stateless Endpoints")
+        self.assertContains(response, "<h4>Apprise</h4>")
 
     def test_malformed_headers_use_english(self):
         # A header Django cannot parse must still leave the page translated.
@@ -269,7 +270,7 @@ class LocalizationTests(SimpleTestCase):
         self.assertEqual(response.headers["Content-Language"], "es")
         self.assertContains(response, 'lang="es"')
         self.assertContains(response, 'dir="ltr"')
-        self.assertContains(response, "La API de Apprise")
+        self.assertContains(response, "Puntos finales sin estado")
 
     def test_pages_vary_on_cookie_and_header(self):
         # A shared cache must keep each visitor's chosen language separate.

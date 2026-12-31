@@ -32,14 +32,16 @@ from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
 from apprise import ConfigFormat
+from apprise.utils.parse import CONFIG_ID_MAXLEN
 from django.core.exceptions import RequestDataTooBig
 from django.test import SimpleTestCase
 from django.test.utils import override_settings
 from django.urls import resolve
 
+from .. import views
 from ..auth import Authentication
 from ..forms import AUTO_DETECT_CONFIG_KEYWORD
-from ..utils import CONFIG_KEY_MAX_LENGTH, ConfigCache
+from ..utils import ConfigCache
 
 
 def _basic(user, password):
@@ -69,7 +71,7 @@ class AddTests(SimpleTestCase):
         key = h.hexdigest()
 
         # Our limit
-        assert len(key) == CONFIG_KEY_MAX_LENGTH
+        assert len(key) == CONFIG_ID_MAXLEN
 
         # Add our URL
         response = self.client.post("/add/{}".format(key), {"urls": "mailto://user:pass@yahoo.ca"})
@@ -241,8 +243,7 @@ class AddTests(SimpleTestCase):
             assert response.status_code == 500
 
         # Test the handling of underlining disk/write exceptions
-        with patch("gzip.open") as mock_open:
-            mock_open.side_effect = OSError()
+        with patch("tempfile.mkstemp", side_effect=OSError()):
             # We'll fail to write our key now
             response = self.client.post(
                 "/add/{}".format(key),
@@ -321,8 +322,7 @@ class AddTests(SimpleTestCase):
         assert response.status_code == 400
 
         # Test the handling of underlining disk/write exceptions
-        with patch("gzip.open") as mock_open:
-            mock_open.side_effect = OSError()
+        with patch("tempfile.mkstemp", side_effect=OSError()):
             # We'll fail to write our key now
             response = self.client.post(
                 "/add/{}".format(key),
@@ -749,6 +749,77 @@ class AddTests(SimpleTestCase):
             )
             assert response.status_code == 400, (fmt, config)
         assert "yahoo.ca" in ConfigCache.get(key)[0]
+
+        ConfigCache.clear(key)
+
+    @override_settings(TIME_ZONE="UTC")
+    def test_yaml_merge_keys_are_read(self):
+        """YAML using an ordinary merge key (<<) is saved and read with the merged values."""
+        config = "\n".join(
+            (
+                "defaults: &defaults",
+                "  timezone: Europe/Paris",
+                "asset:",
+                "  <<: *defaults",
+                "urls:",
+                "  - json://localhost",
+            )
+        )
+
+        key = "test_save_yaml_merge_key"
+        response = self.client.post(
+            "/add/{}".format(key),
+            data=json.dumps({"format": ConfigFormat.YAML.value, "config": config}),
+            content_type="application/json",
+        )
+        assert response.status_code == 200
+        assert ConfigCache.get(key)[0] == config
+
+        assert views.find_config_timezone(config, ConfigFormat.YAML.value) == "Europe/Paris"
+
+        ConfigCache.clear(key)
+
+    def test_numbers_written_another_way_are_accepted(self):
+        """A YAML file without URLs may write numbers as 0x1F, 010 or 1_000."""
+        for number in ("0x1F", "010", "1_000"):
+            for config in (f"note: {number}\nurls: []", f"asset:\n  app_id: {number}\nurls: []"):
+                response = self.client.post("/add/yaml-numbers", {"config": config, "format": "yaml"})
+                self.assertEqual(response.status_code, 200, config)
+
+        # A version Apprise does not know is still refused
+        response = self.client.post("/add/yaml-numbers", {"config": "version: 010\nurls: []", "format": "yaml"})
+        self.assertEqual(response.status_code, 400)
+
+    @override_settings(TIME_ZONE="UTC")
+    def test_yaml_merge_chain_is_refused(self):
+        """YAML whose merge keys (<<) loop or would copy millions of entries is refused.
+
+        - Saving it fails and keeps the old configuration
+        - A copy already on disk reads as setting no timezone
+        """
+        lines = ["l0: &l0 {a: 1}"]
+        for i in range(1, 300):
+            lines.append("l{0}: &l{0} {{<<: [*l{1}, *l{1}]}}".format(i, i - 1))
+        lines.append("urls:\n  - json://localhost")
+
+        key = "test_save_yaml_merge_chain"
+        response = self.client.post("/add/{}".format(key), {"urls": "mailto://user:pass@yahoo.ca"})
+        assert response.status_code == 200
+
+        for config in (
+            "\n".join(lines),
+            # A mapping that merges itself
+            "asset: &asset {timezone: Europe/Paris, <<: *asset}\nurls:\n  - json://localhost",
+        ):
+            response = self.client.post(
+                "/add/{}".format(key),
+                data=json.dumps({"format": ConfigFormat.YAML.value, "config": config}),
+                content_type="application/json",
+            )
+            assert response.status_code == 400, config
+            assert "yahoo.ca" in ConfigCache.get(key)[0]
+
+            assert views.find_config_timezone(config, ConfigFormat.YAML.value) == "UTC"
 
         ConfigCache.clear(key)
 

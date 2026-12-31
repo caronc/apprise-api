@@ -22,10 +22,20 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 # THE SOFTWARE.
 
+from django.utils import translation
+import pytest
+
 from apprise_api.apprise_translations import api_locale_dir, compile_apprise_translations
 
 
 def pytest_sessionstart(session):
-    """Compiles Apprise API's catalogs before any test reads them."""
+    """Compiles the server's catalogs before any test reads them."""
     # Only the .po sources are kept in git
     compile_apprise_translations(api_locale_dir())
+
+
+@pytest.fixture(autouse=True)
+def reset_language():
+    """Return to the default language after each test, as a request can change it."""
+    yield
+    translation.deactivate()

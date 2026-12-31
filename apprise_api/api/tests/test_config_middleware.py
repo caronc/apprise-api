@@ -20,6 +20,8 @@
 # LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 # THE SOFTWARE.
+from urllib.parse import quote
+
 from django.http import HttpResponse
 from django.test import RequestFactory, SimpleTestCase, override_settings
 
@@ -50,3 +52,17 @@ class DetectConfigMiddlewareTest(SimpleTestCase):
         # Validate we entered the `if not config:` branch
         # You can't test the internal `config` variable directly unless it's exposed
         self.assertTrue(hasattr(response, "_config") is False)
+
+    def test_a_refused_address_keeps_the_remembered_config_id(self):
+        """Only an address that opens a configuration changes which one is remembered."""
+        for page in ("cfg", "auth"):
+            for key in ("other\u200b", "other.key", "other/more", "other\n", "other/\n", "a" * 200, "\u00e9" * 100):
+                with self.subTest(page=page, key=key):
+                    self.client.cookies["key"] = "mine"
+                    response = self.client.get("/{}/{}".format(page, quote(key)))
+                    self.assertEqual(response.status_code, 404)
+                    self.assertEqual(response.cookies["key"].value, "mine")
+
+        for address in ("/cfg/other", "/cfg/other/"):
+            self.client.cookies["key"] = "mine"
+            self.assertEqual(self.client.get(address).cookies["key"].value, "other")

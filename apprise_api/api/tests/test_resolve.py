@@ -23,6 +23,8 @@
 
 import base64
 from json import dumps, loads
+import os
+import tempfile
 from unittest import skipUnless
 from unittest.mock import patch
 
@@ -68,6 +70,16 @@ class ResolveTests(SimpleTestCase):
             path or f"/resolve/{self.key}/", data=dumps({"urls": urls}), content_type="application/json", **kwargs
         )
 
+    def test_server_files_follow_the_send_rules(self):
+        """A URL naming a file on this server only resolves when a send would accept it."""
+        with tempfile.NamedTemporaryFile(suffix=".json") as template:
+            url = f"workflows://host:443/wf/sig/?template=file://{template.name}"
+            folder = os.path.dirname(template.name)
+            for allowed, expected in (("", False), ("/nonexistent-folder", False), (folder, True)):
+                with self.settings(APPRISE_ALLOW_PATHS=allowed):
+                    entry = loads(self.resolve([url]).content)["urls"][0]
+                self.assertEqual(entry["valid"], expected)
+
     def test_urls_come_back_in_full_and_hidden(self):
         """Each URL comes back in order, with its service, in full and with its secrets hidden."""
         response = self.resolve(["mailto://user:hunter2@example.com", "nope://thing", " ", "json://localhost"])
@@ -107,8 +119,8 @@ class ResolveTests(SimpleTestCase):
         changed, plain = loads(
             self.resolve(["bulksms://user:secret@abcd/?route=ECONOMY&batch=no", "json://localhost"]).content
         )["urls"]
-        self.assertEqual(changed["url"], "bulksms://user:secret@@abcd/?route=ECONOMY")
-        self.assertEqual(changed["privacy_url"], "bulksms://u...r:****@@abcd/?route=ECONOMY")
+        self.assertEqual(changed["url"], "bulksms://user:secret@%40abcd/?route=ECONOMY")
+        self.assertEqual(changed["privacy_url"], "bulksms://u...r:****@%40abcd/?route=ECONOMY")
         self.assertEqual(plain["url"], "json://localhost/")
         # The shorter URL loads to exactly what the full one does
         full = apprise.Apprise.instantiate("bulksms://user:secret@abcd/?route=ECONOMY").url()

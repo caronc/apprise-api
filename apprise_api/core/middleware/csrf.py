@@ -52,9 +52,19 @@ def _same_origin(request, origin_header):
         # Invalid hosts, such as an incomplete IPv6 address, are untrusted.
         return False
 
-    if settings.APPRISE_TRUSTED_ORIGINS:
-        full_origin = "{}://{}".format(origin.scheme, origin.netloc).lower()
-        return full_origin in settings.APPRISE_TRUSTED_ORIGINS
+    full_origin = "{}://{}".format(origin.scheme, origin.netloc).lower()
+    if full_origin in settings.APPRISE_TRUSTED_ORIGINS:
+        return True
+
+    if settings.APPRISE_TRUSTED_ORIGINS and not settings.APPRISE_TRUST_OWN_HOST:
+        return False
+
+    if full_origin in settings.APPRISE_PLAIN_ORIGINS:
+        return True
+
+    # A host listed as https:// is not trusted over http://, or the reverse
+    if any(trusted.endswith(f"://{origin.netloc.lower()}") for trusted in settings.APPRISE_TRUSTED_ORIGINS):
+        return False
 
     return origin.netloc.lower() == request.get_host().lower()
 

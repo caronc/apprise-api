@@ -26,11 +26,12 @@ import hashlib
 import os
 from unittest.mock import patch
 
+from apprise.utils.parse import CONFIG_ID_MAXLEN
 from django.test import SimpleTestCase
 from django.test.utils import override_settings
 
 from ..auth import Authentication
-from ..utils import CONFIG_KEY_MAX_LENGTH, ConfigCache
+from ..utils import ConfigCache
 
 
 def _basic(user, password):
@@ -60,7 +61,7 @@ class DelTests(SimpleTestCase):
         key = h.hexdigest()
 
         # Our limit
-        assert len(key) == CONFIG_KEY_MAX_LENGTH
+        assert len(key) == CONFIG_ID_MAXLEN
 
         # Add our URL
         response = self.client.post("/add/{}".format(key), {"urls": "mailto://user:pass@yahoo.ca"})

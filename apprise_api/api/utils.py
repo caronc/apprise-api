@@ -24,7 +24,7 @@
 import base64
 import binascii
 from collections.abc import Iterable, Iterator, Mapping
-from contextlib import contextmanager, suppress
+from contextlib import AbstractContextManager, contextmanager, suppress
 from datetime import UTC, datetime
 import errno
 import fcntl
@@ -41,26 +41,29 @@ import signal
 import socket
 import stat
 import tempfile
-import threading
 import time
 from typing import Any
+from urllib.parse import unquote, urlsplit
 from uuid import uuid4
 import zlib
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import apprise
 from apprise.exception import AppriseTemplateError
+from apprise.utils.disk import atomic_write, sync_dir, sync_file
+from apprise.utils.flock import AppriseLockState, FileLock
 
 # Shared with Apprise on purpose so both projects apply the same destination
 # checks; see the module notes in apprise/utils/http.py.
-from apprise.utils.http import HTTPPolicy, HTTPPolicySession
-from apprise.utils.parse import GET_SCHEMA_RE
+from apprise.utils.http import HTTPPolicySession, is_public_ip_address
+from apprise.utils.parse import GET_SCHEMA_RE, IS_CONFIG_ID, is_config_id, parse_paths
 from apprise.utils.template import (
     TEMPLATE_NAME_PATTERN,
     TEMPLATE_NAME_RE,
     normalize_name,
     validate_value,
 )
+from apprise.utils.urlfilter import AppriseURLFilter, resolve_addresses
 from django.conf import settings
 from django.contrib.auth.hashers import make_password
 from django.http import HttpRequest
@@ -72,9 +75,8 @@ from .exceptions import (
     AppriseAPIImproperlyConfigured,
     AppriseAPIStorageError,
 )
-from .schedule import DAMAGED_ERRORS, is_moment, last_offset, next_run, nudges_of, parts, plan_nudges
+from .schedule import DAMAGED_ERRORS, is_moment, is_waiting, last_offset, next_run, nudges_of, parts, plan_nudges
 from .scheduler_wait import STOP_SIGNALS, stamp_time
-from .urlfilter import AppriseURLFilter
 
 # Get an instance of a logger
 logger = logging.getLogger("django")
@@ -99,10 +101,9 @@ ACCEPT_ALL = frozenset({"", "*/*"})
 # it because headers bypass the URL pattern and may become SIMPLE filenames.
 CONFIG_KEY_HEADER = "X-Apprise-Config-ID"
 
-# Routes embed this expression; headers use the anchored pattern.
-CONFIG_KEY_MAX_LENGTH = 128
-CONFIG_KEY_REGEX = r"[\w_-]{{1,{}}}".format(CONFIG_KEY_MAX_LENGTH)
-CONFIG_KEY_PATTERN = re.compile(r"^{}$".format(CONFIG_KEY_REGEX))
+# Routes embed CONFIG_ID_PATTERN; everything else checks a key with
+# is_config_id(). Both come from Apprise, so its apprise:// service and this
+# server always accept the same keys.
 
 # Each Config ID keeps its reminders in a hidden file ending in
 # this suffix, beside its configuration.
@@ -111,13 +112,10 @@ REMINDER_SUFFIX = ".reminders"
 # The layout version written into every reminder file.
 REMINDER_VERSION = 1
 
-# Requests and threads of one process take turns on this before waiting for
-# the reminder lock file. gevent makes it cooperative in the web workers.
-REMINDER_PROCESS_LOCK = threading.Lock()
-
-# The shortest and longest pause, in seconds, between tries for the reminder
-# lock file while another process holds it.
-REMINDER_GUARD_PAUSE = (0.005, 0.1)
+# How long, in seconds, a reminder change waits for the one before it. The
+# lock is normally held for a moment, so a longer wait means the other side
+# is stuck; the change then fails rather than piling up behind it.
+REMINDER_GUARD_WAIT = 30
 
 # Files attached to reminders live in this hidden folder of the configuration
 # directory. Each is named by the SHA-256 of its content, so a file used by
@@ -136,10 +134,6 @@ REMINDER_FILE_GRACE = 3600
 # Added to a reminder file's name while its configuration is being removed.
 # It no longer ends in REMINDER_SUFFIX, so nothing sends from it meanwhile.
 REMOVING_SUFFIX = ".removing"
-
-# What a file system that cannot flush a file to disk reports, such as some
-# network shares. Saving then goes on without it.
-UNSUPPORTED_SYNC_ERRORS = frozenset({errno.EINVAL, errno.ENOTSUP, errno.EOPNOTSUPP, errno.ENOSYS})
 
 # Replaces REMOVING_SUFFIX once the configuration is gone. Reminders marked
 # this way are only ever deleted, even if the Config ID is saved again.
@@ -163,6 +157,13 @@ SCHEDULER_LOCK_RETRY = 5
 # Touched whenever reminders change. A scheduler that cannot be signalled,
 # such as one on another host sharing this directory, checks it now and then.
 REMINDER_STAMP_FILE = ".reminder.changed"
+
+# The persistent storage namespace (and folder) the health check writes to.
+HEALTHCHECK_NAMESPACE = "tmp_hc"
+
+# Seconds a credential change (a login saved, a configuration removed or
+# moved) waits for another one to finish before giving up.
+AUTH_GUARD_WAIT = 5
 
 # HASH mode stores files under a directory named after two hex characters.
 HASH_PREFIX_RE = re.compile(r"^[0-9a-f]{2}$")
@@ -196,7 +197,7 @@ N_MGR = apprise.manager_plugins.NotificationManager()
 N_MGR.evict_on_disable = True
 
 # Prepare our Attachment URL Filter
-ATTACH_URL_FILTER = AppriseURLFilter(settings.APPRISE_ATTACH_ALLOW_URLS, settings.APPRISE_ATTACH_DENY_URLS)
+ATTACH_URL_FILTER = AppriseURLFilter(settings.APPRISE_ALLOW_URLS, settings.APPRISE_REJECT_URLS)
 
 # The attachment preview uses the same rules, and also refuses the local
 # network unless APPRISE_ATTACH_PREVIEW_INTERNAL allows it. A deny list that
@@ -204,8 +205,9 @@ ATTACH_URL_FILTER = AppriseURLFilter(settings.APPRISE_ATTACH_ALLOW_URLS, setting
 ATTACH_PREVIEW_FILTER = (
     ATTACH_URL_FILTER
     if settings.APPRISE_ATTACH_PREVIEW_INTERNAL or ATTACH_URL_FILTER.blocks_internal
-    else AppriseURLFilter(settings.APPRISE_ATTACH_ALLOW_URLS, settings.APPRISE_ATTACH_DENY_URLS + " internal")
+    else AppriseURLFilter(settings.APPRISE_ALLOW_URLS, settings.APPRISE_REJECT_URLS + " internal")
 )
+
 
 # Keep each multipart read small while leaving enough room for efficient I/O.
 ATTACH_UPLOAD_CHUNK_SIZE = 64 * 1024
@@ -282,21 +284,6 @@ def _file_exists(path: str) -> bool | None:
 
     except OSError:
         return None
-
-
-def _sync_to_disk(descriptor: int) -> None:
-    """Make sure what was written to an open file is on disk.
-
-    - Skipped on a file system that cannot do this, such as some network
-      shares. A real write error still raises ``OSError``.
-    """
-    try:
-        os.fsync(descriptor)
-
-    except OSError as e:
-        # Saving goes on without it where the file system has no support.
-        if e.errno not in UNSUPPORTED_SYNC_ERRORS:
-            raise
 
 
 def process_space() -> int | None:
@@ -644,16 +631,7 @@ class HTTPAttachment(A_MGR["http"]):
         self._filename = effective_name
 
         # Bind both checks to one policy so they cannot drift independently.
-        url_filter = url_filter or ATTACH_URL_FILTER
-        self.http_session = HTTPPolicySession(
-            HTTPPolicy(
-                url_filter=lambda url: url_filter.is_allowed(
-                    url,
-                    resolve=False,
-                ),
-                address_filter=url_filter.is_address_allowed,
-            )
-        )
+        self.http_session = HTTPPolicySession((url_filter or ATTACH_URL_FILTER).policy)
         try:
             download_dir = _prepare_attachment_dir()
 
@@ -861,35 +839,57 @@ def check_attachment_url(url: Any, no: int = 1, url_filter: AppriseURLFilter | N
 
 
 # Where the documentation explains why an attachment address is refused.
-ATTACH_BLOCKED_HELP = "https://appriseit.com/api/deployment/#blocked-attachment-addresses"
+ATTACH_BLOCKED_HELP = "https://appriseit.com/server/deployment/#blocked-attachment-addresses"
 
 
 def preview_refusal(url: Any) -> dict[str, str] | None:
     """Return why the preview rules refuse a web address, or ``None``.
 
-    - ``reason``: ``"internal"`` when the address is on the local network, or
-      ``"rules"`` when the allow or deny list refuses it.
-    - ``setting``: the environment variable the administrator would change.
-    - ``help``: where the documentation explains it.
-    - Anything else (not a web address, or a host that can't be found) is
-      left for the download to report.
+    - ``reason``: ``"rules"`` when the allow or deny list refuses it,
+      ``"internal"`` when its host is on the local network, or
+      ``"unresolved"`` when its host can't be found.
+    - ``setting``: for ``"rules"`` and ``"internal"``, the environment
+      variable the administrator would change.
+    - ``help``: where the documentation explains it; not given for
+      ``"unresolved"``, since no setting would help.
+    - Anything that is not a web address is left for the download to report.
     """
     if not isinstance(url, str) or not ATTACH_HTTP_SCHEME.match(url):
         return None
 
-    # Which rule refuses it; the host is looked up to tell if it is local.
-    refusal = ATTACH_PREVIEW_FILTER.refusal(url)
-    if refusal == "internal":
-        # Turned off by the deny list itself, or only for previews.
-        setting = (
-            "APPRISE_ATTACH_REJECT_URL" if ATTACH_URL_FILTER.blocks_internal else "APPRISE_ATTACH_PREVIEW_INTERNAL"
-        )
-        return {"reason": "internal", "setting": setting, "help": ATTACH_BLOCKED_HELP}
+    # The allow and deny lists alone, without looking the host up
+    if not ATTACH_PREVIEW_FILTER.is_allowed(url, resolve=False):
+        if not AppriseURLFilter("*", "").is_allowed(url, resolve=False):
+            # Not a usable address, so no rule is to blame
+            return None
 
-    if refusal in {"deny", "allow"}:
-        # The deny list names it, or the allow list leaves it out.
-        setting = "APPRISE_ATTACH_REJECT_URL" if refusal == "deny" else "APPRISE_ATTACH_ALLOW_URL"
+        # The deny list names it, or else the allow list leaves it out. The
+        # help page explains both lists.
+        denied = not AppriseURLFilter("*", ATTACH_PREVIEW_FILTER.deny_list).is_allowed(url, resolve=False)
+        setting = "APPRISE_REJECT_URLS" if denied else "APPRISE_ALLOW_URLS"
         return {"reason": "rules", "setting": setting, "help": ATTACH_BLOCKED_HELP}
+
+    # The lists passed, so only the host's addresses are left to check, and
+    # only when local network addresses are refused at all.
+    if not ATTACH_PREVIEW_FILTER.blocks_internal:
+        return None
+
+    # One lookup answers both questions below, so the reason given always
+    # matches the answer that was checked.
+    addresses = resolve_addresses(urlsplit(url).hostname or "")
+    if addresses is None:
+        # A host with no address is a typo or a dead name, not the local
+        # network, so no setting would let it through.
+        apprise.logger.debug("URL refused: its host has no address")
+        return {"reason": "unresolved"}
+
+    # One local network address is enough to refuse the host
+    if not all(is_public_ip_address(address) for address in addresses):
+        apprise.logger.debug("URL refused: its host is on the local network")
+
+        # Turned off by the deny list itself, or only for previews.
+        setting = "APPRISE_REJECT_URLS" if ATTACH_URL_FILTER.blocks_internal else "APPRISE_ATTACH_PREVIEW_INTERNAL"
+        return {"reason": "internal", "setting": setting, "help": ATTACH_BLOCKED_HELP}
 
     return None
 
@@ -932,10 +932,6 @@ def build_http_attachment(
         # Report download failures through the API's attachment error.
         raise AppriseAPIImproperlyConfigured(f"Failed to retrieve attachment {no}")
 
-    # Accept only remote content, never a file read from the API server.
-    if attachment.location != apprise.ContentLocation.HOSTED:
-        raise AppriseAPIImproperlyConfigured(f"Denied attachment {no} (not a hosted resource)")
-
     return attachment
 
 
@@ -946,6 +942,13 @@ def parse_attachments(attachment_payload, files_request):
     up.
     """
     attachments = []
+
+    # Blank text is no attachment, so no rule or limit below applies to it.
+    if isinstance(attachment_payload, str):
+        attachment_payload = attachment_payload if attachment_payload.strip() else None
+
+    elif isinstance(attachment_payload, tuple | list | set):
+        attachment_payload = [entry for entry in attachment_payload if not isinstance(entry, str) or entry.strip()]
 
     if settings.APPRISE_ATTACH_SIZE <= 0:
         if not (attachment_payload or files_request):
@@ -970,6 +973,10 @@ def parse_attachments(attachment_payload, files_request):
         # Convert and adjust counter
         attachment_payload = (attachment_payload,)
         count += 1
+
+    elif attachment_payload and not isinstance(attachment_payload, tuple | list | set):
+        # Such as a number or true
+        raise AppriseAPIImproperlyConfigured("An attachment must be text, an object or a list of them")
 
     if settings.APPRISE_MAX_ATTACHMENTS > 0 and count > settings.APPRISE_MAX_ATTACHMENTS:
         raise AppriseAPIImproperlyConfigured(f"There is a maximum of {settings.APPRISE_MAX_ATTACHMENTS} attachments")
@@ -1008,11 +1015,6 @@ def parse_attachments(attachment_payload, files_request):
             # Prepare our Attachment
             #
             if isinstance(entry, str):
-                if not entry.strip():
-                    # Ignore empty form entries and adjust the attachment count.
-                    count -= 1
-                    continue
-
                 attachment = build_http_attachment(entry, no, filename)
 
             elif isinstance(entry, dict) and AttachmentPayload.URL in entry and AttachmentPayload.BASE64 not in entry:
@@ -1146,11 +1148,47 @@ class AppriseConfigCache:
             # Do nothing
             return False
 
-        if _file_exists(self.reminder_path(key) + REMOVING_SUFFIX) is not False:
-            # A removal of this Config ID stopped part way; finish it first.
-            with self.reminder_guard():
-                if not self._finish_removal(key):
-                    return False
+        # Held for the whole save, so a save in another format, a removal
+        # or a move of this Config ID never runs part way through it.
+        lock = self.reminder_lock()
+        if not lock.acquire(REMINDER_GUARD_WAIT):
+            # Another thread kept it, so its state says nothing about this one.
+            logger.error("Could not lock configuration save for KEY: %s", key)
+            return False
+
+        try:
+            if lock.state is AppriseLockState.BUSY:
+                # Another process kept it
+                logger.error("Could not lock configuration save for KEY: %s", key)
+                return False
+
+            aside = self.reminder_path(key) + REMOVING_SUFFIX
+            if lock.state is AppriseLockState.UNSUPPORTED and _file_exists(aside) is not False:
+                # Finishing that removal changes reminders, which needs the lock
+                logger.error("Could not lock the reminders to finish an earlier removal of KEY: %s", key)
+                return False
+
+            saved = self._put(key, content, fmt)
+            if saved and not any(os.path.isfile(path) for path in self._content_paths(key)):
+                # Storage without file locks, such as some network shares, can
+                # still save. Another process saving the other format can then
+                # remove this copy. Saving it again without removing theirs
+                # leaves at least one.
+                saved = self._put(key, content, fmt, tidy=False)
+
+            return saved
+
+        finally:
+            lock.release()
+
+    def _put(self, key: str, content: str, fmt: str, tidy: bool = True) -> bool:
+        """put() once it is this save's turn.
+
+        - ``tidy``: remove a copy saved in the other format.
+        """
+        # A removal of this Config ID stopped part way; finish it first.
+        if _file_exists(self.reminder_path(key) + REMOVING_SUFFIX) is not False and not self._finish_removal(key):
+            return False
 
         # First two characters are reserved for cache level directory writing.
         path, filename = self.path(key)
@@ -1163,57 +1201,30 @@ class AppriseConfigCache:
             logger.error("Could not create directory {}".format(path))
             return False
 
-        # Write our file to a temporary file
-        try:
-            d, tmp_path = tempfile.mkstemp(suffix=".tmp", dir=path)
-            # Close the temporary handle before reopening and renaming it.
-            os.close(d)
-
-        except OSError:
-            logger.error("Could not create a temporary file in {}".format(path))
-            return False
-
+        data = content.encode()
         if self.mode == AppriseStoreMode.HASH:
-            try:
-                with gzip.open(tmp_path, "wb") as f:
-                    # Write our content to disk
-                    f.write(content.encode())
-
-            except OSError:
-                # Handle failure
-                with suppress(OSError):
-                    os.remove(tmp_path)
-                return False
+            # Stored compressed
+            data = gzip.compress(data)
 
         else:  # AppriseStoreMode.SIMPLE
             # Update our file extenion based on our fmt
             fmt = SIMPLE_FILE_EXTENSION_MAPPING[fmt]
-            try:
-                with open(tmp_path, "wb") as f:
-                    # Write our content to disk
-                    f.write(content.encode())
 
-            except OSError:
-                # Handle failure
-                with suppress(OSError):
-                    os.remove(tmp_path)
-                return False
-
-        # If we reach here we successfully wrote the content. We now safely
-        # move our configuration into place. The following writes our content
-        # to disk
         try:
-            shutil.move(tmp_path, os.path.join(path, "{}.{}".format(filename, fmt)))
+            # Readers only ever see the old or the new configuration
+            with atomic_write(os.path.join(path, "{}.{}".format(filename, fmt)), strict=False) as f:
+                f.write(data)
 
         except OSError:
-            logger.error("Could not move temporary file into place for KEY: {}".format(key))
-            with suppress(OSError):
-                os.remove(tmp_path)
+            logger.error("Could not write configuration for KEY: {}".format(key))
             return False
 
         # perform tidy of any other lingering files of other type in case
         # configuration changed from TEXT -> YAML or YAML -> TEXT
-        if self.mode == AppriseStoreMode.HASH:
+        if not tidy:
+            logger.debug("Kept any other copy of the configuration using KEY: %s", key)
+
+        elif self.mode == AppriseStoreMode.HASH:
             if self.clear(key, set(apprise.CONFIG_FORMATS) - {fmt}) is False:
                 # We couldn't remove an existing entry; clear what we just
                 # created
@@ -1266,11 +1277,13 @@ class AppriseConfigCache:
             text_file = os.path.join(path, "{}.{}".format(filename, SimpleFileExtension.TEXT))
             yaml_file = os.path.join(path, "{}.{}".format(filename, SimpleFileExtension.YAML))
 
-        if os.path.isfile(text_file):
+        # A file that cannot be checked counts as there, so reading it reports
+        # the failure instead of nothing being saved.
+        if _file_exists(text_file) is not False:
             fmt = apprise.ConfigFormat.TEXT.value
             path = text_file
 
-        elif os.path.isfile(yaml_file):
+        elif _file_exists(yaml_file) is not False:
             fmt = apprise.ConfigFormat.YAML.value
             path = yaml_file
 
@@ -1320,7 +1333,11 @@ class AppriseConfigCache:
         # configuration is gone, so a failure leaves both as they were.
         reminder_file = self.reminder_path(key)
         aside = reminder_file + REMOVING_SUFFIX
-        with self.reminder_guard():
+        with self.reminder_guard_held() as held:
+            if not held:
+                logger.warning("Could not lock the reminders to remove KEY: %s", key)
+                return False
+
             # Reminders an earlier failure left aside are settled first, so
             # moving these aside never overwrites them; if that fails, stop.
             if _file_exists(aside) is not False:
@@ -1406,7 +1423,12 @@ class AppriseConfigCache:
         handled = 0
         # The stored files of reminders removed here.
         dropped = set()
-        with self.reminder_guard():
+        with self.reminder_guard_held() as held:
+            if not held:
+                # Nothing was changed; the scheduler or prune tries again later.
+                logger.warning("Could not lock the reminders to finish removals that stopped part way")
+                return 0
+
             # Listed again under the lock, since another process may have
             # finished some meanwhile.
             for aside in self.reminder_files(suffixes[0]) + self.reminder_files(suffixes[1]):
@@ -1561,13 +1583,11 @@ class AppriseConfigCache:
         if self.mode == AppriseStoreMode.DISABLED:
             return False
 
-        try:
-            guard = self._acquire_auth_guard(key)
-        except OSError:
-            logger.error("Could not lock authenticated configuration deletion for KEY: %s", key)
-            return False
+        with self._auth_guard() as held:
+            if not held:
+                logger.error("Could not lock authenticated configuration deletion for KEY: %s", key)
+                return False
 
-        try:
             try:
                 record = self.get_auth_record(key)
             except AuthStorageError:
@@ -1586,8 +1606,6 @@ class AppriseConfigCache:
                 logger.error("Could not refresh authentication age for KEY: %s", key)
                 return False
             return result
-        finally:
-            self._release_auth_guard(guard)
 
     def path(self, key):
         """
@@ -1606,7 +1624,8 @@ class AppriseConfigCache:
         """Return stored keys, including keys with only an access record or reminders.
 
         Those keys are listed because they are still occupied and must
-        remain visible to administrators.
+        remain visible to administrators. A file whose name is not a valid
+        Config ID cannot be opened, so it is logged and left out.
         """
         keys = set()
         if self.mode != AppriseStoreMode.SIMPLE:
@@ -1628,7 +1647,11 @@ class AppriseConfigCache:
                 key_name = os.path.splitext(filename)[0]
                 keys.add(key_name)
 
-        return sorted(keys)
+        unusable = {key for key in keys if not is_config_id(key)}
+        if unusable:
+            logger.info("Files not listed, as their names cannot be used as a Config ID: %s", sorted(unusable))
+
+        return sorted(keys - unusable)
 
     def auth_path(self, key):
         """Return the directory and hidden lock filename for a key.
@@ -1639,26 +1662,15 @@ class AppriseConfigCache:
         path, filename = self.path(key)
         return path, ".{}.lock".format(filename)
 
-    def _acquire_auth_guard(self, _key):
-        """Lock rare credential writes and moves; login reads never use this."""
-        os.makedirs(self.root, exist_ok=True)
-        # One shared guard avoids creating a lock file for every Config ID.
-        descriptor = os.open(os.path.join(self.root, ".auth.guard"), os.O_CREAT | os.O_RDWR, 0o600)
-        try:
-            # Fail immediately if another credential update is in progress.
-            fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except OSError:
-            os.close(descriptor)
-            raise
-        return descriptor
+    def _auth_guard(self) -> AbstractContextManager[bool]:
+        """Lock rare credential writes and moves; login reads never use this.
 
-    @staticmethod
-    def _release_auth_guard(descriptor):
-        """Release a credential-update guard without hiding cleanup errors."""
-        with suppress(OSError):
-            fcntl.flock(descriptor, fcntl.LOCK_UN)
-        with suppress(OSError):
-            os.close(descriptor)
+        - Waits up to ``AUTH_GUARD_WAIT`` seconds while another holds it, so
+          two changes at the same moment (such as two removals) both work.
+        - Yields ``False`` if it is still held after that.
+        """
+        # One shared guard avoids creating a lock file for every Config ID.
+        return FileLock.get(os.path.join(self.root, ".auth.guard")).hold(AUTH_GUARD_WAIT)
 
     def set_auth(self, key, username, password, access=Authentication.ACCESS_USER):
         """Save credentials and an access policy for a Config ID.
@@ -1675,28 +1687,25 @@ class AppriseConfigCache:
         if record is None:
             return False
 
-        try:
-            guard = self._acquire_auth_guard(key)
-        except OSError:
-            logger.error("Could not lock authentication for KEY: %s", key)
-            return False
+        with self._auth_guard() as held:
+            if not held:
+                logger.error("Could not lock authentication for KEY: %s", key)
+                return False
 
-        try:
-            # Wait for a reminder change in progress, so none finishes after
-            # the login or its access has changed.
-            with self.reminder_guard():
-                saved = self._write_auth_record(key, record)
-                if saved:
-                    # The scheduler skips the reminders of a disabled
-                    # configuration, so it looks again once access may have changed.
-                    self.wake_scheduler()
+            try:
+                # Wait for a reminder change in progress, so none finishes after
+                # the login or its access has changed.
+                with self.reminder_guard():
+                    saved = self._write_auth_record(key, record)
+                    if saved:
+                        # The scheduler skips the reminders of a disabled
+                        # configuration, so it looks again once access may have changed.
+                        self.wake_scheduler()
 
-                return saved
-        except OSError:
-            logger.error("Could not lock reminders for KEY: %s", key)
-            return False
-        finally:
-            self._release_auth_guard(guard)
+                    return saved
+            except OSError:
+                logger.error("Could not lock reminders for KEY: %s", key)
+                return False
 
     @staticmethod
     def _auth_record(key: str, username: str | None, password: str, access: str) -> ConfigAuthRecord | None:
@@ -1739,53 +1748,50 @@ class AppriseConfigCache:
         if self.mode == AppriseStoreMode.DISABLED or access not in Authentication.ACCESS_CHOICES:
             return False
 
-        try:
-            guard = self._acquire_auth_guard(key)
-        except OSError:
-            logger.error("Could not lock access policy for KEY: %s", key)
-            return False
+        with self._auth_guard() as held:
+            if not held:
+                logger.error("Could not lock access policy for KEY: %s", key)
+                return False
 
-        try:
-            # Wait for a reminder change in progress, so none finishes after
-            # the access has changed.
-            with self.reminder_guard():
-                try:
-                    record = self.get_auth_record(key)
-                except AuthStorageError:
-                    return False
-
-                # Without a login, only access that needs no password can be set.
-                if record is None:
-                    if access not in {
-                        Authentication.ACCESS_PUBLIC,
-                        Authentication.ACCESS_DISABLED,
-                    }:
+            try:
+                # Wait for a reminder change in progress, so none finishes after
+                # the access has changed.
+                with self.reminder_guard():
+                    try:
+                        record = self.get_auth_record(key)
+                    except AuthStorageError:
                         return False
-                    record = ConfigAuthRecord(access=access)
-                else:
-                    if record.digest is None and access not in {
-                        Authentication.ACCESS_PUBLIC,
-                        Authentication.ACCESS_DISABLED,
-                    }:
-                        return False
-                    # Keep the login as it is and change only its access.
-                    record = ConfigAuthRecord(
-                        access=access,
-                        username=record.username,
-                        digest=record.digest,
-                    )
-                saved = self._write_auth_record(key, record)
-                if saved:
-                    # The scheduler skips the reminders of a disabled
-                    # configuration, so it looks again once access may have changed.
-                    self.wake_scheduler()
 
-                return saved
-        except OSError:
-            logger.error("Could not lock reminders for KEY: %s", key)
-            return False
-        finally:
-            self._release_auth_guard(guard)
+                    # Without a login, only access that needs no password can be set.
+                    if record is None:
+                        if access not in {
+                            Authentication.ACCESS_PUBLIC,
+                            Authentication.ACCESS_DISABLED,
+                        }:
+                            return False
+                        record = ConfigAuthRecord(access=access)
+                    else:
+                        if record.digest is None and access not in {
+                            Authentication.ACCESS_PUBLIC,
+                            Authentication.ACCESS_DISABLED,
+                        }:
+                            return False
+                        # Keep the login as it is and change only its access.
+                        record = ConfigAuthRecord(
+                            access=access,
+                            username=record.username,
+                            digest=record.digest,
+                        )
+                    saved = self._write_auth_record(key, record)
+                    if saved:
+                        # The scheduler skips the reminders of a disabled
+                        # configuration, so it looks again once access may have changed.
+                        self.wake_scheduler()
+
+                    return saved
+            except OSError:
+                logger.error("Could not lock reminders for KEY: %s", key)
+                return False
 
     def _write_auth_record(self, key, record):
         """Atomically replace one access record."""
@@ -1799,39 +1805,22 @@ class AppriseConfigCache:
             logger.error("Could not create directory {}".format(path))
             return False
 
-        full_path = os.path.join(path, filename)
         try:
-            fd, tmp_path = tempfile.mkstemp(prefix="." + filename, dir=path)
+            with atomic_write(os.path.join(path, filename), "w", strict=False) as f:
+                f.write(
+                    dumps(
+                        {
+                            "access": record.access,
+                            "username": record.username,
+                            "digest": record.digest,
+                        },
+                        separators=(",", ":"),
+                    )
+                )
 
         except OSError:
-            logger.error("Could not create a temporary file in {}".format(path))
+            logger.error("Could not write authentication for KEY: {}".format(key))
             return False
-
-        try:
-            try:
-                with os.fdopen(fd, "w") as f:
-                    f.write(
-                        dumps(
-                            {
-                                "access": record.access,
-                                "username": record.username,
-                                "digest": record.digest,
-                            },
-                            separators=(",", ":"),
-                        )
-                    )
-
-                os.replace(tmp_path, full_path)
-
-            except OSError:
-                logger.error("Could not write authentication for KEY: {}".format(key))
-                return False
-
-        finally:
-            # A successful replacement consumes the temporary file.
-            # Otherwise, remove whatever was left behind.
-            with suppress(OSError):
-                os.remove(tmp_path)
 
         return True
 
@@ -1922,27 +1911,40 @@ class AppriseConfigCache:
 
         Returns None when absent, True when removed, and False on error.
         """
+        # Most Config IDs have no login. Leaving out the shared guard for
+        # them keeps removals from queuing behind each other for nothing.
+        # A login saved at this same moment is kept, just as if it had been
+        # saved right after; the guard allows that order too, and pruning
+        # removes a login whose configuration is gone.
+        path, filename = self.auth_path(key)
         try:
-            guard = self._acquire_auth_guard(key)
-        except OSError:
-            return False
+            os.lstat(os.path.join(path, filename))
 
-        try:
-            # Wait for a reminder change in progress, so none finishes after
-            # the login is gone.
-            with self.reminder_guard():
-                removed = self._clear_auth(key)
-                if removed:
-                    # The scheduler skips the reminders of a disabled
-                    # configuration, so it looks again once access may have changed.
-                    self.wake_scheduler()
+        except (FileNotFoundError, NotADirectoryError):
+            return None
 
-                return removed
-        except OSError:
-            logger.error("Could not lock reminders for KEY: %s", key)
-            return False
-        finally:
-            self._release_auth_guard(guard)
+        except OSError as e:
+            # It may still be there, so try to remove it anyway
+            logger.debug("Could not check authentication for KEY: %s (%s)", key, e)
+
+        with self._auth_guard() as held:
+            if not held:
+                return False
+
+            try:
+                # Wait for a reminder change in progress, so none finishes after
+                # the login is gone.
+                with self.reminder_guard():
+                    removed = self._clear_auth(key)
+                    if removed:
+                        # The scheduler skips the reminders of a disabled
+                        # configuration, so it looks again once access may have changed.
+                        self.wake_scheduler()
+
+                    return removed
+            except OSError:
+                logger.error("Could not lock reminders for KEY: %s", key)
+                return False
 
     def _clear_auth(self, key):
         """Remove one lock while the caller holds its credential guard."""
@@ -1965,23 +1967,19 @@ class AppriseConfigCache:
         if self.mode == AppriseStoreMode.DISABLED:
             return 0
 
-        try:
-            # Share the credential guard so pruning cannot delete a fresh lock.
-            guard = self._acquire_auth_guard("prune")
-        except OSError as e:
-            logger.error("Could not lock authentication pruning (%s)", e)
-            return 0
+        # Share the credential guard so pruning cannot delete a fresh lock.
+        with self._auth_guard() as held:
+            if not held:
+                logger.error("Could not lock authentication pruning")
+                return 0
 
-        try:
-            # A reminder saved meanwhile keeps the access record beside it.
-            with self.reminder_guard():
-                return self._prune_unused_locks(older_than_seconds)
-        except OSError as e:
-            logger.error("Could not lock reminders for authentication pruning (%s)", e)
-            return 0
-        finally:
-            # Always release the descriptor, including unexpected failures.
-            self._release_auth_guard(guard)
+            try:
+                # A reminder saved meanwhile keeps the access record beside it.
+                with self.reminder_guard():
+                    return self._prune_unused_locks(older_than_seconds)
+            except OSError as e:
+                logger.error("Could not lock reminders for authentication pruning (%s)", e)
+                return 0
 
     def _prune_unused_locks(self, older_than_seconds):
         """Prune stale locks while the shared credential guard is held."""
@@ -2016,7 +2014,7 @@ class AppriseConfigCache:
 
         else:  # AppriseStoreMode.SIMPLE
             content_extensions = (SimpleFileExtension.TEXT, SimpleFileExtension.YAML)
-            name_pattern = CONFIG_KEY_PATTERN
+            name_pattern = IS_CONFIG_ID
             lock_dirs = [self.root] if os.path.isdir(self.root) else []
 
         lock_suffix = ".lock"
@@ -2051,9 +2049,11 @@ class AppriseConfigCache:
 
                 # Reminders count too: one sent only to its own URLs needs no
                 # configuration, and its access record still decides if it runs.
+                # So does a file that cannot be checked, as it may be there.
                 has_content = any(
-                    os.path.isfile(os.path.join(directory, "{}.{}".format(name, ext))) for ext in content_extensions
-                ) or os.path.isfile(os.path.join(directory, ".{}{}".format(name, REMINDER_SUFFIX)))
+                    _file_exists(os.path.join(directory, "{}.{}".format(name, ext))) is not False
+                    for ext in content_extensions
+                ) or (_file_exists(os.path.join(directory, ".{}{}".format(name, REMINDER_SUFFIX))) is not False)
                 if has_content:
                     continue
 
@@ -2166,27 +2166,27 @@ class AppriseConfigCache:
         if self.mode == AppriseStoreMode.DISABLED:
             return MoveResult.FAILED
 
-        guard = None
-        try:
-            # Guard the source and destination without locking routine logins.
-            guard = self._acquire_auth_guard(from_key)
-            # Keep reminder updates from writing to the old key mid-move.
-            with self.reminder_guard():
-                # A removal of either key that stopped part way is finished
-                # first, so the reminders left aside move with their configuration.
-                settled = self._finish_removal(from_key) and self._finish_removal(to_key)
-                result = self._move(from_key, to_key) if settled else MoveResult.FAILED
+        # Guard the source and destination without locking routine logins.
+        with self._auth_guard() as held:
+            if not held:
+                logger.error("Could not lock configuration move from %s to %s", from_key, to_key)
+                return MoveResult.FAILED
 
-            if result == MoveResult.MOVED and os.path.isfile(self.reminder_path(to_key)):
-                # The scheduler must find the reminders under its new name.
-                self.wake_scheduler()
-            return result
-        except OSError as e:
-            logger.error("Could not lock configuration move from %s to %s (%s)", from_key, to_key, e)
-            return MoveResult.FAILED
-        finally:
-            if guard is not None:
-                self._release_auth_guard(guard)
+            try:
+                # Keep reminder updates from writing to the old key mid-move.
+                with self.reminder_guard():
+                    # A removal of either key that stopped part way is finished
+                    # first, so the reminders left aside move with their configuration.
+                    settled = self._finish_removal(from_key) and self._finish_removal(to_key)
+                    result = self._move(from_key, to_key) if settled else MoveResult.FAILED
+
+                if result == MoveResult.MOVED and os.path.isfile(self.reminder_path(to_key)):
+                    # The scheduler must find the reminders under its new name.
+                    self.wake_scheduler()
+                return result
+            except OSError as e:
+                logger.error("Could not lock configuration move from %s to %s (%s)", from_key, to_key, e)
+                return MoveResult.FAILED
 
     def _move(self, from_key, to_key):
         """Move content after proving every source file can be renamed."""
@@ -2204,28 +2204,35 @@ class AppriseConfigCache:
             (src_text, dst_text),
             (src_yaml, dst_yaml),
             (src_lock, dst_lock),
+            (src_created, dst_created),
         ]
-        sources = [(source, destination) for source, destination in candidates if os.path.isfile(source)]
+        # Reminders, limits and the last-used stamp follow the configuration.
+        candidates.extend(
+            (self._sidecar_path(from_key, suffix), self._sidecar_path(to_key, suffix))
+            for suffix in (REMINDER_SUFFIX, LIMITS_SUFFIX, SEEN_SUFFIX)
+        )
+
+        # Each file is looked up once. One that cannot be checked could be left
+        # behind, such as the login that protects the configuration.
+        present = {path: _file_exists(path) for pair in candidates for path in pair}
+        if None in present.values():
+            logger.error("Could not check the files to move KEY %s to %s", from_key, to_key)
+            return MoveResult.FAILED
+
         # Reminders sent only to their own URLs need no configuration, so they
         # are enough to move on their own.
-        if not sources and not os.path.isfile(self.reminder_path(from_key)):
+        if not any(present[path] for path in (src_text, src_yaml, src_lock, self.reminder_path(from_key))):
             return MoveResult.NOT_FOUND
-        candidates.append((src_created, dst_created))
-        if os.path.isfile(src_created):
-            sources.append((src_created, dst_created))
-        # A last-used stamp left beside no reminders is stale, not a conflict.
-        if not os.path.isfile(self._sidecar_path(to_key, REMINDER_SUFFIX)):
-            self._remove_file(self._sidecar_path(to_key, SEEN_SUFFIX))
 
-        # Reminders, limits and the last-used stamp follow the configuration.
-        for suffix in (REMINDER_SUFFIX, LIMITS_SUFFIX, SEEN_SUFFIX):
-            src_sidecar = self._sidecar_path(from_key, suffix)
-            dst_sidecar = self._sidecar_path(to_key, suffix)
-            candidates.append((src_sidecar, dst_sidecar))
-            if os.path.isfile(src_sidecar):
-                sources.append((src_sidecar, dst_sidecar))
-        if any(os.path.isfile(destination) for _, destination in candidates):
+        # A last-used stamp left beside no reminders is stale, not a conflict.
+        dst_seen = self._sidecar_path(to_key, SEEN_SUFFIX)
+        if present[dst_seen] and not present[self.reminder_path(to_key)]:
+            present[dst_seen] = self._remove_file(dst_seen) is False
+
+        if any(present[destination] for _, destination in candidates):
             return MoveResult.CONFLICT
+
+        sources = [(source, destination) for source, destination in candidates if present[source]]
 
         staged = []
         published = []
@@ -2261,12 +2268,13 @@ class AppriseConfigCache:
             for destination in reversed(published):
                 with suppress(OSError):
                     os.remove(destination)
-            for stage, source, _destination in reversed(staged):
-                if os.path.exists(stage):
-                    try:
-                        os.replace(stage, source)
-                    except OSError as rollback_error:
-                        logger.error("Could not restore move source %s (%s)", source, rollback_error)
+            # The login goes back first, so its configuration is never unprotected
+            staged.sort(key=lambda item: not item[2].endswith(".lock"))
+            for stage, source, _destination in staged:
+                try:
+                    os.replace(stage, source)
+                except OSError as rollback_error:
+                    logger.error("Could not restore move source %s (%s)", source, rollback_error)
             destination_exists = any(os.path.isfile(path) for path in (dst_text, dst_yaml, dst_lock))
             return MoveResult.CONFLICT if destination_exists else MoveResult.FAILED
 
@@ -2410,11 +2418,15 @@ class AppriseConfigCache:
         - Removing a one-off gives the time it replaced back to its repeating
           reminder.
         - Returns the reminders as they were and as they are now, read and
-          saved under one lock, or ``None`` when the file could not be read or
-          saved.
+          saved under one lock, or ``None`` when the lock could not be taken
+          or the file could not be read or saved.
         """
         reminder_file = self.reminder_path(key)
-        with self.reminder_guard():
+        with self.reminder_guard_held() as held:
+            if not held:
+                logger.warning("Could not lock the reminders of KEY: %s", key)
+                return None
+
             events = self.read_reminders(reminder_file)
             if events is None:
                 return None
@@ -2474,8 +2486,11 @@ class AppriseConfigCache:
                     # A time given back may now be the next one to send. One
                     # too damaged to work out keeps the time it has.
                     with suppress(*DAMAGED_ERRORS):
-                        event["next"] = next_run(event, now)
-                        plan_nudges(event, int(now.timestamp()))
+                        moment = int(now.timestamp())
+                        if not is_waiting(event, moment):
+                            event["next"] = next_run(event, now)
+
+                        plan_nudges(event, moment, keep_waiting=True)
 
             return (before, events) if self.write_reminders(reminder_file, events) else None
 
@@ -2493,32 +2508,33 @@ class AppriseConfigCache:
     def reminder_guard(self) -> Iterator[None]:
         """Hold the lock that keeps reminder updates from overlapping.
 
-        - Requests and threads of this process first take turns on a lock of
-          their own, so only one at a time waits for the lock file.
-        - The lock file is then tried without blocking, pausing between tries.
-          A pause lets gevent run other requests, where waiting inside the
-          operating system would stop them all.
+        - Waits up to ``REMINDER_GUARD_WAIT`` seconds, pausing between tries
+          so gevent runs other requests meanwhile.
+        - Raises ``OSError`` when it is still busy after that, or cannot be
+          taken at all (such as on a read-only store).
         """
-        with REMINDER_PROCESS_LOCK:
-            # One lock file in the root covers every Config ID's reminders.
-            os.makedirs(self.root, exist_ok=True)
-            descriptor = os.open(os.path.join(self.root, ".reminder.guard"), os.O_CREAT | os.O_RDWR, 0o600)
-            try:
-                pause = REMINDER_GUARD_PAUSE[0]
-                while True:
-                    try:
-                        fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                        break
+        with self.reminder_guard_held() as held:
+            if not held:
+                # The reason was logged already.
+                raise OSError("Could not take the reminder lock")
 
-                    except BlockingIOError:
-                        # Another process holds it; wait a little longer each time.
-                        time.sleep(pause)
-                        pause = min(pause * 2, REMINDER_GUARD_PAUSE[1])
+            yield
 
-                yield
+    @contextmanager
+    def reminder_guard_held(self) -> Iterator[bool]:
+        """Hold the same lock as ``reminder_guard()``, but never raise.
 
-            finally:
-                self._release_auth_guard(descriptor)
+        - Yields True while it is held.
+        - Yields False when it could not be taken; the reason was logged
+          already. The block still runs and decides what to do.
+        """
+        with self.reminder_lock().hold(REMINDER_GUARD_WAIT) as held:
+            yield held
+
+    def reminder_lock(self) -> FileLock:
+        """Return the lock shared by every change to reminders or configurations."""
+        # One lock file in the root covers every Config ID's reminders.
+        return FileLock.get(os.path.join(self.root, ".reminder.guard"))
 
     @staticmethod
     def read_reminders(reminder_file: str, quiet: bool = False) -> list[dict] | None:
@@ -2551,17 +2567,20 @@ class AppriseConfigCache:
         # Anything in the list that is not a reminder is left out.
         return [event for event in events if isinstance(event, dict)]
 
-    def write_reminders(self, reminder_file: str, events: list[dict], quiet: bool = False) -> bool:
+    def write_reminders(self, reminder_file: str, events: list[dict], quiet: bool = False, wake: bool = True) -> bool:
         """Replace a reminder file in one step, then wake the scheduler.
 
         - An empty list removes the file.
         - ``quiet``: log a failure at debug level, as it was reported already.
+        - ``wake``: mark reminders as changed and wake the scheduler. The
+          scheduler turns this off for its own saves, as it already knows
+          what it changed.
         - Hold ``reminder_guard()`` while calling.
         """
         # No reminders left: remove the file rather than saving an empty one.
         if not events:
             removed = self._remove_file(reminder_file, quiet=quiet)
-            if removed:
+            if removed and wake:
                 self.wake_scheduler()
 
             if removed is not False and reminder_file.endswith(REMINDER_SUFFIX):
@@ -2575,7 +2594,9 @@ class AppriseConfigCache:
             return False
 
         # The scheduler reads the change so its next wake-up time stays right.
-        self.wake_scheduler()
+        if wake:
+            self.wake_scheduler()
+
         return True
 
     @staticmethod
@@ -2603,46 +2624,15 @@ class AppriseConfigCache:
 
         - ``quiet``: log a failure at debug level, as it was reported already.
         """
-        level = logging.DEBUG if quiet else logging.WARNING
-        directory, filename = os.path.split(path)
         try:
-            os.makedirs(directory, exist_ok=True)
-            # The temporary name never ends in a suffix that is listed or read.
-            fd, tmp_path = tempfile.mkstemp(prefix=filename, dir=directory)
-
-        except OSError as e:
-            logger.log(level, "Could not prepare %s", path)
-            logger.debug("Preparation error: %s", e)
-            return False
-
-        try:
-            # Write the whole file under a temporary name first, and make sure
-            # it is on disk, so a crash never leaves an empty file in its place.
-            with os.fdopen(fd, "w", encoding="utf-8") as f:
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with atomic_write(path, "w", encoding="utf-8", strict=False) as f:
                 f.write(dumps(data, separators=(",", ":")))
-                f.flush()
-                # Where this cannot be done, the swap below is still all or nothing.
-                _sync_to_disk(f.fileno())
-
-            # Then swap it into place, which readers see as a single change.
-            os.replace(tmp_path, path)
 
         except OSError as e:
-            logger.log(level, "Could not write %s", path)
+            logger.log(logging.DEBUG if quiet else logging.WARNING, "Could not write %s", path)
             logger.debug("Write error: %s", e)
-            with suppress(OSError):
-                os.remove(tmp_path)
             return False
-
-        # Put the swap itself on disk too. Some systems (Windows, some network
-        # shares) cannot do this for a folder, which is fine.
-        with suppress(OSError):
-            folder = os.open(directory, os.O_RDONLY)
-            try:
-                os.fsync(folder)
-
-            finally:
-                os.close(folder)
 
         return True
 
@@ -2808,7 +2798,7 @@ class AppriseConfigCache:
                 # On disk before it takes its name, so a crash never leaves
                 # a short file that later uploads would reuse.
                 dst.flush()
-                _sync_to_disk(dst.fileno())
+                sync_file(dst.fileno())
 
             # The file is named by its hash, so the same content is stored only once.
             target = os.path.join(directory, digest.hexdigest())
@@ -2819,6 +2809,15 @@ class AppriseConfigCache:
                 os.replace(tmp_path, target)
                 # Moved into place, so there is no temporary copy to remove.
                 tmp_path = None
+
+                try:
+                    # Put its new name on disk too, so a reminder saved next
+                    # never points at a file a power cut took away.
+                    sync_dir(directory)
+
+                except OSError as e:
+                    # Stored and usable; it only may not survive a crash.
+                    logger.debug("Reminder attachment store could not be synced: %s", e)
 
         except OSError as e:
             logger.warning("Could not store a reminder attachment")
@@ -2864,7 +2863,12 @@ class AppriseConfigCache:
         pruned = 0
         # Anything that last changed or sent before this time may go.
         cutoff = time.time() - older_than_seconds
-        with self.reminder_guard():
+        with self.reminder_guard_held() as held:
+            if not held:
+                # Nothing was removed; tried again on the next prune.
+                logger.warning("Could not lock the reminders to remove finished ones")
+                return 0
+
             for reminder_file in self.reminder_files():
                 events = self.read_reminders(reminder_file)
                 # Skip empty files, and damaged ones (None) so nothing is lost.
@@ -2991,7 +2995,12 @@ class AppriseConfigCache:
         pruned = 0
         # Unused files last touched before this time may go.
         cutoff = time.time() - older_than_seconds
-        with self.reminder_guard():
+        with self.reminder_guard_held() as held:
+            if not held:
+                # Nothing was removed; tried again on the next prune.
+                logger.warning("Could not lock the reminders to remove unused attachments")
+                return 0
+
             used = self._used_reminder_files()
             if used is None:
                 return 0
@@ -3066,7 +3075,9 @@ class AppriseConfigCache:
 
             else:
                 # The lock file is created if missing, readable only by this user.
-                descriptor = os.open(path, os.O_CREAT | os.O_RDWR, 0o600)
+                # A link is never followed, so the record below can never be
+                # written over some other file the link points to.
+                descriptor = os.open(path, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
 
         except OSError as e:
             # Such as a read-only configuration folder.
@@ -3156,7 +3167,7 @@ class AppriseConfigCache:
             yield descriptor
 
         finally:
-            self._release_auth_guard(descriptor)
+            FileLock.unlock(descriptor)
 
     def _scheduler_record(self) -> bytes | None:
         """Return what the running scheduler wrote in its lock file.
@@ -3185,7 +3196,7 @@ class AppriseConfigCache:
             return None
 
         finally:
-            self._release_auth_guard(descriptor)
+            FileLock.unlock(descriptor)
 
     def scheduler_running(self) -> bool:
         """Return whether a scheduler is running for this configuration directory."""
@@ -3260,22 +3271,33 @@ ConfigCache = AppriseConfigCache(
 )
 
 
+def header_config_key(request: HttpRequest) -> str:
+    """Return the Config ID sent in the header, or an empty value without one.
+
+    - Headers cannot carry every letter a Config ID may use, so it may be
+      percent-encoded. A plain Config ID never holds a "%" and is kept as is.
+    - Only the spaces and tabs HTTP allows around a value are removed. Any
+      other blank character is kept, so the Config ID is refused.
+    """
+    return unquote(request.headers.get(CONFIG_KEY_HEADER, "").strip(" \t"))
+
+
 def resolve_config_key(request: HttpRequest, key: str) -> str:
     """Return the request's effective configuration key.
 
     A valid header takes precedence over the URL key. An invalid header
     returns an empty value instead of falling back to the URL.
     """
-    header_key = request.headers.get(CONFIG_KEY_HEADER, "").strip()
+    header_key = header_config_key(request)
     if not header_key:
         return key
-    return header_key if CONFIG_KEY_PATTERN.match(header_key) else ""
+    return header_key if is_config_id(header_key) else ""
 
 
 def config_key_header_present_but_invalid(request: HttpRequest) -> bool:
     """Return whether the request supplied an invalid config ID header."""
-    header_key = request.headers.get(CONFIG_KEY_HEADER, "").strip()
-    return bool(header_key) and not CONFIG_KEY_PATTERN.match(header_key)
+    header_key = header_config_key(request)
+    return bool(header_key) and not is_config_id(header_key)
 
 
 # A schema named in an allow or deny list, e.g. "json" in "json, xml".
@@ -3356,6 +3378,29 @@ def new_asset(**kwargs: Any) -> apprise.AppriseAsset:
 
     - Options set with ``APPRISE_ASSET_<NAME>`` are applied last and win.
     """
+    # Downloads follow the same rules as /notify attachments
+    kwargs.setdefault("allow_url", settings.APPRISE_ALLOW_URLS)
+    kwargs.setdefault("reject_url", settings.APPRISE_REJECT_URLS)
+
+    # Files on this server only from the folders APPRISE_ALLOW_PATHS names
+    kwargs.setdefault("allow_path", settings.APPRISE_ALLOW_PATHS)
+
+    # This server's own folders are always refused, whatever the lists say.
+    # They hold every Config ID's saved configuration, stored keys and
+    # uploads, so one Config ID can never name another's files.  Plugins
+    # still use their own storage, which Apprise opens without these rules.
+    kwargs["reject_path"] = parse_paths(
+        kwargs.get("reject_path", settings.APPRISE_REJECT_PATHS),
+        [
+            os.path.abspath(folder)
+            for folder in (
+                settings.APPRISE_CONFIG_DIR,
+                settings.APPRISE_STORAGE_DIR,
+                settings.APPRISE_ATTACH_DIR,
+            )
+            if folder
+        ],
+    )
     return apprise.AppriseAsset(**(kwargs | settings.APPRISE_ASSET))
 
 
@@ -3419,6 +3464,8 @@ def send_webhook(payload):
 
     # Prepare HTTP Headers
     headers = {
+        # Webhook receivers may filter on this exact name, so it keeps the
+        # package name (apprise-api) rather than the product name.
         "User-Agent": f"Apprise-API/{settings.APP_VERSION}",
         "Content-Type": "application/json",
     }
@@ -3605,7 +3652,7 @@ def healthcheck(lazy=True):
         #
         store = apprise.PersistentStore(
             path=settings.APPRISE_STORAGE_DIR,
-            namespace="tmp_hc",
+            namespace=HEALTHCHECK_NAMESPACE,
             mode=settings.APPRISE_STORAGE_MODE,
         )
 
@@ -3614,8 +3661,9 @@ def healthcheck(lazy=True):
             response["details"].append("STORE_PERMISSION_ISSUE")
 
         elif store.mode != apprise.PersistentStoreMode.MEMORY:
-            # G
-            path = settings.APPRISE_STORAGE_DIR
+            # The test below writes into its own folder, so that folder
+            # changes each time it passes.
+            path = os.path.join(settings.APPRISE_STORAGE_DIR, HEALTHCHECK_NAMESPACE)
             if lazy:
                 try:
                     modify_date = datetime.fromtimestamp(os.path.getmtime(path))
@@ -3627,15 +3675,18 @@ def healthcheck(lazy=True):
                     # No worries... continue with below testing
                     pass
 
-            if not (store.set("foo", "bar") and store.flush()):
-                # No persistent store
-                response["details"].append("STORE_PERMISSION_ISSUE")
-            else:
-                # Toggle our status
-                response["persistent_storage"] = True
+            # A test passed within the last 30 seconds is trusted, so a busy
+            # health check does not write to the disk on every request.
+            if not response["persistent_storage"]:
+                if not (store.set("foo", "bar") and store.flush()):
+                    # No persistent store
+                    response["details"].append("STORE_PERMISSION_ISSUE")
+                else:
+                    # Toggle our status
+                    response["persistent_storage"] = True
 
-            # Clear our test
-            store.clear("foo")
+                # Clear our test
+                store.clear("foo")
 
     if not response["details"]:
         response["details"].append("OK")

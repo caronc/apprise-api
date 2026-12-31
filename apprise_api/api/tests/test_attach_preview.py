@@ -31,12 +31,12 @@ from unittest import mock
 from unittest.mock import patch
 
 import apprise
+from apprise.utils.urlfilter import AppriseURLFilter
 from django.test import SimpleTestCase
 from django.test.utils import override_settings
 import requests
 
-from ..urlfilter import AppriseURLFilter
-from ..utils import ConfigCache
+from ..utils import ATTACH_BLOCKED_HELP, ConfigCache, preview_refusal
 from ..views import own_logs
 
 _MASTER_TOKEN = base64.b64encode(b"master:pass").decode()
@@ -154,14 +154,16 @@ class AttachPreviewTests(SimpleTestCase):
 
     def test_preview_explains_a_local_network_address(self):
         """A local address is refused, naming the setting that would allow it and where to read more."""
-        with patch("socket.getaddrinfo", return_value=_resolves_to("192.168.1.20")):
+        with patch("socket.getaddrinfo", return_value=_resolves_to("192.168.1.20")) as lookup:
             response = self.preview({"url": "http://camera.example/snapshot.jpg"})
 
+        # The host is looked up once, and the reason comes from that answer
+        self.assertEqual(lookup.call_count, 1)
         self.assertEqual(response.status_code, 424)
         content = loads(response.content)
         self.assertEqual(content["reason"], "internal")
         self.assertEqual(content["setting"], "APPRISE_ATTACH_PREVIEW_INTERNAL")
-        self.assertEqual(content["help"], "https://appriseit.com/api/deployment/#blocked-attachment-addresses")
+        self.assertEqual(content["help"], "https://appriseit.com/server/deployment/#blocked-attachment-addresses")
         self.assertIn("logs", content)
 
         # When the reject list itself blocks the local network, that is the setting named
@@ -173,28 +175,72 @@ class AttachPreviewTests(SimpleTestCase):
         ):
             content = loads(self.preview({"url": "http://camera.example/snapshot.jpg"}).content)
 
-        self.assertEqual((content["reason"], content["setting"]), ("internal", "APPRISE_ATTACH_REJECT_URL"))
+        self.assertEqual((content["reason"], content["setting"]), ("internal", "APPRISE_REJECT_URLS"))
 
     def test_preview_explains_an_address_the_rules_refuse(self):
-        """An address the reject or allow list refuses names the list to change."""
+        """An address the reject or allow list refuses points to the help page."""
         for rules, setting in (
-            (AppriseURLFilter("*", "example.com"), "APPRISE_ATTACH_REJECT_URL"),
-            (AppriseURLFilter("other.example", ""), "APPRISE_ATTACH_ALLOW_URL"),
+            (AppriseURLFilter("*", "example.com"), "APPRISE_REJECT_URLS"),
+            (AppriseURLFilter("other.example", ""), "APPRISE_ALLOW_URLS"),
         ):
             with patch("api.utils.ATTACH_PREVIEW_FILTER", rules):
                 content = loads(self.preview({"url": "https://example.com/a.png"}).content)
 
-            self.assertEqual((content["reason"], content["setting"]), ("rules", setting))
+            # The list that refused it is the setting named
+            self.assertEqual(content["reason"], "rules")
+            self.assertEqual(content["setting"], setting)
+            self.assertEqual(content["help"], ATTACH_BLOCKED_HELP)
+
+    def test_preview_blames_no_rule_for_an_unusable_address(self):
+        """An address that cannot be read is refused without naming a setting to change."""
+        for url in ("http://[::1/a.png", "http://a@b@example.com/a.png", "http://example.com:99999/a.png"):
+            response = self.preview({"url": url})
+            self.assertEqual(response.status_code, 424, url)
+            content = loads(response.content)
+            self.assertTrue(content["error"])
+            self.assertNotIn("reason", content)
+            self.assertNotIn("setting", content)
+
+    def test_preview_looks_a_host_up_only_when_it_matters(self):
+        """
+        A host is only looked up when local addresses are refused.
+
+        - Local addresses allowed: no lookup, nothing refused.
+        - A public host: one lookup, nothing refused.
+        """
+        with (
+            # The module preview_refusal reads its rules from
+            patch(f"{preview_refusal.__module__}.ATTACH_PREVIEW_FILTER", AppriseURLFilter("*", "")),
+            patch("socket.getaddrinfo") as lookup,
+        ):
+            self.assertIsNone(preview_refusal("http://camera.example/snapshot.jpg"))
+        lookup.assert_not_called()
+
+        with patch("socket.getaddrinfo", return_value=_resolves_to("93.184.215.14")) as lookup:
+            self.assertIsNone(preview_refusal("https://example.com/a.png"))
+        self.assertEqual(lookup.call_count, 1)
 
     @patch("apprise.utils.http.HTTPPolicySession.get")
-    def test_preview_of_a_host_that_cannot_be_found_tries_the_download(self, mock_get):
-        """A host with no address is not explained as a rule; the download reports it."""
-        _download(mock_get, b"DATA")
-        with patch("socket.getaddrinfo", side_effect=socket.gaierror("name not known")):
+    def test_preview_of_a_host_that_cannot_be_found_is_refused(self, mock_get):
+        """
+        A host with no address is refused before any download.
+
+        - The reason says the host was not found, not the local network.
+        - No setting or help page is offered, since none would let it through.
+        - The logs say why.
+        """
+        with patch("socket.getaddrinfo", side_effect=socket.gaierror("name not known")) as lookup:
             response = self.preview({"url": "https://example.com/a.png"})
 
-        self.assertEqual(response.status_code, 200)
-        response.close()
+        self.assertEqual(lookup.call_count, 1)
+        self.assertEqual(response.status_code, 424)
+        content = loads(response.content)
+        self.assertEqual(content["reason"], "unresolved")
+        self.assertEqual(content["error"], "Could not find the host of attachment 1")
+        self.assertNotIn("setting", content)
+        self.assertNotIn("help", content)
+        self.assertTrue(any("has no address" in line for line in content["logs"]))
+        mock_get.assert_not_called()
 
     def test_preview_logs_hold_only_this_request(self):
         """Log lines written by another request at the same time are left out."""

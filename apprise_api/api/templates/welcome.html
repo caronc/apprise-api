@@ -6,7 +6,7 @@
   <div class="api-welcome">
     <div class="section">
       <div class="page-section-heading">
-        <h4>{% trans "The Apprise API" %}</h4>
+        <h4>{% trans "Apprise" %}</h4>
       </div>
       <p>
         {% blocktrans %}
@@ -24,6 +24,11 @@
           <i class="tiny material-icons">chevron_right</i>{% blocktrans %}Configuration can be persistently stored for
         retrieval.{% endblocktrans %}
         </li>
+        {% if REMINDERS_ENABLED %}
+          <li>
+            <i class="tiny material-icons">chevron_right</i>{% trans "Scheduled reminders send a notification later: once, on a repeating schedule, or on a public holiday." %}
+          </li>
+        {% endif %}
       </ul>
     </div>
     <div class="section">
@@ -367,13 +372,13 @@
                             <pre><code class="bash"># {% blocktrans %}Load a single URL and assign it to: <em>{{key}}</em>{% endblocktrans %}<br />
                             curl -X POST -d '{"urls":"mailto://user:pass@gmail.com"}' \<br />
                             &nbsp;&nbsp;&nbsp;&nbsp;-H "Content-Type: application/json" \<br />
-                            &nbsp;&nbsp;&nbsp;&nbsp;"{{request.scheme}}://{% if AUTH_ENABLED %}{{ AUTH_USERNAME|urlencode }}:****@{% endif %}{{request.META.HTTP_HOST}}{{BASE_URL}}/add/<em>{{key}}</em>"</code></pre>
+                            &nbsp;&nbsp;&nbsp;&nbsp;"{{request.scheme}}://{% if AUTH_ENABLED %}{{ AUTH_USERNAME|urlencode }}:****@{% endif %}{{request.META.HTTP_HOST}}{{BASE_URL}}/add/<em>{{key|urlencode}}</em>"</code></pre>
                             {# djlint:on #}
                             {# djlint:off #}
                             <pre><code class="bash"># {% blocktrans %}Load a simple TEXT config entry sent to: <em>{{key}}</em>{% endblocktrans %}<br />
                             curl -X POST -d '{"format":"text","config":"devops=mailto://user:pass@gmail.com"}' \<br />
                             &nbsp;&nbsp;&nbsp;&nbsp;-H "Content-Type: application/json" \<br />
-                            &nbsp;&nbsp;&nbsp;&nbsp;"{{request.scheme}}://{% if AUTH_ENABLED %}{{ AUTH_USERNAME|urlencode }}:****@{% endif %}{{request.META.HTTP_HOST}}{{BASE_URL}}/add/{{key}}/"</code></pre>
+                            &nbsp;&nbsp;&nbsp;&nbsp;"{{request.scheme}}://{% if AUTH_ENABLED %}{{ AUTH_USERNAME|urlencode }}:****@{% endif %}{{request.META.HTTP_HOST}}{{BASE_URL}}/add/{{key|urlencode}}/"</code></pre>
                             {# djlint:on #}
                           </div>
                         </li>
@@ -390,7 +395,7 @@
                             }<br />
                             <br /># {% blocktrans %}The URL if the key was <em>{{key}}</em>{% endblocktrans %}<br />
                             req = Request(<br />
-                            &nbsp;&nbsp;&nbsp;&nbsp;"{{request.scheme}}://{{request.META.HTTP_HOST}}{{BASE_URL}}/add/<em>{{key}}</em>",<br />
+                            &nbsp;&nbsp;&nbsp;&nbsp;"{{request.scheme}}://{{request.META.HTTP_HOST}}{{BASE_URL}}/add/<em>{{key|urlencode}}</em>",<br />
                             &nbsp;&nbsp;&nbsp;&nbsp;json.dumps(payload).encode('utf-8'),<br />
                             &nbsp;&nbsp;&nbsp;&nbsp;{"Content-Type": "application/json"},<br />
                             &nbsp;&nbsp;&nbsp;&nbsp;method='POST',<br />
@@ -409,7 +414,7 @@
                             <pre><code class="php">&lt;?php<br />
                             <br />
                             // {% blocktrans %}The URL if the key was <em>{{key}}</em>{% endblocktrans %}<br />
-                            $url = '{{request.scheme}}://{% if AUTH_ENABLED %}{{ AUTH_USERNAME|urlencode }}:****@{% endif %}{{request.META.HTTP_HOST}}{{BASE_URL}}/add/<em>{{key}}</em>';<br />
+                            $url = '{{request.scheme}}://{% if AUTH_ENABLED %}{{ AUTH_USERNAME|urlencode }}:****@{% endif %}{{request.META.HTTP_HOST}}{{BASE_URL}}/add/<em>{{key|urlencode}}</em>';<br />
                             <br />
                             // {% trans "Initiate cURL." %}<br />
                             $ch = curl_init($url);<br />
@@ -457,7 +462,7 @@
                         </div>
                         <div class="collapsible-body">{# djlint:off #}
                           <pre><code class="bash"># {% blocktrans %}Remove previously loaded configuration associated with the id of <em>{{key}}</em>{% endblocktrans %}<br />
-                          curl -X POST "{{request.scheme}}://{% if AUTH_ENABLED %}{{ AUTH_USERNAME|urlencode }}:****@{% endif %}{{request.META.HTTP_HOST}}{{BASE_URL}}/del/<em>{{key}}</em>"</code></pre>
+                          curl -X POST "{{request.scheme}}://{% if AUTH_ENABLED %}{{ AUTH_USERNAME|urlencode }}:****@{% endif %}{{request.META.HTTP_HOST}}{{BASE_URL}}/del/<em>{{key|urlencode}}</em>"</code></pre>
                           {# djlint:on #}</div>
                       </li>
                       <li>
@@ -468,7 +473,7 @@
                           <pre><code class="python">{% if AUTH_ENABLED %}import base64<br />{% endif %}from urllib.request import Request, urlopen<br />
                           <br /># {% blocktrans %}The request if the key was <em>{{key}}</em>{% endblocktrans %}<br />
                           req = Request(<br />
-                          &nbsp;&nbsp;&nbsp;&nbsp;"{{request.scheme}}://{{request.META.HTTP_HOST}}{{BASE_URL}}/del/<em>{{key}}</em>",<br />
+                          &nbsp;&nbsp;&nbsp;&nbsp;"{{request.scheme}}://{{request.META.HTTP_HOST}}{{BASE_URL}}/del/<em>{{key|urlencode}}</em>",<br />
                           &nbsp;&nbsp;&nbsp;&nbsp;method='POST',<br />
                           )<br />
                           {% if AUTH_ENABLED %}req.add_header("Authorization", "Basic " + base64.b64encode("{{ AUTH_USERNAME|escapejs }}:****".encode()).decode())<br />{% endif %}
@@ -485,7 +490,7 @@
                           <pre><code class="php">&lt;?php<br />
                           <br />
                           // {% blocktrans %}The URL if the key was <em>{{key}}</em>{% endblocktrans %}<br />
-                          $url = '{{request.scheme}}://{% if AUTH_ENABLED %}{{ AUTH_USERNAME|urlencode }}:****@{% endif %}{{request.META.HTTP_HOST}}{{BASE_URL}}/del/<em>{{key}}</em>';<br />
+                          $url = '{{request.scheme}}://{% if AUTH_ENABLED %}{{ AUTH_USERNAME|urlencode }}:****@{% endif %}{{request.META.HTTP_HOST}}{{BASE_URL}}/del/<em>{{key|urlencode}}</em>';<br />
                           <br />
                           // {% trans "Initiate cURL." %}<br />
                           $ch = curl_init($url);<br />
@@ -514,7 +519,7 @@
                     <br />
                     {# djlint:off #}
                     <pre><code class="bash"># {% trans "Use Apprise to retrieve your configuration:" %}<br />
-                    apprise --body="test message" --config="{{ request.scheme }}://{% if AUTH_ENABLED %}{{ AUTH_USERNAME|urlencode }}:****@{% endif %}{{request.META.HTTP_HOST}}{{BASE_URL}}/get/<em>{{key}}</em>"</code></pre>
+                    apprise --body="test message" --config="{{ request.scheme }}://{% if AUTH_ENABLED %}{{ AUTH_USERNAME|urlencode }}:****@{% endif %}{{request.META.HTTP_HOST}}{{BASE_URL}}/get/<em>{{key|urlencode}}</em>"</code></pre>
                     {# djlint:on #}
                   </td>
                 </tr>
@@ -528,7 +533,7 @@
                     <br />
                     {# djlint:off #}
                     <pre><code class="bash"># {% trans "Use Apprise to retrieve your configuration:" %}<br />
-                    apprise --body="test message" --config="{{ request.scheme }}://{% if AUTH_ENABLED %}{{ AUTH_USERNAME|urlencode }}:****@{% endif %}{{request.META.HTTP_HOST}}{{BASE_URL}}/cfg/<em>{{key}}</em>"</code></pre>
+                    apprise --body="test message" --config="{{ request.scheme }}://{% if AUTH_ENABLED %}{{ AUTH_USERNAME|urlencode }}:****@{% endif %}{{request.META.HTTP_HOST}}{{BASE_URL}}/cfg/<em>{{key|urlencode}}</em>"</code></pre>
                     {# djlint:on #}
                   </td>
                 </tr>
@@ -605,20 +610,20 @@
                             &nbsp;&nbsp;&nbsp;&nbsp;-F "tag=all" \<br />
                             &nbsp;&nbsp;&nbsp;&nbsp;-F "body=test body" \<br />
                             &nbsp;&nbsp;&nbsp;&nbsp;-F "title=test title" \<br />
-                            &nbsp;&nbsp;&nbsp;&nbsp;"{{request.scheme}}://{% if AUTH_ENABLED %}{{ AUTH_USERNAME|urlencode }}:****@{% endif %}{{request.META.HTTP_HOST}}{{BASE_URL}}/notify/<em>{{key}}</em>"</code></pre>
+                            &nbsp;&nbsp;&nbsp;&nbsp;"{{request.scheme}}://{% if AUTH_ENABLED %}{{ AUTH_USERNAME|urlencode }}:****@{% endif %}{{request.META.HTTP_HOST}}{{BASE_URL}}/notify/<em>{{key|urlencode}}</em>"</code></pre>
                             {# djlint:on #}
                             {# djlint:off #}
                             <pre><code class="bash"># {% blocktrans %}Sends a notification to our endpoints with an attachment{% endblocktrans %}<br />
                             curl -X POST \<br />
                             &nbsp;&nbsp;&nbsp;&nbsp;-F "tag=all" \<br />
                             &nbsp;&nbsp;&nbsp;&nbsp;-F "attach=https://raw.githubusercontent.com/caronc/apprise/master/apprise/assets/themes/default/apprise-logo.png" \<br />
-                            &nbsp;&nbsp;&nbsp;&nbsp;"{{request.scheme}}://{% if AUTH_ENABLED %}{{ AUTH_USERNAME|urlencode }}:****@{% endif %}{{request.META.HTTP_HOST}}{{BASE_URL}}/notify/<em>{{key}}</em>"</code></pre>
+                            &nbsp;&nbsp;&nbsp;&nbsp;"{{request.scheme}}://{% if AUTH_ENABLED %}{{ AUTH_USERNAME|urlencode }}:****@{% endif %}{{request.META.HTTP_HOST}}{{BASE_URL}}/notify/<em>{{key|urlencode}}</em>"</code></pre>
                             {# djlint:on #}
                             {# djlint:off #}
                             <pre><code class="bash"># {% blocktrans %}Notifies all URLs assigned the <em>devops</em> tag{% endblocktrans %}<br />
                             curl -X POST -d '{"tag":"devops","body":"test body","title":"test title"}' \<br />
                             &nbsp;&nbsp;&nbsp;&nbsp;-H "Content-Type: application/json" \<br />
-                            &nbsp;&nbsp;&nbsp;&nbsp;"{{request.scheme}}://{% if AUTH_ENABLED %}{{ AUTH_USERNAME|urlencode }}:****@{% endif %}{{request.META.HTTP_HOST}}{{BASE_URL}}/notify/<em>{{key}}</em>"</code></pre>
+                            &nbsp;&nbsp;&nbsp;&nbsp;"{{request.scheme}}://{% if AUTH_ENABLED %}{{ AUTH_USERNAME|urlencode }}:****@{% endif %}{{request.META.HTTP_HOST}}{{BASE_URL}}/notify/<em>{{key|urlencode}}</em>"</code></pre>
                             {# djlint:on #}
                           </div>
                         </li>
@@ -627,7 +632,7 @@
                             <i class="material-icons">code</i>{% trans "Python Example" %}
                           </div>
                           <div class="collapsible-body">
-                            {% trans "Ideally you should leverage the Apprise Library; it will make your life much easier:" %}
+                            {% trans "Ideally you should leverage Apprise Core; it will make your life much easier:" %}
                             {# djlint:off #}
                             <pre><code class="python">import apprise<br />
                             <br />
@@ -635,7 +640,7 @@
                             aobj = apprise.Apprise()<br />
                             <br />
                             # {% trans "Add our URL" %}<br />
-                            aobj.add("apprise{% if secure %}s{%else%}{%endif%}://{% if AUTH_ENABLED %}{{ AUTH_USERNAME|urlencode }}:****@{% endif %}{{request.META.HTTP_HOST}}{{BASE_URL}}/<em>{{key}}</em>")<br />
+                            aobj.add("apprise{% if secure %}s{%else%}{%endif%}://{% if AUTH_ENABLED %}{{ AUTH_USERNAME|urlencode }}:****@{% endif %}{{request.META.HTTP_HOST}}{{BASE_URL}}/<em>{{key|urlencode}}</em>")<br />
                             <br />
                             # {% trans "Send our notification:" %}<br />
                             aobj.notify("test body", "test title")<br />
@@ -655,7 +660,7 @@
                             }<br />
                             <br /># {% blocktrans %}The URL if the key was <em>{{key}}</em>{% endblocktrans %}<br />
                             req = Request(<br />
-                            &nbsp;&nbsp;&nbsp;&nbsp;"{{request.scheme}}://{{request.META.HTTP_HOST}}{{BASE_URL}}/notify/<em>{{key}}</em>",<br />
+                            &nbsp;&nbsp;&nbsp;&nbsp;"{{request.scheme}}://{{request.META.HTTP_HOST}}{{BASE_URL}}/notify/<em>{{key|urlencode}}</em>",<br />
                             &nbsp;&nbsp;&nbsp;&nbsp;json.dumps(payload).encode('utf-8'),<br />
                             &nbsp;&nbsp;&nbsp;&nbsp;{"Content-Type": "application/json"},<br />
                             &nbsp;&nbsp;&nbsp;&nbsp;method='POST',<br />
@@ -676,7 +681,7 @@
                             <pre><code class="php">&lt;?php<br />
                             <br />
                             // {% blocktrans %}The URL if the key was <em>{{key}}</em>{% endblocktrans %}<br />
-                            $url = '{{request.scheme}}://{% if AUTH_ENABLED %}{{ AUTH_USERNAME|urlencode }}:****@{% endif %}{{request.META.HTTP_HOST}}{{BASE_URL}}/notify/<em>{{key}}</em>';<br />
+                            $url = '{{request.scheme}}://{% if AUTH_ENABLED %}{{ AUTH_USERNAME|urlencode }}:****@{% endif %}{{request.META.HTTP_HOST}}{{BASE_URL}}/notify/<em>{{key|urlencode}}</em>';<br />
                             <br />
                             // {% trans "Initiate cURL." %}<br />
                             $ch = curl_init($url);<br />
@@ -711,7 +716,7 @@
                             <pre><code class="php">&lt;?php<br />
                             // {% trans "Sending an attachment using PHP" %}<br /><br />
                             // {% trans "The URL" %}<br />
-                            $url = '{{request.scheme}}://{% if AUTH_ENABLED %}{{ AUTH_USERNAME|urlencode }}:****@{% endif %}{{request.META.HTTP_HOST}}{{BASE_URL}}/notify/<em>{{key}}</em>';<br />
+                            $url = '{{request.scheme}}://{% if AUTH_ENABLED %}{{ AUTH_USERNAME|urlencode }}:****@{% endif %}{{request.META.HTTP_HOST}}{{BASE_URL}}/notify/<em>{{key|urlencode}}</em>';<br />
                             <br />
                             // {% trans "Initiate cURL." %}<br />
                             $ch = curl_init($url);<br />
@@ -814,7 +819,7 @@
                       <div class="collapsible-body">{# djlint:off #}
                         <pre><code class="bash"># {% trans "List every service and its fields:" %}<br />
                         curl -H "Accept: application/json" \<br />
-                        {% if config_user %}&nbsp;&nbsp;&nbsp;&nbsp;-H "X-Apprise-Config-ID: <em>{{key}}</em>" \<br />
+                        {% if config_user %}&nbsp;&nbsp;&nbsp;&nbsp;-H "X-Apprise-Config-ID: <em>{{key|urlencode}}</em>" \<br />
                         {% endif %}&nbsp;&nbsp;&nbsp;&nbsp;"{{request.scheme}}://{% if AUTH_ENABLED %}{{ AUTH_USERNAME|urlencode }}:****@{% endif %}{{request.META.HTTP_HOST}}{{BASE_URL}}/details/"</code></pre>
                         {# djlint:on #}</div>
                     </li>
@@ -828,7 +833,7 @@
                           <br />
                           # {% trans "List every service and its fields:" %}<br />
                           req = Request("{{request.scheme}}://{{request.META.HTTP_HOST}}{{BASE_URL}}/details/", headers={"Accept": "application/json"})<br />
-                          {% if config_user %}req.add_header("X-Apprise-Config-ID", "<em>{{key}}</em>")<br />{% endif %}{% if AUTH_ENABLED %}req.add_header("Authorization", "Basic " + base64.b64encode("{{ AUTH_USERNAME|escapejs }}:****".encode()).decode())<br />{% endif %}<br />
+                          {% if config_user %}req.add_header("X-Apprise-Config-ID", "<em>{{key|urlencode}}</em>")<br />{% endif %}{% if AUTH_ENABLED %}req.add_header("Authorization", "Basic " + base64.b64encode("{{ AUTH_USERNAME|escapejs }}:****".encode()).decode())<br />{% endif %}<br />
                           with urlopen(req) as response:<br />
                           &nbsp;&nbsp;&nbsp;&nbsp;details = json.loads(response.read())</code></pre>
                           {# djlint:on #}</div>
@@ -847,7 +852,7 @@
                           // {% trans "Initiate cURL." %}<br />
                           $ch = curl_init($url);<br />
                           <br />
-                          curl_setopt($ch, CURLOPT_HTTPHEADER, array('Accept: application/json'{% if config_user %}, 'X-Apprise-Config-ID: <em>{{key}}</em>'{% endif %}));<br />
+                          curl_setopt($ch, CURLOPT_HTTPHEADER, array('Accept: application/json'{% if config_user %}, 'X-Apprise-Config-ID: <em>{{key|urlencode}}</em>'{% endif %}));<br />
                           <br />
                           // {% trans "Execute the request" %}<br />
                           $result = curl_exec($ch);<br />
@@ -877,14 +882,14 @@
                         <pre><code class="bash"># {% trans "Split a URL into its fields:" %}<br />
                         curl -X POST -H "Content-Type: application/json" \<br />
                         &nbsp;&nbsp;&nbsp;&nbsp;-d '{"urls": ["mailtos://user:pass@example.com"]}' \<br />
-                        &nbsp;&nbsp;&nbsp;&nbsp;"{{request.scheme}}://{% if AUTH_ENABLED %}{{ AUTH_USERNAME|urlencode }}:****@{% endif %}{{request.META.HTTP_HOST}}{{BASE_URL}}/resolve/<em>{{key}}</em>"</code></pre>
+                        &nbsp;&nbsp;&nbsp;&nbsp;"{{request.scheme}}://{% if AUTH_ENABLED %}{{ AUTH_USERNAME|urlencode }}:****@{% endif %}{{request.META.HTTP_HOST}}{{BASE_URL}}/resolve/<em>{{key|urlencode}}</em>"</code></pre>
                         {# djlint:on #}
                         {# djlint:off #}
                         <pre><code class="bash"># {% trans "Put fields back together into a URL:" %}<br />
                         curl -X POST -H "Content-Type: application/json" \<br />
                         &nbsp;&nbsp;&nbsp;&nbsp;-d '{"urls": [{"schema": "mailtos", "user": "user",<br />
                         &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"password": "pass", "host": "example.com"}]}' \<br />
-                        &nbsp;&nbsp;&nbsp;&nbsp;"{{request.scheme}}://{% if AUTH_ENABLED %}{{ AUTH_USERNAME|urlencode }}:****@{% endif %}{{request.META.HTTP_HOST}}{{BASE_URL}}/resolve/<em>{{key}}</em>"</code></pre>
+                        &nbsp;&nbsp;&nbsp;&nbsp;"{{request.scheme}}://{% if AUTH_ENABLED %}{{ AUTH_USERNAME|urlencode }}:****@{% endif %}{{request.META.HTTP_HOST}}{{BASE_URL}}/resolve/<em>{{key|urlencode}}</em>"</code></pre>
                         {# djlint:on #}
                       </div>
                     </li>
@@ -903,7 +908,7 @@
                           }<br />
                           <br />
                           req = Request(<br />
-                          &nbsp;&nbsp;&nbsp;&nbsp;"{{request.scheme}}://{{request.META.HTTP_HOST}}{{BASE_URL}}/resolve/<em>{{key}}</em>",<br />
+                          &nbsp;&nbsp;&nbsp;&nbsp;"{{request.scheme}}://{{request.META.HTTP_HOST}}{{BASE_URL}}/resolve/<em>{{key|urlencode}}</em>",<br />
                           &nbsp;&nbsp;&nbsp;&nbsp;json.dumps(payload).encode('utf-8'),<br />
                           &nbsp;&nbsp;&nbsp;&nbsp;{"Content-Type": "application/json"},<br />
                           &nbsp;&nbsp;&nbsp;&nbsp;method='POST',<br />
@@ -925,7 +930,7 @@
                           }<br />
                           <br />
                           req = Request(<br />
-                          &nbsp;&nbsp;&nbsp;&nbsp;"{{request.scheme}}://{{request.META.HTTP_HOST}}{{BASE_URL}}/resolve/<em>{{key}}</em>",<br />
+                          &nbsp;&nbsp;&nbsp;&nbsp;"{{request.scheme}}://{{request.META.HTTP_HOST}}{{BASE_URL}}/resolve/<em>{{key|urlencode}}</em>",<br />
                           &nbsp;&nbsp;&nbsp;&nbsp;json.dumps(payload).encode('utf-8'),<br />
                           &nbsp;&nbsp;&nbsp;&nbsp;{"Content-Type": "application/json"},<br />
                           &nbsp;&nbsp;&nbsp;&nbsp;method='POST',<br />
@@ -946,7 +951,7 @@
                           // {% trans "Split a URL into its fields:" %}<br />
                           <br />
                           // {% trans "The URL" %}<br />
-                          $url = '{{request.scheme}}://{% if AUTH_ENABLED %}{{ AUTH_USERNAME|urlencode }}:****@{% endif %}{{request.META.HTTP_HOST}}{{BASE_URL}}/resolve/<em>{{key}}</em>';<br />
+                          $url = '{{request.scheme}}://{% if AUTH_ENABLED %}{{ AUTH_USERNAME|urlencode }}:****@{% endif %}{{request.META.HTTP_HOST}}{{BASE_URL}}/resolve/<em>{{key|urlencode}}</em>';<br />
                           <br />
                           // {% trans "Initiate cURL." %}<br />
                           $ch = curl_init($url);<br />
@@ -980,7 +985,7 @@
                           // {% trans "Put fields back together into a URL:" %}<br />
                           <br />
                           // {% trans "The URL" %}<br />
-                          $url = '{{request.scheme}}://{% if AUTH_ENABLED %}{{ AUTH_USERNAME|urlencode }}:****@{% endif %}{{request.META.HTTP_HOST}}{{BASE_URL}}/resolve/<em>{{key}}</em>';<br />
+                          $url = '{{request.scheme}}://{% if AUTH_ENABLED %}{{ AUTH_USERNAME|urlencode }}:****@{% endif %}{{request.META.HTTP_HOST}}{{BASE_URL}}/resolve/<em>{{key|urlencode}}</em>';<br />
                           <br />
                           // {% trans "Initiate cURL." %}<br />
                           $ch = curl_init($url);<br />

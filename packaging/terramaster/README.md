@@ -15,7 +15,7 @@ This script defaults to `--platform x86_64` and can produce an `aarch64` variant
 
 ## Releasing
 
-Once a version is tagged and pushed (see the Apprise API deployment
+Once a version is tagged and pushed (see the server deployment
 instructions), build and attach the package to that same GitHub Release as follows:
 
 ```bash
@@ -36,7 +36,7 @@ Developer Platform must all match exactly.
 TerraMaster requires a privacy policy link with each submission. Use:
 
 ```text
-https://appriseit.com/api/privacy/
+https://appriseit.com/server/privacy/
 ```
 
 The template values in `docker-compose.yml` must be literal (for example

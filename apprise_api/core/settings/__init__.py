@@ -30,7 +30,23 @@ import stat
 import tempfile
 
 import apprise
-from core.settings.env import env_asset, env_bool, env_choice, env_int, env_optional_bool
+from apprise.utils.disk import sync_file
+from apprise.utils.parse import is_config_id
+from core.settings.env import (
+    browser_origin,
+    env_asset,
+    env_bool,
+    env_choice,
+    env_hosts,
+    env_int,
+    env_optional_bool,
+    env_paths,
+    env_urls,
+    frame_policy,
+    host_names,
+    host_origins,
+    plain_host_origins,
+)
 from core.themes import SiteTheme
 from core.utils import parse_log_level
 from core.version import __version__
@@ -80,13 +96,18 @@ DEBUG = env_bool("DEBUG")
 
 # allow all hosts by default otherwise read from the
 # ALLOWED_HOSTS environment variable
-ALLOWED_HOSTS = os.environ.get("ALLOWED_HOSTS", "*").split(" ")
+_HOSTS = env_hosts("ALLOWED_HOSTS")
+ALLOWED_HOSTS = host_names(_HOSTS)
+
+# The same hosts may show the pages inside a frame, such as in a dashboard.
+# Every site may while all hosts are allowed.
+SECURE_CSP = frame_policy(_HOSTS)
 
 # Application definition
 INSTALLED_APPS = [
     "django.contrib.contenttypes",
     "django.contrib.staticfiles",
-    # Apprise API
+    # Apprise Server
     "api",
     # Error Responses
     "error",
@@ -96,6 +117,8 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django_prometheus.middleware.PrometheusBeforeMiddleware",
+    # Ahead of the rest, so redirects and refused requests are covered too.
+    "django.middleware.csp.ContentSecurityPolicyMiddleware",
     "django.middleware.common.CommonMiddleware",
     # Select and activate one language before authentication or views run.
     "core.middleware.locale.AcceptLanguageLocaleMiddleware",
@@ -189,6 +212,9 @@ LOGGING = {
     "formatters": {
         "standard": {"format": "%(asctime)s [%(levelname)s] %(name)s: %(message)s"},
     },
+    "filters": {
+        "development_log": {"()": "core.utils.DevelopmentLogFilter"},
+    },
     "handlers": {
         "console": {
             "class": "logging.StreamHandler",
@@ -196,12 +222,24 @@ LOGGING = {
             # Keep console output at the configured global level.
             "level": _LOG_LEVEL,
         },
+        "server": {
+            "class": "logging.StreamHandler",
+            "formatter": "standard",
+            "level": _LOG_LEVEL,
+            "filters": ["development_log"],
+        },
     },
     "loggers": {
         "django": {
             "handlers": ["console"],
             "level": _LOG_LEVEL,
             # Prevent double-logging
+            "propagate": False,
+        },
+        # Requests to the development server; nginx logs them in the container.
+        "django.server": {
+            "handlers": ["server"],
+            "level": _LOG_LEVEL,
             "propagate": False,
         },
         "apprise": {
@@ -234,7 +272,11 @@ _raw_base = os.environ.get("APPRISE_BASE_URL", "").strip().strip("/")
 BASE_URL = f"/{_raw_base}" if _raw_base else ""
 
 # Define our default configuration ID to use
-APPRISE_DEFAULT_CONFIG_ID = os.environ.get("APPRISE_DEFAULT_CONFIG_ID", "apprise")
+APPRISE_DEFAULT_CONFIG_ID = os.environ.get("APPRISE_DEFAULT_CONFIG_ID", "").strip() or "apprise"
+if not is_config_id(APPRISE_DEFAULT_CONFIG_ID):
+    # Every page links to it, so none of them could be shown.
+    logging.warning("APPRISE_DEFAULT_CONFIG_ID is not a valid Config ID; using 'apprise' instead.")
+    APPRISE_DEFAULT_CONFIG_ID = "apprise"
 
 # Define our Prometheus Namespace
 PROMETHEUS_METRIC_NAMESPACE = "apprise"
@@ -279,7 +321,7 @@ APPRISE_AUTH_PRUNE_SECONDS = env_int("APPRISE_AUTH_PRUNE_SECONDS", 30 * 86400, m
 APPRISE_REMINDER_ENABLED = env_bool("APPRISE_REMINDER_ENABLED", default=True)
 
 # The number of threads the scheduler uses to send reminders that are due.
-APPRISE_REMINDER_WORKERS = env_int("APPRISE_REMINDER_WORKERS", 4, minimum=1)
+APPRISE_REMINDER_WORKERS = env_int("APPRISE_REMINDER_WORKERS", 8, minimum=1)
 
 # A reminder found overdue by more than this many seconds is skipped
 # instead of being sent late (e.g. after the server was down).
@@ -381,16 +423,20 @@ APPRISE_ATTACH_SIZE = env_int("APPRISE_ATTACH_SIZE", 200) * 1048576
 #     reached via DNS or alternate IP encodings, not just literal matches.
 #     It also blocks ordinary LAN devices (e.g. 192.168.*), so it's opt-in,
 #     not part of the default below. Add it to your own
-#     APPRISE_ATTACH_REJECT_URL for that hardening.
-APPRISE_ATTACH_DENY_URLS = os.environ.get("APPRISE_ATTACH_REJECT_URL", "127.0.* localhost*").lower()
+#     APPRISE_REJECT_URLS for that hardening.
+#
+# Deprecated: APPRISE_ATTACH_REJECT_URL and APPRISE_ATTACH_ALLOW_URL are the
+# old names; once they are no longer read, remove env_renamed() and the
+# old names below.
+APPRISE_REJECT_URLS = env_urls("APPRISE_REJECT_URLS", "APPRISE_ATTACH_REJECT_URL", "127.0.* localhost*")
 
 # The Allow list which is processed after the Deny list above
-APPRISE_ATTACH_ALLOW_URLS = os.environ.get("APPRISE_ATTACH_ALLOW_URL", "*").lower()
+APPRISE_ALLOW_URLS = env_urls("APPRISE_ALLOW_URLS", "APPRISE_ATTACH_ALLOW_URL", "*")
 
 # Let the attachment preview (/attach) download from the local network
 # (loopback, private, link-local and other non-public addresses). It is off
 # by default, so a preview can't be used to read devices behind the server.
-# Sends still follow the allow and deny lists above.
+# Sends still follow APPRISE_ALLOW_URLS and APPRISE_REJECT_URLS.
 APPRISE_ATTACH_PREVIEW_INTERNAL = env_bool("APPRISE_ATTACH_PREVIEW_INTERNAL")
 
 
@@ -433,7 +479,7 @@ APPRISE_CONFIG_MAX_LENGTH = min(
     APPRISE_UPLOAD_MAX_MEMORY_SIZE,
 )
 
-# When set Apprise API Locks itself down so that future (configuration)
+# When set, the server locks itself down so that future (configuration)
 # changes can not be made or accessed.  It disables access to:
 # - the configuration screen: /cfg/{token}
 #    - this in turn makes it so the Apprise CLI tool can not use it's
@@ -460,7 +506,7 @@ APPRISE_USER = (os.environ.get("APPRISE_USER") or "").strip() if APPRISE_AUTH_RE
 APPRISE_PASSWORD = os.environ.get("APPRISE_PASSWORD") if APPRISE_AUTH_REQUIRED else None
 
 # Label shown when a client asks for Basic Auth credentials.
-APPRISE_BASIC_AUTH_REALM = os.environ.get("APPRISE_BASIC_AUTH_REALM", "Apprise API")
+APPRISE_BASIC_AUTH_REALM = os.environ.get("APPRISE_BASIC_AUTH_REALM", "Apprise")
 
 # Prepare the optional administrator login once at startup. Configuration
 # logins can still be used when authentication is required without an admin.
@@ -535,6 +581,10 @@ def _web_auth_secret(config_dir, runtime_secret):
         try:
             with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
                 handle.write(secrets.token_urlsafe(48))
+                # On disk before it takes its name, so a power cut never
+                # leaves a blank key that every later start would keep.
+                handle.flush()
+                sync_file(handle.fileno())
             # Another worker may have saved its key first; keep that one
             with contextlib.suppress(FileExistsError):
                 os.link(temp_path, path)
@@ -574,9 +624,26 @@ APPRISE_WEB_AUTH_MAX_AGE = 24 * 60 * 60
 # Optional browser-origin allow-list using ``scheme://host[:port]``.
 # Without it, Origin validation compares host and port only because bundled
 # nginx does not forward the original scheme. HTTPS deployments should set it.
+# Full addresses in ALLOWED_HOSTS are trusted too.
 APPRISE_TRUSTED_ORIGINS = [
-    origin.strip().lower() for origin in os.environ.get("APPRISE_TRUSTED_ORIGINS", "").split(",") if origin.strip()
+    browser_origin(origin.strip().lower())
+    for origin in os.environ.get("APPRISE_TRUSTED_ORIGINS", "").split(",")
+    if origin.strip()
 ]
+
+# The server's own host passes too, unless origins are listed above while
+# ALLOWED_HOSTS accepts any host.
+APPRISE_TRUST_OWN_HOST = not APPRISE_TRUSTED_ORIGINS or "*" not in _HOSTS
+
+# Hosts in ALLOWED_HOSTS without a scheme pass with http and https, unless
+# listed above with one. They are kept apart because an https address in the
+# list above limits login cookies to HTTPS.
+APPRISE_PLAIN_ORIGINS = [
+    origin
+    for origin in plain_host_origins(_HOSTS)
+    if not any(trusted.endswith(origin.partition(":")[2]) for trusted in APPRISE_TRUSTED_ORIGINS)
+]
+APPRISE_TRUSTED_ORIGINS += host_origins(_HOSTS)
 
 # Stateless posts to /notify/ will resort to this set of URLs if none
 # were otherwise posted with the URL request.
@@ -632,6 +699,16 @@ APPRISE_RECURSION_MAX = env_int("APPRISE_RECURSION_MAX", 1, minimum=0)
 # markers remain ordinary text.
 APPRISE_ALLOW_TEMPLATES = env_bool("APPRISE_ALLOW_TEMPLATES", True)
 
+# Folders on this server whose files notification URLs (template=, keyfile=,
+# pgp_key=) and saved configuration include lines may read. Separate entries
+# with commas (a space inside a folder name is kept); * allows every folder.
+# Empty (the default) allows no local files at all. Attachments uploaded to
+# the server are not affected.
+APPRISE_ALLOW_PATHS = env_paths("APPRISE_ALLOW_PATHS")
+
+# Folders inside the allowed ones whose files are still refused
+APPRISE_REJECT_PATHS = env_paths("APPRISE_REJECT_PATHS", reject=True)
+
 # Provided optional plugin paths to scan for custom schema definitions
 APPRISE_PLUGIN_PATHS = os.environ.get("APPRISE_PLUGIN_PATHS", os.path.join(BASE_DIR, "var", "plugin")).split(",")
 
@@ -645,7 +722,7 @@ APPRISE_MAX_ATTACHMENTS = env_int("APPRISE_MAX_ATTACHMENTS", 6, minimum=0)
 # traversal; keep it low to avoid abuse.
 APPRISE_WEBHOOK_MAPPING_MAX_DEPTH = env_int("APPRISE_WEBHOOK_MAPPING_MAX_DEPTH", 5, absolute=True)
 
-# Apprise API Only mode:
+# API Only mode:
 # - Disable entire Web Page and only allow the API interface to work
 # - Website requests returns 421 (Misdirected Request) for what would otherwise
 #   have been part of the Apprise Website host if this is set to 'no'.

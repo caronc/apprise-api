@@ -1,11 +1,11 @@
-# Apprise API Development Guide
+# Apprise Server Development Guide
 
-This guide covers the day-to-day commands for working on Apprise API:
+This guide covers the day-to-day commands for working on Apprise Server:
 running it from source, testing, linting, translations and images.
 
 See [CONTRIBUTING.md](./CONTRIBUTING.md) for how to submit a change. This guide
 is also on the
-[Apprise documentation site](https://appriseit.com/contributing/api/).
+[Apprise documentation site](https://appriseit.com/contributing/server/).
 
 ## Getting Started
 
@@ -70,7 +70,7 @@ tox -e runserver -- "localhost:8080"
 tox -e runserver -- "0.0.0.0:8080"
 ```
 
-Run against a specific Apprise core branch:
+Run against a specific Apprise Core branch:
 
 ```bash
 tox -e runserver -- --branch=1341-retries-and-priorities
@@ -225,9 +225,9 @@ compiled catalog for every language and that a German page shows in German.
 With Docker Compose, run the compile command above once first or every page
 shows in English. Your local `apprise_api/` folder is mounted over the image.
 
-### Apprise Library Translations
+### Apprise Core Translations
 
-The Apprise library has its own catalogs, separate from the ones above. An
+Apprise Core has its own catalogs, separate from the ones above. An
 Apprise installed from PyPI already includes them compiled. An Apprise
 installed from git (a `--branch` or a `git+https://` line in
 `requirements.txt`) only has the `.po` sources, so they have to be compiled
@@ -252,7 +252,7 @@ that value. The `info.version` in `swagger.yaml` must be updated to match
 
 Keep the module free of imports: Docker and native source installs copy or
 rename `apprise_api/` to `webapp/` without installing the API package.
-The Apprise library version in `requirements.txt` and the project dependencies
+The Apprise Core version in `requirements.txt` and the project dependencies
 is separate and should be updated independently as needed.
 
 ### TerraMaster Package

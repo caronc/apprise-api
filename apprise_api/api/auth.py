@@ -35,6 +35,7 @@ import os
 import threading
 import time
 
+from core.utils import https_only_cookies
 from django.conf import settings
 from django.contrib.auth.hashers import check_password
 from django.core import signing
@@ -568,7 +569,6 @@ class Authentication:
             "key": key if mode == Authentication.ROLE_USER else None,
             "proof": Authentication._web_proof(mode, key),
         }
-        secure = request.is_secure() or f"https://{request.get_host()}".lower() in settings.APPRISE_TRUSTED_ORIGINS
         response.set_cookie(
             Authentication.WEB_COOKIE,
             signing.dumps(
@@ -578,7 +578,7 @@ class Authentication:
                 compress=False,
             ),
             httponly=True,
-            secure=secure,
+            secure=https_only_cookies(request),
             samesite="Lax",
             path=settings.BASE_URL or "/",
             max_age=settings.APPRISE_WEB_AUTH_MAX_AGE,

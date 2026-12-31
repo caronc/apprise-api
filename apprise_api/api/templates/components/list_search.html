@@ -4,6 +4,7 @@
 {# appriseWireListSearch() in base.html does the filtering. #}
 {# - search_id: the id of the search box #}
 {# - search_label: the label above it #}
+{# - search_placeholder: optional hint shown inside the empty box #}
 {# - no_match_title, no_match_text: the note shown when nothing matches #}
 <div class="details-step-field list-search">
   <label for="{{ search_id }}">{{ search_label }}</label>
@@ -11,7 +12,7 @@
     <input id="{{ search_id }}"
            type="search"
            spellcheck="false"
-           autocomplete="off">
+           autocomplete="off"{% if search_placeholder %} placeholder="{{ search_placeholder }}"{% endif %}>
     <button type="button"
             class="btn-flat btn-icon value-visibility-toggle list-search-clear"
             aria-label="{% trans "Clear" %}"

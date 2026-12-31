@@ -1,5 +1,5 @@
 /*
- * Apprise API — Light Theme
+ * Apprise Server — Light Theme
  *
  * Colour palette derived from the Apprise documentation site (Starlight):
  *
@@ -685,11 +685,6 @@ Dropdowns & Selects
   border-color: var(--select-border) !important;
 }
 
-.select-wrapper input.select-dropdown:focus {
-  border-color: #148c80 !important;
-  box-shadow: 0 0 0 3px var(--select-focus-ring) !important;
-}
-
 /* Caret arrow */
 .select-wrapper .caret {
   fill: var(--select-caret);
@@ -811,10 +806,6 @@ Collection & Hover States
 Side Nav
 ========================================= */
 :root {
-  --apprise-mini-badge-bg: #148c80;
-  --apprise-mini-badge-ring: #0f5f57;
-  --apprise-mini-badge-horn: #eaf3f2;
-  --apprise-mini-badge-horn-stroke: #c5d2d0;
   --review-priority-badge-bg: #ffd166;
   --review-priority-badge-text: #23262f;
   --review-priority-badge-ring: #b98500;
@@ -844,6 +835,8 @@ Side Nav
   --apprise-logo-body-2: #0f5f57;
   --apprise-logo-text-1: #1a7c74;
   --apprise-logo-text-2: #0b4d47;
+  --apprise-logo-wave-1: #5fd8ca;
+  --apprise-logo-wave-2: #c3ebe5;
   --menu-icon-accent: #148c80;
   --menu-icon-coffee: #8b3a1a;
   --menu-icon-heart: #c0392b;

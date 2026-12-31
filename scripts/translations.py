@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Update, validate, report, and compile Apprise API translations."""
+"""Update, validate, report, and compile the Apprise Server translations."""
 
 import argparse
 import os
@@ -182,7 +182,7 @@ def main():
 
     if arguments.compile:
         # Django compiles every catalog it finds below where it runs, so start
-        # inside the app to reach only Apprise API's own catalogs.
+        # inside the app to reach only the server's own catalogs.
         _manage("compilemessages", cwd=APP_ROOT)
     return 0
 

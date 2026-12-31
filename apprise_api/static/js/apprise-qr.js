@@ -29,7 +29,7 @@
     const userinfo = buildUserInfo(parts.username, parts.password);
     const host = parts.host || "";
     const base = parts.base || "";
-    const configId = parts.configId || "";
+    const configId = encodePart(parts.configId);
     return scheme + "://" + userinfo + host + base + "/" + configId;
   }
 
@@ -64,9 +64,16 @@
     if (!configId) {
       return value;
     }
-    const shortened = configId.length > 2
-      ? configId.charAt(0) + "..." + configId.charAt(configId.length - 1)
-      : "*".repeat(configId.length);
+    // Counted in letters as they are read, not as they are encoded.
+    let letters = Array.from(configId);
+    try {
+      letters = Array.from(decodeURIComponent(configId));
+    } catch (e) {
+      // Not an encoded Config ID; it is shortened as it is.
+    }
+    const shortened = letters.length > 2
+      ? letters[0] + "..." + letters[letters.length - 1]
+      : "*".repeat(letters.length);
     return core.slice(0, slashAt + 1) + shortened + suffix;
   }
 

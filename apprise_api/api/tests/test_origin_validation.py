@@ -26,6 +26,7 @@
 import base64
 from json import dumps
 
+from core.settings.env import frame_policy
 from django.test import SimpleTestCase, override_settings
 
 from ..utils import ConfigCache
@@ -131,6 +132,59 @@ class OriginValidationTests(SimpleTestCase):
         self.assertEqual(response.status_code, 403)
 
 
+class HttpsOnlyCookieTests(SimpleTestCase):
+    """Limit cookies to HTTPS only where every login uses it."""
+
+    def test_cookies_follow_how_the_host_is_listed(self):
+        """A host listed for http too must keep working over http."""
+        https, http = "https://testserver", "http://testserver"
+        for trusted, plain, secure_request, expected in (
+            ([], [], False, False),
+            ([], [], True, True),
+            ([https], [], False, True),
+            ([http], [], False, False),
+            ([https, http], [], False, False),
+            ([https], [http, https], False, False),
+            ([https, http], [], True, True),
+        ):
+            with (
+                self.subTest(trusted=trusted, plain=plain, secure=secure_request),
+                override_settings(APPRISE_TRUSTED_ORIGINS=trusted, APPRISE_PLAIN_ORIGINS=plain),
+            ):
+                response = self.client.get("/cfg/cookie-check", headers=_BROWSER, secure=secure_request)
+                self.assertEqual(bool(response.cookies["key"]["secure"]), expected)
+
+
+class FrameProtectionTests(SimpleTestCase):
+    """Choose which websites may show the pages inside a frame."""
+
+    def test_any_site_may_by_default(self):
+        """Nothing is sent to limit frames while every host is allowed."""
+        with override_settings(SECURE_CSP=frame_policy(["*"])):
+            response = self.client.get("/", headers=_BROWSER)
+
+        self.assertNotIn("Content-Security-Policy", response.headers)
+        self.assertNotIn("X-Frame-Options", response.headers)
+
+    def test_only_the_allowed_hosts_may_once_named(self):
+        """Pages, missing pages, refused requests and login redirects all carry the header."""
+        policy = "frame-ancestors 'self' http://dashboard.example.com:*"
+        with override_settings(SECURE_CSP=frame_policy(["dashboard.example.com"])):
+            missing = self.client.get("/missing", headers=_BROWSER)
+
+        with override_settings(SECURE_CSP=frame_policy(["dashboard.example.com"]), APPRISE_AUTH_REQUIRED=True):
+            for response, status in (
+                (missing, 404),
+                (self.client.get("/login", headers=_BROWSER), 200),
+                (self.client.get("/cfg/any", headers=_BROWSER), 302),
+                (self.client.post("/del/any", headers={"origin": "https://evil.example"}), 403),
+            ):
+                with self.subTest(status=status):
+                    self.assertEqual(response.status_code, status)
+                    self.assertEqual(response.headers["Content-Security-Policy"], policy)
+
+
+@override_settings(APPRISE_TRUST_OWN_HOST=False)
 class TrustedOriginsSchemeTests(SimpleTestCase):
     """Match configured origins by scheme, host, and port."""
 
@@ -156,6 +210,49 @@ class TrustedOriginsSchemeTests(SimpleTestCase):
             headers={"origin": "http://testserver"},
         )
         self.assertEqual(response.status_code, 403)
+
+    def test_a_host_named_with_https_is_refused_over_http(self):
+        """A full address passes only as written, unless its plain name is listed too."""
+        for plain, status in (([], 403), (["http://apprise.example.com", "https://apprise.example.com"], 200)):
+            for origin, expected in (("https://apprise.example.com", 200), ("http://apprise.example.com", status)):
+                with (
+                    self.subTest(plain=plain, origin=origin),
+                    override_settings(
+                        ALLOWED_HOSTS=["apprise.example.com"],
+                        APPRISE_TRUSTED_ORIGINS=["https://apprise.example.com"],
+                        APPRISE_PLAIN_ORIGINS=plain,
+                        APPRISE_TRUST_OWN_HOST=True,
+                    ),
+                ):
+                    response = self.client.post(
+                        "/add/https-only",
+                        {"urls": "mailto://user:pass@yahoo.ca"},
+                        headers={"origin": origin, "host": "apprise.example.com"},
+                    )
+                    self.assertEqual(response.status_code, expected)
+
+    @override_settings(
+        ALLOWED_HOSTS=["192.168.1.20"],
+        APPRISE_TRUSTED_ORIGINS=["https://apprise.example.com"],
+        APPRISE_PLAIN_ORIGINS=["http://nas.lan", "https://nas.lan"],
+        APPRISE_TRUST_OWN_HOST=True,
+    )
+    def test_own_host_passes_beside_full_addresses(self):
+        """A host listed without a scheme can still save; other sites cannot."""
+        for origin, refused in (
+            ("https://apprise.example.com", False),
+            ("http://192.168.1.20:8000", False),
+            ("http://nas.lan", False),
+            ("https://nas.lan", False),
+            ("https://evil.example.com", True),
+        ):
+            with self.subTest(origin=origin):
+                response = self.client.post(
+                    "/add/own-host",
+                    {"urls": "mailto://user:pass@yahoo.ca"},
+                    headers={"origin": origin, "host": "192.168.1.20:8000"},
+                )
+                self.assertEqual(response.status_code == 403, refused)
 
     @override_settings(APPRISE_TRUSTED_ORIGINS=["https://apprise.example.com"])
     def test_host_not_in_the_trusted_list_is_rejected(self):

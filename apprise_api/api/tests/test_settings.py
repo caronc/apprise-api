@@ -24,13 +24,17 @@
 
 import base64
 import importlib.util
+import io
 import json
 import logging
 import os
 import tempfile
+import time
 from unittest import mock
 
 import apprise
+from apprise.exception import AppriseImproperlyConfigured
+from apprise.utils.pathfilter import ApprisePathFilter
 from core.settings.env import env_bool, env_choice, env_int, env_optional_bool
 from core.utils import parse_bool, parse_log_level
 from django.conf import global_settings
@@ -66,6 +70,27 @@ def _load_settings(extra_env=None):
     with mock.patch.dict(os.environ, env, clear=True):
         spec.loader.exec_module(mod)
     return mod
+
+
+class DefaultConfigIdTests(SimpleTestCase):
+    """Test the Config ID the web pages open by default."""
+
+    def test_an_invalid_default_falls_back(self):
+        """Every page links to it, so one that cannot be used is replaced and logged."""
+        for value in ("my key", "my.key", "\u3164", "\u00e9" * 100):
+            with self.subTest(value=value), self.assertLogs(level="WARNING") as logs:
+                self.assertEqual(
+                    _load_settings({"APPRISE_DEFAULT_CONFIG_ID": value}).APPRISE_DEFAULT_CONFIG_ID, "apprise"
+                )
+                self.assertIn("APPRISE_DEFAULT_CONFIG_ID", logs.output[0])
+
+    def test_a_valid_or_blank_default(self):
+        """A blank value is the same as none, and any valid Config ID is kept."""
+        for value, expected in (("", "apprise"), ("  ", "apprise"), (" home ", "home"), ("caf\u00e9", "caf\u00e9")):
+            with self.subTest(value=value):
+                loaded = _load_settings({"APPRISE_DEFAULT_CONFIG_ID": value})
+                self.assertEqual(loaded.APPRISE_DEFAULT_CONFIG_ID, expected)
+        self.assertEqual(_load_settings().APPRISE_DEFAULT_CONFIG_ID, "apprise")
 
 
 class BooleanParsingTests(SimpleTestCase):
@@ -171,6 +196,67 @@ class LogLevelParsingTests(SimpleTestCase):
         """Invalid request and configured values fall back safely."""
         self.assertEqual(parse_log_level("invalid", "ERROR"), logging.ERROR)
         self.assertEqual(parse_log_level("invalid", "invalid"), logging.WARNING)
+
+
+class DevelopmentServerLogTests(SimpleTestCase):
+    """Check how the development server logs its requests."""
+
+    def logged(self, message, *args, **extra):
+        """Log a line as the development server does, and return it as shown."""
+        logger = logging.getLogger("django.server")
+        with mock.patch.object(logger.handlers[0], "stream", io.StringIO()) as shown:
+            logger.info(message, *args, extra=extra)
+        return shown.getvalue().rpartition("django.server: ")[2].rstrip("\n")
+
+    def test_a_request_starts_with_the_address_it_came_from(self):
+        """A percent sign in an IPv6 address is kept as it is."""
+        for address in (("192.168.0.42", 40498), ("fe80::1%eth0", 40498, 0, 2)):
+            with self.subTest(address=address):
+                connection = mock.Mock()
+                connection.getpeername.return_value = address
+                self.assertEqual(
+                    self.logged('"%s" %s %s', "GET /status HTTP/1.1", "200", "309", request=connection),
+                    f'{address[0]} - - "GET /status HTTP/1.1" 200 309',
+                )
+
+    def test_a_notification_is_logged_without_its_query_string(self):
+        """It may hold the message or a private address; the same requests are shortened as nginx does."""
+        connection = mock.Mock()
+        connection.getpeername.return_value = ("10.0.0.1", 1)
+        closed = mock.Mock()
+        closed.getpeername.side_effect = OSError()
+        for request, shown in (
+            ("POST /notify/key?attach=https://x/?sig=secret HTTP/1.1", "POST /notify/key HTTP/1.1"),
+            ("POST /apprise/notify?body=secret HTTP/1.1", "POST /apprise/notify HTTP/1.1"),
+            # An encoded character could spell notify, so it is treated as one
+            ("POST /%6eotify/key?body=secret HTTP/1.1", "POST /%6eotify/key HTTP/1.1"),
+            ("GET /cfg/key?next=/notify HTTP/1.1", "GET /cfg/key?next=/notify HTTP/1.1"),
+            ("POST /notify/key?body=secret", "POST /notify/key"),
+            ("POST /notify/key?body= HTTP/secret", "POST /notify/key"),
+            ("POST /notify/key HTTP/1.1", "POST /notify/key HTTP/1.1"),
+        ):
+            with self.subTest(request=request):
+                self.assertEqual(self.logged('"%s"', request, request=connection), f'10.0.0.1 - - "{shown}"')
+                self.assertEqual(self.logged('"%s"', request, request=closed), f'"{shown}"')
+
+    def test_a_long_address_is_logged_quickly(self):
+        """The longest one the server takes, full of encoded characters, is no slower than any other."""
+        path = "/" + "%41" * 21800
+        began = time.monotonic()
+        for query in ("", "?body=secret", "?" + " HTTP/1" * 5000):
+            with self.subTest(query=query[:20]):
+                shown = self.logged(
+                    "%s", f"GET {path}{query} HTTP/1.1", request=mock.Mock(**{"getpeername.side_effect": OSError})
+                )
+                self.assertEqual(shown, f"GET {path} HTTP/1.1")
+        self.assertLess(time.monotonic() - began, 2)
+
+    def test_a_line_without_an_address_is_left_as_it_is(self):
+        """The connection may be closed already, or there may be none."""
+        closed = mock.Mock()
+        closed.getpeername.side_effect = OSError()
+        self.assertEqual(self.logged("%s", "x", request=closed), "x")
+        self.assertEqual(self.logged("- Broken pipe from %s", "x"), "- Broken pipe from x")
 
 
 class LogLevelSettingsTests(SimpleTestCase):
@@ -452,7 +538,7 @@ class BasicAuthSettingsTests(SimpleTestCase):
         self.assertIsNone(mod.APPRISE_USER)
         self.assertIsNone(mod.APPRISE_PASSWORD)
         self.assertIsNone(mod.APPRISE_BASIC_AUTH_TOKEN)
-        self.assertEqual(mod.APPRISE_BASIC_AUTH_REALM, "Apprise API")
+        self.assertEqual(mod.APPRISE_BASIC_AUTH_REALM, "Apprise")
         self.assertTrue(any("Authentication Mode: Disabled" in message for message in cm.output))
 
     def test_credentials_are_ignored_while_disabled(self):
@@ -788,9 +874,189 @@ class AssetSettingsTests(SimpleTestCase):
             # Internal options carry per-request values like the recursion count.
             ("APPRISE_ASSET__RECURSION", "0"),
             ("APPRISE_ASSET__UID", "x"),
+            # Options the server sets from a dedicated variable of its own.
+            ("APPRISE_ASSET_ALLOW_URL", "*"),
+            ("APPRISE_ASSET_REJECT_URL", "internal"),
+            ("APPRISE_ASSET_ALLOW_PATH", "*"),
+            ("APPRISE_ASSET_REJECT_PATH", "/etc"),
         ):
             with self.subTest(name=name, value=value), self.assertRaisesRegex(ImproperlyConfigured, name):
                 _load_settings({name: value})
+
+    def test_folder_lists_skip_unusable_entries(self):
+        """Folder lists warn about entries they can't use, and stop on broken ones.
+
+        - An entry it can't use is skipped with a warning; startup carries on
+        - A rule Apprise refuses outright stops startup
+        """
+
+        def broken(rules, reject=False):
+            """Refuse any list that holds something, as a broken rule would."""
+            if rules:
+                raise AppriseImproperlyConfigured("broken rule")
+
+            return ()
+
+        # A relative allowed folder, and a rejected name stepping up with ..
+        for name, unusable in (("APPRISE_ALLOW_PATHS", "relative/folder"), ("APPRISE_REJECT_PATHS", "../folder")):
+            with self.subTest(name=name), self.assertLogs("apprise", level="WARNING") as logs:
+                mod = _load_settings({name: f"{unusable}, /srv/apprise"})
+            self.assertEqual(getattr(mod, name), f"{unusable}, /srv/apprise")
+            self.assertIn(unusable, logs.output[0])
+
+            with (
+                self.subTest(name=name, broken=True),
+                mock.patch.object(ApprisePathFilter, "parse_rules", side_effect=broken),
+                self.assertRaisesRegex(ImproperlyConfigured, f"{name}: broken rule"),
+            ):
+                _load_settings({name: "/srv/apprise"})
+
+    def test_reject_paths_accepts_plain_names(self):
+        """A plain name such as .git is a valid reject rule and loads without a warning."""
+        with self.assertNoLogs("apprise", level="WARNING"):
+            mod = _load_settings({"APPRISE_REJECT_PATHS": ".git, /srv/apprise/old"})
+
+        self.assertEqual(mod.APPRISE_REJECT_PATHS, ".git, /srv/apprise/old")
+
+    def test_old_url_list_names_still_work(self):
+        """The old APPRISE_ATTACH_* names are read, with a warning to rename them.
+
+        - The old name fills the new setting
+        - The new name wins when both are set
+        """
+        for new, old in (
+            ("APPRISE_ALLOW_URLS", "APPRISE_ATTACH_ALLOW_URL"),
+            ("APPRISE_REJECT_URLS", "APPRISE_ATTACH_REJECT_URL"),
+        ):
+            with self.subTest(name=old), self.assertLogs(level="WARNING") as logs:
+                mod = _load_settings({old: "Example.com"})
+            self.assertEqual(getattr(mod, new), "example.com")
+            self.assertIn(f"{old} is deprecated; use {new} instead.", logs.output[0])
+
+            mod = _load_settings({old: "old.example", new: "new.example"})
+            self.assertEqual(getattr(mod, new), "new.example")
+
+    def test_allowed_hosts_limit_who_shows_the_pages_in_a_frame(self):
+        """Naming hosts limits frames to them; every site may by default."""
+        for environ, sources in (
+            ({}, None),
+            ({"ALLOWED_HOSTS": "*"}, None),
+            ({"ALLOWED_HOSTS": "apprise.example.com *"}, None),
+            ({"ALLOWED_HOSTS": "192.168.1.20  nas.lan"}, ["http://192.168.1.20:*", "http://nas.lan:*"]),
+            (
+                {"ALLOWED_HOSTS": "http://localhost:8080, https://Apprise.example.ca/"},
+                ["http://localhost:8080", "https://apprise.example.ca"],
+            ),
+            (
+                {"ALLOWED_HOSTS": "nas.lan:8000,https://.example.com"},
+                ["http://nas.lan:8000", "https://example.com", "https://*.example.com"],
+            ),
+            ({"ALLOWED_HOSTS": ".example.com"}, ["http://example.com:*", "http://*.example.com:*"]),
+            ({"ALLOWED_HOSTS": "[::1] http://[::1]:8000 bad.example;script-src http://"}, []),
+            # This one is only for browser changes, not frames
+            ({"APPRISE_TRUSTED_ORIGINS": "https://apprise.example.com"}, None),
+        ):
+            with self.subTest(environ=environ):
+                policy = _load_settings(environ).SECURE_CSP
+                self.assertEqual(policy, {} if sources is None else {"frame-ancestors": ["'self'", *sources]})
+
+    def test_allowed_hosts_take_full_addresses(self):
+        """A full address allows its host name; plain names work as before."""
+        for value, expected in (
+            (None, ["*"]),
+            ("*", ["*"]),
+            ("apprise.example.com 192.168.1.20 .example.org", ["apprise.example.com", "192.168.1.20", ".example.org"]),
+            ("http://localhost:8080, https://apprise.example.ca", ["localhost", "apprise.example.ca"]),
+            ("http://[::1]:8000 [::1]", ["[::1]", "[::1]"]),
+        ):
+            with self.subTest(value=value):
+                environ = {} if value is None else {"ALLOWED_HOSTS": value}
+                self.assertEqual(_load_settings(environ).ALLOWED_HOSTS, expected)
+
+    def test_usual_ports_and_slashes_are_dropped_from_addresses(self):
+        """Browsers leave out the usual port, so addresses are compared without it."""
+        mod = _load_settings(
+            {
+                "ALLOWED_HOSTS": "https://a.example:443/apprise http://b.example:80 nas.lan:443/ https://c.example:80",
+                "APPRISE_TRUSTED_ORIGINS": "",
+            }
+        )
+        self.assertEqual(mod.ALLOWED_HOSTS, ["a.example", "b.example", "nas.lan", "c.example"])
+        self.assertEqual(mod.APPRISE_TRUSTED_ORIGINS, ["https://a.example", "http://b.example", "https://c.example:80"])
+        self.assertEqual(mod.APPRISE_PLAIN_ORIGINS, ["http://nas.lan:443", "https://nas.lan"])
+
+        mod = _load_settings({"APPRISE_TRUSTED_ORIGINS": "https://a.example:443, https://b.example/apprise/"})
+        self.assertEqual(mod.APPRISE_TRUSTED_ORIGINS, ["https://a.example", "https://b.example"])
+
+    def test_full_addresses_in_allowed_hosts_are_trusted(self):
+        """Full addresses are used as written; plain names get both http and https."""
+        for environ, origins, plain, own_host in (
+            ({}, [], [], True),
+            ({"ALLOWED_HOSTS": "*"}, [], [], True),
+            (
+                {"ALLOWED_HOSTS": "apprise.example.com nas.lan:8000"},
+                [],
+                [
+                    "http://apprise.example.com",
+                    "https://apprise.example.com",
+                    "http://nas.lan:8000",
+                    "https://nas.lan:8000",
+                ],
+                True,
+            ),
+            (
+                {"ALLOWED_HOSTS": "http://localhost:8080, https://apprise.example.ca/ nas.lan"},
+                ["http://localhost:8080", "https://apprise.example.ca"],
+                ["http://nas.lan", "https://nas.lan"],
+                True,
+            ),
+            (
+                {"ALLOWED_HOSTS": "https://a.example c.example", "APPRISE_TRUSTED_ORIGINS": "https://b.example"},
+                ["https://b.example", "https://a.example"],
+                ["http://c.example", "https://c.example"],
+                True,
+            ),
+            # A host already trusted with a scheme only passes with that one
+            (
+                {"ALLOWED_HOSTS": "a.example", "APPRISE_TRUSTED_ORIGINS": "https://a.example"},
+                ["https://a.example"],
+                [],
+                True,
+            ),
+            # Any host is accepted, so only the listed ones are trusted
+            ({"APPRISE_TRUSTED_ORIGINS": "https://a.example"}, ["https://a.example"], [], False),
+        ):
+            with self.subTest(environ=environ):
+                settings = _load_settings(environ)
+                self.assertEqual(settings.APPRISE_TRUSTED_ORIGINS, origins)
+                self.assertEqual(settings.APPRISE_PLAIN_ORIGINS, plain)
+                self.assertEqual(settings.APPRISE_TRUST_OWN_HOST, own_host)
+
+    def test_a_broken_url_rule_names_its_setting(self):
+        """A rule that can never match stops startup, saying which setting holds it."""
+        for new, old in (
+            ("APPRISE_ALLOW_URLS", "APPRISE_ATTACH_ALLOW_URL"),
+            ("APPRISE_REJECT_URLS", "APPRISE_ATTACH_REJECT_URL"),
+        ):
+            for name in (new, old):
+                with self.subTest(name=name), self.assertRaisesRegex(ImproperlyConfigured, rf"{new}: .*http://host:\*"):
+                    _load_settings({name: "example.com http://host:*"})
+
+    def test_a_broken_url_rule_hides_private_values(self):
+        """The startup error leaves out a login, path or query held in the rule."""
+        for rule in (
+            "https://user:secret@example.com/a",
+            "user:secret@example.com",
+            "http://[::1/a?token=secret",
+            "http://host:99999/secret?secret",
+            "http://host:99999/secret?next=http://other",
+            "host:99999/secret?next=http://other",
+        ):
+            with self.subTest(rule=rule), self.assertRaises(ImproperlyConfigured) as error:
+                _load_settings({"APPRISE_REJECT_URLS": rule})
+
+            self.assertIn("APPRISE_REJECT_URLS", str(error.exception))
+            self.assertNotIn("secret", str(error.exception))
 
     def test_clashing_options_stop_startup(self):
         """Options that only fail together are still caught at startup."""

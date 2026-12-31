@@ -3,7 +3,7 @@ FROM python:3.14-slim AS base
 # set version label
 ARG BUILD_DATE
 ARG VERSION
-LABEL build_version="Apprise API version:- ${VERSION} Build-date:- ${BUILD_DATE}"
+LABEL build_version="Apprise version:- ${VERSION} Build-date:- ${BUILD_DATE}"
 LABEL maintainer="Chris-Caron"
 
 # set environment variables
@@ -70,10 +70,10 @@ COPY apprise_api/static /usr/share/nginx/html/s/
 # set work directory
 WORKDIR /opt/apprise
 
-# Copy over Apprise API
+# Copy over Apprise Server
 COPY apprise_api/ webapp
 
-# Compile the translations for Apprise API and Apprise; without them every
+# Compile the translations for the server and Apprise Core; without them every
 # language quietly falls back to English. polib is only needed for this step.
 RUN set -eux && \
     pip3 install --no-cache-dir -q polib && \
