@@ -94,7 +94,8 @@ testpaths = ["apprise_api"]
 branch = true
 data_file = ".coverage-reports/.coverage"
 parallel = false
-concurrency = ["multiprocessing"]
+# "thread" counts work done in background threads on Python 3.12 and 3.13
+concurrency = ["multiprocessing", "thread"]
 source = ["apprise_api"]
 omit = [
   "*apps.py",

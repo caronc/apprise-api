@@ -4,7 +4,7 @@
 
 Apprise Server (antes Apprise API) es un centro de notificaciones autoalojado. Guarde todas sus URL de notificación en un solo lugar privado, deje que todas sus herramientas envíen a través de él, y que además envíe sus recordatorios según un calendario.
 
-Guarde sus URL de notificación una sola vez, en un servidor que usted administra. A partir de ahí, cualquier cosa que pueda hacer una solicitud HTTP (Home Assistant, una tarea cron, un flujo de CI, una herramienta de monitoreo o un pequeño script) puede enviar una notificación con una sola llamada, sin saber qué servicios usa ni guardar ninguna de sus contraseñas. Funciona con [Apprise Core](https://github.com/caronc/apprise), por lo que puede llegar a más de 200 servicios de notificación. También puede enviar recordatorios programados en su nombre: una vez, de forma repetida o en un día festivo.
+Guarde sus URL de notificación una sola vez, en un servidor que usted administra. A partir de ahí, cualquier cosa que pueda hacer una solicitud HTTP (Home Assistant, una tarea cron, un flujo de CI, una herramienta de monitoreo o un pequeño script) puede enviar una notificación con una sola llamada, sin saber qué servicios usa ni guardar ninguna de sus contraseñas. Funciona con [Apprise Core](https://github.com/caronc/apprise), por lo que puede llegar a cientos de servicios de notificación. También puede enviar recordatorios programados en su nombre: una vez, de forma repetida o en un día festivo.
 
 [![Paypal](https://img.shields.io/badge/paypal-donate-green.svg)](https://www.paypal.com/donate/?hosted_button_id=CR6YF7KLQWQ5E)
 [![Follow](https://img.shields.io/twitter/follow/l2gnux)](https://twitter.com/l2gnux/)<br/>
@@ -24,7 +24,7 @@ Luego abra `http://localhost:8000/` en su navegador. Consulte [Instalación](#in
 
 ## Funciones
 
-*   **Más de 200 servicios de notificación** a través de Apprise Core: Telegram, Discord, Slack, correo electrónico, SMS y muchos más.
+*   **Cientos de servicios de notificación** a través de Apprise Core: Telegram, Discord, Slack, correo electrónico, SMS y muchos más.
 *   **Configuraciones guardadas:** guarde sus URL de Apprise bajo un ID de configuración que usted elija ([almacenamiento persistente](#solución-de-almacenamiento-persistente)), o envíe las URL con cada solicitud ([sin estado](#solución-sin-estado)).
 *   **Etiquetas:** agrupe sus servicios con etiquetas y notifique solo a los que necesitan saberlo.
 *   **Interfaz web:** cree y edite configuraciones, revise lo que se cargó y envíe notificaciones de prueba desde su navegador.

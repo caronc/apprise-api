@@ -15,7 +15,7 @@ To inform or tell (someone). To make one aware of something.
 
 Apprise Server (formerly Apprise API) is a self-hosted notification hub. Keep every notification URL in one private place, let all your tools send through it, and have it send your reminders on a schedule.
 
-Save your notification URLs once, on a server you run. After that, anything that can make an HTTP request (Home Assistant, a cron job, a CI pipeline, a monitoring tool or a short script) can send a notification with a single call, without knowing which services you use or holding any of their passwords. It runs on [Apprise Core](https://github.com/caronc/apprise), so it can reach more than 200 notification services. It can also send scheduled reminders for you: once, on a repeating schedule, or on a public holiday.
+Save your notification URLs once, on a server you run. After that, anything that can make an HTTP request (Home Assistant, a cron job, a CI pipeline, a monitoring tool or a short script) can send a notification with a single call, without knowing which services you use or holding any of their passwords. It runs on [Apprise Core](https://github.com/caronc/apprise), so it can reach hundreds of notification services. It can also send scheduled reminders for you: once, on a repeating schedule, or on a public holiday.
 
 [![Paypal](https://img.shields.io/badge/paypal-donate-green.svg)](https://www.paypal.com/donate/?hosted_button_id=CR6YF7KLQWQ5E)
 [![Follow](https://img.shields.io/twitter/follow/l2gnux)](https://twitter.com/l2gnux/)<br/>
@@ -35,7 +35,7 @@ Then open `http://localhost:8000/` in your browser. See [Installation](#installa
 
 ## Features
 
-- **More than 200 notification services** through Apprise Core: Telegram, Discord, Slack, email, SMS and many more.
+- **Hundreds of notification services** through Apprise Core: Telegram, Discord, Slack, email, SMS and many more.
 - **Saved configurations:** store your Apprise URLs under a Configuration ID you choose ([persistent storage](#persistent-stateful-storage-solution)), or pass the URLs with each request ([stateless](#stateless-solution)).
 - **Tags:** group your services with tags, then notify only the ones that need to know ([Tagging](#tagging)).
 - **Web interface:** create and edit configurations, review what was loaded and send test notifications from your browser.
