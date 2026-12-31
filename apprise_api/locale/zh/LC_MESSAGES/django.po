@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Apprise\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-06 16:42+0000\n"
+"POT-Creation-Date: 2026-12-31 05:04+0000\n"
 "PO-Revision-Date: 2026-09-24\n"
 "Last-Translator: Apprise Contributors\n"
 "Language-Team: zh\n"
@@ -17,256 +17,320 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: apprise_api/api/forms.py:44
+#: apprise_api/api/forms.py:45
 msgid "Auto-Detect"
 msgstr "自动检测"
 
-#: apprise_api/api/forms.py:45 apprise_api/api/forms.py:58
+#: apprise_api/api/forms.py:46 apprise_api/api/forms.py:59
 msgid "TEXT"
 msgstr "TEXT"
 
-#: apprise_api/api/forms.py:46
+#: apprise_api/api/forms.py:47
 msgid "YAML"
 msgstr "YAML"
 
-#: apprise_api/api/forms.py:50
+#: apprise_api/api/forms.py:51
 msgid "Info"
 msgstr "信息"
 
-#: apprise_api/api/forms.py:51
+#: apprise_api/api/forms.py:52
 msgid "Success"
 msgstr "成功"
 
-#: apprise_api/api/forms.py:52
+#: apprise_api/api/forms.py:53
 msgid "Warning"
 msgstr "警告"
 
-#: apprise_api/api/forms.py:53
+#: apprise_api/api/forms.py:54
 msgid "Failure"
 msgstr "失败"
 
-#: apprise_api/api/forms.py:59
+#: apprise_api/api/forms.py:60
 msgid "MARKDOWN"
 msgstr "MARKDOWN"
 
-#: apprise_api/api/forms.py:60
+#: apprise_api/api/forms.py:61
 msgid "HTML"
 msgstr "HTML"
 
-#: apprise_api/api/forms.py:62
+#: apprise_api/api/forms.py:63
 msgid "AS-IS"
 msgstr "保持原样"
 
-#: apprise_api/api/forms.py:73 apprise_api/api/templates/auth.html:42
-#: apprise_api/api/templates/auth.html:358
-#: apprise_api/api/templates/auth.html:424
+#: apprise_api/api/forms.py:74 apprise_api/api/templates/auth.html:43
+#: apprise_api/api/templates/auth.html:359
+#: apprise_api/api/templates/auth.html:425
 #: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "User"
 msgstr "用户"
 
-#: apprise_api/api/forms.py:74 apprise_api/api/templates/auth.html:354
-#: apprise_api/api/templates/auth.html:425
+#: apprise_api/api/forms.py:75 apprise_api/api/templates/auth.html:355
+#: apprise_api/api/templates/auth.html:426
 #: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "Locked"
 msgstr "已锁定"
 
-#: apprise_api/api/forms.py:75 apprise_api/api/templates/auth.html:350
-#: apprise_api/api/templates/auth.html:426
+#: apprise_api/api/forms.py:76 apprise_api/api/templates/auth.html:351
+#: apprise_api/api/templates/auth.html:427
 #: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "Public"
 msgstr "公开"
 
-#: apprise_api/api/forms.py:76 apprise_api/api/templates/auth.html:362
-#: apprise_api/api/templates/auth.html:427
+#: apprise_api/api/forms.py:77 apprise_api/api/templates/auth.html:363
+#: apprise_api/api/templates/auth.html:428
 #: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "Disabled"
 msgstr "已禁用"
 
-#: apprise_api/api/forms.py:84 apprise_api/api/forms.py:134
-#: apprise_api/api/templates/auth.html:163
+#: apprise_api/api/forms.py:99 apprise_api/api/forms.py:144
+#: apprise_api/api/templates/auth.html:164
 #: apprise_api/api/templates/config_list.html:35
 msgid "Username"
 msgstr "用户名"
 
-#: apprise_api/api/forms.py:90 apprise_api/api/forms.py:149
-#: apprise_api/api/templates/auth.html:167
+#: apprise_api/api/forms.py:105 apprise_api/api/forms.py:159
+#: apprise_api/api/templates/auth.html:168
 msgid "Password"
 msgstr "密码"
 
-#: apprise_api/api/forms.py:97 apprise_api/api/templates/base.html:1892
+#: apprise_api/api/forms.py:111 apprise_api/api/templates/base.html:1935
 #: apprise_api/api/templates/components/config_id_selector.html:14
 #: apprise_api/api/templates/components/config_id_selector.html:28
 #: apprise_api/api/templates/config_list.html:39
-#: apprise_api/api/templates/reminder_list.html:82
+#: apprise_api/api/templates/reminder_list.html:85
 msgid "Config ID"
 msgstr "配置 ID"
 
-#: apprise_api/api/forms.py:110 apprise_api/api/forms.py:217
+#: apprise_api/api/forms.py:123 apprise_api/api/forms.py:227
 msgid "Username cannot contain ':'"
 msgstr "用户名不能包含 ':'"
 
-#: apprise_api/api/forms.py:127 apprise_api/api/templates/config_list.html:37
+#: apprise_api/api/forms.py:137 apprise_api/api/templates/config_list.html:37
 msgid "Access"
 msgstr "访问"
 
-#: apprise_api/api/forms.py:162
+#: apprise_api/api/forms.py:172
 msgid "Current Password"
 msgstr "当前密码"
 
-#: apprise_api/api/forms.py:175
+#: apprise_api/api/forms.py:185
 msgid "Confirm Password"
 msgstr "确认密码"
 
-#: apprise_api/api/forms.py:208
+#: apprise_api/api/forms.py:218
 msgid "New Password"
 msgstr "新密码"
 
-#: apprise_api/api/forms.py:209
+#: apprise_api/api/forms.py:219
 msgid "Confirm New Password"
 msgstr "确认新密码"
 
-#: apprise_api/api/forms.py:219 apprise_api/api/views.py:3131
+#: apprise_api/api/forms.py:229 apprise_api/api/views.py:3179
 msgid "The username cannot be changed by a configuration user"
 msgstr "配置用户无法更改用户名"
 
-#: apprise_api/api/forms.py:234
+#: apprise_api/api/forms.py:244
 msgid "Only an administrator may change configuration access"
 msgstr "只有管理员可以更改配置访问权限"
 
-#: apprise_api/api/forms.py:237
+#: apprise_api/api/forms.py:247
 msgid "A new password is required"
 msgstr "需要输入新密码"
 
-#: apprise_api/api/forms.py:240
+#: apprise_api/api/forms.py:250
 msgid "The passwords do not match"
 msgstr "密码不匹配"
 
-#: apprise_api/api/forms.py:247
+#: apprise_api/api/forms.py:257
 msgid "A password is required for this access mode"
 msgstr "此访问模式需要密码"
 
-#: apprise_api/api/forms.py:249
+#: apprise_api/api/forms.py:259
 msgid "Set a password when changing the username"
 msgstr "更改用户名时请设置密码"
 
-#: apprise_api/api/forms.py:263 apprise_api/api/forms.py:464
-#: apprise_api/api/templates/components/config_reminders_script.html:1939
+#: apprise_api/api/forms.py:273 apprise_api/api/forms.py:470
+#: apprise_api/api/templates/components/config_reminders_script.html:2744
 msgid "URLs"
 msgstr "URLs"
 
-#: apprise_api/api/forms.py:276
+#: apprise_api/api/forms.py:286
 msgid "Format"
 msgstr "格式化"
 
-#: apprise_api/api/forms.py:283 apprise_api/api/templates/config.html:7
-#: apprise_api/api/templates/config.html:34
-#: apprise_api/api/templates/config.html:41
-#: apprise_api/api/templates/config.html:322
+#: apprise_api/api/forms.py:293 apprise_api/api/templates/config.html:7
+#: apprise_api/api/templates/config.html:35
+#: apprise_api/api/templates/config.html:42
+#: apprise_api/api/templates/config.html:324
 msgid "Configuration"
 msgstr "配置"
 
-#: apprise_api/api/forms.py:305
+#: apprise_api/api/forms.py:314
 msgid "From"
 msgstr "从"
 
-#: apprise_api/api/forms.py:310 apprise_api/api/templates/config_list.html:205
+#: apprise_api/api/forms.py:319 apprise_api/api/templates/config_list.html:205
 msgid "Current Configuration ID"
 msgstr "当前配置 ID"
 
-#: apprise_api/api/forms.py:324
+#: apprise_api/api/forms.py:331
 msgid "To"
 msgstr "到"
 
-#: apprise_api/api/forms.py:327 apprise_api/api/templates/config_list.html:220
+#: apprise_api/api/forms.py:334 apprise_api/api/templates/config_list.html:220
 msgid "New Configuration ID"
 msgstr "新配置 ID"
 
-#: apprise_api/api/forms.py:354
+#: apprise_api/api/forms.py:360
 msgid "The configuration ID cannot be changed by a restricted user"
 msgstr "限制用户无法更改配置 ID"
 
-#: apprise_api/api/forms.py:356
+#: apprise_api/api/forms.py:362
 msgid "The destination configuration ID must differ from the source"
 msgstr "目标配置 ID 必须不同于源"
 
-#: apprise_api/api/forms.py:367
+#: apprise_api/api/forms.py:373
 msgid "Process As"
 msgstr "处理方式"
 
-#: apprise_api/api/forms.py:375
+#: apprise_api/api/forms.py:381
 msgid "Type"
 msgstr "类型"
 
-#: apprise_api/api/forms.py:382
+#: apprise_api/api/forms.py:388
 msgid "Title"
 msgstr "标题"
 
-#: apprise_api/api/forms.py:387
+#: apprise_api/api/forms.py:393
 msgid "Optional Title"
 msgstr "可选标题"
 
-#: apprise_api/api/forms.py:394
+#: apprise_api/api/forms.py:400
 msgid "Body"
 msgstr "正文"
 
-#: apprise_api/api/forms.py:395
+#: apprise_api/api/forms.py:401
 msgid "Define your message body here..."
 msgstr "在此定义您的消息正文..."
 
-#: apprise_api/api/forms.py:402
+#: apprise_api/api/forms.py:408
 msgid "Attachment"
 msgstr "附件"
 
-#: apprise_api/api/forms.py:407 apprise_api/api/forms.py:416
-#: apprise_api/api/templates/components/config_reminders_script.html:1935
+#: apprise_api/api/forms.py:413 apprise_api/api/forms.py:422
+#: apprise_api/api/templates/components/config_reminders_script.html:2740
 msgid "Tags"
 msgstr "标签"
 
-#: apprise_api/api/forms.py:408
+#: apprise_api/api/forms.py:414
 msgid "Optional_Tag1, Optional_Tag2, ..."
 msgstr "可选标签1、可选标签2、..."
 
-#: apprise_api/api/forms.py:430
+#: apprise_api/api/forms.py:436
 msgid "One or more template values are invalid"
 msgstr "一个或多个模板值无效"
 
-#: apprise_api/api/responses.py:90 apprise_api/api/views.py:6082
+#: apprise_api/api/responses.py:90 apprise_api/api/views.py:6622
 msgid "JSON Payload provided is too large"
 msgstr "JSON 提供的负载太大"
 
-#: apprise_api/api/responses.py:104 apprise_api/api/views.py:3685
-#: apprise_api/api/views.py:6091
+#: apprise_api/api/responses.py:104 apprise_api/api/views.py:3736
+#: apprise_api/api/views.py:6631
 msgid "The message body could not be read"
 msgstr "无法读取消息正文"
 
-#: apprise_api/api/responses.py:117 apprise_api/api/views.py:6099
+#: apprise_api/api/responses.py:117 apprise_api/api/views.py:6639
 msgid "Invalid JSON Payload provided"
 msgstr "无效 JSON 提供的负载"
 
-#: apprise_api/api/responses.py:132 apprise_api/api/views.py:6105
+#: apprise_api/api/responses.py:132 apprise_api/api/views.py:6645
 msgid "The JSON payload must be an object"
 msgstr "JSON 负载必须是一个对象"
 
-#: apprise_api/api/scheduler.py:1023
+#: apprise_api/api/scheduler.py:229
+#, python-brace-format
+msgctxt "nudge"
+msgid "{} day"
+msgid_plural "{} days"
+msgstr[0] "{}天"
+
+#: apprise_api/api/scheduler.py:230
+#, python-brace-format
+msgctxt "nudge"
+msgid "{} hour"
+msgid_plural "{} hours"
+msgstr[0] "{}小时"
+
+#: apprise_api/api/scheduler.py:231
+#, python-brace-format
+msgctxt "nudge"
+msgid "{} minute"
+msgid_plural "{} minutes"
+msgstr[0] "{}分钟"
+
+#: apprise_api/api/scheduler.py:232
+#, python-brace-format
+msgctxt "nudge"
+msgid "{} second"
+msgid_plural "{} seconds"
+msgstr[0] "{}秒"
+
+#: apprise_api/api/scheduler.py:240
+#, python-brace-format
+msgctxt "nudge"
+msgid "{} and {}"
+msgstr "{} {}"
+
+#: apprise_api/api/scheduler.py:243
+#, python-brace-format
+msgctxt "nudge"
+msgid "{}, and {}"
+msgstr "{} {}"
+
+#: apprise_api/api/scheduler.py:243
+msgctxt "nudge"
+msgid ", "
+msgstr " "
+
+#: apprise_api/api/scheduler.py:262
+#, python-brace-format
+msgctxt "nudge"
+msgid "[In {}] {}"
+msgstr "[{}后] {}"
+
+#: apprise_api/api/scheduler.py:262
+#, python-brace-format
+msgctxt "nudge"
+msgid "[{} ago] {}"
+msgstr "[{}前] {}"
+
+#: apprise_api/api/scheduler.py:263
+#: apprise_api/api/templates/components/config_reminders.html:16
+#: apprise_api/api/templates/components/config_reminders_script.html:3644
+#: apprise_api/api/views.py:5949
+msgid "Reminder"
+msgstr "提醒"
+
+#: apprise_api/api/scheduler.py:1312
 #, python-brace-format
 msgid "Reminders for this configuration were paused because it was not used for {} days"
 msgstr "由于此配置已 {} 天未被使用，其提醒已暂停"
 
 #: apprise_api/api/templates/auth.html:5
-#: apprise_api/api/templates/auth.html:672
-#: apprise_api/api/templates/auth.html:673
-#: apprise_api/api/templates/auth.html:674
-#: apprise_api/api/templates/auth.html:893
-#: apprise_api/api/templates/auth.html:894
-#: apprise_api/api/templates/auth.html:895
-#: apprise_api/api/templates/auth.html:912
-#: apprise_api/api/templates/auth.html:913
-#: apprise_api/api/templates/auth.html:914
-#: apprise_api/api/templates/base.html:1390
-#: apprise_api/api/templates/base.html:1392
-#: apprise_api/api/templates/base.html:1909
-#: apprise_api/api/templates/base.html:1910
-#: apprise_api/api/templates/base.html:1911
+#: apprise_api/api/templates/auth.html:675
+#: apprise_api/api/templates/auth.html:676
+#: apprise_api/api/templates/auth.html:677
+#: apprise_api/api/templates/auth.html:896
+#: apprise_api/api/templates/auth.html:897
+#: apprise_api/api/templates/auth.html:898
+#: apprise_api/api/templates/auth.html:915
+#: apprise_api/api/templates/auth.html:916
+#: apprise_api/api/templates/auth.html:917
+#: apprise_api/api/templates/base.html:1399
+#: apprise_api/api/templates/base.html:1401
+#: apprise_api/api/templates/base.html:1952
+#: apprise_api/api/templates/base.html:1953
+#: apprise_api/api/templates/base.html:1954
 #: apprise_api/api/templates/components/config_id_selector.html:34
 #: apprise_api/api/templates/components/config_id_selector.html:35
 #: apprise_api/api/templates/components/config_id_selector.html:36
@@ -284,11 +348,11 @@ msgid "Show Config ID"
 msgstr "显示配置 ID"
 
 #: apprise_api/api/templates/auth.html:6
-#: apprise_api/api/templates/auth.html:675
-#: apprise_api/api/templates/auth.html:896
-#: apprise_api/api/templates/auth.html:915
-#: apprise_api/api/templates/base.html:1393
-#: apprise_api/api/templates/base.html:1912
+#: apprise_api/api/templates/auth.html:678
+#: apprise_api/api/templates/auth.html:899
+#: apprise_api/api/templates/auth.html:918
+#: apprise_api/api/templates/base.html:1402
+#: apprise_api/api/templates/base.html:1955
 #: apprise_api/api/templates/components/config_id_selector.html:37
 #: apprise_api/api/templates/config_list.html:79
 #: apprise_api/api/templates/config_list.html:214
@@ -298,457 +362,457 @@ msgid "Hide Config ID"
 msgstr "隐藏配置 ID"
 
 #: apprise_api/api/templates/auth.html:8
-#: apprise_api/api/templates/auth.html:600
-#: apprise_api/api/templates/base.html:362
+#: apprise_api/api/templates/auth.html:603
+#: apprise_api/api/templates/base.html:354
 msgid "Authentication"
 msgstr "身份验证"
 
 #: apprise_api/api/templates/auth.html:8
 #: apprise_api/api/templates/auth_disabled.html:6
 #: apprise_api/api/templates/base.html:75
-#: apprise_api/api/templates/components/legal_footer.html:7
 #: apprise_api/api/templates/login.html:8
 #: apprise_api/api/templates/welcome.html:9
 msgid "Apprise"
 msgstr "Apprise"
 
-#: apprise_api/api/templates/auth.html:25
+#: apprise_api/api/templates/auth.html:26
 msgid "User Profile"
 msgstr "用户资料"
 
-#: apprise_api/api/templates/auth.html:26
+#: apprise_api/api/templates/auth.html:27
 msgid "Updates to account information are made here."
 msgstr "可以在此处更新账户信息。"
 
-#: apprise_api/api/templates/auth.html:28
+#: apprise_api/api/templates/auth.html:29
 msgid "Configuration Access & Management"
 msgstr "配置访问与管理"
 
-#: apprise_api/api/templates/auth.html:29
+#: apprise_api/api/templates/auth.html:30
 msgid "Manage this configuration's login, permissions, and tools."
 msgstr "管理此配置的登录、权限和工具。"
 
-#: apprise_api/api/templates/auth.html:40
+#: apprise_api/api/templates/auth.html:41
 msgid "Your Access Level"
 msgstr "你的访问级别"
 
-#: apprise_api/api/templates/auth.html:44
+#: apprise_api/api/templates/auth.html:45
 msgid "Administrator"
 msgstr "管理员"
 
-#: apprise_api/api/templates/auth.html:59
+#: apprise_api/api/templates/auth.html:60
 msgid "Update Credentials"
 msgstr "更新凭证"
 
-#: apprise_api/api/templates/auth.html:61
+#: apprise_api/api/templates/auth.html:62
 msgid "Configuration Login"
 msgstr "配置登录"
 
-#: apprise_api/api/templates/auth.html:66
+#: apprise_api/api/templates/auth.html:67
 msgid "Update the login for this Config ID."
 msgstr "更新此配置 ID 的登录信息。"
 
-#: apprise_api/api/templates/auth.html:68
+#: apprise_api/api/templates/auth.html:69
 msgid "Set the login and permissions for this Config ID."
 msgstr "设置此配置 ID 的登录和权限。"
 
-#: apprise_api/api/templates/auth.html:97
 #: apprise_api/api/templates/auth.html:98
+#: apprise_api/api/templates/auth.html:99
 msgid "Explain Configuration Access Modes"
 msgstr "解释配置访问模式"
 
-#: apprise_api/api/templates/auth.html:115
+#: apprise_api/api/templates/auth.html:116
 #, python-format
 msgid "Saved %(saved)s access is currently enforced as locked by the global configuration lock. It will return if the global lock is removed."
 msgstr "已保存 %(saved)s 的访问当前由全局配置锁定执行。如果移除全局锁，它将恢复。"
 
-#: apprise_api/api/templates/auth.html:150
+#: apprise_api/api/templates/auth.html:151
 msgid "Generate New Credentials"
 msgstr "生成新凭证"
 
-#: apprise_api/api/templates/auth.html:154
+#: apprise_api/api/templates/auth.html:155
 #, python-format
 msgid "Choose what to generate, then press %(dice)s."
 msgstr "选择要生成的内容，然后按 %(dice)s。"
 
-#: apprise_api/api/templates/auth.html:159
+#: apprise_api/api/templates/auth.html:160
 msgid "Fields to Randomize"
 msgstr "需要随机化的字段"
 
-#: apprise_api/api/templates/auth.html:172
 #: apprise_api/api/templates/auth.html:173
+#: apprise_api/api/templates/auth.html:174
 msgid "Randomize the Selected Fields"
 msgstr "随机化选定的字段"
 
-#: apprise_api/api/templates/auth.html:183
-#: apprise_api/api/templates/config.html:2887
-#: apprise_api/api/templates/config.html:2894
-#: apprise_api/api/templates/config.html:2901
+#: apprise_api/api/templates/auth.html:184
+#: apprise_api/api/templates/config.html:2918
+#: apprise_api/api/templates/config.html:2925
+#: apprise_api/api/templates/config.html:2932
 msgid "Save"
 msgstr "保存"
 
-#: apprise_api/api/templates/auth.html:196
+#: apprise_api/api/templates/auth.html:197
 msgid "Reset Access"
 msgstr "重置访问"
 
-#: apprise_api/api/templates/auth.html:209
-#: apprise_api/api/templates/auth.html:953
+#: apprise_api/api/templates/auth.html:210
+#: apprise_api/api/templates/auth.html:956
 msgid "Move Configuration"
 msgstr "移动配置"
 
-#: apprise_api/api/templates/auth.html:210
+#: apprise_api/api/templates/auth.html:211
 msgid "Transfer this configuration to a different Config ID."
 msgstr "将此配置转移到不同的配置ID。"
 
-#: apprise_api/api/templates/auth.html:238
 #: apprise_api/api/templates/auth.html:239
+#: apprise_api/api/templates/auth.html:240
 msgid "Randomize Destination Config ID"
 msgstr "随机化目标配置ID"
 
-#: apprise_api/api/templates/auth.html:248
-#: apprise_api/api/templates/auth.html:923
+#: apprise_api/api/templates/auth.html:249
+#: apprise_api/api/templates/auth.html:926
 #: apprise_api/api/templates/config_list.html:235
 msgid "Move"
 msgstr "移动"
 
-#: apprise_api/api/templates/auth.html:267
+#: apprise_api/api/templates/auth.html:268
 msgid "Reminder Limits"
 msgstr "提醒限制"
 
-#: apprise_api/api/templates/auth.html:268
+#: apprise_api/api/templates/auth.html:269
 msgid "How much this Config ID's user may save as reminders."
 msgstr "此配置 ID 的用户可以保存为提醒的量。"
 
-#: apprise_api/api/templates/auth.html:273
+#: apprise_api/api/templates/auth.html:274
 #: apprise_api/api/templates/components/config_reminders_tab.html:17
 msgid "Reminders used"
 msgstr "已用提醒"
 
-#: apprise_api/api/templates/auth.html:274
+#: apprise_api/api/templates/auth.html:275
 #: apprise_api/api/templates/components/config_reminders_tab.html:23
 msgid "Attachment space used"
 msgstr "已用附件空间"
 
-#: apprise_api/api/templates/auth.html:280
+#: apprise_api/api/templates/auth.html:281
 msgid "Most reminders"
 msgstr "提醒数量上限"
 
-#: apprise_api/api/templates/auth.html:284
+#: apprise_api/api/templates/auth.html:285
 msgid "Attachment space (MB)"
 msgstr "附件空间 (MB)"
 
-#: apprise_api/api/templates/auth.html:288
+#: apprise_api/api/templates/auth.html:289
 msgid "Leave a field blank to use the server default. An attachment space of 0 turns uploads off."
 msgstr "留空表示使用服务器默认值。附件空间设为 0 会关闭上传。"
 
-#: apprise_api/api/templates/auth.html:292
+#: apprise_api/api/templates/auth.html:293
 msgid "Save Limits"
 msgstr "保存限制"
 
-#: apprise_api/api/templates/auth.html:305
-#: apprise_api/api/templates/auth.html:1074
+#: apprise_api/api/templates/auth.html:306
+#: apprise_api/api/templates/auth.html:1077
 msgid "Reset Limits"
 msgstr "重置限制"
 
-#: apprise_api/api/templates/auth.html:346
+#: apprise_api/api/templates/auth.html:347
 #: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "Admin Only"
 msgstr "仅限管理员"
 
-#: apprise_api/api/templates/auth.html:347
+#: apprise_api/api/templates/auth.html:348
 #: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "Admin only: no configuration login is assigned."
 msgstr "仅管理员：未分配任何配置登录。"
 
-#: apprise_api/api/templates/auth.html:351
+#: apprise_api/api/templates/auth.html:352
 #: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "Public: tagged notifications do not require a login."
 msgstr "公开：标记通知不需要登录。"
 
-#: apprise_api/api/templates/auth.html:355
+#: apprise_api/api/templates/auth.html:356
 #: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "Locked: configuration content is restricted."
 msgstr "已锁定：配置内容受限。"
 
-#: apprise_api/api/templates/auth.html:359
+#: apprise_api/api/templates/auth.html:360
 #: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "User: the configuration has its own login."
 msgstr "用户：配置拥有自己的登录。"
 
-#: apprise_api/api/templates/auth.html:363
+#: apprise_api/api/templates/auth.html:364
 #: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "Disabled: only an administrator may use this configuration."
 msgstr "已禁用：仅管理员可以使用此配置。"
 
-#: apprise_api/api/templates/auth.html:366
+#: apprise_api/api/templates/auth.html:367
 #: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "No Authorization"
 msgstr "无授权"
 
-#: apprise_api/api/templates/auth.html:367
+#: apprise_api/api/templates/auth.html:368
 #: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "No authorization is required."
 msgstr "不需要授权。"
 
-#: apprise_api/api/templates/auth.html:418
+#: apprise_api/api/templates/auth.html:419
 msgid "Configuration Access Modes"
 msgstr "配置访问模式"
 
-#: apprise_api/api/templates/auth.html:422
+#: apprise_api/api/templates/auth.html:423
 msgid "Mode"
 msgstr "模式"
 
-#: apprise_api/api/templates/auth.html:422
-#: apprise_api/api/templates/welcome.html:43
-#: apprise_api/api/templates/welcome.html:59
-#: apprise_api/api/templates/welcome.html:290
-#: apprise_api/api/templates/welcome.html:307
-#: apprise_api/api/templates/welcome.html:546
-#: apprise_api/api/templates/welcome.html:799
+#: apprise_api/api/templates/auth.html:423
+#: apprise_api/api/templates/welcome.html:48
+#: apprise_api/api/templates/welcome.html:64
+#: apprise_api/api/templates/welcome.html:295
+#: apprise_api/api/templates/welcome.html:312
+#: apprise_api/api/templates/welcome.html:551
+#: apprise_api/api/templates/welcome.html:804
 msgid "Description"
 msgstr "描述"
 
-#: apprise_api/api/templates/auth.html:424
+#: apprise_api/api/templates/auth.html:425
 msgid "Uses its own login to send notifications and to view and edit the configuration."
 msgstr "使用自己的登录发送通知，并查看和编辑配置。"
 
-#: apprise_api/api/templates/auth.html:424
+#: apprise_api/api/templates/auth.html:425
 msgid "Its user also manages the reminders."
 msgstr "其用户也管理提醒。"
 
-#: apprise_api/api/templates/auth.html:425
+#: apprise_api/api/templates/auth.html:426
 msgid "Uses its own login to send tagged notifications and change its password. The configuration stays hidden."
 msgstr "使用自己的登录发送带标签的通知并更改密码。配置保持隐藏。"
 
-#: apprise_api/api/templates/auth.html:425
 #: apprise_api/api/templates/auth.html:426
+#: apprise_api/api/templates/auth.html:427
 msgid "Only an administrator manages reminders, and they still run."
 msgstr "只有管理员管理提醒，提醒仍会发送。"
 
-#: apprise_api/api/templates/auth.html:426
+#: apprise_api/api/templates/auth.html:427
 msgid "Anyone may send tagged notifications without a login. The configuration and stateless notifications stay protected."
 msgstr "任何人无需登录即可发送带标签的通知。配置和无状态通知仍受保护。"
 
-#: apprise_api/api/templates/auth.html:427
+#: apprise_api/api/templates/auth.html:428
 msgid "Only an administrator may use it. The configuration and login are kept."
 msgstr "只有管理员可以使用。配置和登录会保留。"
 
-#: apprise_api/api/templates/auth.html:427
+#: apprise_api/api/templates/auth.html:428
 msgid "Its reminders are kept, but none run or can be changed."
 msgstr "其提醒会保留，但不会运行，也无法更改。"
 
-#: apprise_api/api/templates/auth.html:429
-#: apprise_api/api/templates/base.html:271
+#: apprise_api/api/templates/auth.html:430
+#: apprise_api/api/templates/base.html:261
 #: apprise_api/api/templates/components/mobile_app_dialog.html:21
-#: apprise_api/api/templates/components/reminder_shared_script.html:514
+#: apprise_api/api/templates/components/reminder_shared_script.html:637
 msgid "Close"
 msgstr "关闭"
 
-#: apprise_api/api/templates/auth.html:540
+#: apprise_api/api/templates/auth.html:541
 msgid "The passwords do not match."
 msgstr "密码不匹配。"
 
-#: apprise_api/api/templates/auth.html:566
-#: apprise_api/api/templates/auth.html:648
+#: apprise_api/api/templates/auth.html:569
+#: apprise_api/api/templates/auth.html:651
 msgid "Authentication could not be saved."
 msgstr "无法保存认证信息。"
 
-#: apprise_api/api/templates/auth.html:596
+#: apprise_api/api/templates/auth.html:599
 msgid "Copy Username, Password, and Config ID to Clipboard"
 msgstr "将用户名、密码和配置 ID 复制到剪贴板"
 
-#: apprise_api/api/templates/auth.html:597
-#: apprise_api/api/templates/components/config_id_selector.html:68
+#: apprise_api/api/templates/auth.html:600
 #: apprise_api/api/templates/components/config_id_selector.html:69
+#: apprise_api/api/templates/components/config_id_selector.html:70
 #: apprise_api/api/templates/config_list.html:92
 #: apprise_api/api/templates/config_list.html:93
 msgid "Show Apprise Mobile Quick Config"
 msgstr "显示 Apprise Mobile 快速配置"
 
-#: apprise_api/api/templates/auth.html:602
+#: apprise_api/api/templates/auth.html:605
 msgid "Configuration access saved."
 msgstr "配置访问已保存。"
 
-#: apprise_api/api/templates/auth.html:613
+#: apprise_api/api/templates/auth.html:616
 msgid "Username, password, and Config ID copied to clipboard"
 msgstr "用户名、密码和配置 ID 已复制到剪贴板"
 
-#: apprise_api/api/templates/auth.html:627
-#: apprise_api/api/templates/base.html:1515
+#: apprise_api/api/templates/auth.html:630
+#: apprise_api/api/templates/base.html:1530
 msgid "Scan with Apprise Mobile"
 msgstr "使用 Apprise Mobile 扫描"
 
-#: apprise_api/api/templates/auth.html:630
+#: apprise_api/api/templates/auth.html:633
 msgid "This QR code contains the new password. Save it or share it securely now; the password cannot be shown again."
 msgstr "此二维码包含新密码。请立即保存或安全地分享；密码无法再次显示。"
 
-#: apprise_api/api/templates/auth.html:634
-#: apprise_api/api/templates/base.html:1526
-#: apprise_api/api/templates/config.html:3207
-#: apprise_api/api/templates/details.html:206
+#: apprise_api/api/templates/auth.html:637
+#: apprise_api/api/templates/base.html:1541
+#: apprise_api/api/templates/config.html:3246
+#: apprise_api/api/templates/details.html:207
 msgid "Apprise URL"
 msgstr "Apprise URL"
 
-#: apprise_api/api/templates/auth.html:635
-#: apprise_api/api/templates/base.html:1527
-#: apprise_api/api/tests/test_localization.py:441
+#: apprise_api/api/templates/auth.html:638
+#: apprise_api/api/templates/base.html:1542
+#: apprise_api/api/tests/test_localization.py:442
 msgid "Show Complete URL"
 msgstr "显示完整 URL"
 
-#: apprise_api/api/templates/auth.html:636
-#: apprise_api/api/templates/base.html:1528
+#: apprise_api/api/templates/auth.html:639
+#: apprise_api/api/templates/base.html:1543
 msgid "Hide Complete URL"
 msgstr "隐藏完整 URL"
 
-#: apprise_api/api/templates/auth.html:637
-#: apprise_api/api/templates/base.html:1529
+#: apprise_api/api/templates/auth.html:640
+#: apprise_api/api/templates/base.html:1544
 msgid "Copy URL to Clipboard"
 msgstr "将 URL 复制到剪贴板"
 
-#: apprise_api/api/templates/auth.html:638
-#: apprise_api/api/templates/base.html:1530
+#: apprise_api/api/templates/auth.html:641
+#: apprise_api/api/templates/base.html:1545
 msgid "Apprise Mobile URL copied to clipboard"
 msgstr "Apprise Mobile URL 已复制到剪贴板"
 
-#: apprise_api/api/templates/auth.html:639
-#: apprise_api/api/templates/base.html:1531
+#: apprise_api/api/templates/auth.html:642
+#: apprise_api/api/templates/base.html:1546
 msgid "This URL is too long to encode as a QR code. Use the copy button above instead."
 msgstr "此 URL 太长，无法编码为二维码。请改用上方的复制按钮。"
 
-#: apprise_api/api/templates/auth.html:660
+#: apprise_api/api/templates/auth.html:663
 msgid "Reset Access or Configuration?"
 msgstr "重置访问或配置？"
 
-#: apprise_api/api/templates/auth.html:666
+#: apprise_api/api/templates/auth.html:669
 msgid "Configuration ID"
 msgstr "配置 ID"
 
-#: apprise_api/api/templates/auth.html:689
+#: apprise_api/api/templates/auth.html:692
 msgid "Reset Configuration"
 msgstr "重置配置"
 
-#: apprise_api/api/templates/auth.html:690
+#: apprise_api/api/templates/auth.html:693
 msgid "Also permanently remove its saved notification configuration."
 msgstr "永久删除其已保存的通知配置。"
 
-#: apprise_api/api/templates/auth.html:704
+#: apprise_api/api/templates/auth.html:707
 msgid "Keep Reminders"
 msgstr "保留提醒"
 
-#: apprise_api/api/templates/auth.html:705
+#: apprise_api/api/templates/auth.html:708
 msgid "Hand the reminders this user added to the administrator instead of removing them."
 msgstr "将此用户添加的提醒转交给管理员，而不是删除。"
 
-#: apprise_api/api/templates/auth.html:713
-#: apprise_api/api/templates/auth.html:732
+#: apprise_api/api/templates/auth.html:716
+#: apprise_api/api/templates/auth.html:735
 msgid "Reset Access and Configuration"
 msgstr "重置访问和配置"
 
-#: apprise_api/api/templates/auth.html:714
-#: apprise_api/api/templates/auth.html:924
-#: apprise_api/api/templates/auth.html:1075
-#: apprise_api/api/templates/base.html:1599
-#: apprise_api/api/templates/components/reminder_shared_script.html:590
-#: apprise_api/api/templates/config.html:543
+#: apprise_api/api/templates/auth.html:717
+#: apprise_api/api/templates/auth.html:927
+#: apprise_api/api/templates/auth.html:1078
+#: apprise_api/api/templates/base.html:1624
+#: apprise_api/api/templates/components/reminder_shared_script.html:720
+#: apprise_api/api/templates/config.html:529
+#: apprise_api/api/templates/config.html:530
 #: apprise_api/api/templates/config_list.html:160
 #: apprise_api/api/templates/config_list.html:236
 msgid "Cancel"
 msgstr "取消"
 
-#: apprise_api/api/templates/auth.html:729
+#: apprise_api/api/templates/auth.html:732
 msgid "This will reset the user access and permanently remove the saved configuration of:"
 msgstr "这将重置用户访问权限，并永久删除以下配置的已保存内容："
 
-#: apprise_api/api/templates/auth.html:730
+#: apprise_api/api/templates/auth.html:733
 msgid "This will reset only the user access currently associated with this configuration:"
 msgstr "这只会重置当前与此配置相关联的用户访问："
 
-#: apprise_api/api/templates/auth.html:733
+#: apprise_api/api/templates/auth.html:736
 msgid "Reset User Access"
 msgstr "重置用户访问"
 
-#: apprise_api/api/templates/auth.html:782
+#: apprise_api/api/templates/auth.html:785
 msgid "The access and configuration could not be reset."
 msgstr "无法重置访问和配置。"
 
-#: apprise_api/api/templates/auth.html:783
-#: apprise_api/api/templates/auth.html:821
+#: apprise_api/api/templates/auth.html:786
+#: apprise_api/api/templates/auth.html:824
 msgid "Configuration access could not be reset."
 msgstr "无法重置配置访问。"
 
-#: apprise_api/api/templates/auth.html:812
+#: apprise_api/api/templates/auth.html:815
 msgid "Configuration Reset"
 msgstr "配置重置"
 
-#: apprise_api/api/templates/auth.html:813
+#: apprise_api/api/templates/auth.html:816
 msgid "Authentication Reset"
 msgstr "身份验证重置"
 
-#: apprise_api/api/templates/auth.html:815
+#: apprise_api/api/templates/auth.html:818
 msgid "The user access and saved configuration were removed."
 msgstr "用户访问权限和已保存的配置已被移除。"
 
-#: apprise_api/api/templates/auth.html:816
+#: apprise_api/api/templates/auth.html:819
 msgid "The user access was removed. The saved configuration was kept."
 msgstr "用户访问权限已被移除。已保存的配置被保留。"
 
-#: apprise_api/api/templates/auth.html:874
+#: apprise_api/api/templates/auth.html:877
 #: apprise_api/api/templates/config_list.html:257
 msgid "A destination configuration ID is required."
 msgstr "需要一个目标配置ID。"
 
-#: apprise_api/api/templates/auth.html:881
+#: apprise_api/api/templates/auth.html:884
 msgid "Move Configuration?"
 msgstr "移动配置？"
 
-#: apprise_api/api/templates/auth.html:884
+#: apprise_api/api/templates/auth.html:887
 msgid "Confirm that you want to move this configuration:"
 msgstr "请确认您要移动此配置："
 
-#: apprise_api/api/templates/auth.html:887
+#: apprise_api/api/templates/auth.html:890
 msgid "From Config ID"
 msgstr "从配置 ID"
 
-#: apprise_api/api/templates/auth.html:902
+#: apprise_api/api/templates/auth.html:905
 msgid "Move To"
 msgstr "移动到"
 
-#: apprise_api/api/templates/auth.html:906
+#: apprise_api/api/templates/auth.html:909
 msgid "To Config ID"
 msgstr "到配置 ID"
 
-#: apprise_api/api/templates/auth.html:945
-#: apprise_api/api/templates/auth.html:966
+#: apprise_api/api/templates/auth.html:948
+#: apprise_api/api/templates/auth.html:969
 #: apprise_api/api/templates/config_list.html:270
 #: apprise_api/api/templates/config_list.html:276
 msgid "The configuration could not be moved."
 msgstr "配置无法移动。"
 
-#: apprise_api/api/templates/auth.html:954
+#: apprise_api/api/templates/auth.html:957
 msgid "Configuration moved successfully."
 msgstr "配置移动成功。"
 
-#: apprise_api/api/templates/auth.html:1064
+#: apprise_api/api/templates/auth.html:1067
 msgid "Limits saved."
 msgstr "限制已保存。"
 
-#: apprise_api/api/templates/auth.html:1064 apprise_api/api/views.py:7584
+#: apprise_api/api/templates/auth.html:1067 apprise_api/api/views.py:8487
 msgid "The limits could not be saved"
 msgstr "无法保存限制"
 
-#: apprise_api/api/templates/auth.html:1070
+#: apprise_api/api/templates/auth.html:1073
 msgid "Reset Limits?"
 msgstr "重置限制？"
 
-#: apprise_api/api/templates/auth.html:1071
+#: apprise_api/api/templates/auth.html:1074
 msgid "The reminder limits for this Config ID go back to the server defaults."
 msgstr "此配置ID的提醒限制将恢复为服务器默认值。"
 
-#: apprise_api/api/templates/auth.html:1081
+#: apprise_api/api/templates/auth.html:1084
 msgid "Limits reset."
 msgstr "限制已重置。"
 
-#: apprise_api/api/templates/auth.html:1082
+#: apprise_api/api/templates/auth.html:1085
 msgid "The limits could not be reset."
 msgstr "无法重置限制。"
 
@@ -769,353 +833,355 @@ msgstr "管理员凭据"
 msgid "This configuration has no assigned user. As a result, the QR code will use the administrator account."
 msgstr "此配置未分配用户。因此，二维码将使用管理员账户。"
 
-#: apprise_api/api/templates/base.html:115
-#: apprise_api/api/templates/base.html:119
-#: apprise_api/api/templates/base.html:120
-#: apprise_api/api/tests/test_localization.py:376
-msgid "Language"
-msgstr "语言"
-
-#: apprise_api/api/templates/base.html:131
-msgid "Apply"
-msgstr "应用"
-
-#: apprise_api/api/templates/base.html:137
+#: apprise_api/api/templates/base.html:99
 msgid "API HEALTH"
 msgstr "API HEALTH"
 
-#: apprise_api/api/templates/base.html:166
+#: apprise_api/api/templates/base.html:129
+#: apprise_api/api/templates/base.html:133
+#: apprise_api/api/templates/base.html:134
+#: apprise_api/api/templates/components/config_reminders.html:51
+#: apprise_api/api/templates/components/reminder_shared_script.html:788
+#: apprise_api/api/tests/test_localization.py:377
+msgid "Language"
+msgstr "语言"
+
+#: apprise_api/api/templates/base.html:145
+msgid "Apply"
+msgstr "应用"
+
+#: apprise_api/api/templates/base.html:155
 msgid "GitHub"
 msgstr "GitHub"
 
-#: apprise_api/api/templates/base.html:176
+#: apprise_api/api/templates/base.html:165
 msgid "Discord"
 msgstr "Discord"
 
-#: apprise_api/api/templates/base.html:186
+#: apprise_api/api/templates/base.html:175
 msgid "Reddit"
 msgstr "Reddit"
 
-#: apprise_api/api/templates/base.html:195
+#: apprise_api/api/templates/base.html:184
 msgid "Open Apprise Mobile app information"
 msgstr "打开 Apprise Mobile 应用信息"
 
-#: apprise_api/api/templates/base.html:197
+#: apprise_api/api/templates/base.html:186
 msgid "Apprise Mobile"
 msgstr "Apprise Mobile"
 
-#: apprise_api/api/templates/base.html:204
+#: apprise_api/api/templates/base.html:193
 msgid "Privacy Mode: On"
 msgstr "隐私模式：开启"
 
-#: apprise_api/api/templates/base.html:205
+#: apprise_api/api/templates/base.html:194
 msgid "Privacy Mode: Off"
 msgstr "隐私模式：关闭"
 
-#: apprise_api/api/templates/base.html:223
+#: apprise_api/api/templates/base.html:212
 msgid "Toggle light / dark theme"
 msgstr "切换浅色/深色主题"
 
-#: apprise_api/api/templates/base.html:236
+#: apprise_api/api/templates/base.html:226
 msgid "Open Authentication Settings"
 msgstr "打开身份验证设置"
 
-#: apprise_api/api/templates/base.html:246
-#: apprise_api/api/templates/base.html:248
+#: apprise_api/api/templates/base.html:236
+#: apprise_api/api/templates/base.html:238
 msgid "Logout"
 msgstr "注销"
 
-#: apprise_api/api/templates/base.html:270
+#: apprise_api/api/templates/base.html:260
 msgid "Open Navigation Menu"
 msgstr "打开导航菜单"
 
-#: apprise_api/api/templates/base.html:297
+#: apprise_api/api/templates/base.html:287
 msgid "If Apprise has been useful to you, please consider supporting its development."
 msgstr "如果 Apprise 对你有帮助，请考虑支持其开发。"
 
-#: apprise_api/api/templates/base.html:301
+#: apprise_api/api/templates/base.html:291
 msgid "GitHub Sponsors"
 msgstr "GitHub 赞助商"
 
-#: apprise_api/api/templates/base.html:305
+#: apprise_api/api/templates/base.html:295
 msgid "PayPal"
 msgstr "PayPal"
 
-#: apprise_api/api/templates/base.html:309
-#: apprise_api/api/templates/base.html:327
+#: apprise_api/api/templates/base.html:299
+#: apprise_api/api/templates/base.html:317
 msgid "Dismiss"
 msgstr "关闭"
 
-#: apprise_api/api/templates/base.html:323
+#: apprise_api/api/templates/base.html:313
 msgid "Manage your Apprise configuration and reminders on this server, and send notifications with attachments, from your phone or tablet with the Apprise Mobile companion app."
 msgstr "使用配套应用 Apprise Mobile，在手机或平板电脑上管理您在此服务器上的 Apprise 配置和提醒，并发送带附件的通知。"
 
-#: apprise_api/api/templates/base.html:325
+#: apprise_api/api/templates/base.html:315
 msgid "Check it out"
 msgstr "去看看"
 
-#: apprise_api/api/templates/base.html:338
+#: apprise_api/api/templates/base.html:328
 msgid "Site Controls"
 msgstr "网站控制"
 
-#: apprise_api/api/templates/base.html:345
+#: apprise_api/api/templates/base.html:336
 msgid "Configuration Manager"
 msgstr "配置管理器"
 
-#: apprise_api/api/templates/base.html:352
-#: apprise_api/api/templates/base.html:1887
+#: apprise_api/api/templates/base.html:343
+#: apprise_api/api/templates/base.html:1930
 msgid "New Configuration"
 msgstr "新建配置"
 
-#: apprise_api/api/templates/base.html:370
+#: apprise_api/api/templates/base.html:362
 #: apprise_api/api/templates/config_list.html:8
-#: apprise_api/api/templates/reminder_list.html:47
+#: apprise_api/api/templates/reminder_list.html:50
 msgid "Configuration List"
 msgstr "配置列表"
 
-#: apprise_api/api/templates/base.html:380
+#: apprise_api/api/templates/base.html:372
 #: apprise_api/api/templates/reminder_list.html:10
 msgid "Reminder List"
 msgstr "提醒列表"
 
-#: apprise_api/api/templates/base.html:388
+#: apprise_api/api/templates/base.html:380
 #: apprise_api/api/templates/details.html:24
 msgid "Available Services"
 msgstr "可用服务"
 
-#: apprise_api/api/templates/base.html:392
+#: apprise_api/api/templates/base.html:384
 msgid "Docs & Tools"
 msgstr "文档和工具"
 
-#: apprise_api/api/templates/base.html:401
+#: apprise_api/api/templates/base.html:393
 msgid "Notification Services"
 msgstr "通知服务"
 
-#: apprise_api/api/templates/base.html:410
+#: apprise_api/api/templates/base.html:402
 msgid "Configuration Help"
 msgstr "配置帮助"
 
-#: apprise_api/api/templates/base.html:419
+#: apprise_api/api/templates/base.html:411
 msgid "Documentation"
 msgstr "文档"
 
-#: apprise_api/api/templates/base.html:428
+#: apprise_api/api/templates/base.html:420
 #: apprise_api/api/templates/config.html:8
-#: apprise_api/api/templates/config.html:372
 #: apprise_api/api/templates/config.html:374
-#: apprise_api/api/templates/details.html:169
+#: apprise_api/api/templates/config.html:376
+#: apprise_api/api/templates/details.html:170
 msgid "Apprise URL Builder"
 msgstr "Apprise URL 构建器"
 
-#: apprise_api/api/templates/base.html:434
+#: apprise_api/api/templates/base.html:426
 msgid "Manage your Apprise configuration on this server from your phone or tablet"
 msgstr "在手机或平板电脑上管理您在此服务器上的 Apprise 配置"
 
-#: apprise_api/api/templates/base.html:438
+#: apprise_api/api/templates/base.html:430
 #: apprise_api/api/templates/components/mobile_app_dialog.html:15
 #: apprise_api/api/templates/login.html:88
 msgid "Get Apprise Mobile"
 msgstr "获取 Apprise Mobile"
 
-#: apprise_api/api/templates/base.html:441
+#: apprise_api/api/templates/base.html:433
 msgid "Support Development"
 msgstr "支持开发"
 
-#: apprise_api/api/templates/base.html:450
+#: apprise_api/api/templates/base.html:442
 msgid "Buy Developer A Coffee"
 msgstr "请开发者喝咖啡"
 
-#: apprise_api/api/templates/base.html:459
+#: apprise_api/api/templates/base.html:451
 msgid "Sponsor Apprise Development"
 msgstr "赞助 Apprise 开发"
 
-#: apprise_api/api/templates/base.html:474
+#: apprise_api/api/templates/base.html:466
 msgid "Apprise Health Check Failed"
 msgstr "Apprise 健康检查失败"
 
-#: apprise_api/api/templates/base.html:475
+#: apprise_api/api/templates/base.html:467
 msgid "The following issues have been detected with your Apprise instance:"
 msgstr "已检测到您的 Apprise 实例存在以下问题："
 
-#: apprise_api/api/templates/base.html:482
+#: apprise_api/api/templates/base.html:474
 msgid "Notification Delivery Disabled"
 msgstr "通知投递已禁用"
 
-#: apprise_api/api/templates/base.html:485
+#: apprise_api/api/templates/base.html:477
 msgid "Both stateless notifications and persistent storage are disabled. An administrator must enable at least one mode before this server can deliver notifications."
 msgstr "无状态通知和持久存储均被禁用。管理员必须启用至少一种模式，然后此服务器才能发送通知。"
 
-#: apprise_api/api/templates/base.html:493
+#: apprise_api/api/templates/base.html:485
 msgid "Configuration Write Failure"
 msgstr "配置写入失败"
 
-#: apprise_api/api/templates/base.html:495
+#: apprise_api/api/templates/base.html:487
 msgid "Apprise can not write new configuration information to the directory:"
 msgstr "Apprise 无法将新配置信息写入目录："
 
-#: apprise_api/api/templates/base.html:497
-#: apprise_api/api/templates/base.html:521
+#: apprise_api/api/templates/base.html:489
+#: apprise_api/api/templates/base.html:513
 msgid "Path copied to clipboard"
 msgstr "路径已复制到剪贴板"
 
-#: apprise_api/api/templates/base.html:502
-#: apprise_api/api/templates/base.html:526
+#: apprise_api/api/templates/base.html:494
+#: apprise_api/api/templates/base.html:518
 msgid "<em>Note:</em> If this is the expected behavior, pre-set the environment variable shown below and reload your Apprise instance."
 msgstr "<em>注意:</em> 如果这是预期的行为，请预先设置以下显示的环境变量并重新加载您的Apprise实例。"
 
-#: apprise_api/api/templates/base.html:505
-#: apprise_api/api/templates/base.html:529
+#: apprise_api/api/templates/base.html:497
+#: apprise_api/api/templates/base.html:521
 msgid "Environment variable copied to clipboard"
 msgstr "环境变量已复制到剪贴板"
 
-#: apprise_api/api/templates/base.html:515
+#: apprise_api/api/templates/base.html:507
 msgid "Attachment Temporary Storage Write Failure"
 msgstr "附件临时存储写入失败"
 
-#: apprise_api/api/templates/base.html:518
+#: apprise_api/api/templates/base.html:510
 msgid "Apprise can not circulate attachments (if provided) due to not having write access to the directory:"
 msgstr "Apprise 无法传递附件（如果提供）因为没有对目录的写入权限:"
 
-#: apprise_api/api/templates/base.html:536
-#: apprise_api/api/templates/config.html:3411
+#: apprise_api/api/templates/base.html:528
+#: apprise_api/api/templates/config.html:3457
 msgid "More Details"
 msgstr "更多详情"
 
-#: apprise_api/api/templates/base.html:539
+#: apprise_api/api/templates/base.html:531
 msgid "Under most circumstances, the issue(s) identified here are usually related to permission issues. Make sure you set the correct <code>PUID</code> and <code>GUID</code> to reflect the permissions you wish Apprise to utilize when it is reading and writing its files. In addition to this, you may need to make sure the permissions are set correctly on the directories you mapped them too."
 msgstr "在大多数情况下，此处识别的问题通常与权限问题有关。请确保您设置了正确的 <code>PUID</code> 和 <code>GUID</code>，以反映您希望 Apprise 在读取和写入其文件时使用的权限。除此之外，您可能还需要确保映射到的目录权限设置正确。"
 
-#: apprise_api/api/templates/base.html:542
+#: apprise_api/api/templates/base.html:534
 msgid "The issue(s) identified here can also be associated with SELinux. You may wish to rule out SELinux by temporarily disabling it with:"
 msgstr "此处识别的问题也可能与 SELinux 相关。您可能希望通过暂时禁用它来排除 SELinux："
 
-#: apprise_api/api/templates/base.html:545
-#: apprise_api/api/templates/base.html:551
-#: apprise_api/api/templates/config.html:3970
+#: apprise_api/api/templates/base.html:537
+#: apprise_api/api/templates/base.html:543
+#: apprise_api/api/templates/config.html:4016
 msgid "Command copied to clipboard"
 msgstr "命令已复制到剪贴板"
 
-#: apprise_api/api/templates/base.html:549
+#: apprise_api/api/templates/base.html:541
 msgid "You can always re-enable it with:"
 msgstr "您始终可以通过以下方式重新启用它："
 
-#: apprise_api/api/templates/base.html:878
+#: apprise_api/api/templates/base.html:880
 msgid "Privacy Mode is off. Config IDs and other hidden values are now shown in this browser."
 msgstr "隐私模式已关闭。配置ID和其他隐藏的值现在会在此浏览器中显示。"
 
-#: apprise_api/api/templates/base.html:879
+#: apprise_api/api/templates/base.html:881
 msgid "Privacy Mode is on. Config IDs and other values stay hidden until you show them."
 msgstr "隐私模式已开启。配置ID和其他值会保持隐藏，直到您将其显示。"
 
-#: apprise_api/api/templates/base.html:893
+#: apprise_api/api/templates/base.html:895
 msgid "Log Out?"
 msgstr "注销？"
 
-#: apprise_api/api/templates/base.html:894
+#: apprise_api/api/templates/base.html:896
 msgid "Are you sure you wish to log out?"
 msgstr "您确定要注销吗？"
 
-#: apprise_api/api/templates/base.html:896
-#: apprise_api/api/templates/base.html:1930
+#: apprise_api/api/templates/base.html:898
+#: apprise_api/api/templates/base.html:1973
 msgid "Yes"
 msgstr "是"
 
-#: apprise_api/api/templates/base.html:897
-#: apprise_api/api/templates/base.html:1931
+#: apprise_api/api/templates/base.html:899
+#: apprise_api/api/templates/base.html:1974
 msgid "No"
 msgstr "否"
 
-#: apprise_api/api/templates/base.html:1203
+#: apprise_api/api/templates/base.html:1212
 msgid "Abort Current Task?"
 msgstr "中止当前任务？"
 
-#: apprise_api/api/templates/base.html:1204
+#: apprise_api/api/templates/base.html:1213
 msgid "Are you sure you wish to abort the current task?"
 msgstr "您确定要中止当前任务吗？"
 
-#: apprise_api/api/templates/base.html:1207
+#: apprise_api/api/templates/base.html:1216
 msgid "Abort Task"
 msgstr "中止任务"
 
-#: apprise_api/api/templates/base.html:1208
+#: apprise_api/api/templates/base.html:1217
 msgid "Keep Running"
 msgstr "继续运行"
 
-#: apprise_api/api/templates/base.html:1345
-#: apprise_api/api/templates/base.html:1346
-#: apprise_api/api/templates/base.html:1347
+#: apprise_api/api/templates/base.html:1354
+#: apprise_api/api/templates/base.html:1355
+#: apprise_api/api/templates/base.html:1356
 msgid "Show Value"
 msgstr "显示数值"
 
-#: apprise_api/api/templates/base.html:1348
+#: apprise_api/api/templates/base.html:1357
 msgid "Hide Value"
 msgstr "隐藏数值"
 
-#: apprise_api/api/templates/base.html:1376
-#: apprise_api/api/templates/config.html:4040
+#: apprise_api/api/templates/base.html:1385
+#: apprise_api/api/templates/config.html:4086
 #: apprise_api/api/templates/config_list.html:68
-#: apprise_api/api/templates/reminder_list.html:86
+#: apprise_api/api/templates/reminder_list.html:89
 msgid "Config ID hidden"
 msgstr "配置ID已隐藏"
 
-#: apprise_api/api/templates/base.html:1482
+#: apprise_api/api/templates/base.html:1491
 msgid "Config ID copied to clipboard"
 msgstr "配置ID已复制到剪贴板"
 
-#: apprise_api/api/templates/base.html:1507
-#: apprise_api/api/templates/base.html:1536
+#: apprise_api/api/templates/base.html:1522
+#: apprise_api/api/templates/base.html:1551
 msgid "The Apprise Mobile QR code could not be generated."
 msgstr "无法生成Apprise Mobile二维码。"
 
-#: apprise_api/api/templates/base.html:1535
+#: apprise_api/api/templates/base.html:1550
 msgid "Apprise Mobile Quick Config"
 msgstr "Apprise Mobile 快速配置"
 
-#: apprise_api/api/templates/base.html:1583
-#: apprise_api/api/templates/base.html:1952
+#: apprise_api/api/templates/base.html:1608
+#: apprise_api/api/templates/base.html:1995
 msgid "Enter a valid Config ID before continuing."
 msgstr "在继续之前请输入有效的配置ID。"
 
-#: apprise_api/api/templates/base.html:1594
+#: apprise_api/api/templates/base.html:1619
 msgid "Open Configuration"
 msgstr "打开配置"
 
-#: apprise_api/api/templates/base.html:1595
+#: apprise_api/api/templates/base.html:1620
 msgid "This opens a different Config ID. Any unsaved changes on this page will be lost."
 msgstr "这将打开不同的配置ID。此页面上未保存的更改将会丢失。"
 
-#: apprise_api/api/templates/base.html:1598
+#: apprise_api/api/templates/base.html:1623
 msgid "Continue"
 msgstr "继续"
 
-#: apprise_api/api/templates/base.html:1825
-#: apprise_api/api/templates/base.html:1845
+#: apprise_api/api/templates/base.html:1868
+#: apprise_api/api/templates/base.html:1888
 msgid "Unable to reach the server status endpoint."
 msgstr "无法访问服务器状态端点。"
 
-#: apprise_api/api/templates/base.html:1831
+#: apprise_api/api/templates/base.html:1874
 msgid "Notification delivery is disabled. Enable stateless notifications or persistent storage to resume service."
 msgstr "通知发送已禁用。启用无状态通知或持久存储以恢复服务。"
 
-#: apprise_api/api/templates/base.html:1890
+#: apprise_api/api/templates/base.html:1933
 msgid "Choose a new Config ID. You can edit it or generate another before continuing."
 msgstr "选择新的配置ID。您可以在继续之前编辑它或生成另一个。"
 
-#: apprise_api/api/templates/base.html:1903
+#: apprise_api/api/templates/base.html:1946
 msgid "New Config ID"
 msgstr "新配置ID"
 
-#: apprise_api/api/templates/base.html:1919
-#: apprise_api/api/templates/base.html:1920
+#: apprise_api/api/templates/base.html:1962
+#: apprise_api/api/templates/base.html:1963
 msgid "Generate Another Config ID"
 msgstr "生成另一个配置ID"
 
-#: apprise_api/api/templates/base.html:1925
+#: apprise_api/api/templates/base.html:1968
 msgid "Do you wish to open this configuration?"
 msgstr "您希望打开此配置吗？"
 
-#: apprise_api/api/templates/base.html:1995
-#: apprise_api/api/templates/welcome.html:1051
+#: apprise_api/api/templates/base.html:2038
+#: apprise_api/api/templates/welcome.html:1056
 msgid "Copied to clipboard"
 msgstr "已复制到剪贴板"
 
@@ -1165,413 +1231,407 @@ msgstr "打开配置ID"
 msgid "Copy Config ID to Clipboard"
 msgstr "将配置ID复制到剪贴板"
 
-#: apprise_api/api/templates/components/config_reminders.html:15
-#: apprise_api/api/templates/components/config_reminders_script.html:2589
-#: apprise_api/api/views.py:5556
-msgid "Reminder"
-msgstr "提醒"
-
-#: apprise_api/api/templates/components/config_reminders.html:30
-#: apprise_api/api/templates/config.html:1213
-#: apprise_api/api/templates/details.html:783
-msgid "Name"
-msgstr "名称"
-
-#: apprise_api/api/templates/components/config_reminders.html:38
-msgid "Send on"
-msgstr "发送时间"
-
-#: apprise_api/api/templates/components/config_reminders.html:40
-msgid "A date"
-msgstr "日期"
-
-#: apprise_api/api/templates/components/config_reminders.html:41
-msgid "A holiday"
-msgstr "节假日"
-
-#: apprise_api/api/templates/components/config_reminders.html:46
-#: apprise_api/api/templates/config.html:344
-msgid "Timezone"
-msgstr "时区"
-
-#: apprise_api/api/templates/components/config_reminders.html:66
-msgid "Country"
-msgstr "国家"
-
-#: apprise_api/api/templates/components/config_reminders.html:84
-msgid "Region"
-msgstr "地区"
-
-#: apprise_api/api/templates/components/config_reminders.html:91
-msgid "Holiday"
-msgstr "节假日"
-
-#: apprise_api/api/templates/components/config_reminders.html:105
-#: apprise_api/api/templates/components/config_reminders.html:106
-msgid "Date and time"
-msgstr "日期和时间"
-
-#: apprise_api/api/templates/components/config_reminders.html:106
-msgid "Starts (optional)"
-msgstr "开始（可选）"
-
-#: apprise_api/api/templates/components/config_reminders.html:113
-msgid "Now"
-msgstr "现在"
-
-#: apprise_api/api/templates/components/config_reminders.html:125
-#: apprise_api/api/templates/components/config_reminders.html:126
-msgid "Previous year"
-msgstr "上一年"
-
-#: apprise_api/api/templates/components/config_reminders.html:133
-#: apprise_api/api/templates/components/config_reminders.html:134
-msgid "Next year"
-msgstr "下一年"
-
-#: apprise_api/api/templates/components/config_reminders.html:150
-msgid "Make recurring"
-msgstr "设为重复"
-
 #: apprise_api/api/templates/components/config_reminders.html:22
 msgid "Enabled"
 msgstr "启用"
 
-#: apprise_api/api/templates/components/config_reminders.html:154
+#: apprise_api/api/templates/components/config_reminders.html:44
+#: apprise_api/api/templates/config.html:1239
+#: apprise_api/api/templates/details.html:799
+msgid "Name"
+msgstr "名称"
+
+#: apprise_api/api/templates/components/config_reminders.html:61
+msgid "Send on"
+msgstr "发送时间"
+
+#: apprise_api/api/templates/components/config_reminders.html:63
+msgid "A date"
+msgstr "日期"
+
+#: apprise_api/api/templates/components/config_reminders.html:64
+msgid "A holiday"
+msgstr "节假日"
+
+#: apprise_api/api/templates/components/config_reminders.html:69
+#: apprise_api/api/templates/config.html:346
+msgid "Timezone"
+msgstr "时区"
+
+#: apprise_api/api/templates/components/config_reminders.html:89
+msgid "Country"
+msgstr "国家"
+
+#: apprise_api/api/templates/components/config_reminders.html:107
+msgid "Region"
+msgstr "地区"
+
+#: apprise_api/api/templates/components/config_reminders.html:114
+msgid "Holiday"
+msgstr "节假日"
+
+#: apprise_api/api/templates/components/config_reminders.html:131
+#: apprise_api/api/templates/components/config_reminders.html:132
+msgid "Date and time"
+msgstr "日期和时间"
+
+#: apprise_api/api/templates/components/config_reminders.html:132
+msgid "Starts (optional)"
+msgstr "开始（可选）"
+
+#: apprise_api/api/templates/components/config_reminders.html:139
+msgid "Now"
+msgstr "现在"
+
+#: apprise_api/api/templates/components/config_reminders.html:151
+#: apprise_api/api/templates/components/config_reminders.html:152
+msgid "Previous year"
+msgstr "上一年"
+
+#: apprise_api/api/templates/components/config_reminders.html:159
+#: apprise_api/api/templates/components/config_reminders.html:160
+msgid "Next year"
+msgstr "下一年"
+
+#: apprise_api/api/templates/components/config_reminders.html:176
+msgid "Make recurring"
+msgstr "设为重复"
+
+#: apprise_api/api/templates/components/config_reminders.html:181
 msgid "Ends (optional)"
 msgstr "结束（可选）"
 
-#: apprise_api/api/templates/components/config_reminders.html:160
+#: apprise_api/api/templates/components/config_reminders.html:187
 msgid "No end date"
 msgstr "无结束日期"
 
-#: apprise_api/api/templates/components/config_reminders.html:171
+#: apprise_api/api/templates/components/config_reminders.html:198
 msgid "Only this one time changes. Use Clone to start a new repeating reminder from it."
 msgstr "只更改这一次。使用克隆可从此开始一个新的重复提醒。"
 
-#: apprise_api/api/templates/components/config_reminders.html:178
-#: apprise_api/api/templates/components/config_reminders.html:187
+#: apprise_api/api/templates/components/config_reminders.html:205
+#: apprise_api/api/templates/components/config_reminders.html:214
 msgid "Every"
 msgstr "每"
 
-#: apprise_api/api/templates/components/config_reminders.html:193
-#: apprise_api/api/templates/components/config_reminders.html:222
-#: apprise_api/api/templates/components/config_reminders_script.html:1106
+#: apprise_api/api/templates/components/config_reminders.html:220
+#: apprise_api/api/templates/components/config_reminders.html:249
+#: apprise_api/api/templates/components/config_reminders_script.html:1627
 msgid "Seconds"
 msgstr "秒"
 
-#: apprise_api/api/templates/components/config_reminders.html:194
-#: apprise_api/api/templates/components/config_reminders.html:223
+#: apprise_api/api/templates/components/config_reminders.html:221
+#: apprise_api/api/templates/components/config_reminders.html:250
 msgid "Minutes"
 msgstr "分钟"
 
-#: apprise_api/api/templates/components/config_reminders.html:195
-#: apprise_api/api/templates/components/config_reminders.html:224
+#: apprise_api/api/templates/components/config_reminders.html:222
+#: apprise_api/api/templates/components/config_reminders.html:251
 msgid "Hours"
 msgstr "小时"
 
-#: apprise_api/api/templates/components/config_reminders.html:196
-#: apprise_api/api/templates/components/config_reminders.html:225
+#: apprise_api/api/templates/components/config_reminders.html:223
+#: apprise_api/api/templates/components/config_reminders.html:252
 msgid "Days"
 msgstr "天"
 
-#: apprise_api/api/templates/components/config_reminders.html:236
-msgctxt "weekday"
-msgid "Days"
-msgstr "星期"
-
-#: apprise_api/api/templates/components/config_reminders.html:197
-#: apprise_api/api/templates/components/config_reminders.html:226
+#: apprise_api/api/templates/components/config_reminders.html:224
+#: apprise_api/api/templates/components/config_reminders.html:253
 msgid "Weeks"
 msgstr "周"
 
-#: apprise_api/api/templates/components/config_reminders.html:198
-#: apprise_api/api/templates/components/config_reminders.html:244
+#: apprise_api/api/templates/components/config_reminders.html:225
+#: apprise_api/api/templates/components/config_reminders.html:271
 msgid "Months"
 msgstr "月"
 
-#: apprise_api/api/templates/components/config_reminders.html:199
+#: apprise_api/api/templates/components/config_reminders.html:226
 msgid "Years"
 msgstr "年"
 
-#: apprise_api/api/templates/components/config_reminders.html:200
+#: apprise_api/api/templates/components/config_reminders.html:227
 #: apprise_api/api/templates/components/reminder_shared_script.html:22
 msgid "Custom (crontab)"
 msgstr "自定义 (crontab)"
 
-#: apprise_api/api/templates/components/config_reminders.html:208
-#: apprise_api/api/templates/components/config_reminders.html:217
+#: apprise_api/api/templates/components/config_reminders.html:235
+#: apprise_api/api/templates/components/config_reminders.html:244
 msgid "Drift"
 msgstr "偏移"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:625
-msgid "Offset"
-msgstr "偏移"
+#: apprise_api/api/templates/components/config_reminders.html:263
+msgctxt "weekday"
+msgid "Days"
+msgstr "星期"
 
-#: apprise_api/api/templates/components/config_reminders.html:252
+#: apprise_api/api/templates/components/config_reminders.html:279
 msgid "Crontab entry"
 msgstr "crontab 条目"
 
-#: apprise_api/api/templates/components/config_reminders.html:254
+#: apprise_api/api/templates/components/config_reminders.html:281
 msgid "Five fields: minute, hour, day of the month, month and day of the week."
 msgstr "五个字段：分钟、小时、日、月和星期。"
 
-#: apprise_api/api/templates/components/config_reminders.html:258
+#: apprise_api/api/templates/components/config_reminders.html:285
 msgid "Upcoming"
 msgstr "即将发送"
 
-#: apprise_api/api/templates/components/config_reminders.html:274
+#: apprise_api/api/templates/components/config_reminders.html:301
+#: apprise_api/api/templates/components/config_reminders_script.html:2762
+#: apprise_api/api/templates/components/reminder_shared_script.html:696
+#: apprise_api/api/templates/components/reminder_shared_script.html:832
 msgid "Nudges"
 msgstr "附加通知"
 
-#: apprise_api/api/templates/components/config_reminders.html:289
-msgid "Be notified before or after the reminder."
-msgstr "在提醒之前或之后收到通知。"
-
-#: apprise_api/api/templates/components/config_reminders.html:283
+#: apprise_api/api/templates/components/config_reminders.html:310
 msgid "Remind me"
 msgstr "提醒我"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:509
-#, python-brace-format
-msgctxt "nudge"
-msgid "{} before"
-msgstr "{}前"
+#: apprise_api/api/templates/components/config_reminders.html:316
+msgid "Be notified before or after the reminder."
+msgstr "在提醒之前或之后收到通知。"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:509
-#, python-brace-format
-msgctxt "nudge"
-msgid "{} after"
-msgstr "{}后"
-
-#: apprise_api/api/templates/components/config_reminders.html:294
+#: apprise_api/api/templates/components/config_reminders.html:321
 msgid "Add Nudge"
 msgstr "添加附加通知"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:688
-msgid "Remove Nudge"
-msgstr "删除附加通知"
+#: apprise_api/api/templates/components/config_reminders_script.html:457
+#, python-brace-format
+msgid "Saved but not sent: {}. Change the marked ones, or the schedule, to use them."
+msgstr "已保存但不会发送：{}。如需使用，请修改标记的项目或计划。"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:668
+#: apprise_api/api/templates/components/config_reminders_script.html:502
+#: apprise_api/api/views.py:6219
+#, python-brace-format
+msgid "A reminder and its nudges must be at least {} seconds apart"
+msgstr "提醒及其附加通知之间必须至少相隔 {} 秒"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:675
+msgid "Offset"
+msgstr "偏移"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:719
 msgctxt "nudge"
 msgid "Before"
 msgstr "之前"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:668
+#: apprise_api/api/templates/components/config_reminders_script.html:719
 msgctxt "nudge"
 msgid "After"
 msgstr "之后"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:365
-#: apprise_api/api/views.py:5274
+#: apprise_api/api/templates/components/config_reminders_script.html:739
+msgid "Remove Nudge"
+msgstr "删除附加通知"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:868
+#: apprise_api/api/views.py:5411
 msgid "The end date is before the start"
 msgstr "结束日期早于开始"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:433
+#: apprise_api/api/templates/components/config_reminders_script.html:936
 msgid "All regions"
 msgstr "所有地区"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:605
+#: apprise_api/api/templates/components/config_reminders_script.html:1108
 msgid "No more times after this"
 msgstr "此后不再有时间"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:686
-#: apprise_api/api/views.py:5691
+#: apprise_api/api/templates/components/config_reminders_script.html:1204
+#: apprise_api/api/views.py:6086 apprise_api/api/views.py:6097
 msgid "This reminder would never be sent"
 msgstr "此提醒永远不会被发送"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:690
-msgid "The end date has already passed, so this reminder will not be sent."
-msgstr "结束日期已过，因此不会发送此提醒。"
-
-#: apprise_api/api/templates/components/config_reminders_script.html:691
-msgid "This time has already passed, so the reminder will not be sent."
-msgstr "此时间已过，因此不会发送提醒。"
-
-#: apprise_api/api/templates/components/config_reminders_script.html:917
-#: apprise_api/api/templates/components/config_reminders_script.html:932
+#: apprise_api/api/templates/components/config_reminders_script.html:1438
+#: apprise_api/api/templates/components/config_reminders_script.html:1453
 msgid "Today"
 msgstr "今天"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:918
-#: apprise_api/api/templates/components/config_reminders_script.html:1103
-#: apprise_api/api/templates/components/list_search.html:17
+#: apprise_api/api/templates/components/config_reminders_script.html:1439
+#: apprise_api/api/templates/components/config_reminders_script.html:1624
 #: apprise_api/api/templates/components/list_search.html:18
+#: apprise_api/api/templates/components/list_search.html:19
 msgid "Clear"
 msgstr "清除"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:933
+#: apprise_api/api/templates/components/config_reminders_script.html:1454
 msgid "Tomorrow"
 msgstr "明天"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:934
+#: apprise_api/api/templates/components/config_reminders_script.html:1455
 msgid "This Weekend"
 msgstr "本周末"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:937
+#: apprise_api/api/templates/components/config_reminders_script.html:1458
 msgid "Later This Week"
 msgstr "本周晚些时候"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:938
+#: apprise_api/api/templates/components/config_reminders_script.html:1459
 msgid "Next Week"
 msgstr "下周"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:941
+#: apprise_api/api/templates/components/config_reminders_script.html:1462
 msgid "Next Weekend"
 msgstr "下周末"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:944
-#: apprise_api/api/templates/components/config_reminders_script.html:961
+#: apprise_api/api/templates/components/config_reminders_script.html:1465
+#: apprise_api/api/templates/components/config_reminders_script.html:1482
 msgid "End of Month"
 msgstr "月底"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:947
+#: apprise_api/api/templates/components/config_reminders_script.html:1468
 msgid "In a Month"
 msgstr "一个月后"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:958
+#: apprise_api/api/templates/components/config_reminders_script.html:1479
 msgid "Start Date"
 msgstr "开始日期"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:959
+#: apprise_api/api/templates/components/config_reminders_script.html:1480
 msgid "A Day Later"
 msgstr "一天后"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:960
+#: apprise_api/api/templates/components/config_reminders_script.html:1481
 msgid "A Week Later"
 msgstr "一周后"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:964
+#: apprise_api/api/templates/components/config_reminders_script.html:1485
 msgid "A Month Later"
 msgstr "一个月后"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:965
+#: apprise_api/api/templates/components/config_reminders_script.html:1486
 msgid "A Year Later"
 msgstr "一年后"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1102
+#: apprise_api/api/templates/components/config_reminders_script.html:1623
 msgid "Quick Select"
 msgstr "快速选择"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1104
+#: apprise_api/api/templates/components/config_reminders_script.html:1625
 msgid "Confirm"
 msgstr "确认"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1106
+#: apprise_api/api/templates/components/config_reminders_script.html:1627
 msgid "Hour"
 msgstr "小时"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1106
+#: apprise_api/api/templates/components/config_reminders_script.html:1627
 msgid "Minute"
 msgstr "分钟"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1359
+#: apprise_api/api/templates/components/config_reminders_script.html:1880
 msgid "Choose at least one."
 msgstr "请至少选择一项。"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1614
+#: apprise_api/api/templates/components/config_reminders_script.html:2283
 msgid "Copied into a new reminder. Change what you like, then choose Add Reminder."
 msgstr "已复制为新的提醒。修改所需内容后，选择添加提醒。"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1688
-#: apprise_api/api/templates/components/config_reminders_script.html:1704
-#: apprise_api/api/templates/components/reminder_shared_script.html:233
-#: apprise_api/api/templates/components/reminder_shared_script.html:240
-#: apprise_api/api/views.py:6412
-msgid "The reminders could not be saved"
-msgstr "无法保存提醒"
-
-#: apprise_api/api/templates/components/config_reminders_script.html:2223
-msgid "This reminder could not be saved. Reload the page, then try again."
-msgstr "无法保存此提醒。请重新加载页面，然后重试。"
-
-#: apprise_api/api/templates/components/config_reminders_script.html:2133
+#: apprise_api/api/templates/components/config_reminders_script.html:2382
 msgid "Unsaved changes"
 msgstr "未保存的更改"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1699
-#: apprise_api/api/templates/components/config_reminders_script.html:1976
-#: apprise_api/api/templates/components/reminder_shared_script.html:419
-#: apprise_api/api/templates/components/reminder_shared_script.html:595
+#: apprise_api/api/templates/components/config_reminders_script.html:2420
+msgid "This reminder could not be saved. Reload the page, then try again."
+msgstr "无法保存此提醒。请重新加载页面，然后重试。"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:2450
+#: apprise_api/api/templates/components/config_reminders_script.html:2506
+#: apprise_api/api/templates/components/reminder_shared_script.html:244
+#: apprise_api/api/templates/components/reminder_shared_script.html:251
+#: apprise_api/api/views.py:6973
+msgid "The reminders could not be saved"
+msgstr "无法保存提醒"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:2483
+#: apprise_api/api/templates/components/reminder_shared_script.html:542
 msgid "Reminder saved."
 msgstr "提醒已保存。"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1744
+#: apprise_api/api/templates/components/config_reminders_script.html:2486
+#: apprise_api/api/templates/components/reminder_shared_script.html:319
+msgid "Not sent"
+msgstr "不发送"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:2549
 msgid "No reminders have been added yet."
 msgstr "尚未添加任何提醒。"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1909
+#: apprise_api/api/templates/components/config_reminders_script.html:2714
 msgid "Edit this time"
 msgstr "编辑本次"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1910
+#: apprise_api/api/templates/components/config_reminders_script.html:2715
 msgid "Edit the series"
 msgstr "编辑整个系列"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1935
+#: apprise_api/api/templates/components/config_reminders_script.html:2740
 msgid "None (untagged services only)"
 msgstr "无（仅限没有标签的服务）"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1954
-#: apprise_api/api/templates/reminder_list.html:112
+#: apprise_api/api/templates/components/config_reminders_script.html:2770
+#: apprise_api/api/templates/reminder_list.html:115
 msgid "Series"
 msgstr "系列"
 
-#: apprise_api/api/templates/components/config_reminders_tab.html:109
-msgid "Collapse All"
-msgstr "全部折叠"
-
-#: apprise_api/api/templates/components/config_reminders_script.html:2850
-msgid "Expand All"
-msgstr "全部展开"
-
-#: apprise_api/api/templates/components/config_reminders_script.html:1963
-#: apprise_api/api/templates/components/reminder_shared_script.html:378
-#: apprise_api/api/templates/components/reminder_shared_script.html:627
-msgid "Paused"
-msgstr "已暂停"
-
-#: apprise_api/api/templates/components/config_reminders_script.html:1965
-#: apprise_api/api/templates/components/reminder_shared_script.html:627
-msgid "Active"
-msgstr "已启用"
-
-#: apprise_api/api/templates/components/config_reminders_script.html:1975
+#: apprise_api/api/templates/components/config_reminders_script.html:2790
 msgid "Clear this result"
 msgstr "清除此结果"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1996
-#: apprise_api/api/templates/components/reminder_shared_script.html:682
+#: apprise_api/api/templates/components/config_reminders_script.html:2791
+msgid "Result cleared."
+msgstr "结果已清除。"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:2805
+#: apprise_api/api/templates/components/reminder_shared_script.html:886
 msgid "Edit"
 msgstr "编辑"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:2005
-#: apprise_api/api/templates/components/reminder_shared_script.html:684
+#: apprise_api/api/templates/components/config_reminders_script.html:2808
+#: apprise_api/api/templates/components/reminder_shared_script.html:888
 msgid "Clone"
 msgstr "克隆"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:2011
-#: apprise_api/api/templates/components/reminder_shared_script.html:589
-#: apprise_api/api/templates/components/reminder_shared_script.html:690
-#: apprise_api/api/templates/config.html:2920
-#: apprise_api/api/templates/config.html:2927
+#: apprise_api/api/templates/components/config_reminders_script.html:2814
+#: apprise_api/api/templates/components/reminder_shared_script.html:719
+#: apprise_api/api/templates/components/reminder_shared_script.html:894
+#: apprise_api/api/templates/config.html:523
+#: apprise_api/api/templates/config.html:524
+#: apprise_api/api/templates/config.html:2951
+#: apprise_api/api/templates/config.html:2958
 #: apprise_api/api/templates/config_list.html:159
 msgid "Delete"
 msgstr "删除"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:2228
-#: apprise_api/api/templates/components/config_reminders_script.html:2313
+#: apprise_api/api/templates/components/config_reminders_script.html:2879
+#: apprise_api/api/templates/components/config_reminders_tab.html:99
+#: apprise_api/api/templates/reminder_list.html:34
+msgid "No reminders match your search."
+msgstr "没有与搜索匹配的提醒。"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:2880
 msgid "No reminders have been defined for this timeframe."
 msgstr "此时间范围内尚未设置任何提醒。"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:2304
+#: apprise_api/api/templates/components/config_reminders_script.html:2971
+#: apprise_api/api/templates/components/config_reminders_tab.html:109
+#: apprise_api/api/templates/components/config_reminders_tab.html:110
+msgid "Collapse All"
+msgstr "全部折叠"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:2971
+msgid "Expand All"
+msgstr "全部展开"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:3285
+#: apprise_api/api/templates/components/reminder_state_filter.html:8
 msgid "All"
 msgstr "全部"
 
 #: apprise_api/api/templates/components/config_reminders_tab.html:8
 #: apprise_api/api/templates/components/mobile_app_dialog.html:63
-#: apprise_api/api/templates/config.html:63
 #: apprise_api/api/templates/config.html:64
+#: apprise_api/api/templates/config.html:65
 msgid "Reminders"
 msgstr "提醒"
 
@@ -1580,9 +1640,9 @@ msgid "All pre-saved notifications set to be sent at a later time are listed her
 msgstr "所有已保存并计划稍后发送的通知都列在这里。"
 
 #: apprise_api/api/templates/components/config_reminders_tab.html:35
-#: apprise_api/api/templates/components/config_reminders_tab.html:112
-#: apprise_api/api/templates/config.html:700
-#: apprise_api/api/templates/config.html:702
+#: apprise_api/api/templates/components/config_reminders_tab.html:125
+#: apprise_api/api/templates/config.html:725
+#: apprise_api/api/templates/config.html:727
 msgid "Add Reminder"
 msgstr "添加提醒"
 
@@ -1609,21 +1669,16 @@ msgid "Use the configuration timezone"
 msgstr "使用配置的时区"
 
 #: apprise_api/api/templates/components/config_reminders_tab.html:97
-#: apprise_api/api/templates/reminder_list.html:30
+#: apprise_api/api/templates/reminder_list.html:32
 msgid "Search Reminders"
 msgstr "搜索提醒"
 
 #: apprise_api/api/templates/components/config_reminders_tab.html:98
-#: apprise_api/api/templates/reminder_list.html:31
+#: apprise_api/api/templates/reminder_list.html:33
 msgid "No Matching Reminders"
 msgstr "没有匹配的提醒"
 
-#: apprise_api/api/templates/components/config_reminders_tab.html:99
-#: apprise_api/api/templates/reminder_list.html:32
-msgid "No reminders match your search."
-msgstr "没有与搜索匹配的提醒。"
-
-#: apprise_api/api/templates/components/legal_footer.html:11
+#: apprise_api/api/templates/components/legal_footer.html:9
 #, python-format
 msgid ""
 "\n"
@@ -1694,15 +1749,15 @@ msgid "Delivery Report"
 msgstr "发送报告"
 
 #: apprise_api/api/templates/components/notify_stream_script.html:10
-#: apprise_api/api/templates/config.html:1110
-#: apprise_api/api/templates/config.html:2611
-#: apprise_api/api/templates/config.html:3803
-#: apprise_api/api/templates/config.html:3825
+#: apprise_api/api/templates/config.html:1136
+#: apprise_api/api/templates/config.html:2642
+#: apprise_api/api/templates/config.html:3849
+#: apprise_api/api/templates/config.html:3871
 msgid "Notification"
 msgstr "通知"
 
 #: apprise_api/api/templates/components/notify_stream_script.html:11
-#: apprise_api/api/templates/config.html:1111
+#: apprise_api/api/templates/config.html:1137
 msgid "Delivery Response"
 msgstr "发送响应"
 
@@ -1890,126 +1945,146 @@ msgstr "失败：无法使用其附件"
 msgid "Failed: an error stopped the send"
 msgstr "失败：发生错误，发送已停止"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:216
-#: apprise_api/api/templates/components/reminder_shared_script.html:223
-#: apprise_api/api/views.py:6407
+#: apprise_api/api/templates/components/reminder_shared_script.html:227
+#: apprise_api/api/templates/components/reminder_shared_script.html:234
+#: apprise_api/api/views.py:6968
 msgid "The reminders could not be read"
 msgstr "无法读取提醒"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:365
-#: apprise_api/api/templates/components/reminder_shared_script.html:374
+#: apprise_api/api/templates/components/reminder_shared_script.html:346
+#: apprise_api/api/templates/components/reminder_shared_script.html:841
+msgid "Next"
+msgstr "下次"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:363
+#, python-brace-format
+msgctxt "nudge"
+msgid "{} before"
+msgstr "{}前"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:363
+#, python-brace-format
+msgctxt "nudge"
+msgid "{} after"
+msgstr "{}后"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:474
+#: apprise_api/api/templates/components/reminder_shared_script.html:487
+#: apprise_api/api/templates/components/reminder_state_filter.html:14
 msgid "Sent"
 msgstr "已发送"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:365
-#: apprise_api/api/templates/components/reminder_shared_script.html:379
+#: apprise_api/api/templates/components/reminder_shared_script.html:474
+#: apprise_api/api/templates/components/reminder_shared_script.html:492
+#: apprise_api/api/templates/components/reminder_state_filter.html:16
 msgid "Failed"
 msgstr "失败"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:376
+#: apprise_api/api/templates/components/reminder_shared_script.html:489
+#: apprise_api/api/templates/components/reminder_state_filter.html:15
 msgid "Skipped"
 msgstr "已跳过"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:408
-msgid "Resume"
-msgstr "恢复"
+#: apprise_api/api/templates/components/reminder_shared_script.html:491
+#: apprise_api/api/templates/components/reminder_shared_script.html:499
+#: apprise_api/api/templates/components/reminder_state_filter.html:11
+msgid "Paused"
+msgstr "已暂停"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:408
-msgid "Pause"
-msgstr "暂停"
-
-#: apprise_api/api/templates/components/reminder_shared_script.html:410
-msgid "Resume Series"
-msgstr "恢复系列"
-
-#: apprise_api/api/templates/components/reminder_shared_script.html:410
-msgid "Pause Series"
-msgstr "暂停系列"
-
-#: apprise_api/api/templates/components/reminder_shared_script.html:428
-msgid "Send Now"
-msgstr "立即发送"
-
-#: apprise_api/api/templates/components/reminder_shared_script.html:447
-#: apprise_api/api/templates/components/reminder_shared_script.html:455
-msgid "The diagnostics could not be read"
-msgstr "无法读取诊断信息"
-
-#: apprise_api/api/templates/components/reminder_shared_script.html:460
-msgid "Paste this into a support ticket to help trace this reminder. Its message is left out, and passwords in its URLs are hidden. Redacted also hides its name, tags and URLs."
-msgstr "将此内容粘贴到支持工单中，以帮助追踪此提醒。其中不包含消息，URL 中的密码已隐藏。“已脱敏”还会隐藏其名称、标签和 URL。"
-
-#: apprise_api/api/templates/components/reminder_shared_script.html:467
-msgid "How to read these diagnostics"
-msgstr "如何阅读这些诊断信息"
-
-#: apprise_api/api/templates/components/reminder_shared_script.html:474
-msgid "Redacted"
-msgstr "已脱敏"
-
-#: apprise_api/api/templates/components/reminder_shared_script.html:497
-#: apprise_api/api/templates/components/reminder_shared_script.html:524
-msgid "Diagnostics"
-msgstr "诊断"
-
-#: apprise_api/api/templates/components/reminder_shared_script.html:513
-msgid "Copy"
-msgstr "复制"
-
-#: apprise_api/api/templates/components/reminder_shared_script.html:574
-msgid "Delete Entry removes only this time. Delete Series removes the reminder and every time."
-msgstr "“删除此项”只删除这一次。“删除系列”删除该提醒及其所有时间。"
-
-#: apprise_api/api/templates/components/reminder_shared_script.html:580
-msgid "Delete this reminder?"
-msgstr "删除此提醒？"
-
-#: apprise_api/api/templates/components/reminder_shared_script.html:588
-msgid "Delete Entry"
-msgstr "删除此项"
-
-#: apprise_api/api/templates/components/reminder_shared_script.html:589
-msgid "Delete Series"
-msgstr "删除系列"
-
-#: apprise_api/api/templates/components/config_reminders_script.html:2671
-msgid "Result cleared."
-msgstr "结果已清除。"
-
-#: apprise_api/api/templates/components/reminder_shared_script.html:703
-msgid "Entry removed."
-msgstr "此项已删除。"
-
-#: apprise_api/api/templates/components/reminder_shared_script.html:600
-msgid "Reminder removed."
-msgstr "提醒已删除。"
-
-#: apprise_api/api/templates/components/reminder_shared_script.html:627
+#: apprise_api/api/templates/components/reminder_shared_script.html:502
+#: apprise_api/api/templates/components/reminder_state_filter.html:12
 msgid "Finished"
 msgstr "已完成"
 
-#: apprise_api/api/templates/components/reminder_state_filter.html:7
-msgid "Status"
-msgstr "状态"
+#: apprise_api/api/templates/components/reminder_shared_script.html:503
+#: apprise_api/api/templates/components/reminder_state_filter.html:10
+msgid "Active"
+msgstr "已启用"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:632
+#: apprise_api/api/templates/components/reminder_shared_script.html:531
+msgid "Resume"
+msgstr "恢复"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:531
+msgid "Pause"
+msgstr "暂停"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:533
+msgid "Resume Series"
+msgstr "恢复系列"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:533
+msgid "Pause Series"
+msgstr "暂停系列"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:551
+msgid "Send Now"
+msgstr "立即发送"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:570
+#: apprise_api/api/templates/components/reminder_shared_script.html:578
+msgid "The diagnostics could not be read"
+msgstr "无法读取诊断信息"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:583
+msgid "Paste this into a support ticket to help trace this reminder. Its message is left out, and passwords in its URLs are hidden. Redacted also hides its name, tags and URLs."
+msgstr "将此内容粘贴到支持工单中，以帮助追踪此提醒。其中不包含消息，URL 中的密码已隐藏。“已脱敏”还会隐藏其名称、标签和 URL。"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:590
+msgid "How to read these diagnostics"
+msgstr "如何阅读这些诊断信息"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:597
+msgid "Redacted"
+msgstr "已脱敏"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:620
+#: apprise_api/api/templates/components/reminder_shared_script.html:647
+msgid "Diagnostics"
+msgstr "诊断"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:636
+msgid "Copy"
+msgstr "复制"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:704
+msgid "Delete Entry removes only this time. Delete Series removes the reminder and every time."
+msgstr "“删除此项”只删除这一次。“删除系列”删除该提醒及其所有时间。"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:710
+msgid "Delete this reminder?"
+msgstr "删除此提醒？"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:718
+msgid "Delete Entry"
+msgstr "删除此项"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:719
+msgid "Delete Series"
+msgstr "删除系列"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:724
+msgid "Entry removed."
+msgstr "此项已删除。"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:729
+msgid "Reminder removed."
+msgstr "提醒已删除。"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:826
 msgid "Repeat"
 msgstr "重复"
-
-#: apprise_api/api/templates/components/reminder_shared_script.html:637
-msgid "Next"
-msgstr "下次"
 
 #: apprise_api/api/templates/components/reminder_shared_script.html:840
 msgid "Next Nudge"
 msgstr "下次附加通知"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:646
+#: apprise_api/api/templates/components/reminder_shared_script.html:849
 msgid "Last"
 msgstr "上次"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:650
-#: apprise_api/api/templates/config.html:663
+#: apprise_api/api/templates/components/reminder_shared_script.html:853
+#: apprise_api/api/templates/config.html:673
 msgid "Attachments"
 msgstr "附件"
 
@@ -2021,49 +2096,53 @@ msgstr "附件空间已满"
 msgid "Your reminders use all of their attachment space. Remove attachments from them, or ask the administrator for more space, to add new ones. Sending notifications is not affected."
 msgstr "你的提醒已用完全部附件空间。若要添加新附件，请从提醒中移除一些附件，或请管理员增加空间。发送通知不受影响。"
 
+#: apprise_api/api/templates/components/reminder_state_filter.html:6
+msgid "Status"
+msgstr "状态"
+
 #: apprise_api/api/templates/config.html:9
-#: apprise_api/api/templates/config.html:44
-#: apprise_api/api/templates/config.html:51
+#: apprise_api/api/templates/config.html:45
+#: apprise_api/api/templates/config.html:52
 msgid "Review"
 msgstr "查看"
 
 #: apprise_api/api/templates/config.html:10
-#: apprise_api/api/templates/config.html:54
 #: apprise_api/api/templates/config.html:55
-#: apprise_api/api/templates/config.html:498
+#: apprise_api/api/templates/config.html:56
+#: apprise_api/api/templates/config.html:500
 msgid "Notifications"
 msgstr "通知"
 
-#: apprise_api/api/templates/config.html:29
 #: apprise_api/api/templates/config.html:30
+#: apprise_api/api/templates/config.html:31
 msgid "Overview"
 msgstr "概述"
 
-#: apprise_api/api/templates/config.html:77
+#: apprise_api/api/templates/config.html:78
 msgid "Getting Started"
 msgstr "入门"
 
-#: apprise_api/api/templates/config.html:82
+#: apprise_api/api/templates/config.html:83
 msgid "Verify your server status:"
 msgstr "验证您的服务器状态："
 
-#: apprise_api/api/templates/config.html:104
+#: apprise_api/api/templates/config.html:105
 msgid "The following is your Apprise Configuration ID:"
 msgstr "以下是您的 Apprise 配置 ID："
 
-#: apprise_api/api/templates/config.html:106
+#: apprise_api/api/templates/config.html:107
 msgid "Apprise configuration ID copied to clipboard"
 msgstr "Apprise 配置 ID 已复制到剪贴板"
 
-#: apprise_api/api/templates/config.html:110
+#: apprise_api/api/templates/config.html:111
 msgid "For some examples on how to build a development environment around this:"
 msgstr "有关如何围绕此构建开发环境的一些示例："
 
-#: apprise_api/api/templates/config.html:110
+#: apprise_api/api/templates/config.html:111
 msgid "click here"
 msgstr "点击这里"
 
-#: apprise_api/api/templates/config.html:114
+#: apprise_api/api/templates/config.html:115
 msgid ""
 "\n"
 "              In the future you can return to this configuration screen at any time by placing the following into your browser:\n"
@@ -2072,11 +2151,11 @@ msgstr ""
 "\n"
 "在将来，您可以随时通过将以下内容放入您的浏览器来返回此配置屏幕："
 
-#: apprise_api/api/templates/config.html:118
+#: apprise_api/api/templates/config.html:119
 msgid "Apprise Configuration URL copied to clipboard"
 msgstr "Apprise 配置 URL 已复制到剪贴板"
 
-#: apprise_api/api/templates/config.html:125
+#: apprise_api/api/templates/config.html:126
 #, python-format
 msgid ""
 "\n"
@@ -2086,7 +2165,7 @@ msgstr ""
 "\n"
 "使用 %(config_chip)s 部分来准备并保存您的 Apprise 配置。"
 
-#: apprise_api/api/templates/config.html:130
+#: apprise_api/api/templates/config.html:131
 #, python-format
 msgid ""
 "\n"
@@ -2097,7 +2176,7 @@ msgstr ""
 "\n"
 "<i class=\"material-icons\">lightbulb_outline</i> 如果您在组装 URL 时遇到问题，可以随时参考 %(builder_chip)s。"
 
-#: apprise_api/api/templates/config.html:137
+#: apprise_api/api/templates/config.html:138
 #, python-format
 msgid ""
 "\n"
@@ -2107,7 +2186,7 @@ msgstr ""
 "\n"
 "使用 %(review_chip)s 部分来查看从您定义的配置中解析/检测到的内容。"
 
-#: apprise_api/api/templates/config.html:143
+#: apprise_api/api/templates/config.html:144
 #, python-format
 msgid ""
 "\n"
@@ -2117,7 +2196,7 @@ msgstr ""
 "\n"
 "使用 %(notify_chip)s 部分来测试您保存的配置。"
 
-#: apprise_api/api/templates/config.html:148
+#: apprise_api/api/templates/config.html:149
 #, python-format
 msgid ""
 "\n"
@@ -2128,40 +2207,40 @@ msgstr ""
 "\n"
 "<i class=\"material-icons\">lightbulb_outline</i>：在%(notify_chip)s标签中提供的数字还会显示在使用此部分时将发送多少通知（基于提供的标签/配置）。"
 
-#: apprise_api/api/templates/config.html:161
+#: apprise_api/api/templates/config.html:163
 msgid "Apprise Mobile Quick Setup"
 msgstr "Apprise Mobile 快速设置"
 
-#: apprise_api/api/templates/config.html:163
+#: apprise_api/api/templates/config.html:165
 #, python-format
 msgid "Reveal and scan this code to easily load this configuration into your %(mobile_app_link)s."
 msgstr "显示并扫描此代码即可轻松将此配置加载到您的%(mobile_app_link)s中。"
 
-#: apprise_api/api/templates/config.html:173
-#: apprise_api/api/templates/config.html:174
-#: apprise_api/api/templates/config.html:770
+#: apprise_api/api/templates/config.html:175
+#: apprise_api/api/templates/config.html:176
+#: apprise_api/api/templates/config.html:795
 msgid "Reveal QR Code"
 msgstr "显示二维码"
 
-#: apprise_api/api/templates/config.html:183
+#: apprise_api/api/templates/config.html:185
 msgid "Click here to reveal QR Code"
 msgstr "点击此处显示二维码"
 
-#: apprise_api/api/templates/config.html:188
-#: apprise_api/api/templates/config.html:789
+#: apprise_api/api/templates/config.html:190
+#: apprise_api/api/templates/config.html:815
 msgid "The QR code could not be loaded."
 msgstr "二维码无法加载。"
 
-#: apprise_api/api/templates/config.html:206
+#: apprise_api/api/templates/config.html:208
 #, python-format
 msgid "Need the app? Get %(mobile_app_link)s for Android or iOS."
 msgstr "需要应用？获取%(mobile_app_link)s用于Android / iOS。"
 
-#: apprise_api/api/templates/config.html:214
+#: apprise_api/api/templates/config.html:216
 msgid "Apprise Configuration is Locked"
 msgstr "Apprise 配置已锁定"
 
-#: apprise_api/api/templates/config.html:217
+#: apprise_api/api/templates/config.html:219
 msgid ""
 "At this time, the administrator of this server has locked down all configuration. This means\n"
 "          That pre-created configuration is securely hidden for the purpose of notification transmission only.\n"
@@ -2170,153 +2249,166 @@ msgid ""
 "          "
 msgstr "此时，服务器的管理员已锁定所有配置。这意味着预先创建的配置已被安全隐藏，仅用于通知传输。无法设置新配置，也无法修改或查看现有配置。"
 
-#: apprise_api/api/templates/config.html:228
+#: apprise_api/api/templates/config.html:230
 msgid "Working Remotely With Your Configuration"
 msgstr "使用您的配置进行远程工作"
 
-#: apprise_api/api/templates/config.html:230
+#: apprise_api/api/templates/config.html:232
 msgid "Using The Apprise CLI"
 msgstr "使用 Apprise CLI"
 
-#: apprise_api/api/templates/config.html:232
+#: apprise_api/api/templates/config.html:234
 msgid "The following command would cause apprise to directly notify all of your services:"
 msgstr "以下命令将导致 apprise 直接通知您所有的服务："
 
-#: apprise_api/api/templates/config.html:239
+#: apprise_api/api/templates/config.html:241
 msgid "Send one or more attachments like this:"
 msgstr "像这样发送一个或多个附件："
 
-#: apprise_api/api/templates/config.html:250
+#: apprise_api/api/templates/config.html:252
 msgid ""
 "The following command would cause apprise to retrieve the configuration loaded and\n"
 "          send a test notification to all of your added services:"
 msgstr "以下命令将导致 apprise 检索已加载的配置并向您添加的所有服务发送测试通知："
 
-#: apprise_api/api/templates/config.html:258
+#: apprise_api/api/templates/config.html:260
 msgid "You may also create an <a href=\"https://appriseit.com/cli/usage/#default-configuration-locations\" target=\"_blank\" rel=\"nofollow noopener noreferrer\">Apprise configuration file</a> that contains this line somewhere in it:"
 msgstr "您也可以创建一个 <a href=\"https://appriseit.com/cli/usage/#default-configuration-locations\" target=\"_blank\" rel=\"nofollow noopener noreferrer\">Apprise 配置文件</a>，其中某处包含以下行："
 
-#: apprise_api/api/templates/config.html:260
+#: apprise_api/api/templates/config.html:262
 msgid "Apprise configuration 'include' entry copied to clipboard"
 msgstr "Apprise 配置 'include' 条目已复制到剪贴板"
 
-#: apprise_api/api/templates/config.html:266
+#: apprise_api/api/templates/config.html:268
 msgid "By leveraging the <em>include</em> directive, it will automatically be referenced for future calls to the <code>apprise</code> tool. All future calls using Apprise now simplify to:"
 msgstr "通过利用 <em>include</em> 指令，它将自动在将来对 <code>apprise</code> 工具的调用中被引用。 所有使用 Apprise 的未来调用现在简化为："
 
-#: apprise_api/api/templates/config.html:272
+#: apprise_api/api/templates/config.html:274
 msgid "Using CURL"
 msgstr "使用 CURL"
 
-#: apprise_api/api/templates/config.html:274
+#: apprise_api/api/templates/config.html:276
 msgid "The following command would cause Apprise to notify all of your services:"
 msgstr "以下命令将使 Apprise 通知您所有的服务："
 
-#: apprise_api/api/templates/config.html:284
+#: apprise_api/api/templates/config.html:286
 msgid "When sending attachments, <code>curl</code> requires all local files be prefixed with <code>@</code>. You can an add attachment like this:"
 msgstr "发送附件时，<code>curl</code>要求所有本地文件都必须以<code>@</code>为前缀。你可以这样添加附件："
 
-#: apprise_api/api/templates/config.html:294
+#: apprise_api/api/templates/config.html:296
 msgid "When sending more than one attachment, you must uniquely assign each attachment to a new ID.  The example below leverages <code>attach1</code> and <code>attach2</code>:"
 msgstr "当发送多个附件时，必须为每个附件唯一分配一个新的ID。下面的示例使用了<code>attach1</code>和<code>attach2</code>:"
 
-#: apprise_api/api/templates/config.html:305
+#: apprise_api/api/templates/config.html:307
 msgid "Sends a notification to our endpoints with an attachment and no body specified:"
 msgstr "向我们的端点发送一个有附件但未指定正文的通知："
 
-#: apprise_api/api/templates/config.html:323
+#: apprise_api/api/templates/config.html:325
 msgid "Define your configuration below:"
 msgstr "在下面定义你的配置："
 
-#: apprise_api/api/templates/config.html:327
+#: apprise_api/api/templates/config.html:329
 msgid "Configuration file times"
 msgstr "配置文件时间"
 
-#: apprise_api/api/templates/config.html:330
+#: apprise_api/api/templates/config.html:332
 msgid "Created"
 msgstr "创建时间"
 
-#: apprise_api/api/templates/config.html:337
+#: apprise_api/api/templates/config.html:339
 msgid "Modified"
 msgstr "修改时间"
 
-#: apprise_api/api/templates/config.html:391
+#: apprise_api/api/templates/config.html:393
 msgid "Save Configuration"
 msgstr "保存配置"
 
-#: apprise_api/api/templates/config.html:401
-#: apprise_api/api/templates/config.html:487
+#: apprise_api/api/templates/config.html:403
+#: apprise_api/api/templates/config.html:489
 msgid "Your Configuration Is Locked"
 msgstr "你的配置已锁定"
 
-#: apprise_api/api/templates/config.html:402
-#: apprise_api/api/templates/config.html:488
+#: apprise_api/api/templates/config.html:404
+#: apprise_api/api/templates/config.html:490
 msgid "Access to your configuration has been disabled by your administrator."
 msgstr "您的管理员已禁用您访问配置的权限。"
 
-#: apprise_api/api/templates/config.html:416
+#: apprise_api/api/templates/config.html:418
 #, python-format
 msgid "Once you have successfully loaded <i>at least one Apprise URL</i> on the %(config_chip)s section, your loaded entries will display here."
 msgstr "一旦您在 %(config_chip)s 部分成功加载了至少一个 <i>Apprise URL</i>，您的已加载条目将显示在此处。"
 
-#: apprise_api/api/templates/config.html:426
+#: apprise_api/api/templates/config.html:428
 msgid "Loaded Configuration"
 msgstr "已加载的配置"
 
-#: apprise_api/api/templates/config.html:427
+#: apprise_api/api/templates/config.html:429
 msgid "Review the parsed destinations below before sending."
 msgstr "在发送前请查看下面解析的目的地。"
 
-#: apprise_api/api/templates/config.html:431
+#: apprise_api/api/templates/config.html:433
 msgid "Selected for sending"
 msgstr "已选择发送"
 
-#: apprise_api/api/templates/config.html:437
+#: apprise_api/api/templates/config.html:439
 msgid "Show only selected"
 msgstr "仅显示已选"
 
-#: apprise_api/api/templates/config.html:440
-#: apprise_api/api/templates/config.html:443
+#: apprise_api/api/templates/config.html:442
+#: apprise_api/api/templates/config.html:445
 msgid "Show only selected notification services"
 msgstr "仅显示已选择的通知服务"
 
-#: apprise_api/api/templates/config.html:461
+#: apprise_api/api/templates/config.html:463
 msgid "Unsaved Configuration Changes"
 msgstr "未保存的配置更改"
 
-#: apprise_api/api/templates/config.html:463
+#: apprise_api/api/templates/config.html:465
 #, python-format
 msgid "The entries below were parsed from the configuration that was last saved, so they may not reflect your recent edits. Save them in the %(config_chip)s section to see the result here."
 msgstr "下面的条目是从上次保存的配置解析的，因此可能无法反映您的最近编辑。将它们保存在 %(config_chip)s 部分以在此处查看结果。"
 
-#: apprise_api/api/templates/config.html:468
+#: apprise_api/api/templates/config.html:470
 #, python-format
 msgid "Select a tag (🏷️) on any entry to include it in %(notify_chip)s."
 msgstr "在任何条目上选择一个标签（🏷️）以将其包含在 %(notify_chip)s 中。"
 
-#: apprise_api/api/templates/config.html:471
+#: apprise_api/api/templates/config.html:473
 #, python-format
 msgid "Use %(send_icon)s to run a quick test and inspect the full debug output for that entry."
 msgstr "使用 %(send_icon)s 运行快速测试并检查该条目的完整调试输出。"
 
-#: apprise_api/api/templates/config.html:474
+#: apprise_api/api/templates/config.html:476
 #, python-format
 msgid "Need more destinations? Add or update them in %(config_chip)s."
 msgstr "需要更多目的地吗？在 %(config_chip)s 中添加或更新它们。"
 
-#: apprise_api/api/templates/config.html:499
+#: apprise_api/api/templates/config.html:501
 msgid "You can send a notification using the loaded configuration:"
 msgstr "您可以使用加载的配置发送通知："
 
-#: apprise_api/api/templates/config.html:509
+#: apprise_api/api/templates/config.html:514
+#: apprise_api/api/templates/config.html:516
+msgid "Editing reminder"
+msgstr "正在编辑提醒"
+
+#: apprise_api/api/templates/config.html:515
+msgid "Editing the series"
+msgstr "正在编辑整个系列"
+
+#: apprise_api/api/templates/config.html:516
+msgid "Editing one time of"
+msgstr "正在编辑其中一次"
+
+#: apprise_api/api/templates/config.html:543
 msgid "No Notification Targets Selected"
 msgstr "未选择通知目标"
 
-#: apprise_api/api/templates/config.html:512
+#: apprise_api/api/templates/config.html:546
 msgid "Choose at least one tag. The saved destinations stay hidden while configuration locking is enabled."
 msgstr "至少选择一个标签。在启用配置锁定时，已保存的目的地会保持隐藏。"
 
-#: apprise_api/api/templates/config.html:514
+#: apprise_api/api/templates/config.html:548
 #, python-format
 msgid ""
 "\n"
@@ -2326,333 +2418,324 @@ msgstr ""
 "\n"
 "从 <strong class=\"notify-target-keyword\">Tags 下拉菜单 </strong> 中选择一个或多个标签，从 %(review_chip)s 部分选择目标条目，或在 %(config_chip)s 部分添加更多条目。"
 
-#: apprise_api/api/templates/config.html:535
-#: apprise_api/api/templates/config.html:536
-msgid "Editing reminder"
-msgstr "正在编辑提醒"
-
-#: apprise_api/api/templates/config.html:536
-msgid "Editing the series"
-msgstr "正在编辑整个系列"
-
-#: apprise_api/api/templates/config.html:536
-msgid "Editing one time of"
-msgstr "正在编辑其中一次"
-
-#: apprise_api/api/templates/config.html:553
+#: apprise_api/api/templates/config.html:563
 msgid "Delivery Options"
 msgstr "交付选项"
 
-#: apprise_api/api/templates/config.html:584
+#: apprise_api/api/templates/config.html:594
 msgid "Apprise URLs"
 msgstr "Apprise URL"
 
-#: apprise_api/api/templates/config.html:586
+#: apprise_api/api/templates/config.html:596
 msgid "Optionally specify Apprise URLs directly to notify. <a href=\"https://appriseit.com/url-builder/\" target=\"_blank\" rel=\"nofollow noopener noreferrer\">Click here</a> to get help constructing your URLs from the Apprise URL Builder."
 msgstr "可选：直接指定要通知的 Apprise URL。<a href=\"https://appriseit.com/url-builder/\" target=\"_blank\" rel=\"nofollow noopener noreferrer\">点击此处</a>，借助 Apprise URL Builder 构建您的 URL。"
 
-#: apprise_api/api/templates/config.html:594
-#: apprise_api/api/templates/config.html:673
+#: apprise_api/api/templates/config.html:604
+#: apprise_api/api/templates/config.html:683
 msgid "Add URL"
 msgstr "添加 URL"
 
-#: apprise_api/api/templates/config.html:608
+#: apprise_api/api/templates/config.html:618
 msgid "Also send to untagged services"
 msgstr "同时发送到没有标签的服务"
 
-#: apprise_api/api/templates/config.html:619
-#: apprise_api/api/templates/config.html:1026
+#: apprise_api/api/templates/config.html:629
+#: apprise_api/api/templates/config.html:1052
 msgid "Template Values"
 msgstr "模板值"
 
-#: apprise_api/api/templates/config.html:620
+#: apprise_api/api/templates/config.html:630
 msgid "Rows with a value are sent; blank values use the server fallback (if defined)."
 msgstr "有值的行会发送；空白值使用服务器回退（如果已定义）。"
 
-#: apprise_api/api/templates/config.html:627
-#: apprise_api/api/templates/details.html:831
+#: apprise_api/api/templates/config.html:637
+#: apprise_api/api/templates/details.html:847
 msgid "Add Value"
 msgstr "添加值"
 
-#: apprise_api/api/templates/config.html:639
+#: apprise_api/api/templates/config.html:649
 msgid "Message"
 msgstr "消息"
 
-#: apprise_api/api/templates/config.html:664
+#: apprise_api/api/templates/config.html:674
 msgid "Upload files, or add web addresses that are downloaded each time the message is sent."
 msgstr "上传文件，或添加每次发送消息时都会下载的网址。"
 
-#: apprise_api/api/templates/config.html:692
+#: apprise_api/api/templates/config.html:710
+msgid "Some nudges do not fit this schedule"
+msgstr "部分附加通知不适合此计划"
+
+#: apprise_api/api/templates/config.html:717
 msgid "Clear Form"
 msgstr "清空表单"
 
-#: apprise_api/api/templates/config.html:701
+#: apprise_api/api/templates/config.html:726
 msgid "Save Reminder"
 msgstr "保存提醒"
 
-#: apprise_api/api/templates/config.html:709
+#: apprise_api/api/templates/config.html:734
 msgid "Send Notification"
 msgstr "发送通知"
 
-#: apprise_api/api/templates/config.html:723
-#: apprise_api/api/templates/welcome.html:272
-#: apprise_api/api/templates/welcome.html:778
+#: apprise_api/api/templates/config.html:748
+#: apprise_api/api/templates/welcome.html:277
+#: apprise_api/api/templates/welcome.html:783
 msgid "Persistent Store Endpoints"
 msgstr "持久存储端点"
 
-#: apprise_api/api/templates/config.html:725
-#: apprise_api/api/templates/welcome.html:780
+#: apprise_api/api/templates/config.html:750
+#: apprise_api/api/templates/welcome.html:785
 msgid "The administrator of this system has disabled persistent storage."
 msgstr "系统管理员已禁用持久存储。"
 
-#: apprise_api/api/templates/config.html:770
+#: apprise_api/api/templates/config.html:795
 msgid "Hide QR Code"
 msgstr "隐藏二维码"
 
-#: apprise_api/api/templates/config.html:824
+#: apprise_api/api/templates/config.html:850
 msgid "Escalation group"
 msgstr "升级组"
 
-#: apprise_api/api/templates/config.html:832
+#: apprise_api/api/templates/config.html:858
 msgid "Maximum number of retries attempted if the service fails before giving up"
 msgstr "如果服务失败，放弃前尝试的最大重试次数"
 
-#: apprise_api/api/templates/config.html:843
+#: apprise_api/api/templates/config.html:869
 msgid "Unknown Plugin"
 msgstr "未知插件"
 
-#: apprise_api/api/templates/config.html:887
-#: apprise_api/api/templates/config.html:2458
-#: apprise_api/api/templates/config.html:2463
+#: apprise_api/api/templates/config.html:913
+#: apprise_api/api/templates/config.html:2489
+#: apprise_api/api/templates/config.html:2494
 msgid "Template Variable"
 msgstr "模板变量"
 
-#: apprise_api/api/templates/config.html:946
+#: apprise_api/api/templates/config.html:972
 msgid "Provide the required template values before sending."
 msgstr "在发送前提供所需的模板值。"
 
-#: apprise_api/api/templates/config.html:952
+#: apprise_api/api/templates/config.html:978
 msgid "Provide the values needed by the selected notification entries."
 msgstr "提供所选通知条目所需的值。"
 
-#: apprise_api/api/templates/config.html:980
+#: apprise_api/api/templates/config.html:1006
 msgid "default used if blank"
 msgstr "如果为空则使用默认值"
 
-#: apprise_api/api/templates/config.html:994
+#: apprise_api/api/templates/config.html:1020
 msgid "A value is required."
 msgstr "需要提供一个值。"
 
-#: apprise_api/api/templates/config.html:1029
+#: apprise_api/api/templates/config.html:1055
 msgid "Send"
 msgstr "发送"
 
-#: apprise_api/api/templates/config.html:1079
+#: apprise_api/api/templates/config.html:1105
 msgid "Apprise Test"
 msgstr "Apprise 测试"
 
-#: apprise_api/api/templates/config.html:1080
+#: apprise_api/api/templates/config.html:1106
 msgid "Message Body"
 msgstr "消息正文"
 
-#: apprise_api/api/templates/config.html:1112
+#: apprise_api/api/templates/config.html:1138
 msgid "Sending test notification…"
 msgstr "正在发送测试通知…"
 
-#: apprise_api/api/templates/config.html:1113
+#: apprise_api/api/templates/config.html:1139
 msgid "Test notification sent."
 msgstr "测试通知已发送。"
 
-#: apprise_api/api/templates/config.html:1114
+#: apprise_api/api/templates/config.html:1140
 msgid "One or more test notifications were not sent."
 msgstr "一个或多个测试通知未发送。"
 
-#: apprise_api/api/templates/config.html:1115
+#: apprise_api/api/templates/config.html:1141
 msgid "Failed to send test notification."
 msgstr "测试通知发送失败。"
 
-#: apprise_api/api/templates/config.html:1156
+#: apprise_api/api/templates/config.html:1182
 msgid "No template values are currently defined."
 msgstr "当前未定义任何模板值。"
 
-#: apprise_api/api/templates/config.html:1232
-#: apprise_api/api/templates/details.html:783
+#: apprise_api/api/templates/config.html:1258
+#: apprise_api/api/templates/details.html:799
 msgid "Value"
 msgstr "值"
 
-#: apprise_api/api/templates/config.html:1251
-#: apprise_api/api/templates/config.html:1252
+#: apprise_api/api/templates/config.html:1277
+#: apprise_api/api/templates/config.html:1278
 msgid "Remove Template Value"
 msgstr "删除模板值"
 
-#: apprise_api/api/templates/config.html:2219
-#: apprise_api/api/templates/config.html:2307
+#: apprise_api/api/templates/config.html:2250
+#: apprise_api/api/templates/config.html:2338
 msgid "Optional Tag(s)"
 msgstr "可选标签"
 
-#: apprise_api/api/templates/config.html:2280
+#: apprise_api/api/templates/config.html:2311
 msgid "💣 An error occurred retrieving the list of loaded Apprise URL(s)"
 msgstr "💣 检索已加载的 Apprise URL 列表时发生错误"
 
-#: apprise_api/api/templates/config.html:2308
+#: apprise_api/api/templates/config.html:2339
 msgid "Add another?"
 msgstr "添加另一个？"
 
-#: apprise_api/api/templates/config.html:2404
+#: apprise_api/api/templates/config.html:2435
 msgid "Required Tag"
 msgstr "必填标签"
 
-#: apprise_api/api/templates/config.html:2405
+#: apprise_api/api/templates/config.html:2436
 msgid "Another Tag"
 msgstr "另一个标签"
 
-#: apprise_api/api/templates/config.html:2444
+#: apprise_api/api/templates/config.html:2475
 msgid "This server has disabled support for"
 msgstr "此服务器已禁用对以下服务的支持："
 
-#: apprise_api/api/templates/config.html:2478
+#: apprise_api/api/templates/config.html:2509
 msgid "Optional Service"
 msgstr "可选服务的支持"
 
-#: apprise_api/api/templates/config.html:2479
+#: apprise_api/api/templates/config.html:2510
 msgid "Optional Service: failures are ignored when determining notification success"
 msgstr "可选服务：在确定通知是否成功时忽略失败"
 
-#: apprise_api/api/templates/config.html:2524
+#: apprise_api/api/templates/config.html:2555
 msgid "Copy Full URL (Includes Credentials)"
 msgstr "复制完整 URL（包含凭据）"
 
-#: apprise_api/api/templates/config.html:2533
-#: apprise_api/api/templates/config.html:3983
-#: apprise_api/api/templates/details.html:1048
+#: apprise_api/api/templates/config.html:2564
+#: apprise_api/api/templates/config.html:4029
+#: apprise_api/api/templates/details.html:1065
 msgid "URL copied to clipboard"
 msgstr "URL 已复制到剪贴板"
 
-#: apprise_api/api/templates/config.html:2597
+#: apprise_api/api/templates/config.html:2628
 msgid "Send Test Notification"
 msgstr "发送测试通知"
 
-#: apprise_api/api/templates/config.html:2612
+#: apprise_api/api/templates/config.html:2643
 msgid "This notification service is disabled on this server."
 msgstr "此通知服务在此服务器上已禁用。"
 
-#: apprise_api/api/templates/config.html:2684
+#: apprise_api/api/templates/config.html:2715
 msgid "no-tag"
 msgstr "无标签"
 
-#: apprise_api/api/templates/config.html:2783
+#: apprise_api/api/templates/config.html:2814
 msgid "There are no Apprise URL(s) loaded."
 msgstr "没有加载 Apprise URL。"
 
-#: apprise_api/api/templates/config.html:2888
+#: apprise_api/api/templates/config.html:2919
 msgid "Successfully saved the configuration."
 msgstr "配置已成功保存。"
 
-#: apprise_api/api/templates/config.html:2895
+#: apprise_api/api/templates/config.html:2926
 msgid "There was an issue writing the configuration to disk. Check your file permissions and try again."
 msgstr "将配置写入磁盘时出现问题。请检查您的文件权限并重试。"
 
-#: apprise_api/api/templates/config.html:2902
+#: apprise_api/api/templates/config.html:2933
 msgid "Failed to save the specified URL(s). Check your syntax and try again."
 msgstr "无法保存指定的 URL。请检查语法，然后重试。"
 
-#: apprise_api/api/templates/config.html:2921
+#: apprise_api/api/templates/config.html:2952
 msgid "Successfully removed configuration."
 msgstr "配置已成功移除。"
 
-#: apprise_api/api/templates/config.html:2928
+#: apprise_api/api/templates/config.html:2959
 msgid "There was an issue removing the configuration."
 msgstr "移除配置时出现问题。"
 
-#: apprise_api/api/templates/config.html:3012 apprise_api/api/views.py:3967
-#: apprise_api/api/views.py:6303
+#: apprise_api/api/templates/config.html:3043 apprise_api/api/views.py:4035
+#: apprise_api/api/views.py:6850
 msgid "Bad Attachment"
 msgstr "附件错误"
 
-#: apprise_api/api/templates/config.html:3035
+#: apprise_api/api/templates/config.html:3066
 msgid "Attachment URL"
 msgstr "附件 URL"
 
-#: apprise_api/api/templates/config.html:3074
-#: apprise_api/api/templates/config.html:3370
+#: apprise_api/api/templates/config.html:3105
+#: apprise_api/api/templates/config.html:3416
 msgid "Preview"
 msgstr "预览"
 
-#: apprise_api/api/templates/config.html:3082
+#: apprise_api/api/templates/config.html:3113
 msgid "Remove Attachment"
 msgstr "移除附件"
 
-#: apprise_api/api/templates/config.html:3241
+#: apprise_api/api/templates/config.html:3280
 msgid "Remove URL"
 msgstr "删除 URL"
 
-#: apprise_api/api/templates/config.html:3298
+#: apprise_api/api/templates/config.html:3344
 msgid "Local network access is turned off"
 msgstr "本地网络访问已关闭"
 
-#: apprise_api/api/templates/config.html:3299
+#: apprise_api/api/templates/config.html:3345
 msgid "The administrator of this server has turned off downloads from the local network, so this address cannot be previewed."
 msgstr "此服务器的管理员已关闭从本地网络下载，因此无法预览此地址。"
 
-#: apprise_api/api/templates/config.html:3302
+#: apprise_api/api/templates/config.html:3348
 msgid "This address is blocked"
 msgstr "此地址已被阻止"
 
-#: apprise_api/api/templates/config.html:3303
+#: apprise_api/api/templates/config.html:3349
 msgid "The attachment rules of this server do not allow downloads from this address."
 msgstr "此服务器的附件规则不允许从此地址下载。"
 
-#: apprise_api/api/templates/config.html:3328
+#: apprise_api/api/templates/config.html:3374
 msgid "The administrator can change this with:"
 msgstr "管理员可以通过以下设置更改："
 
-#: apprise_api/api/templates/config.html:3341
+#: apprise_api/api/templates/config.html:3387
 msgid "Learn more"
 msgstr "了解更多"
 
-#: apprise_api/api/templates/config.html:3365
+#: apprise_api/api/templates/config.html:3411
 msgid "Loading…"
 msgstr "正在加载…"
 
-#: apprise_api/api/templates/config.html:3399
-#: apprise_api/api/templates/config.html:3480
+#: apprise_api/api/templates/config.html:3445
+#: apprise_api/api/templates/config.html:3526
 msgid "The attachment could not be downloaded"
 msgstr "无法下载附件"
 
-#: apprise_api/api/templates/config.html:3463
+#: apprise_api/api/templates/config.html:3509
 msgid "This file cannot be shown here."
 msgstr "此文件无法在此显示。"
 
-#: apprise_api/api/templates/config.html:3476
+#: apprise_api/api/templates/config.html:3522
 msgid "Download"
 msgstr "下载"
 
-#: apprise_api/api/templates/config.html:3490
+#: apprise_api/api/templates/config.html:3536
 msgid "Please provide at least a message body or one attachment before sending."
 msgstr "发送前请至少提供一条消息正文或一个附件。"
 
-#: apprise_api/api/templates/config.html:3562
+#: apprise_api/api/templates/config.html:3608
 msgid "Stored with the reminder"
 msgstr "已随提醒保存"
 
-#: apprise_api/api/templates/config.html:3625
+#: apprise_api/api/templates/config.html:3671
 msgid "Browse"
 msgstr "浏览"
 
-#: apprise_api/api/templates/config.html:3804
+#: apprise_api/api/templates/config.html:3850
 msgid "Choose at least one tag before sending."
 msgstr "发送前至少选择一个标签。"
 
-#: apprise_api/api/templates/config.html:3804 apprise_api/api/views.py:4587
+#: apprise_api/api/templates/config.html:3850 apprise_api/api/views.py:4688
 msgid "No notification targets are selected. Add configuration endpoints or choose one or more matching tags before sending."
 msgstr "未选择通知目标。发送前请添加配置端点或选择一个或多个匹配的标签。"
 
-#: apprise_api/api/templates/config.html:3975
+#: apprise_api/api/templates/config.html:4021
 msgid "Copy command to Clipboard"
 msgstr "复制命令到剪贴板"
 
-#: apprise_api/api/templates/config.html:4002
-#: apprise_api/api/templates/welcome.html:1067
+#: apprise_api/api/templates/config.html:4048
+#: apprise_api/api/templates/welcome.html:1072
 msgid "Replace **** with your password before using this example."
 msgstr "使用此示例前请将 **** 替换为您的密码。"
 
@@ -2763,131 +2846,131 @@ msgstr "搜索服务"
 msgid "Type to filter, e.g. Discord or mailto"
 msgstr "输入以筛选，例如 Discord 或 mailto"
 
-#: apprise_api/api/templates/details.html:64
+#: apprise_api/api/templates/details.html:65
 msgid "No Matching Services"
 msgstr "没有匹配的服务"
 
-#: apprise_api/api/templates/details.html:65
+#: apprise_api/api/templates/details.html:66
 msgid "No services match your search."
 msgstr "没有与搜索匹配的服务。"
 
-#: apprise_api/api/templates/details.html:100
+#: apprise_api/api/templates/details.html:101
 msgid "Or Paste an Apprise URL"
 msgstr "或粘贴 Apprise URL"
 
-#: apprise_api/api/templates/details.html:110
+#: apprise_api/api/templates/details.html:111
 msgid "Parse"
 msgstr "解析"
 
-#: apprise_api/api/templates/details.html:122
+#: apprise_api/api/templates/details.html:123
 msgid "Fill In the Details"
 msgstr "填写详细信息"
 
-#: apprise_api/api/templates/details.html:124
+#: apprise_api/api/templates/details.html:125
 msgid "Choose a service above, or paste a URL, to see what it needs."
 msgstr "在上方选择服务或粘贴 URL，即可查看所需内容。"
 
-#: apprise_api/api/templates/details.html:138
+#: apprise_api/api/templates/details.html:139
 msgid "Setup Guide"
 msgstr "安装指南"
 
-#: apprise_api/api/templates/details.html:147
+#: apprise_api/api/templates/details.html:148
 msgid "Service Website"
 msgstr "服务官网"
 
-#: apprise_api/api/templates/details.html:159
+#: apprise_api/api/templates/details.html:160
 msgid "Service Unavailable"
 msgstr "服务不可用"
 
-#: apprise_api/api/templates/details.html:164
+#: apprise_api/api/templates/details.html:165
 msgid "You can still build its URL online."
 msgstr "仍可在线生成其 URL。"
 
-#: apprise_api/api/templates/details.html:172
+#: apprise_api/api/templates/details.html:173
 msgid "The administrator has turned this service off on this server."
 msgstr "管理员已在此服务器上关闭此服务。"
 
-#: apprise_api/api/templates/details.html:174
+#: apprise_api/api/templates/details.html:175
 msgid "This service is missing the necessary dependencies to function on this server."
 msgstr "此服务缺少在此服务器上运行所需的依赖项。"
 
-#: apprise_api/api/templates/details.html:178
+#: apprise_api/api/templates/details.html:179
 msgid "Required packages:"
 msgstr "所需软件包："
 
-#: apprise_api/api/templates/details.html:186
+#: apprise_api/api/templates/details.html:187
 msgid "Options"
 msgstr "选项"
 
-#: apprise_api/api/templates/details.html:190
+#: apprise_api/api/templates/details.html:191
 msgid "Advanced"
 msgstr "高级"
 
-#: apprise_api/api/templates/details.html:203
+#: apprise_api/api/templates/details.html:204
 msgid "Copy Your URL"
 msgstr "复制 URL"
 
-#: apprise_api/api/templates/details.html:213
+#: apprise_api/api/templates/details.html:214
 msgid "Fill in the details above to build the URL."
 msgstr "填写上方的详细信息以创建 URL。"
 
-#: apprise_api/api/templates/details.html:217
 #: apprise_api/api/templates/details.html:218
+#: apprise_api/api/templates/details.html:219
 msgid "Copy URL"
 msgstr "复制 URL"
 
-#: apprise_api/api/templates/details.html:234
+#: apprise_api/api/templates/details.html:236
 #, python-format
 msgid "Using this from your own program? See the <a href=\"%(BASE_URL)s/#url-endpoints\">API endpoints</a>."
 msgstr "要在你自己的程序中使用？请参阅 <a href=\"%(BASE_URL)s/#url-endpoints\">API 端点</a>。"
 
-#: apprise_api/api/templates/details.html:237
+#: apprise_api/api/templates/details.html:239
 #, python-format
 msgid "Apprise v%(version)s · Apprise Core v%(core_version)s"
 msgstr "Apprise v%(version)s · Apprise Core v%(core_version)s"
 
-#: apprise_api/api/templates/details.html:296
-#: apprise_api/api/templates/details.html:301 apprise_api/api/views.py:4806
+#: apprise_api/api/templates/details.html:304
+#: apprise_api/api/templates/details.html:309 apprise_api/api/views.py:4907
 msgid "This URL could not be loaded"
 msgstr "无法加载此 URL"
 
-#: apprise_api/api/templates/details.html:508
+#: apprise_api/api/templates/details.html:516
 msgid "Required"
 msgstr "必填"
 
-#: apprise_api/api/templates/details.html:598
+#: apprise_api/api/templates/details.html:606
 msgid "Separate entries with commas"
 msgstr "用逗号分隔各项"
 
-#: apprise_api/api/templates/details.html:641
+#: apprise_api/api/templates/details.html:649
 msgid "This value is not in the form this service expects."
 msgstr "此值不是该服务所需的格式。"
 
-#: apprise_api/api/templates/details.html:655
+#: apprise_api/api/templates/details.html:663
 #, python-brace-format
 msgid "Mark each entry with its kind: {}."
 msgstr "用前缀标明每个条目的类型：{}。"
 
-#: apprise_api/api/templates/details.html:656
+#: apprise_api/api/templates/details.html:664
 #, python-brace-format
 msgid "{} for {}"
 msgstr "{} 表示 {}"
 
-#: apprise_api/api/templates/details.html:674
+#: apprise_api/api/templates/details.html:682
 #, python-brace-format
 msgid "Still needed: {}."
 msgstr "仍需填写：{}。"
 
-#: apprise_api/api/templates/details.html:718
+#: apprise_api/api/templates/details.html:726
 #, python-brace-format
 msgid "{} was read as a {}."
 msgstr "{} 被识别为 {}。"
 
-#: apprise_api/api/templates/details.html:799
+#: apprise_api/api/templates/details.html:815
 msgid "Remove Value"
 msgstr "删除值"
 
-#: apprise_api/api/templates/details.html:956
+#: apprise_api/api/templates/details.html:972
 msgid "This URL could not be loaded. Check the highlighted fields."
 msgstr "无法加载此 URL。请检查突出显示的字段。"
 
@@ -2917,11 +3000,11 @@ msgstr "从您的 Android / iOS 设备管理此服务器。"
 msgid "Every reminder saved on this server, soonest first."
 msgstr "此服务器上保存的所有提醒，最近的在前。"
 
-#: apprise_api/api/templates/reminder_list.html:44
+#: apprise_api/api/templates/reminder_list.html:47
 msgid "No Reminders Yet"
 msgstr "还没有提醒"
 
-#: apprise_api/api/templates/reminder_list.html:48
+#: apprise_api/api/templates/reminder_list.html:51
 #, python-format
 msgid "No reminders have been added. Open a configuration from the %(list_chip)s and use its Notifications section to add one."
 msgstr "尚未添加任何提醒。请从 %(list_chip)s 打开一个配置，并在其通知部分添加。"
@@ -2953,238 +3036,238 @@ msgstr "配置可以持久存储以便检索。"
 msgid "Scheduled reminders send a notification later: once, on a repeating schedule, or on a public holiday."
 msgstr "计划提醒会在稍后发送通知：一次、按重复计划或在节假日。"
 
-#: apprise_api/api/templates/welcome.html:31
+#: apprise_api/api/templates/welcome.html:36
 msgid "Stateless Endpoints"
 msgstr "无状态端点"
 
-#: apprise_api/api/templates/welcome.html:35
+#: apprise_api/api/templates/welcome.html:40
 msgid ""
 "Those who wish to treat this API as nothing but a <a href=\"https://docs.microsoft.com/en-us/azure/architecture/patterns/sidecar\" target=\"_blank\" rel=\"nofollow noopener noreferrer\">sidecar</a> and/or\n"
 "    microservice to their project only need to use the following URL."
 msgstr "那些希望将此 API 仅作为项目的 <a href=\"https://docs.microsoft.com/en-us/azure/architecture/patterns/sidecar\" target=\"_blank\" rel=\"nofollow noopener noreferrer\">附加服务 </a> 和/或微服务使用的人，只需使用以下 URL。"
 
-#: apprise_api/api/templates/welcome.html:42
-#: apprise_api/api/templates/welcome.html:289
-#: apprise_api/api/templates/welcome.html:798
+#: apprise_api/api/templates/welcome.html:47
+#: apprise_api/api/templates/welcome.html:294
+#: apprise_api/api/templates/welcome.html:803
 msgid "URL"
 msgstr "URL"
 
-#: apprise_api/api/templates/welcome.html:52
+#: apprise_api/api/templates/welcome.html:57
 msgid ""
 "Used to notify one one or more specified Apprise URLs. See the <a target=\"_blank\" href=\"https://appriseit.com/url-builder/\" rel=\"nofollow noopener noreferrer\">Apprise URL Builder</a> if you need help\n"
 "          constructing your URL(s)."
 msgstr "用于通知一个或多个指定的 Apprise URL。如果您需要有关构建 URL 的帮助，请参阅 <a target=\"_blank\" href=\"https://appriseit.com/url-builder/\" rel=\"nofollow noopener noreferrer\">Apprise URL Builder</a>。"
 
-#: apprise_api/api/templates/welcome.html:58
-#: apprise_api/api/templates/welcome.html:306
-#: apprise_api/api/templates/welcome.html:545
+#: apprise_api/api/templates/welcome.html:63
+#: apprise_api/api/templates/welcome.html:311
+#: apprise_api/api/templates/welcome.html:550
 msgid "Parameter"
 msgstr "参数"
 
-#: apprise_api/api/templates/welcome.html:66
+#: apprise_api/api/templates/welcome.html:71
 msgid ""
 "Used to define one or more Apprise URL(s). Use a comma and/or space to separate\n"
 "                    one URL from the next."
 msgstr "用于定义一个或多个 Apprise URL。使用逗号和/或空格分隔各个 URL。"
 
-#: apprise_api/api/templates/welcome.html:72
-#: apprise_api/api/templates/welcome.html:552
+#: apprise_api/api/templates/welcome.html:77
+#: apprise_api/api/templates/welcome.html:557
 msgid "Defines the message body. This field is required!"
 msgstr "定义消息正文。此字段为必填项！"
 
-#: apprise_api/api/templates/welcome.html:77
+#: apprise_api/api/templates/welcome.html:82
 msgid ""
 "The title to include in the notification. This is an optional\n"
 "                    field."
 msgstr "在通知中包含的标题。此字段为可选项。"
 
-#: apprise_api/api/templates/welcome.html:84
+#: apprise_api/api/templates/welcome.html:89
 msgid ""
 "This optional field defines the notification type. The possible options\n"
 "                    are:"
 msgstr "此可选字段定义通知类型。可能的选项有："
 
-#: apprise_api/api/templates/welcome.html:89
+#: apprise_api/api/templates/welcome.html:94
 msgid ""
 "this is the default option if a type\n"
 "                          isn't\n"
 "                          specified."
 msgstr "如果未指定类型，则默认为此选项。"
 
-#: apprise_api/api/templates/welcome.html:111
-#: apprise_api/api/templates/welcome.html:363
-#: apprise_api/api/templates/welcome.html:456
-#: apprise_api/api/templates/welcome.html:599
-#: apprise_api/api/templates/welcome.html:812
-#: apprise_api/api/templates/welcome.html:873
+#: apprise_api/api/templates/welcome.html:116
+#: apprise_api/api/templates/welcome.html:368
+#: apprise_api/api/templates/welcome.html:461
+#: apprise_api/api/templates/welcome.html:604
+#: apprise_api/api/templates/welcome.html:817
+#: apprise_api/api/templates/welcome.html:878
 msgid "Curl Example"
 msgstr "Curl 示例"
 
-#: apprise_api/api/templates/welcome.html:115
+#: apprise_api/api/templates/welcome.html:120
 msgid "Notifies an email address"
 msgstr "通知一个电子邮件地址"
 
-#: apprise_api/api/templates/welcome.html:120
-#: apprise_api/api/templates/welcome.html:163
+#: apprise_api/api/templates/welcome.html:125
+#: apprise_api/api/templates/welcome.html:168
 msgid "Notifies an email address with attachments"
 msgstr "通知一个带附件的电子邮件地址"
 
-#: apprise_api/api/templates/welcome.html:129
+#: apprise_api/api/templates/welcome.html:134
 msgid "Send an web based file attachment to a <a href=\"https://appriseit.com/services/discord/\" target=\"_blank\" rel=\"nofollow noopener noreferrer\">Discord</a> server:"
 msgstr "发送基于网络的文件附件到 <a href=\"https://appriseit.com/services/discord/\" target=\"_blank\" rel=\"nofollow noopener noreferrer\">Discord</a> 服务器："
 
-#: apprise_api/api/templates/welcome.html:138
-#: apprise_api/api/templates/welcome.html:382
-#: apprise_api/api/templates/welcome.html:465
-#: apprise_api/api/templates/welcome.html:627
-#: apprise_api/api/templates/welcome.html:823
-#: apprise_api/api/templates/welcome.html:893
+#: apprise_api/api/templates/welcome.html:143
+#: apprise_api/api/templates/welcome.html:387
+#: apprise_api/api/templates/welcome.html:470
+#: apprise_api/api/templates/welcome.html:632
+#: apprise_api/api/templates/welcome.html:828
+#: apprise_api/api/templates/welcome.html:898
 msgid "Python Example"
 msgstr "Python 示例"
 
-#: apprise_api/api/templates/welcome.html:150
+#: apprise_api/api/templates/welcome.html:155
 msgid "The Request"
 msgstr "请求"
 
-#: apprise_api/api/templates/welcome.html:180
-#: apprise_api/api/templates/welcome.html:406
-#: apprise_api/api/templates/welcome.html:482
-#: apprise_api/api/templates/welcome.html:672
-#: apprise_api/api/templates/welcome.html:838
-#: apprise_api/api/templates/welcome.html:941
+#: apprise_api/api/templates/welcome.html:185
+#: apprise_api/api/templates/welcome.html:411
+#: apprise_api/api/templates/welcome.html:487
+#: apprise_api/api/templates/welcome.html:677
+#: apprise_api/api/templates/welcome.html:843
+#: apprise_api/api/templates/welcome.html:946
 msgid "PHP Example"
 msgstr "PHP 示例"
 
-#: apprise_api/api/templates/welcome.html:186
-#: apprise_api/api/templates/welcome.html:221
-#: apprise_api/api/templates/welcome.html:713
-#: apprise_api/api/templates/welcome.html:844
-#: apprise_api/api/templates/welcome.html:948
-#: apprise_api/api/templates/welcome.html:982
+#: apprise_api/api/templates/welcome.html:191
+#: apprise_api/api/templates/welcome.html:226
+#: apprise_api/api/templates/welcome.html:718
+#: apprise_api/api/templates/welcome.html:849
+#: apprise_api/api/templates/welcome.html:953
+#: apprise_api/api/templates/welcome.html:987
 msgid "The URL"
 msgstr "该 URL"
 
-#: apprise_api/api/templates/welcome.html:189
-#: apprise_api/api/templates/welcome.html:224
-#: apprise_api/api/templates/welcome.html:414
-#: apprise_api/api/templates/welcome.html:490
-#: apprise_api/api/templates/welcome.html:681
-#: apprise_api/api/templates/welcome.html:716
-#: apprise_api/api/templates/welcome.html:847
-#: apprise_api/api/templates/welcome.html:951
-#: apprise_api/api/templates/welcome.html:985
+#: apprise_api/api/templates/welcome.html:194
+#: apprise_api/api/templates/welcome.html:229
+#: apprise_api/api/templates/welcome.html:419
+#: apprise_api/api/templates/welcome.html:495
+#: apprise_api/api/templates/welcome.html:686
+#: apprise_api/api/templates/welcome.html:721
+#: apprise_api/api/templates/welcome.html:852
+#: apprise_api/api/templates/welcome.html:956
+#: apprise_api/api/templates/welcome.html:990
 msgid "Initiate cURL."
 msgstr "启动 cURL。"
 
-#: apprise_api/api/templates/welcome.html:192
-#: apprise_api/api/templates/welcome.html:417
-#: apprise_api/api/templates/welcome.html:684
-#: apprise_api/api/templates/welcome.html:954
-#: apprise_api/api/templates/welcome.html:988
+#: apprise_api/api/templates/welcome.html:197
+#: apprise_api/api/templates/welcome.html:422
+#: apprise_api/api/templates/welcome.html:689
+#: apprise_api/api/templates/welcome.html:959
+#: apprise_api/api/templates/welcome.html:993
 msgid "The JSON data."
 msgstr "JSON 数据。"
 
-#: apprise_api/api/templates/welcome.html:199
-#: apprise_api/api/templates/welcome.html:422
-#: apprise_api/api/templates/welcome.html:691
-#: apprise_api/api/templates/welcome.html:959
-#: apprise_api/api/templates/welcome.html:996
+#: apprise_api/api/templates/welcome.html:204
+#: apprise_api/api/templates/welcome.html:427
+#: apprise_api/api/templates/welcome.html:696
+#: apprise_api/api/templates/welcome.html:964
+#: apprise_api/api/templates/welcome.html:1001
 msgid "Encode the array into JSON."
 msgstr "将数组编码为 JSON。"
 
-#: apprise_api/api/templates/welcome.html:202
-#: apprise_api/api/templates/welcome.html:244
-#: apprise_api/api/templates/welcome.html:425
-#: apprise_api/api/templates/welcome.html:493
-#: apprise_api/api/templates/welcome.html:694
-#: apprise_api/api/templates/welcome.html:736
-#: apprise_api/api/templates/welcome.html:962
-#: apprise_api/api/templates/welcome.html:999
+#: apprise_api/api/templates/welcome.html:207
+#: apprise_api/api/templates/welcome.html:249
+#: apprise_api/api/templates/welcome.html:430
+#: apprise_api/api/templates/welcome.html:498
+#: apprise_api/api/templates/welcome.html:699
+#: apprise_api/api/templates/welcome.html:741
+#: apprise_api/api/templates/welcome.html:967
+#: apprise_api/api/templates/welcome.html:1004
 msgid "Tell cURL that we want to send a POST request."
 msgstr "告诉 cURL 我们想要发送一个 POST 请求。"
 
-#: apprise_api/api/templates/welcome.html:205
-#: apprise_api/api/templates/welcome.html:428
-#: apprise_api/api/templates/welcome.html:697
-#: apprise_api/api/templates/welcome.html:965
-#: apprise_api/api/templates/welcome.html:1002
+#: apprise_api/api/templates/welcome.html:210
+#: apprise_api/api/templates/welcome.html:433
+#: apprise_api/api/templates/welcome.html:702
+#: apprise_api/api/templates/welcome.html:970
+#: apprise_api/api/templates/welcome.html:1007
 msgid "Attach our encoded JSON string to the POST fields."
 msgstr "将我们编码的 JSON 字符串附加到 POST 字段。"
 
-#: apprise_api/api/templates/welcome.html:208
-#: apprise_api/api/templates/welcome.html:431
-#: apprise_api/api/templates/welcome.html:700
-#: apprise_api/api/templates/welcome.html:968
-#: apprise_api/api/templates/welcome.html:1005
+#: apprise_api/api/templates/welcome.html:213
+#: apprise_api/api/templates/welcome.html:436
+#: apprise_api/api/templates/welcome.html:705
+#: apprise_api/api/templates/welcome.html:973
+#: apprise_api/api/templates/welcome.html:1010
 msgid "Set the content type to application/json"
 msgstr "将内容类型设置为 application/json"
 
-#: apprise_api/api/templates/welcome.html:211
-#: apprise_api/api/templates/welcome.html:250
-#: apprise_api/api/templates/welcome.html:434
-#: apprise_api/api/templates/welcome.html:496
-#: apprise_api/api/templates/welcome.html:703
-#: apprise_api/api/templates/welcome.html:742
-#: apprise_api/api/templates/welcome.html:852
-#: apprise_api/api/templates/welcome.html:971
-#: apprise_api/api/templates/welcome.html:1008
+#: apprise_api/api/templates/welcome.html:216
+#: apprise_api/api/templates/welcome.html:255
+#: apprise_api/api/templates/welcome.html:439
+#: apprise_api/api/templates/welcome.html:501
+#: apprise_api/api/templates/welcome.html:708
+#: apprise_api/api/templates/welcome.html:747
+#: apprise_api/api/templates/welcome.html:857
+#: apprise_api/api/templates/welcome.html:976
+#: apprise_api/api/templates/welcome.html:1013
 msgid "Execute the request"
 msgstr "执行请求"
 
-#: apprise_api/api/templates/welcome.html:214
-#: apprise_api/api/templates/welcome.html:253
-#: apprise_api/api/templates/welcome.html:437
-#: apprise_api/api/templates/welcome.html:499
-#: apprise_api/api/templates/welcome.html:706
-#: apprise_api/api/templates/welcome.html:745
-#: apprise_api/api/templates/welcome.html:855
-#: apprise_api/api/templates/welcome.html:974
-#: apprise_api/api/templates/welcome.html:1011
+#: apprise_api/api/templates/welcome.html:219
+#: apprise_api/api/templates/welcome.html:258
+#: apprise_api/api/templates/welcome.html:442
+#: apprise_api/api/templates/welcome.html:504
+#: apprise_api/api/templates/welcome.html:711
+#: apprise_api/api/templates/welcome.html:750
+#: apprise_api/api/templates/welcome.html:860
+#: apprise_api/api/templates/welcome.html:979
+#: apprise_api/api/templates/welcome.html:1016
 msgid "Close our handler"
 msgstr "关闭我们的处理程序"
 
-#: apprise_api/api/templates/welcome.html:220
-#: apprise_api/api/templates/welcome.html:712
+#: apprise_api/api/templates/welcome.html:225
+#: apprise_api/api/templates/welcome.html:717
 msgid "Sending an attachment using PHP"
 msgstr "使用 PHP 发送附件"
 
-#: apprise_api/api/templates/welcome.html:227
-#: apprise_api/api/templates/welcome.html:719
+#: apprise_api/api/templates/welcome.html:232
+#: apprise_api/api/templates/welcome.html:724
 msgid "Prepare our file attachment"
 msgstr "准备我们的文件附件"
 
-#: apprise_api/api/templates/welcome.html:230
-#: apprise_api/api/templates/welcome.html:722
+#: apprise_api/api/templates/welcome.html:235
+#: apprise_api/api/templates/welcome.html:727
 msgid "Acquire our filename"
 msgstr "获取我们的文件名"
 
-#: apprise_api/api/templates/welcome.html:233
-#: apprise_api/api/templates/welcome.html:725
+#: apprise_api/api/templates/welcome.html:238
+#: apprise_api/api/templates/welcome.html:730
 msgid "Get the attachment MIME type (in this case it is 'image/jpg')"
 msgstr "获取附件 MIME 类型（此处为 'image/jpg'）"
 
-#: apprise_api/api/templates/welcome.html:236
-#: apprise_api/api/templates/welcome.html:728
+#: apprise_api/api/templates/welcome.html:241
+#: apprise_api/api/templates/welcome.html:733
 msgid "The multipart data."
 msgstr "多部分数据。"
 
-#: apprise_api/api/templates/welcome.html:247
-#: apprise_api/api/templates/welcome.html:739
+#: apprise_api/api/templates/welcome.html:252
+#: apprise_api/api/templates/welcome.html:744
 msgid "Attach the data to the POST fields."
 msgstr "将数据附加到 POST 字段。"
 
-#: apprise_api/api/templates/welcome.html:267
+#: apprise_api/api/templates/welcome.html:272
 msgid "The administrator of this system has disabled stateless URL support."
 msgstr "系统管理员已禁用无状态 URL 支持。"
 
-#: apprise_api/api/templates/welcome.html:275
+#: apprise_api/api/templates/welcome.html:280
 msgid ""
 "Those wishing to use the persistent store may do so. This section is a set it and forget it type\n"
 "      deal. Set your configuration once and just trigger notifications later on demand with light-weight API\n"
 "      calls."
 msgstr "希望使用持久存储的人可以这样做。本节是一次设置即可忘记类型的操作。只需设置一次配置，然后以后按需通过轻量级的 API 调用触发通知。"
 
-#: apprise_api/api/templates/welcome.html:280
+#: apprise_api/api/templates/welcome.html:285
 msgid ""
 "All endpoints that expect posted data can be received in either JSON or in it's standard\n"
 "      encoding.\n"
@@ -3192,7 +3275,7 @@ msgid ""
 "      interpreted properly."
 msgstr "所有期望接收已发布数据的端点都可以以 JSON 或其标准编码的形式接收。你必须传递 <code>Content-Type</code> 为 <code>application/json</code>，以便能够正确解析。"
 
-#: apprise_api/api/templates/welcome.html:299
+#: apprise_api/api/templates/welcome.html:304
 #, python-format
 msgid ""
 "Used to add a new Apprise configuration or a set of URLs and associates them with configuration\n"
@@ -3200,19 +3283,19 @@ msgid ""
 "            constructing your URLs."
 msgstr "用于添加新的Apprise配置或一组URL，并将它们与由<em>、%(key)s、</em>标识的配置相关联。 如果您需要构建您的URL，请参阅<a target=\"_blank\" href=\"https://appriseit.com/url-builder/\" rel=\"nofollow noopener noreferrer\">、Apprise、URL构建器</a>。"
 
-#: apprise_api/api/templates/welcome.html:314
+#: apprise_api/api/templates/welcome.html:319
 msgid ""
 "Used to define one or more Apprise URL(s). Use a comma and/or space to separate\n"
 "                      one URL from the next."
 msgstr "用于定义一个或多个Apprise URL。使用逗号和/或空格将一个URL与下一个分开。"
 
-#: apprise_api/api/templates/welcome.html:321
+#: apprise_api/api/templates/welcome.html:326
 msgid ""
 "Provide the contents of either a YAML or TEXT based Apprise\n"
 "                      configuration."
 msgstr "提供基于YAML或TEXT的Apprise配置的内容。"
 
-#: apprise_api/api/templates/welcome.html:328
+#: apprise_api/api/templates/welcome.html:333
 msgid ""
 "This field is only required if you've specified the config option. It's purpose\n"
 "                      is\n"
@@ -3220,214 +3303,214 @@ msgid ""
 "                      options are:"
 msgstr "只有在您指定了配置选项时，此字段才是必填的。它的目的是告诉服务器您正在传递的支持的 (Apprise) 配置类型。有效选项有："
 
-#: apprise_api/api/templates/welcome.html:342
+#: apprise_api/api/templates/welcome.html:347
 msgid ""
 "You must specify either the <code>urls</code> parameter or the\n"
 "                          <code>config</code>."
 msgstr "。您必须指定 <code>urls</code> 参数或 <code>config</code> 参数之一。"
 
-#: apprise_api/api/templates/welcome.html:346
+#: apprise_api/api/templates/welcome.html:351
 msgid ""
 "The <code>urls</code> takes priority over the <code>config</code> if both\n"
 "                          were\n"
 "                          specified."
 msgstr "如果两者都指定了，<code>urls</code> 优先于 <code>config</code>。"
 
-#: apprise_api/api/templates/welcome.html:351
+#: apprise_api/api/templates/welcome.html:356
 msgid ""
 "The <code>format</code> parameter is only required if the\n"
 "                          <code>config</code>\n"
 "                          parameter was also specified."
 msgstr "仅当同时指定了 <code>config</code> 参数时，<code>format</code> 参数才是必填的。"
 
-#: apprise_api/api/templates/welcome.html:367
+#: apprise_api/api/templates/welcome.html:372
 #, python-format
 msgid "Load a single URL and assign it to: <em>%(key)s</em>"
 msgstr "加载单个 URL 并将其分配给：<em>%(key)s</em>"
 
-#: apprise_api/api/templates/welcome.html:373
+#: apprise_api/api/templates/welcome.html:378
 #, python-format
 msgid "Load a simple TEXT config entry sent to: <em>%(key)s</em>"
 msgstr "加载发送到：<em>%(key)s</em> 的简单 TEXT 配置条目"
 
-#: apprise_api/api/templates/welcome.html:391
-#: apprise_api/api/templates/welcome.html:411
-#: apprise_api/api/templates/welcome.html:487
-#: apprise_api/api/templates/welcome.html:656
-#: apprise_api/api/templates/welcome.html:678
+#: apprise_api/api/templates/welcome.html:396
+#: apprise_api/api/templates/welcome.html:416
+#: apprise_api/api/templates/welcome.html:492
+#: apprise_api/api/templates/welcome.html:661
+#: apprise_api/api/templates/welcome.html:683
 #, python-format
 msgid "The URL if the key was <em>%(key)s</em>"
 msgstr "如果密钥是 <em>%(key)s</em>，则 URL"
 
-#: apprise_api/api/templates/welcome.html:451
+#: apprise_api/api/templates/welcome.html:456
 #, python-format
 msgid ""
 "There are no arguments required. If configuration id of <em>%(key)s</em> exists and has data associated with\n"
 "              it, it will be removed."
 msgstr "无需任何参数。如果 <em>%(key)s</em> 的配置 ID 存在并且有相关数据，它将被移除。"
 
-#: apprise_api/api/templates/welcome.html:459
+#: apprise_api/api/templates/welcome.html:464
 #, python-format
 msgid "Remove previously loaded configuration associated with the id of <em>%(key)s</em>"
 msgstr "删除之前加载的与 <em>%(key)s</em> ID 相关的配置"
 
-#: apprise_api/api/templates/welcome.html:469
+#: apprise_api/api/templates/welcome.html:474
 #, python-format
 msgid "The request if the key was <em>%(key)s</em>"
 msgstr "如果键是 <em>%(key)s</em>，则请求"
 
-#: apprise_api/api/templates/welcome.html:512
+#: apprise_api/api/templates/welcome.html:517
 #, python-format
 msgid ""
 "This feature can be used by Apprise itself. It provides a means of remotely fetching it's\n"
 "            the configuration associated with the configuration identified through the id of <em>%(key)s</em>."
 msgstr "此功能可以由 Apprise 本身使用。它提供了一种远程获取与通过 <em>%(key)s</em> 标识的配置相关的配置的方法。"
 
-#: apprise_api/api/templates/welcome.html:516
-#: apprise_api/api/templates/welcome.html:530
+#: apprise_api/api/templates/welcome.html:521
+#: apprise_api/api/templates/welcome.html:535
 msgid "Use Apprise to retrieve your configuration:"
 msgstr "使用 Apprise 来检索您的配置："
 
-#: apprise_api/api/templates/welcome.html:526
+#: apprise_api/api/templates/welcome.html:531
 #, python-format
 msgid ""
 "This is an alias of <code>%(BASE_URL)s/get/<em>%(key)s</em></code> defined above. It provides a means of remotely fetching it's\n"
 "            the configuration associated with the configuration identified through the id of <em>%(key)s</em>."
 msgstr "这是上述定义的 <code>%(BASE_URL)s/get/<em>%(key)s</em></code> 的别名。它提供了一种远程获取与通过 <em>%(key)s</em> 标识的配置相关的配置的方法。"
 
-#: apprise_api/api/templates/welcome.html:540
+#: apprise_api/api/templates/welcome.html:545
 #, python-format
 msgid "Notifies the URLs associated with configuration identified by the id of <em>%(key)s</em>."
 msgstr "通知与由 <em>%(key)s</em> 标识的配置相关联的 URL。"
 
-#: apprise_api/api/templates/welcome.html:557
+#: apprise_api/api/templates/welcome.html:562
 msgid ""
 "The title to include in the notification. This is an optional\n"
 "                      field."
 msgstr "在通知中包含的标题。这是一个可选字段。"
 
-#: apprise_api/api/templates/welcome.html:564
+#: apprise_api/api/templates/welcome.html:569
 msgid ""
 "This optional field defines the notification type. The possible options\n"
 "                      are:"
 msgstr "这个可选字段定义通知类型。可能的选项有："
 
-#: apprise_api/api/templates/welcome.html:569
+#: apprise_api/api/templates/welcome.html:574
 msgid ""
 "this is the default option if a type\n"
 "                            isn't\n"
 "                            specified."
 msgstr "如果未指定类型，这是默认选项。"
 
-#: apprise_api/api/templates/welcome.html:590
+#: apprise_api/api/templates/welcome.html:595
 msgid ""
 "Apply tagging logic to the further filter your URLs. This is an optional\n"
 "                      field."
 msgstr "对 URL 应用标记逻辑以进一步筛选。这是一个可选字段。"
 
-#: apprise_api/api/templates/welcome.html:603
+#: apprise_api/api/templates/welcome.html:608
 msgid "Notifies all URLs assigned to the configuration"
 msgstr "通知分配给该配置的所有 URL。"
 
-#: apprise_api/api/templates/welcome.html:611
+#: apprise_api/api/templates/welcome.html:616
 msgid "Sends a notification to our endpoints with an attachment"
 msgstr "发送带有附件的通知到我们的端点。"
 
-#: apprise_api/api/templates/welcome.html:618
+#: apprise_api/api/templates/welcome.html:623
 msgid "Notifies all URLs assigned the <em>devops</em> tag"
 msgstr "通知所有分配了 <em>devops</em> 标签的 URL。"
 
-#: apprise_api/api/templates/welcome.html:630
+#: apprise_api/api/templates/welcome.html:635
 msgid "Ideally you should leverage Apprise Core; it will make your life much easier:"
 msgstr "理想情况下，你应该利用 Apprise Core；它会让你的工作轻松很多："
 
-#: apprise_api/api/templates/welcome.html:634
+#: apprise_api/api/templates/welcome.html:639
 msgid "Create an Apprise instance"
 msgstr "创建一个 Apprise 实例"
 
-#: apprise_api/api/templates/welcome.html:637
+#: apprise_api/api/templates/welcome.html:642
 msgid "Add our URL"
 msgstr "添加我们的 URL"
 
-#: apprise_api/api/templates/welcome.html:640
+#: apprise_api/api/templates/welcome.html:645
 msgid "Send our notification:"
 msgstr "发送我们的通知："
 
-#: apprise_api/api/templates/welcome.html:643
+#: apprise_api/api/templates/welcome.html:648
 msgid "Sending an attachment is just as easy:"
 msgstr "发送附件同样简单："
 
-#: apprise_api/api/templates/welcome.html:646
+#: apprise_api/api/templates/welcome.html:651
 msgid "The legacy (but more compatible and lightweight) way of doing things:"
 msgstr "传统（但更兼容且轻量）的方法："
 
-#: apprise_api/api/templates/welcome.html:761
+#: apprise_api/api/templates/welcome.html:766
 msgid "Endpoint Notes"
 msgstr "端点说明"
 
-#: apprise_api/api/templates/welcome.html:764
+#: apprise_api/api/templates/welcome.html:769
 #, python-format
 msgid "The Configuration ID (<em>%(key)s</em>) you plan to associate your configuration with:"
 msgstr "你计划将配置关联的配置 ID（<em>%(key)s</em>）："
 
-#: apprise_api/api/templates/welcome.html:768
+#: apprise_api/api/templates/welcome.html:773
 msgid ""
 "Cannot have spaces or special characters. A dash (<code>-</code>) and underscore\n"
 "              (<code>_</code>) are the only exceptions to this rule."
 msgstr "不能包含空格或特殊字符。唯一的例外是破折号（<code>-</code>）和下划线（<code>_</code>）。"
 
-#: apprise_api/api/templates/welcome.html:771
+#: apprise_api/api/templates/welcome.html:776
 msgid "Must start with at least two alphanumeric characters."
 msgstr "必须以至少两个字母数字字符开头。"
 
-#: apprise_api/api/templates/welcome.html:772
+#: apprise_api/api/templates/welcome.html:777
 msgid "Cannot exceed 64 characters in total length."
 msgstr "总长度不能超过64个字符。"
 
-#: apprise_api/api/templates/welcome.html:786
+#: apprise_api/api/templates/welcome.html:791
 msgid "Service and URL Endpoints"
 msgstr "服务和 URL 端点"
 
-#: apprise_api/api/templates/welcome.html:789
+#: apprise_api/api/templates/welcome.html:794
 #, python-format
 msgid "Your own programs can look up what each service needs and check Apprise URLs without sending anything. The <a href=\"%(BASE_URL)s/details/\">Available Services</a> page is built on these."
 msgstr "你自己的程序可以在不发送任何内容的情况下查询每个服务需要什么并检查 Apprise URL。<a href=\"%(BASE_URL)s/details/\">可用服务</a>页面就是基于这些端点构建的。"
 
-#: apprise_api/api/templates/welcome.html:791
+#: apprise_api/api/templates/welcome.html:796
 msgid "A configuration login also sends its Config ID in the <code>X-Apprise-Config-ID</code> header."
 msgstr "配置登录还会在 <code>X-Apprise-Config-ID</code> 标头中发送其 Config ID。"
 
-#: apprise_api/api/templates/welcome.html:808
+#: apprise_api/api/templates/welcome.html:813
 msgid "Lists every service this server supports and the fields each of its URLs is built from."
 msgstr "列出此服务器支持的每个服务，以及构成其 URL 的字段。"
 
-#: apprise_api/api/templates/welcome.html:815
-#: apprise_api/api/templates/welcome.html:829
-#: apprise_api/api/templates/welcome.html:842
+#: apprise_api/api/templates/welcome.html:820
+#: apprise_api/api/templates/welcome.html:834
+#: apprise_api/api/templates/welcome.html:847
 msgid "List every service and its fields:"
 msgstr "列出每个服务及其字段："
 
-#: apprise_api/api/templates/welcome.html:868
+#: apprise_api/api/templates/welcome.html:873
 msgid "Takes Apprise URLs apart into their fields, or puts fields back together into a URL. Nothing is contacted; the URLs are only read."
 msgstr "将 Apprise URL 拆分为字段，或将字段重新组合成 URL。不会联系任何服务；只读取 URL。"
 
-#: apprise_api/api/templates/welcome.html:869
+#: apprise_api/api/templates/welcome.html:874
 msgid "More details on the JSON format can be found <a href=\"https://appriseit.com/library/inspection/\" target=\"_blank\" rel=\"nofollow noopener noreferrer\">here</a>."
 msgstr "有关 JSON 格式的更多详细信息请参见 <a href=\"https://appriseit.com/library/inspection/\" target=\"_blank\" rel=\"nofollow noopener noreferrer\">这里</a>。"
 
-#: apprise_api/api/templates/welcome.html:877
-#: apprise_api/api/templates/welcome.html:900
-#: apprise_api/api/templates/welcome.html:946
+#: apprise_api/api/templates/welcome.html:882
+#: apprise_api/api/templates/welcome.html:905
+#: apprise_api/api/templates/welcome.html:951
 msgid "Split a URL into its fields:"
 msgstr "将 URL 拆分为字段："
 
-#: apprise_api/api/templates/welcome.html:883
-#: apprise_api/api/templates/welcome.html:919
-#: apprise_api/api/templates/welcome.html:980
+#: apprise_api/api/templates/welcome.html:888
+#: apprise_api/api/templates/welcome.html:924
+#: apprise_api/api/templates/welcome.html:985
 msgid "Put fields back together into a URL:"
 msgstr "将字段重新组合为 URL："
 
-#: apprise_api/api/templates/welcome.html:1042
+#: apprise_api/api/templates/welcome.html:1047
 msgid "Copy to clipboard"
 msgstr "复制到剪贴板"
 
@@ -3439,441 +3522,375 @@ msgstr "App Store"
 msgid "Get It on Google Play"
 msgstr "在Google Play获取。"
 
-#: apprise_api/api/views.py:1284
+#: apprise_api/api/views.py:1301
 msgid "This configuration has been disabled by an administrator"
 msgstr "此配置已被管理员禁用"
 
-#: apprise_api/api/views.py:1295 apprise_api/core/middleware/auth.py:114
-#: apprise_api/core/middleware/auth.py:230 apprise_api/error/views.py:43
+#: apprise_api/api/views.py:1312 apprise_api/core/middleware/auth.py:116
+#: apprise_api/core/middleware/auth.py:235 apprise_api/error/views.py:43
 msgid "Access Denied"
 msgstr "拒绝访问"
 
-#: apprise_api/api/views.py:1311
+#: apprise_api/api/views.py:1328
 msgid "Authentication mode is disabled (set APPRISE_AUTH_REQUIRED to enable it)"
 msgstr "身份验证模式已禁用（设置APPRISE_AUTH_REQUIRED以启用）"
 
-#: apprise_api/api/views.py:1320
+#: apprise_api/api/views.py:1337
 msgid "Persistent configuration storage is disabled"
 msgstr "持久化配置存储已禁用"
 
-#: apprise_api/api/views.py:1329
+#: apprise_api/api/views.py:1346
 msgid "A configuration ID is required (URL path or X-Apprise-Config-ID header)"
 msgstr "需要配置ID（URL路径或X-Apprise-Config-ID头）"
 
-#: apprise_api/api/views.py:1342
+#: apprise_api/api/views.py:1359
 msgid "The X-Apprise-Config-ID header provided is invalid"
 msgstr "提供的X-Apprise-Config-ID头无效"
 
-#: apprise_api/api/views.py:1412 apprise_api/api/views.py:2074
-#: apprise_api/api/views.py:2335 apprise_api/api/views.py:2683
-#: apprise_api/api/views.py:2853 apprise_api/api/views.py:4251
-#: apprise_api/api/views.py:4389 apprise_api/api/views.py:4697
-#: apprise_api/api/views.py:6883
+#: apprise_api/api/views.py:1429 apprise_api/api/views.py:2099
+#: apprise_api/api/views.py:2381 apprise_api/api/views.py:2729
+#: apprise_api/api/views.py:2899 apprise_api/api/views.py:4325
+#: apprise_api/api/views.py:4467 apprise_api/api/views.py:4798
+#: apprise_api/api/views.py:7613
 msgid "The site has been configured to deny this request"
 msgstr "该站点已配置为拒绝此请求"
 
-#: apprise_api/api/views.py:1446 apprise_api/api/views.py:4167
-#: apprise_api/api/views.py:4551 apprise_api/api/views.py:6492
+#: apprise_api/api/views.py:1463 apprise_api/api/views.py:4241
+#: apprise_api/api/views.py:4629 apprise_api/api/views.py:7162
 msgid "An error occurred accessing configuration"
 msgstr "访问配置时发生错误"
 
-#: apprise_api/api/views.py:1610
+#: apprise_api/api/views.py:1628
 msgid "The login form is only available to the web interface"
 msgstr "登录表单仅适用于网页界面"
 
-#: apprise_api/api/views.py:1668
+#: apprise_api/api/views.py:1687
 msgid "The username, password, or Config ID was not accepted."
 msgstr "用户名、密码或配置 ID 未被接受。"
 
-#: apprise_api/api/views.py:2364 apprise_api/api/views.py:3764
-#: apprise_api/api/views.py:5330
+#: apprise_api/api/views.py:2410 apprise_api/api/views.py:3815
+#: apprise_api/api/views.py:5470
 msgid "The urls field must be a string or list of strings"
 msgstr "URLs 字段必须是字符串或字符串列表"
 
-#: apprise_api/api/views.py:2372
+#: apprise_api/api/views.py:2418
 msgid "The config field must be a string"
 msgstr "配置字段必须是字符串"
 
-#: apprise_api/api/views.py:2380
+#: apprise_api/api/views.py:2426
 msgid "The format field must be a string"
 msgstr "格式字段必须是字符串"
 
-#: apprise_api/api/views.py:2393
+#: apprise_api/api/views.py:2439
 msgid "Invalid payload structure provided"
 msgstr "提供的有效负载结构无效"
 
-#: apprise_api/api/views.py:2421
+#: apprise_api/api/views.py:2467
 msgid "No valid URLs defined"
 msgstr "未定义有效的 URL"
 
-#: apprise_api/api/views.py:2443
+#: apprise_api/api/views.py:2489
 msgid "The configuration could not be saved"
 msgstr "配置无法保存"
 
-#: apprise_api/api/views.py:2467
+#: apprise_api/api/views.py:2513
 msgid "The configuration payload is too large"
 msgstr "配置负载过大"
 
-#: apprise_api/api/views.py:2491
+#: apprise_api/api/views.py:2537
 msgid "Invalid configuration format specified"
 msgstr "指定的配置格式无效"
 
-#: apprise_api/api/views.py:2523
+#: apprise_api/api/views.py:2569
 msgid "The configuration format could not be auto-detected"
 msgstr "配置格式无法自动检测"
 
-#: apprise_api/api/views.py:2556
+#: apprise_api/api/views.py:2602
 msgid "The configuration could not be parsed"
 msgstr "无法解析配置"
 
-#: apprise_api/api/views.py:2576
+#: apprise_api/api/views.py:2622
 msgid "An error occurred saving configuration"
 msgstr "保存配置时发生错误"
 
-#: apprise_api/api/views.py:2593
+#: apprise_api/api/views.py:2639
 msgid "No configuration provided"
 msgstr "未提供配置"
 
-#: apprise_api/api/views.py:2622
+#: apprise_api/api/views.py:2668
 msgid "Successfully saved configuration"
 msgstr "成功保存配置"
 
-#: apprise_api/api/views.py:2721
+#: apprise_api/api/views.py:2767
 msgid "The configuration store is not currently writable"
 msgstr "当前配置存储不可写"
 
-#: apprise_api/api/views.py:2735
+#: apprise_api/api/views.py:2781
 msgid "A valid destination (to), different from the source, is required"
 msgstr "需要一个有效的目标（to），且不同于源"
 
-#: apprise_api/api/views.py:2762
+#: apprise_api/api/views.py:2808
 msgid "There was no configuration to move"
 msgstr "没有要移动的配置"
 
-#: apprise_api/api/views.py:2773
+#: apprise_api/api/views.py:2819
 msgid "A configuration already exists at the destination"
 msgstr "目标位置已有配置"
 
-#: apprise_api/api/views.py:2784
+#: apprise_api/api/views.py:2830
 msgid "The configuration could not be moved"
 msgstr "配置无法移动"
 
-#: apprise_api/api/views.py:2794
+#: apprise_api/api/views.py:2840
 msgid "Successfully moved configuration"
 msgstr "成功移动配置"
 
-#: apprise_api/api/views.py:2871
+#: apprise_api/api/views.py:2917
 msgid "The configuration could not be removed"
 msgstr "配置无法删除"
 
-#: apprise_api/api/views.py:2894
+#: apprise_api/api/views.py:2940
 msgid "The configuration was removed, but its authentication could not be removed"
 msgstr "配置已删除，但其认证信息无法删除"
 
-#: apprise_api/api/views.py:3062 apprise_api/api/views.py:4532
+#: apprise_api/api/views.py:3110 apprise_api/api/views.py:4610
 msgid "Content-Type must be application/json"
 msgstr "Content-Type 必须为 application/json"
 
-#: apprise_api/api/views.py:3100
+#: apprise_api/api/views.py:3148
 msgid "Only an administrator may set configuration access"
 msgstr "只有管理员可以设置配置访问权限"
 
-#: apprise_api/api/views.py:3122
+#: apprise_api/api/views.py:3170
 msgid "Valid username and password fields are required"
 msgstr "需要有效的用户名和密码字段"
 
-#: apprise_api/api/views.py:3169
+#: apprise_api/api/views.py:3217
 msgid "The current password was not accepted"
 msgstr "当前密码未被接受"
 
-#: apprise_api/api/views.py:3177
+#: apprise_api/api/views.py:3225
 msgid "The new password must differ from the current password"
 msgstr "新密码必须不同于当前密码"
 
-#: apprise_api/api/views.py:3195
+#: apprise_api/api/views.py:3243
 msgid "The authentication could not be saved"
 msgstr "无法保存身份验证"
 
-#: apprise_api/api/views.py:3205
+#: apprise_api/api/views.py:3253
 msgid "Successfully set authentication"
 msgstr "身份验证设置成功"
 
-#: apprise_api/api/views.py:3248
+#: apprise_api/api/views.py:3296
 msgid "Global administrator credentials are required to remove authentication"
 msgstr "删除身份验证需要全局管理员凭据"
 
-#: apprise_api/api/views.py:3269 apprise_api/api/views.py:3312
+#: apprise_api/api/views.py:3317 apprise_api/api/views.py:3360
 msgid "The authentication could not be removed"
 msgstr "无法删除身份验证"
 
-#: apprise_api/api/views.py:3323
+#: apprise_api/api/views.py:3371
 msgid "Successfully removed authentication"
 msgstr "身份验证已成功删除"
 
-#: apprise_api/api/views.py:3477
+#: apprise_api/api/views.py:3528
 msgid "The server is temporarily unable to start a new live notification stream"
 msgstr "服务器暂时无法启动新的实时通知流"
 
-#: apprise_api/api/views.py:3515
+#: apprise_api/api/views.py:3566
 msgid "An error occurred delivering the notification"
 msgstr "发送通知时发生错误"
 
-#: apprise_api/api/views.py:3524 apprise_api/api/views.py:7319
+#: apprise_api/api/views.py:3575 apprise_api/api/views.py:8201
 msgid "One or more notification could not be sent"
 msgstr "一个或多个通知无法发送"
 
-#: apprise_api/api/views.py:3612
+#: apprise_api/api/views.py:3663
 msgid "The selected notification entry is invalid"
 msgstr "所选通知条目无效"
 
-#: apprise_api/api/views.py:3631
+#: apprise_api/api/views.py:3682
 msgid "The selected notification entry is no longer available"
 msgstr "所选的通知条目不再可用"
 
-#: apprise_api/api/views.py:3668
+#: apprise_api/api/views.py:3719
 msgid "The message body provided is too large"
 msgstr "提供的消息正文过大"
 
-#: apprise_api/api/views.py:3703
+#: apprise_api/api/views.py:3754
 msgid "The message body could not be decoded"
 msgstr "无法解码消息正文"
 
-#: apprise_api/api/views.py:3723
+#: apprise_api/api/views.py:3774
 #, python-brace-format
 msgid "Payload field mapping failed using KEY: {}"
 msgstr "使用 KEY 进行有效负载字段映射失败：{}"
 
-#: apprise_api/api/views.py:3725
+#: apprise_api/api/views.py:3776
 msgid "Payload field mapping failed"
 msgstr "有效负载字段映射失败"
 
-#: apprise_api/api/views.py:3738 apprise_api/api/views.py:5543
+#: apprise_api/api/views.py:3789 apprise_api/api/views.py:5776
 #, python-brace-format
 msgid "The {} field must be a string"
 msgstr "{} 字段必须是字符串"
 
-#: apprise_api/api/views.py:3750
+#: apprise_api/api/views.py:3801
 msgid "The format field must be a string or null"
 msgstr "格式字段必须是字符串或空值"
 
-#: apprise_api/api/views.py:3801
+#: apprise_api/api/views.py:3866
 msgid "Bad FORM Payload provided"
 msgstr "提供了错误的 FORM 有效负载"
 
-#: apprise_api/api/views.py:3821 apprise_api/api/views.py:5608
-#: apprise_api/api/views.py:6001
+#: apprise_api/api/views.py:3886 apprise_api/api/views.py:5979
+#: apprise_api/api/views.py:6539
 msgid "The template field must be an object of name/value pairs"
 msgstr "模板字段必须是名称/值对对象"
 
-#: apprise_api/api/views.py:3879
+#: apprise_api/api/views.py:3944
 msgid "The X-Apprise-Template header is invalid"
 msgstr "X-Apprise-Template 请求头无效"
 
-#: apprise_api/api/views.py:3909 apprise_api/api/views.py:3928
+#: apprise_api/api/views.py:3974 apprise_api/api/views.py:3993
 msgid "A specific tag other than 'all' is required for this configuration"
 msgstr "此配置需要除 'all' 之外的特定标签"
 
-#: apprise_api/api/views.py:3921 apprise_api/api/views.py:5583
-#: apprise_api/api/views.py:5595
+#: apprise_api/api/views.py:3986 apprise_api/api/views.py:5793
+#: apprise_api/api/views.py:5805
 msgid "Unsupported characters found in tag definition"
 msgstr "在标签定义中发现不支持的字符"
 
-#: apprise_api/api/views.py:3999 apprise_api/api/views.py:5572
+#: apprise_api/api/views.py:4067 apprise_api/api/views.py:5964
 msgid "An invalid body input format was specified"
 msgstr "指定了无效的正文输入格式"
 
-#: apprise_api/api/views.py:4022
+#: apprise_api/api/views.py:4096
 msgid "The recursion limit has been reached"
 msgstr "已达到递归限制"
 
-#: apprise_api/api/views.py:4034
+#: apprise_api/api/views.py:4108
 msgid "An invalid recursion value was specified"
 msgstr "指定了无效的递归值"
 
-#: apprise_api/api/views.py:4049
+#: apprise_api/api/views.py:4123
 msgid "An error occurred preparing the notification"
 msgstr "准备通知时发生错误"
 
-#: apprise_api/api/views.py:4121 apprise_api/api/views.py:4306
-#: apprise_api/api/views.py:5549 apprise_api/api/views.py:6794
+#: apprise_api/api/views.py:4195 apprise_api/api/views.py:4382
+#: apprise_api/api/views.py:5942 apprise_api/api/views.py:7524
 msgid "Payload lacks minimum requirements"
 msgstr "负载缺少最低要求"
 
-#: apprise_api/api/views.py:4156 apprise_api/api/views.py:4437
-#: apprise_api/api/views.py:4549
+#: apprise_api/api/views.py:4230 apprise_api/api/views.py:4515
+#: apprise_api/api/views.py:4627
 msgid "There was no configuration found"
 msgstr "未找到配置"
 
-#: apprise_api/api/views.py:4346
+#: apprise_api/api/views.py:4424
 msgid "There was no valid URLs provided to notify"
 msgstr "没有提供有效的通知 URL"
 
-#: apprise_api/api/views.py:4614
+#: apprise_api/api/views.py:4715
 msgid "This configuration does not permit stateless notifications"
 msgstr "此配置不允许无状态通知"
 
-#: apprise_api/api/views.py:4778 apprise_api/api/views.py:5036
-#: apprise_api/api/views.py:6656 apprise_api/api/views.py:6662
-#: apprise_api/api/views.py:6696 apprise_api/api/views.py:7394
-#: apprise_api/api/views.py:7434 apprise_api/api/views.py:7463
-#: apprise_api/api/views.py:7567
+#: apprise_api/api/views.py:4879 apprise_api/api/views.py:5156
+#: apprise_api/api/views.py:7373 apprise_api/api/views.py:7379
+#: apprise_api/api/views.py:7413 apprise_api/api/views.py:8289
+#: apprise_api/api/views.py:8330 apprise_api/api/views.py:8359
+#: apprise_api/api/views.py:8470
 #, python-brace-format
 msgid "The {} field is invalid"
 msgstr "{} 字段无效"
 
-#: apprise_api/api/views.py:4785 apprise_api/api/views.py:5046
-#: apprise_api/api/views.py:5600
+#: apprise_api/api/views.py:4886 apprise_api/api/views.py:5183
+#: apprise_api/api/views.py:5971
 #, python-brace-format
 msgid "The {} field is too long"
 msgstr "{} 字段过长"
 
-#: apprise_api/api/views.py:5353
+#: apprise_api/api/views.py:5497 apprise_api/api/views.py:5907
 #, python-brace-format
 msgid "A reminder can hold at most {} URLs"
 msgstr "一个提醒最多可包含 {} 个 URL"
 
-#: apprise_api/api/scheduler.py:220
-#, python-brace-format
-msgctxt "nudge"
-msgid "{} day"
-msgid_plural "{} days"
-msgstr[0] "{}天"
-
-#: apprise_api/api/scheduler.py:221
-#, python-brace-format
-msgctxt "nudge"
-msgid "{} hour"
-msgid_plural "{} hours"
-msgstr[0] "{}小时"
-
-#: apprise_api/api/scheduler.py:222
-#, python-brace-format
-msgctxt "nudge"
-msgid "{} minute"
-msgid_plural "{} minutes"
-msgstr[0] "{}分钟"
-
-#: apprise_api/api/scheduler.py:223
-#, python-brace-format
-msgctxt "nudge"
-msgid "{} second"
-msgid_plural "{} seconds"
-msgstr[0] "{}秒"
-
-#: apprise_api/api/scheduler.py:231
-#, python-brace-format
-msgctxt "nudge"
-msgid "{} and {}"
-msgstr "{} {}"
-
-#: apprise_api/api/scheduler.py:234
-#, python-brace-format
-msgctxt "nudge"
-msgid "{}, and {}"
-msgstr "{} {}"
-
-#: apprise_api/api/scheduler.py:234
-msgctxt "nudge"
-msgid ", "
-msgstr " "
-
-#: apprise_api/api/scheduler.py:250
-#, python-brace-format
-msgctxt "nudge"
-msgid "[In {}] {}"
-msgstr "[{}后] {}"
-
-#: apprise_api/api/scheduler.py:250
-#, python-brace-format
-msgctxt "nudge"
-msgid "[{} ago] {}"
-msgstr "[{}前] {}"
-
-#: apprise_api/api/views.py:5680
+#: apprise_api/api/views.py:5886
 #, python-brace-format
 msgid "A reminder can hold at most {} nudges"
 msgstr "一个提醒最多可包含 {} 个附加通知"
 
-#: apprise_api/api/views.py:6189
-msgid "A nudge cannot be more than {} years after its reminder"
-msgstr "附加通知最多只能在其提醒之后 {} 年内发送"
+#: apprise_api/api/views.py:6077
+msgid "This time has already passed, so the reminder will not be sent."
+msgstr "此时间已过，因此不会发送提醒。"
 
-#: apprise_api/api/templates/config.html:703
-msgid "Some nudges do not fit this schedule"
-msgstr "部分附加通知不适合此计划"
+#: apprise_api/api/views.py:6080
+msgid "The end date has already passed, so this reminder will not be sent."
+msgstr "结束日期已过，因此不会发送此提醒。"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:447
-msgid "Saved but not sent: {}. Change the marked ones, or the schedule, to use them."
-msgstr "已保存但不会发送：{}。如需使用，请修改标记的项目或计划。"
-
-#: apprise_api/api/templates/components/reminder_shared_script.html:324
-msgid "Not sent"
-msgstr "不发送"
-
-#: apprise_api/api/templates/components/config_reminders_script.html:468
-#: apprise_api/api/views.py:5986
-#, python-brace-format
-msgid "A reminder and its nudges must be at least {} seconds apart"
-msgstr "提醒及其附加通知之间必须至少相隔 {} 秒"
-
-#: apprise_api/api/views.py:5686
+#: apprise_api/api/views.py:6084
 msgid "Nothing would be sent before the end date"
 msgstr "结束日期之前不会发送任何内容"
 
-#: apprise_api/api/views.py:5767
+#: apprise_api/api/views.py:6196
 #, python-brace-format
 msgid "A reminder cannot repeat more often than every {} seconds"
 msgstr "提醒的重复间隔不能少于 {} 秒"
 
-#: apprise_api/api/views.py:5796
+#: apprise_api/api/views.py:6214
+#, python-brace-format
+msgid "A nudge cannot be more than {} years after its reminder"
+msgstr "附加通知最多只能在其提醒之后 {} 年内发送"
+
+#: apprise_api/api/views.py:6334
 msgid "Only an administrator may manage reminders for this configuration"
 msgstr "只有管理员可以管理此配置的提醒"
 
-#: apprise_api/api/views.py:5799
+#: apprise_api/api/views.py:6337
 msgid "Reminders are turned off while this configuration is disabled"
 msgstr "此配置被禁用期间，提醒处于关闭状态"
 
-#: apprise_api/api/views.py:5890
+#: apprise_api/api/views.py:6428
 msgid "This server does not save URLs with reminders"
 msgstr "此服务器不随提醒保存 URL"
 
-#: apprise_api/api/views.py:6278
+#: apprise_api/api/views.py:6825
 msgid "There is not enough attachment space left on this server"
 msgstr "此服务器上的附件空间不足"
 
-#: apprise_api/api/views.py:6335
+#: apprise_api/api/views.py:6896
 msgid "The reminder is too large to save"
 msgstr "提醒过大，无法保存"
 
-#: apprise_api/api/views.py:6349
+#: apprise_api/api/views.py:6910
 msgid "This configuration already has the most reminders allowed"
 msgstr "此配置的提醒数量已达上限"
 
-#: apprise_api/api/views.py:6360
+#: apprise_api/api/views.py:6921
 msgid "Attachments are turned off for this configuration's reminders"
 msgstr "此配置的提醒已关闭附件"
 
-#: apprise_api/api/views.py:6417
+#: apprise_api/api/views.py:6978
 msgid "The reminder was not found"
 msgstr "未找到该提醒"
 
-#: apprise_api/api/views.py:6499
+#: apprise_api/api/views.py:7169
 msgid "There is not enough attachment space left for this configuration"
 msgstr "此配置剩余的附件空间不足"
 
-#: apprise_api/api/views.py:6620
+#: apprise_api/api/views.py:7336
 msgid "Successfully saved reminder"
 msgstr "成功保存提醒"
 
-#: apprise_api/api/views.py:7188
+#: apprise_api/api/views.py:7954
 msgid "A newer result has been saved since this one was shown"
 msgstr "显示此结果后，已保存了更新的结果"
 
-#: apprise_api/api/views.py:7554
+#: apprise_api/api/views.py:8457
 msgid "Only an administrator may change the limits of this configuration"
 msgstr "只有管理员可以更改此配置的限制"
 
-#: apprise_api/core/middleware/csrf.py:78
+#: apprise_api/core/middleware/csrf.py:88
 msgid "Cross-site request rejected"
 msgstr "跨站请求被拒绝"
 

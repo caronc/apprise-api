@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Apprise\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-06 16:42+0000\n"
+"POT-Creation-Date: 2026-12-31 05:04+0000\n"
 "PO-Revision-Date: 2026-09-24\n"
 "Last-Translator: Apprise Contributors\n"
 "Language-Team: de\n"
@@ -17,256 +17,324 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: apprise_api/api/forms.py:44
+#: apprise_api/api/forms.py:45
 msgid "Auto-Detect"
 msgstr "Auto-Erkennen"
 
-#: apprise_api/api/forms.py:45 apprise_api/api/forms.py:58
+#: apprise_api/api/forms.py:46 apprise_api/api/forms.py:59
 msgid "TEXT"
 msgstr "TEXT"
 
-#: apprise_api/api/forms.py:46
+#: apprise_api/api/forms.py:47
 msgid "YAML"
 msgstr "YAML"
 
-#: apprise_api/api/forms.py:50
+#: apprise_api/api/forms.py:51
 msgid "Info"
 msgstr "Info"
 
-#: apprise_api/api/forms.py:51
+#: apprise_api/api/forms.py:52
 msgid "Success"
 msgstr "Erfolg"
 
-#: apprise_api/api/forms.py:52
+#: apprise_api/api/forms.py:53
 msgid "Warning"
 msgstr "Warnung"
 
-#: apprise_api/api/forms.py:53
+#: apprise_api/api/forms.py:54
 msgid "Failure"
 msgstr "Fehler"
 
-#: apprise_api/api/forms.py:59
+#: apprise_api/api/forms.py:60
 msgid "MARKDOWN"
 msgstr "MARKDOWN"
 
-#: apprise_api/api/forms.py:60
+#: apprise_api/api/forms.py:61
 msgid "HTML"
 msgstr "HTML"
 
-#: apprise_api/api/forms.py:62
+#: apprise_api/api/forms.py:63
 msgid "AS-IS"
 msgstr "WIE-BESTEHEND"
 
-#: apprise_api/api/forms.py:73 apprise_api/api/templates/auth.html:42
-#: apprise_api/api/templates/auth.html:358
-#: apprise_api/api/templates/auth.html:424
+#: apprise_api/api/forms.py:74 apprise_api/api/templates/auth.html:43
+#: apprise_api/api/templates/auth.html:359
+#: apprise_api/api/templates/auth.html:425
 #: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "User"
 msgstr "Benutzer"
 
-#: apprise_api/api/forms.py:74 apprise_api/api/templates/auth.html:354
-#: apprise_api/api/templates/auth.html:425
+#: apprise_api/api/forms.py:75 apprise_api/api/templates/auth.html:355
+#: apprise_api/api/templates/auth.html:426
 #: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "Locked"
 msgstr "Gesperrt"
 
-#: apprise_api/api/forms.py:75 apprise_api/api/templates/auth.html:350
-#: apprise_api/api/templates/auth.html:426
+#: apprise_api/api/forms.py:76 apprise_api/api/templates/auth.html:351
+#: apprise_api/api/templates/auth.html:427
 #: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "Public"
 msgstr "Öffentlich"
 
-#: apprise_api/api/forms.py:76 apprise_api/api/templates/auth.html:362
-#: apprise_api/api/templates/auth.html:427
+#: apprise_api/api/forms.py:77 apprise_api/api/templates/auth.html:363
+#: apprise_api/api/templates/auth.html:428
 #: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "Disabled"
 msgstr "Deaktiviert"
 
-#: apprise_api/api/forms.py:84 apprise_api/api/forms.py:134
-#: apprise_api/api/templates/auth.html:163
+#: apprise_api/api/forms.py:99 apprise_api/api/forms.py:144
+#: apprise_api/api/templates/auth.html:164
 #: apprise_api/api/templates/config_list.html:35
 msgid "Username"
 msgstr "Benutzername"
 
-#: apprise_api/api/forms.py:90 apprise_api/api/forms.py:149
-#: apprise_api/api/templates/auth.html:167
+#: apprise_api/api/forms.py:105 apprise_api/api/forms.py:159
+#: apprise_api/api/templates/auth.html:168
 msgid "Password"
 msgstr "Passwort"
 
-#: apprise_api/api/forms.py:97 apprise_api/api/templates/base.html:1892
+#: apprise_api/api/forms.py:111 apprise_api/api/templates/base.html:1935
 #: apprise_api/api/templates/components/config_id_selector.html:14
 #: apprise_api/api/templates/components/config_id_selector.html:28
 #: apprise_api/api/templates/config_list.html:39
-#: apprise_api/api/templates/reminder_list.html:82
+#: apprise_api/api/templates/reminder_list.html:85
 msgid "Config ID"
 msgstr "Konfigurations-ID"
 
-#: apprise_api/api/forms.py:110 apprise_api/api/forms.py:217
+#: apprise_api/api/forms.py:123 apprise_api/api/forms.py:227
 msgid "Username cannot contain ':'"
 msgstr "Der Benutzername darf kein ':' enthalten"
 
-#: apprise_api/api/forms.py:127 apprise_api/api/templates/config_list.html:37
+#: apprise_api/api/forms.py:137 apprise_api/api/templates/config_list.html:37
 msgid "Access"
 msgstr "Zugriff"
 
-#: apprise_api/api/forms.py:162
+#: apprise_api/api/forms.py:172
 msgid "Current Password"
 msgstr "Aktuelles Passwort"
 
-#: apprise_api/api/forms.py:175
+#: apprise_api/api/forms.py:185
 msgid "Confirm Password"
 msgstr "Passwort bestätigen"
 
-#: apprise_api/api/forms.py:208
+#: apprise_api/api/forms.py:218
 msgid "New Password"
 msgstr "Neues Passwort"
 
-#: apprise_api/api/forms.py:209
+#: apprise_api/api/forms.py:219
 msgid "Confirm New Password"
 msgstr "Neues Passwort bestätigen"
 
-#: apprise_api/api/forms.py:219 apprise_api/api/views.py:3131
+#: apprise_api/api/forms.py:229 apprise_api/api/views.py:3179
 msgid "The username cannot be changed by a configuration user"
 msgstr "Der Benutzername kann von einem Konfigurationsbenutzer nicht geändert werden"
 
-#: apprise_api/api/forms.py:234
+#: apprise_api/api/forms.py:244
 msgid "Only an administrator may change configuration access"
 msgstr "Nur ein Administrator darf den Konfigurationszugriff ändern"
 
-#: apprise_api/api/forms.py:237
+#: apprise_api/api/forms.py:247
 msgid "A new password is required"
 msgstr "Ein neues Passwort ist erforderlich"
 
-#: apprise_api/api/forms.py:240
+#: apprise_api/api/forms.py:250
 msgid "The passwords do not match"
 msgstr "Die Passwörter stimmen nicht überein"
 
-#: apprise_api/api/forms.py:247
+#: apprise_api/api/forms.py:257
 msgid "A password is required for this access mode"
 msgstr "Für diesen Zugriffsmodus ist ein Passwort erforderlich"
 
-#: apprise_api/api/forms.py:249
+#: apprise_api/api/forms.py:259
 msgid "Set a password when changing the username"
 msgstr "Setzen Sie ein Passwort beim Ändern des Benutzernamens"
 
-#: apprise_api/api/forms.py:263 apprise_api/api/forms.py:464
-#: apprise_api/api/templates/components/config_reminders_script.html:1939
+#: apprise_api/api/forms.py:273 apprise_api/api/forms.py:470
+#: apprise_api/api/templates/components/config_reminders_script.html:2744
 msgid "URLs"
 msgstr "URLs"
 
-#: apprise_api/api/forms.py:276
+#: apprise_api/api/forms.py:286
 msgid "Format"
 msgstr "Formatieren"
 
-#: apprise_api/api/forms.py:283 apprise_api/api/templates/config.html:7
-#: apprise_api/api/templates/config.html:34
-#: apprise_api/api/templates/config.html:41
-#: apprise_api/api/templates/config.html:322
+#: apprise_api/api/forms.py:293 apprise_api/api/templates/config.html:7
+#: apprise_api/api/templates/config.html:35
+#: apprise_api/api/templates/config.html:42
+#: apprise_api/api/templates/config.html:324
 msgid "Configuration"
 msgstr "Konfiguration"
 
-#: apprise_api/api/forms.py:305
+#: apprise_api/api/forms.py:314
 msgid "From"
 msgstr "Von"
 
-#: apprise_api/api/forms.py:310 apprise_api/api/templates/config_list.html:205
+#: apprise_api/api/forms.py:319 apprise_api/api/templates/config_list.html:205
 msgid "Current Configuration ID"
 msgstr "Aktuelle Konfigurations-ID"
 
-#: apprise_api/api/forms.py:324
+#: apprise_api/api/forms.py:331
 msgid "To"
 msgstr "Nach"
 
-#: apprise_api/api/forms.py:327 apprise_api/api/templates/config_list.html:220
+#: apprise_api/api/forms.py:334 apprise_api/api/templates/config_list.html:220
 msgid "New Configuration ID"
 msgstr "Neue Konfigurations-ID"
 
-#: apprise_api/api/forms.py:354
+#: apprise_api/api/forms.py:360
 msgid "The configuration ID cannot be changed by a restricted user"
 msgstr "Die Konfigurations-ID kann von einem eingeschränkten Benutzer nicht geändert werden"
 
-#: apprise_api/api/forms.py:356
+#: apprise_api/api/forms.py:362
 msgid "The destination configuration ID must differ from the source"
 msgstr "Die Zielkonfigurations-ID muss sich von der Quelle unterscheiden"
 
-#: apprise_api/api/forms.py:367
+#: apprise_api/api/forms.py:373
 msgid "Process As"
 msgstr "Prozess als"
 
-#: apprise_api/api/forms.py:375
+#: apprise_api/api/forms.py:381
 msgid "Type"
 msgstr "Typ"
 
-#: apprise_api/api/forms.py:382
+#: apprise_api/api/forms.py:388
 msgid "Title"
 msgstr "Titel"
 
-#: apprise_api/api/forms.py:387
+#: apprise_api/api/forms.py:393
 msgid "Optional Title"
 msgstr "Optionaler Titel"
 
-#: apprise_api/api/forms.py:394
+#: apprise_api/api/forms.py:400
 msgid "Body"
 msgstr "Nachrichtentext"
 
-#: apprise_api/api/forms.py:395
+#: apprise_api/api/forms.py:401
 msgid "Define your message body here..."
 msgstr "Definieren Sie hier den Textkörper Ihrer Nachricht..."
 
-#: apprise_api/api/forms.py:402
+#: apprise_api/api/forms.py:408
 msgid "Attachment"
 msgstr "Anhang"
 
-#: apprise_api/api/forms.py:407 apprise_api/api/forms.py:416
-#: apprise_api/api/templates/components/config_reminders_script.html:1935
+#: apprise_api/api/forms.py:413 apprise_api/api/forms.py:422
+#: apprise_api/api/templates/components/config_reminders_script.html:2740
 msgid "Tags"
 msgstr "Tags"
 
-#: apprise_api/api/forms.py:408
+#: apprise_api/api/forms.py:414
 msgid "Optional_Tag1, Optional_Tag2, ..."
 msgstr "Optional_Tag1, Optional_Tag2, ..."
 
-#: apprise_api/api/forms.py:430
+#: apprise_api/api/forms.py:436
 msgid "One or more template values are invalid"
 msgstr "Einer oder mehrere Vorlagenwerte sind ungültig"
 
-#: apprise_api/api/responses.py:90 apprise_api/api/views.py:6082
+#: apprise_api/api/responses.py:90 apprise_api/api/views.py:6622
 msgid "JSON Payload provided is too large"
 msgstr "JSON Bereitgestellte Nutzlast ist zu groß"
 
-#: apprise_api/api/responses.py:104 apprise_api/api/views.py:3685
-#: apprise_api/api/views.py:6091
+#: apprise_api/api/responses.py:104 apprise_api/api/views.py:3736
+#: apprise_api/api/views.py:6631
 msgid "The message body could not be read"
 msgstr "Der Nachrichtentext konnte nicht gelesen werden"
 
-#: apprise_api/api/responses.py:117 apprise_api/api/views.py:6099
+#: apprise_api/api/responses.py:117 apprise_api/api/views.py:6639
 msgid "Invalid JSON Payload provided"
 msgstr "Ungültig JSON Bereitgestellte Nutzlast"
 
-#: apprise_api/api/responses.py:132 apprise_api/api/views.py:6105
+#: apprise_api/api/responses.py:132 apprise_api/api/views.py:6645
 msgid "The JSON payload must be an object"
 msgstr "Die JSON-Nutzlast muss ein Objekt sein"
 
-#: apprise_api/api/scheduler.py:1023
+#: apprise_api/api/scheduler.py:229
+#, python-brace-format
+msgctxt "nudge"
+msgid "{} day"
+msgid_plural "{} days"
+msgstr[0] "{} Tag"
+msgstr[1] "{} Tagen"
+
+#: apprise_api/api/scheduler.py:230
+#, python-brace-format
+msgctxt "nudge"
+msgid "{} hour"
+msgid_plural "{} hours"
+msgstr[0] "{} Stunde"
+msgstr[1] "{} Stunden"
+
+#: apprise_api/api/scheduler.py:231
+#, python-brace-format
+msgctxt "nudge"
+msgid "{} minute"
+msgid_plural "{} minutes"
+msgstr[0] "{} Minute"
+msgstr[1] "{} Minuten"
+
+#: apprise_api/api/scheduler.py:232
+#, python-brace-format
+msgctxt "nudge"
+msgid "{} second"
+msgid_plural "{} seconds"
+msgstr[0] "{} Sekunde"
+msgstr[1] "{} Sekunden"
+
+#: apprise_api/api/scheduler.py:240
+#, python-brace-format
+msgctxt "nudge"
+msgid "{} and {}"
+msgstr "{} und {}"
+
+#: apprise_api/api/scheduler.py:243
+#, python-brace-format
+msgctxt "nudge"
+msgid "{}, and {}"
+msgstr "{} und {}"
+
+#: apprise_api/api/scheduler.py:243
+msgctxt "nudge"
+msgid ", "
+msgstr ", "
+
+#: apprise_api/api/scheduler.py:262
+#, python-brace-format
+msgctxt "nudge"
+msgid "[In {}] {}"
+msgstr "[In {}] {}"
+
+#: apprise_api/api/scheduler.py:262
+#, python-brace-format
+msgctxt "nudge"
+msgid "[{} ago] {}"
+msgstr "[Vor {}] {}"
+
+#: apprise_api/api/scheduler.py:263
+#: apprise_api/api/templates/components/config_reminders.html:16
+#: apprise_api/api/templates/components/config_reminders_script.html:3644
+#: apprise_api/api/views.py:5949
+msgid "Reminder"
+msgstr "Erinnerung"
+
+#: apprise_api/api/scheduler.py:1312
 #, python-brace-format
 msgid "Reminders for this configuration were paused because it was not used for {} days"
 msgstr "Die Erinnerungen dieser Konfiguration wurden pausiert, weil sie {} Tage lang nicht verwendet wurde"
 
 #: apprise_api/api/templates/auth.html:5
-#: apprise_api/api/templates/auth.html:672
-#: apprise_api/api/templates/auth.html:673
-#: apprise_api/api/templates/auth.html:674
-#: apprise_api/api/templates/auth.html:893
-#: apprise_api/api/templates/auth.html:894
-#: apprise_api/api/templates/auth.html:895
-#: apprise_api/api/templates/auth.html:912
-#: apprise_api/api/templates/auth.html:913
-#: apprise_api/api/templates/auth.html:914
-#: apprise_api/api/templates/base.html:1390
-#: apprise_api/api/templates/base.html:1392
-#: apprise_api/api/templates/base.html:1909
-#: apprise_api/api/templates/base.html:1910
-#: apprise_api/api/templates/base.html:1911
+#: apprise_api/api/templates/auth.html:675
+#: apprise_api/api/templates/auth.html:676
+#: apprise_api/api/templates/auth.html:677
+#: apprise_api/api/templates/auth.html:896
+#: apprise_api/api/templates/auth.html:897
+#: apprise_api/api/templates/auth.html:898
+#: apprise_api/api/templates/auth.html:915
+#: apprise_api/api/templates/auth.html:916
+#: apprise_api/api/templates/auth.html:917
+#: apprise_api/api/templates/base.html:1399
+#: apprise_api/api/templates/base.html:1401
+#: apprise_api/api/templates/base.html:1952
+#: apprise_api/api/templates/base.html:1953
+#: apprise_api/api/templates/base.html:1954
 #: apprise_api/api/templates/components/config_id_selector.html:34
 #: apprise_api/api/templates/components/config_id_selector.html:35
 #: apprise_api/api/templates/components/config_id_selector.html:36
@@ -284,11 +352,11 @@ msgid "Show Config ID"
 msgstr "Konfigurations-ID anzeigen"
 
 #: apprise_api/api/templates/auth.html:6
-#: apprise_api/api/templates/auth.html:675
-#: apprise_api/api/templates/auth.html:896
-#: apprise_api/api/templates/auth.html:915
-#: apprise_api/api/templates/base.html:1393
-#: apprise_api/api/templates/base.html:1912
+#: apprise_api/api/templates/auth.html:678
+#: apprise_api/api/templates/auth.html:899
+#: apprise_api/api/templates/auth.html:918
+#: apprise_api/api/templates/base.html:1402
+#: apprise_api/api/templates/base.html:1955
 #: apprise_api/api/templates/components/config_id_selector.html:37
 #: apprise_api/api/templates/config_list.html:79
 #: apprise_api/api/templates/config_list.html:214
@@ -298,457 +366,457 @@ msgid "Hide Config ID"
 msgstr "Konfigurations-ID ausblenden"
 
 #: apprise_api/api/templates/auth.html:8
-#: apprise_api/api/templates/auth.html:600
-#: apprise_api/api/templates/base.html:362
+#: apprise_api/api/templates/auth.html:603
+#: apprise_api/api/templates/base.html:354
 msgid "Authentication"
 msgstr "Authentifizierung"
 
 #: apprise_api/api/templates/auth.html:8
 #: apprise_api/api/templates/auth_disabled.html:6
 #: apprise_api/api/templates/base.html:75
-#: apprise_api/api/templates/components/legal_footer.html:7
 #: apprise_api/api/templates/login.html:8
 #: apprise_api/api/templates/welcome.html:9
 msgid "Apprise"
 msgstr "Apprise"
 
-#: apprise_api/api/templates/auth.html:25
+#: apprise_api/api/templates/auth.html:26
 msgid "User Profile"
 msgstr "Benutzerprofil"
 
-#: apprise_api/api/templates/auth.html:26
+#: apprise_api/api/templates/auth.html:27
 msgid "Updates to account information are made here."
 msgstr "Aktualisierungen der Kontoinformationen erfolgen hier."
 
-#: apprise_api/api/templates/auth.html:28
+#: apprise_api/api/templates/auth.html:29
 msgid "Configuration Access & Management"
 msgstr "Konfigurationszugriff & Verwaltung"
 
-#: apprise_api/api/templates/auth.html:29
+#: apprise_api/api/templates/auth.html:30
 msgid "Manage this configuration's login, permissions, and tools."
 msgstr "Verwalten Sie den Login, die Berechtigungen und die Tools dieser Konfiguration."
 
-#: apprise_api/api/templates/auth.html:40
+#: apprise_api/api/templates/auth.html:41
 msgid "Your Access Level"
 msgstr "Ihre Zugriffsstufe"
 
-#: apprise_api/api/templates/auth.html:44
+#: apprise_api/api/templates/auth.html:45
 msgid "Administrator"
 msgstr "Administrator"
 
-#: apprise_api/api/templates/auth.html:59
+#: apprise_api/api/templates/auth.html:60
 msgid "Update Credentials"
 msgstr "Zugangsdaten aktualisieren"
 
-#: apprise_api/api/templates/auth.html:61
+#: apprise_api/api/templates/auth.html:62
 msgid "Configuration Login"
 msgstr "Konfigurations-Login"
 
-#: apprise_api/api/templates/auth.html:66
+#: apprise_api/api/templates/auth.html:67
 msgid "Update the login for this Config ID."
 msgstr "Aktualisieren Sie den Login für diese Konfigurations-ID."
 
-#: apprise_api/api/templates/auth.html:68
+#: apprise_api/api/templates/auth.html:69
 msgid "Set the login and permissions for this Config ID."
 msgstr "Legen Sie den Login und die Berechtigungen für diese Konfigurations-ID fest."
 
-#: apprise_api/api/templates/auth.html:97
 #: apprise_api/api/templates/auth.html:98
+#: apprise_api/api/templates/auth.html:99
 msgid "Explain Configuration Access Modes"
 msgstr "Konfigurationszugriffsmodi erklären"
 
-#: apprise_api/api/templates/auth.html:115
+#: apprise_api/api/templates/auth.html:116
 #, python-format
 msgid "Saved %(saved)s access is currently enforced as locked by the global configuration lock. It will return if the global lock is removed."
 msgstr "Der gespeicherte %(saved)s-Zugang ist derzeit durch die globale Konfigurationssperre als gesperrt erzwungen. Er wird zurückkehren, wenn die globale Sperre entfernt wird."
 
-#: apprise_api/api/templates/auth.html:150
+#: apprise_api/api/templates/auth.html:151
 msgid "Generate New Credentials"
 msgstr "Neue Zugangsdaten erstellen"
 
-#: apprise_api/api/templates/auth.html:154
+#: apprise_api/api/templates/auth.html:155
 #, python-format
 msgid "Choose what to generate, then press %(dice)s."
 msgstr "Wählen Sie aus, was erzeugt werden soll, und drücken Sie dann %(dice)s."
 
-#: apprise_api/api/templates/auth.html:159
+#: apprise_api/api/templates/auth.html:160
 msgid "Fields to Randomize"
 msgstr "Zu randomisierende Felder"
 
-#: apprise_api/api/templates/auth.html:172
 #: apprise_api/api/templates/auth.html:173
+#: apprise_api/api/templates/auth.html:174
 msgid "Randomize the Selected Fields"
 msgstr "Die ausgewählten Felder randomisieren"
 
-#: apprise_api/api/templates/auth.html:183
-#: apprise_api/api/templates/config.html:2887
-#: apprise_api/api/templates/config.html:2894
-#: apprise_api/api/templates/config.html:2901
+#: apprise_api/api/templates/auth.html:184
+#: apprise_api/api/templates/config.html:2918
+#: apprise_api/api/templates/config.html:2925
+#: apprise_api/api/templates/config.html:2932
 msgid "Save"
 msgstr "Speichern"
 
-#: apprise_api/api/templates/auth.html:196
+#: apprise_api/api/templates/auth.html:197
 msgid "Reset Access"
 msgstr "Zugriff zurücksetzen"
 
-#: apprise_api/api/templates/auth.html:209
-#: apprise_api/api/templates/auth.html:953
+#: apprise_api/api/templates/auth.html:210
+#: apprise_api/api/templates/auth.html:956
 msgid "Move Configuration"
 msgstr "Konfiguration verschieben"
 
-#: apprise_api/api/templates/auth.html:210
+#: apprise_api/api/templates/auth.html:211
 msgid "Transfer this configuration to a different Config ID."
 msgstr "Diese Konfiguration auf eine andere Konfig-ID übertragen."
 
-#: apprise_api/api/templates/auth.html:238
 #: apprise_api/api/templates/auth.html:239
+#: apprise_api/api/templates/auth.html:240
 msgid "Randomize Destination Config ID"
 msgstr "Ziel-Konfig-ID randomisieren"
 
-#: apprise_api/api/templates/auth.html:248
-#: apprise_api/api/templates/auth.html:923
+#: apprise_api/api/templates/auth.html:249
+#: apprise_api/api/templates/auth.html:926
 #: apprise_api/api/templates/config_list.html:235
 msgid "Move"
 msgstr "Verschieben"
 
-#: apprise_api/api/templates/auth.html:267
+#: apprise_api/api/templates/auth.html:268
 msgid "Reminder Limits"
 msgstr "Erinnerungslimits"
 
-#: apprise_api/api/templates/auth.html:268
+#: apprise_api/api/templates/auth.html:269
 msgid "How much this Config ID's user may save as reminders."
 msgstr "Wie viel der Benutzer dieser Konfigurations-ID als Erinnerungen speichern darf."
 
-#: apprise_api/api/templates/auth.html:273
+#: apprise_api/api/templates/auth.html:274
 #: apprise_api/api/templates/components/config_reminders_tab.html:17
 msgid "Reminders used"
 msgstr "Verwendete Erinnerungen"
 
-#: apprise_api/api/templates/auth.html:274
+#: apprise_api/api/templates/auth.html:275
 #: apprise_api/api/templates/components/config_reminders_tab.html:23
 msgid "Attachment space used"
 msgstr "Belegter Speicher für Anhänge"
 
-#: apprise_api/api/templates/auth.html:280
+#: apprise_api/api/templates/auth.html:281
 msgid "Most reminders"
 msgstr "Höchstzahl an Erinnerungen"
 
-#: apprise_api/api/templates/auth.html:284
+#: apprise_api/api/templates/auth.html:285
 msgid "Attachment space (MB)"
 msgstr "Speicher für Anhänge (MB)"
 
-#: apprise_api/api/templates/auth.html:288
+#: apprise_api/api/templates/auth.html:289
 msgid "Leave a field blank to use the server default. An attachment space of 0 turns uploads off."
 msgstr "Lassen Sie ein Feld leer, um den Standardwert des Servers zu verwenden. Ein Speicher für Anhänge von 0 schaltet Uploads ab."
 
-#: apprise_api/api/templates/auth.html:292
+#: apprise_api/api/templates/auth.html:293
 msgid "Save Limits"
 msgstr "Grenzwerte speichern"
 
-#: apprise_api/api/templates/auth.html:305
-#: apprise_api/api/templates/auth.html:1074
+#: apprise_api/api/templates/auth.html:306
+#: apprise_api/api/templates/auth.html:1077
 msgid "Reset Limits"
 msgstr "Limits zurücksetzen"
 
-#: apprise_api/api/templates/auth.html:346
+#: apprise_api/api/templates/auth.html:347
 #: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "Admin Only"
 msgstr "Nur für Admins"
 
-#: apprise_api/api/templates/auth.html:347
+#: apprise_api/api/templates/auth.html:348
 #: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "Admin only: no configuration login is assigned."
 msgstr "Nur für Admins: Es ist kein Konfigurationslogin zugewiesen."
 
-#: apprise_api/api/templates/auth.html:351
+#: apprise_api/api/templates/auth.html:352
 #: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "Public: tagged notifications do not require a login."
 msgstr "Öffentlich: markierte Benachrichtigungen erfordern kein Login."
 
-#: apprise_api/api/templates/auth.html:355
+#: apprise_api/api/templates/auth.html:356
 #: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "Locked: configuration content is restricted."
 msgstr "Gesperrt: Konfigurationsinhalt ist eingeschränkt."
 
-#: apprise_api/api/templates/auth.html:359
+#: apprise_api/api/templates/auth.html:360
 #: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "User: the configuration has its own login."
 msgstr "Benutzer: die Konfiguration hat einen eigenen Login."
 
-#: apprise_api/api/templates/auth.html:363
+#: apprise_api/api/templates/auth.html:364
 #: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "Disabled: only an administrator may use this configuration."
 msgstr "Deaktiviert: nur ein Administrator darf diese Konfiguration verwenden."
 
-#: apprise_api/api/templates/auth.html:366
+#: apprise_api/api/templates/auth.html:367
 #: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "No Authorization"
 msgstr "Keine Berechtigung"
 
-#: apprise_api/api/templates/auth.html:367
+#: apprise_api/api/templates/auth.html:368
 #: apprise_api/api/templates/components/config_auth_status.html:4
 msgid "No authorization is required."
 msgstr "Es ist keine Berechtigung erforderlich."
 
-#: apprise_api/api/templates/auth.html:418
+#: apprise_api/api/templates/auth.html:419
 msgid "Configuration Access Modes"
 msgstr "Zugriffsmodi für Konfiguration"
 
-#: apprise_api/api/templates/auth.html:422
+#: apprise_api/api/templates/auth.html:423
 msgid "Mode"
 msgstr "Modus"
 
-#: apprise_api/api/templates/auth.html:422
-#: apprise_api/api/templates/welcome.html:43
-#: apprise_api/api/templates/welcome.html:59
-#: apprise_api/api/templates/welcome.html:290
-#: apprise_api/api/templates/welcome.html:307
-#: apprise_api/api/templates/welcome.html:546
-#: apprise_api/api/templates/welcome.html:799
+#: apprise_api/api/templates/auth.html:423
+#: apprise_api/api/templates/welcome.html:48
+#: apprise_api/api/templates/welcome.html:64
+#: apprise_api/api/templates/welcome.html:295
+#: apprise_api/api/templates/welcome.html:312
+#: apprise_api/api/templates/welcome.html:551
+#: apprise_api/api/templates/welcome.html:804
 msgid "Description"
 msgstr "Beschreibung"
 
-#: apprise_api/api/templates/auth.html:424
+#: apprise_api/api/templates/auth.html:425
 msgid "Uses its own login to send notifications and to view and edit the configuration."
 msgstr "Verwendet ein eigenes Login, um Benachrichtigungen zu senden und die Konfiguration anzusehen und zu bearbeiten."
 
-#: apprise_api/api/templates/auth.html:424
+#: apprise_api/api/templates/auth.html:425
 msgid "Its user also manages the reminders."
 msgstr "Dieser Benutzer verwaltet auch die Erinnerungen."
 
-#: apprise_api/api/templates/auth.html:425
+#: apprise_api/api/templates/auth.html:426
 msgid "Uses its own login to send tagged notifications and change its password. The configuration stays hidden."
 msgstr "Verwendet ein eigenes Login, um markierte Benachrichtigungen zu senden und das Passwort zu ändern. Die Konfiguration bleibt verborgen."
 
-#: apprise_api/api/templates/auth.html:425
 #: apprise_api/api/templates/auth.html:426
+#: apprise_api/api/templates/auth.html:427
 msgid "Only an administrator manages reminders, and they still run."
 msgstr "Nur ein Administrator verwaltet Erinnerungen, und sie werden weiterhin gesendet."
 
-#: apprise_api/api/templates/auth.html:426
+#: apprise_api/api/templates/auth.html:427
 msgid "Anyone may send tagged notifications without a login. The configuration and stateless notifications stay protected."
 msgstr "Jeder darf markierte Benachrichtigungen ohne Login senden. Die Konfiguration und zustandslose Benachrichtigungen bleiben geschützt."
 
-#: apprise_api/api/templates/auth.html:427
+#: apprise_api/api/templates/auth.html:428
 msgid "Only an administrator may use it. The configuration and login are kept."
 msgstr "Nur ein Administrator darf sie verwenden. Konfiguration und Login bleiben erhalten."
 
-#: apprise_api/api/templates/auth.html:427
+#: apprise_api/api/templates/auth.html:428
 msgid "Its reminders are kept, but none run or can be changed."
 msgstr "Ihre Erinnerungen bleiben erhalten, aber keine wird gesendet oder kann geändert werden."
 
-#: apprise_api/api/templates/auth.html:429
-#: apprise_api/api/templates/base.html:271
+#: apprise_api/api/templates/auth.html:430
+#: apprise_api/api/templates/base.html:261
 #: apprise_api/api/templates/components/mobile_app_dialog.html:21
-#: apprise_api/api/templates/components/reminder_shared_script.html:514
+#: apprise_api/api/templates/components/reminder_shared_script.html:637
 msgid "Close"
 msgstr "Schließen"
 
-#: apprise_api/api/templates/auth.html:540
+#: apprise_api/api/templates/auth.html:541
 msgid "The passwords do not match."
 msgstr "Die Passwörter stimmen nicht überein."
 
-#: apprise_api/api/templates/auth.html:566
-#: apprise_api/api/templates/auth.html:648
+#: apprise_api/api/templates/auth.html:569
+#: apprise_api/api/templates/auth.html:651
 msgid "Authentication could not be saved."
 msgstr "Authentifizierung konnte nicht gespeichert werden."
 
-#: apprise_api/api/templates/auth.html:596
+#: apprise_api/api/templates/auth.html:599
 msgid "Copy Username, Password, and Config ID to Clipboard"
 msgstr "Benutzername, Passwort und Konfigurations-ID in die Zwischenablage kopieren"
 
-#: apprise_api/api/templates/auth.html:597
-#: apprise_api/api/templates/components/config_id_selector.html:68
+#: apprise_api/api/templates/auth.html:600
 #: apprise_api/api/templates/components/config_id_selector.html:69
+#: apprise_api/api/templates/components/config_id_selector.html:70
 #: apprise_api/api/templates/config_list.html:92
 #: apprise_api/api/templates/config_list.html:93
 msgid "Show Apprise Mobile Quick Config"
 msgstr "Anzeigen Apprise Mobile Schnellkonfiguration"
 
-#: apprise_api/api/templates/auth.html:602
+#: apprise_api/api/templates/auth.html:605
 msgid "Configuration access saved."
 msgstr "Konfigurationszugriff gespeichert."
 
-#: apprise_api/api/templates/auth.html:613
+#: apprise_api/api/templates/auth.html:616
 msgid "Username, password, and Config ID copied to clipboard"
 msgstr "Benutzername, Passwort und Konfigurations-ID in die Zwischenablage kopiert"
 
-#: apprise_api/api/templates/auth.html:627
-#: apprise_api/api/templates/base.html:1515
+#: apprise_api/api/templates/auth.html:630
+#: apprise_api/api/templates/base.html:1530
 msgid "Scan with Apprise Mobile"
 msgstr "Scannen mit Apprise Mobile"
 
-#: apprise_api/api/templates/auth.html:630
+#: apprise_api/api/templates/auth.html:633
 msgid "This QR code contains the new password. Save it or share it securely now; the password cannot be shown again."
 msgstr "Dieser QR-Code enthält das neue Passwort. Speichern Sie ihn jetzt oder teilen Sie ihn sicher; das Passwort kann nicht erneut angezeigt werden."
 
-#: apprise_api/api/templates/auth.html:634
-#: apprise_api/api/templates/base.html:1526
-#: apprise_api/api/templates/config.html:3207
-#: apprise_api/api/templates/details.html:206
+#: apprise_api/api/templates/auth.html:637
+#: apprise_api/api/templates/base.html:1541
+#: apprise_api/api/templates/config.html:3246
+#: apprise_api/api/templates/details.html:207
 msgid "Apprise URL"
 msgstr "Apprise-URL"
 
-#: apprise_api/api/templates/auth.html:635
-#: apprise_api/api/templates/base.html:1527
-#: apprise_api/api/tests/test_localization.py:441
+#: apprise_api/api/templates/auth.html:638
+#: apprise_api/api/templates/base.html:1542
+#: apprise_api/api/tests/test_localization.py:442
 msgid "Show Complete URL"
 msgstr "Vollständig anzeigen URL"
 
-#: apprise_api/api/templates/auth.html:636
-#: apprise_api/api/templates/base.html:1528
+#: apprise_api/api/templates/auth.html:639
+#: apprise_api/api/templates/base.html:1543
 msgid "Hide Complete URL"
 msgstr "Vollständig ausblenden URL"
 
-#: apprise_api/api/templates/auth.html:637
-#: apprise_api/api/templates/base.html:1529
+#: apprise_api/api/templates/auth.html:640
+#: apprise_api/api/templates/base.html:1544
 msgid "Copy URL to Clipboard"
 msgstr "URL in die Zwischenablage kopieren"
 
-#: apprise_api/api/templates/auth.html:638
-#: apprise_api/api/templates/base.html:1530
+#: apprise_api/api/templates/auth.html:641
+#: apprise_api/api/templates/base.html:1545
 msgid "Apprise Mobile URL copied to clipboard"
 msgstr "Apprise Mobile URL in die Zwischenablage kopiert"
 
-#: apprise_api/api/templates/auth.html:639
-#: apprise_api/api/templates/base.html:1531
+#: apprise_api/api/templates/auth.html:642
+#: apprise_api/api/templates/base.html:1546
 msgid "This URL is too long to encode as a QR code. Use the copy button above instead."
 msgstr "Dieser URL ist zu lang, um als QR-Code kodiert zu werden. Verwenden Sie stattdessen die Kopieren-Schaltfläche oben."
 
-#: apprise_api/api/templates/auth.html:660
+#: apprise_api/api/templates/auth.html:663
 msgid "Reset Access or Configuration?"
 msgstr "Zugriff oder Konfiguration zurücksetzen?"
 
-#: apprise_api/api/templates/auth.html:666
+#: apprise_api/api/templates/auth.html:669
 msgid "Configuration ID"
 msgstr "Konfigurations-ID"
 
-#: apprise_api/api/templates/auth.html:689
+#: apprise_api/api/templates/auth.html:692
 msgid "Reset Configuration"
 msgstr "Konfiguration zurücksetzen"
 
-#: apprise_api/api/templates/auth.html:690
+#: apprise_api/api/templates/auth.html:693
 msgid "Also permanently remove its saved notification configuration."
 msgstr "Auch die gespeicherte Benachrichtigungskonfiguration dauerhaft entfernen."
 
-#: apprise_api/api/templates/auth.html:704
+#: apprise_api/api/templates/auth.html:707
 msgid "Keep Reminders"
 msgstr "Erinnerungen behalten"
 
-#: apprise_api/api/templates/auth.html:705
+#: apprise_api/api/templates/auth.html:708
 msgid "Hand the reminders this user added to the administrator instead of removing them."
 msgstr "Die Erinnerungen dieses Benutzers an den Administrator übergeben, statt sie zu entfernen."
 
-#: apprise_api/api/templates/auth.html:713
-#: apprise_api/api/templates/auth.html:732
+#: apprise_api/api/templates/auth.html:716
+#: apprise_api/api/templates/auth.html:735
 msgid "Reset Access and Configuration"
 msgstr "Zugriff und Konfiguration zurücksetzen"
 
-#: apprise_api/api/templates/auth.html:714
-#: apprise_api/api/templates/auth.html:924
-#: apprise_api/api/templates/auth.html:1075
-#: apprise_api/api/templates/base.html:1599
-#: apprise_api/api/templates/components/reminder_shared_script.html:590
-#: apprise_api/api/templates/config.html:543
+#: apprise_api/api/templates/auth.html:717
+#: apprise_api/api/templates/auth.html:927
+#: apprise_api/api/templates/auth.html:1078
+#: apprise_api/api/templates/base.html:1624
+#: apprise_api/api/templates/components/reminder_shared_script.html:720
+#: apprise_api/api/templates/config.html:529
+#: apprise_api/api/templates/config.html:530
 #: apprise_api/api/templates/config_list.html:160
 #: apprise_api/api/templates/config_list.html:236
 msgid "Cancel"
 msgstr "Abbrechen"
 
-#: apprise_api/api/templates/auth.html:729
+#: apprise_api/api/templates/auth.html:732
 msgid "This will reset the user access and permanently remove the saved configuration of:"
 msgstr "Dies setzt den Benutzerzugriff zurück und entfernt die gespeicherte Konfiguration dauerhaft für:"
 
-#: apprise_api/api/templates/auth.html:730
+#: apprise_api/api/templates/auth.html:733
 msgid "This will reset only the user access currently associated with this configuration:"
 msgstr "Dies wird nur den derzeit mit dieser Konfiguration verknüpften Benutzerzugriff zurücksetzen:"
 
-#: apprise_api/api/templates/auth.html:733
+#: apprise_api/api/templates/auth.html:736
 msgid "Reset User Access"
 msgstr "Benutzerzugriff zurücksetzen"
 
-#: apprise_api/api/templates/auth.html:782
+#: apprise_api/api/templates/auth.html:785
 msgid "The access and configuration could not be reset."
 msgstr "Der Zugriff und die Konfiguration konnten nicht zurückgesetzt werden."
 
-#: apprise_api/api/templates/auth.html:783
-#: apprise_api/api/templates/auth.html:821
+#: apprise_api/api/templates/auth.html:786
+#: apprise_api/api/templates/auth.html:824
 msgid "Configuration access could not be reset."
 msgstr "Der Konfigurationszugriff konnte nicht zurückgesetzt werden."
 
-#: apprise_api/api/templates/auth.html:812
+#: apprise_api/api/templates/auth.html:815
 msgid "Configuration Reset"
 msgstr "Konfiguration zurücksetzen"
 
-#: apprise_api/api/templates/auth.html:813
+#: apprise_api/api/templates/auth.html:816
 msgid "Authentication Reset"
 msgstr "Authentifizierung zurücksetzen"
 
-#: apprise_api/api/templates/auth.html:815
+#: apprise_api/api/templates/auth.html:818
 msgid "The user access and saved configuration were removed."
 msgstr "Der Benutzerzugriff und die gespeicherte Konfiguration wurden entfernt."
 
-#: apprise_api/api/templates/auth.html:816
+#: apprise_api/api/templates/auth.html:819
 msgid "The user access was removed. The saved configuration was kept."
 msgstr "Der Benutzerzugriff wurde entfernt. Die gespeicherte Konfiguration wurde beibehalten."
 
-#: apprise_api/api/templates/auth.html:874
+#: apprise_api/api/templates/auth.html:877
 #: apprise_api/api/templates/config_list.html:257
 msgid "A destination configuration ID is required."
 msgstr "Eine Zielkonfigurations-ID wird benötigt."
 
-#: apprise_api/api/templates/auth.html:881
+#: apprise_api/api/templates/auth.html:884
 msgid "Move Configuration?"
 msgstr "Konfiguration verschieben?"
 
-#: apprise_api/api/templates/auth.html:884
+#: apprise_api/api/templates/auth.html:887
 msgid "Confirm that you want to move this configuration:"
 msgstr "Bestätigen Sie, dass Sie diese Konfiguration verschieben möchten:"
 
-#: apprise_api/api/templates/auth.html:887
+#: apprise_api/api/templates/auth.html:890
 msgid "From Config ID"
 msgstr "Von Konfigurations-ID"
 
-#: apprise_api/api/templates/auth.html:902
+#: apprise_api/api/templates/auth.html:905
 msgid "Move To"
 msgstr "Verschieben nach"
 
-#: apprise_api/api/templates/auth.html:906
+#: apprise_api/api/templates/auth.html:909
 msgid "To Config ID"
 msgstr "Zu Konfigurations-ID"
 
-#: apprise_api/api/templates/auth.html:945
-#: apprise_api/api/templates/auth.html:966
+#: apprise_api/api/templates/auth.html:948
+#: apprise_api/api/templates/auth.html:969
 #: apprise_api/api/templates/config_list.html:270
 #: apprise_api/api/templates/config_list.html:276
 msgid "The configuration could not be moved."
 msgstr "Die Konfiguration konnte nicht verschoben werden."
 
-#: apprise_api/api/templates/auth.html:954
+#: apprise_api/api/templates/auth.html:957
 msgid "Configuration moved successfully."
 msgstr "Konfiguration erfolgreich verschoben."
 
-#: apprise_api/api/templates/auth.html:1064
+#: apprise_api/api/templates/auth.html:1067
 msgid "Limits saved."
 msgstr "Grenzwerte gespeichert."
 
-#: apprise_api/api/templates/auth.html:1064 apprise_api/api/views.py:7584
+#: apprise_api/api/templates/auth.html:1067 apprise_api/api/views.py:8487
 msgid "The limits could not be saved"
 msgstr "Die Grenzwerte konnten nicht gespeichert werden"
 
-#: apprise_api/api/templates/auth.html:1070
+#: apprise_api/api/templates/auth.html:1073
 msgid "Reset Limits?"
 msgstr "Limits zurücksetzen?"
 
-#: apprise_api/api/templates/auth.html:1071
+#: apprise_api/api/templates/auth.html:1074
 msgid "The reminder limits for this Config ID go back to the server defaults."
 msgstr "Die Erinnerungslimits dieser Config-ID werden auf die Standardwerte des Servers zurückgesetzt."
 
-#: apprise_api/api/templates/auth.html:1081
+#: apprise_api/api/templates/auth.html:1084
 msgid "Limits reset."
 msgstr "Limits zurückgesetzt."
 
-#: apprise_api/api/templates/auth.html:1082
+#: apprise_api/api/templates/auth.html:1085
 msgid "The limits could not be reset."
 msgstr "Die Limits konnten nicht zurückgesetzt werden."
 
@@ -769,353 +837,355 @@ msgstr "Administrator-Anmeldedaten"
 msgid "This configuration has no assigned user. As a result, the QR code will use the administrator account."
 msgstr "Diese Konfiguration hat keinen zugewiesenen Benutzer. Daher wird der QR-Code das Administratorkonto verwenden."
 
-#: apprise_api/api/templates/base.html:115
-#: apprise_api/api/templates/base.html:119
-#: apprise_api/api/templates/base.html:120
-#: apprise_api/api/tests/test_localization.py:376
-msgid "Language"
-msgstr "Sprache"
-
-#: apprise_api/api/templates/base.html:131
-msgid "Apply"
-msgstr "Anwenden"
-
-#: apprise_api/api/templates/base.html:137
+#: apprise_api/api/templates/base.html:99
 msgid "API HEALTH"
 msgstr "API HEALTH"
 
-#: apprise_api/api/templates/base.html:166
+#: apprise_api/api/templates/base.html:129
+#: apprise_api/api/templates/base.html:133
+#: apprise_api/api/templates/base.html:134
+#: apprise_api/api/templates/components/config_reminders.html:51
+#: apprise_api/api/templates/components/reminder_shared_script.html:788
+#: apprise_api/api/tests/test_localization.py:377
+msgid "Language"
+msgstr "Sprache"
+
+#: apprise_api/api/templates/base.html:145
+msgid "Apply"
+msgstr "Anwenden"
+
+#: apprise_api/api/templates/base.html:155
 msgid "GitHub"
 msgstr "GitHub"
 
-#: apprise_api/api/templates/base.html:176
+#: apprise_api/api/templates/base.html:165
 msgid "Discord"
 msgstr "Discord"
 
-#: apprise_api/api/templates/base.html:186
+#: apprise_api/api/templates/base.html:175
 msgid "Reddit"
 msgstr "Reddit"
 
-#: apprise_api/api/templates/base.html:195
+#: apprise_api/api/templates/base.html:184
 msgid "Open Apprise Mobile app information"
 msgstr "Öffnen Sie Apprise Mobile App-Informationen"
 
-#: apprise_api/api/templates/base.html:197
+#: apprise_api/api/templates/base.html:186
 msgid "Apprise Mobile"
 msgstr "Apprise Mobile"
 
-#: apprise_api/api/templates/base.html:204
+#: apprise_api/api/templates/base.html:193
 msgid "Privacy Mode: On"
 msgstr "Datenschutzmodus: An"
 
-#: apprise_api/api/templates/base.html:205
+#: apprise_api/api/templates/base.html:194
 msgid "Privacy Mode: Off"
 msgstr "Datenschutzmodus: Aus"
 
-#: apprise_api/api/templates/base.html:223
+#: apprise_api/api/templates/base.html:212
 msgid "Toggle light / dark theme"
 msgstr "Helles / dunkles Thema umschalten"
 
-#: apprise_api/api/templates/base.html:236
+#: apprise_api/api/templates/base.html:226
 msgid "Open Authentication Settings"
 msgstr "Authentifizierungseinstellungen öffnen"
 
-#: apprise_api/api/templates/base.html:246
-#: apprise_api/api/templates/base.html:248
+#: apprise_api/api/templates/base.html:236
+#: apprise_api/api/templates/base.html:238
 msgid "Logout"
 msgstr "Abmelden"
 
-#: apprise_api/api/templates/base.html:270
+#: apprise_api/api/templates/base.html:260
 msgid "Open Navigation Menu"
 msgstr "Navigationsmenü öffnen"
 
-#: apprise_api/api/templates/base.html:297
+#: apprise_api/api/templates/base.html:287
 msgid "If Apprise has been useful to you, please consider supporting its development."
 msgstr "Wenn Apprise für Sie nützlich war, ziehen Sie bitte in Betracht, seine Entwicklung zu unterstützen."
 
-#: apprise_api/api/templates/base.html:301
+#: apprise_api/api/templates/base.html:291
 msgid "GitHub Sponsors"
 msgstr "GitHub Sponsoren"
 
-#: apprise_api/api/templates/base.html:305
+#: apprise_api/api/templates/base.html:295
 msgid "PayPal"
 msgstr "PayPal"
 
-#: apprise_api/api/templates/base.html:309
-#: apprise_api/api/templates/base.html:327
+#: apprise_api/api/templates/base.html:299
+#: apprise_api/api/templates/base.html:317
 msgid "Dismiss"
 msgstr "Schließen"
 
-#: apprise_api/api/templates/base.html:323
+#: apprise_api/api/templates/base.html:313
 msgid "Manage your Apprise configuration and reminders on this server, and send notifications with attachments, from your phone or tablet with the Apprise Mobile companion app."
 msgstr "Verwalten Sie Ihre Apprise-Konfiguration und Erinnerungen auf diesem Server und senden Sie Benachrichtigungen mit Anhängen vom Handy oder Tablet aus, mit der Begleit-App Apprise Mobile."
 
-#: apprise_api/api/templates/base.html:325
+#: apprise_api/api/templates/base.html:315
 msgid "Check it out"
 msgstr "Jetzt ansehen"
 
-#: apprise_api/api/templates/base.html:338
+#: apprise_api/api/templates/base.html:328
 msgid "Site Controls"
 msgstr "Seitensteuerung"
 
-#: apprise_api/api/templates/base.html:345
+#: apprise_api/api/templates/base.html:336
 msgid "Configuration Manager"
 msgstr "Konfigurationsmanager"
 
-#: apprise_api/api/templates/base.html:352
-#: apprise_api/api/templates/base.html:1887
+#: apprise_api/api/templates/base.html:343
+#: apprise_api/api/templates/base.html:1930
 msgid "New Configuration"
 msgstr "Neue Konfiguration"
 
-#: apprise_api/api/templates/base.html:370
+#: apprise_api/api/templates/base.html:362
 #: apprise_api/api/templates/config_list.html:8
-#: apprise_api/api/templates/reminder_list.html:47
+#: apprise_api/api/templates/reminder_list.html:50
 msgid "Configuration List"
 msgstr "Konfigurationenliste"
 
-#: apprise_api/api/templates/base.html:380
+#: apprise_api/api/templates/base.html:372
 #: apprise_api/api/templates/reminder_list.html:10
 msgid "Reminder List"
 msgstr "Erinnerungsliste"
 
-#: apprise_api/api/templates/base.html:388
+#: apprise_api/api/templates/base.html:380
 #: apprise_api/api/templates/details.html:24
 msgid "Available Services"
 msgstr "Verfügbare Dienste"
 
-#: apprise_api/api/templates/base.html:392
+#: apprise_api/api/templates/base.html:384
 msgid "Docs & Tools"
 msgstr "Dokumente & Werkzeuge"
 
-#: apprise_api/api/templates/base.html:401
+#: apprise_api/api/templates/base.html:393
 msgid "Notification Services"
 msgstr "Benachrichtigungsdienste"
 
-#: apprise_api/api/templates/base.html:410
+#: apprise_api/api/templates/base.html:402
 msgid "Configuration Help"
 msgstr "Konfigurationshilfe"
 
-#: apprise_api/api/templates/base.html:419
+#: apprise_api/api/templates/base.html:411
 msgid "Documentation"
 msgstr "Dokumentation"
 
-#: apprise_api/api/templates/base.html:428
+#: apprise_api/api/templates/base.html:420
 #: apprise_api/api/templates/config.html:8
-#: apprise_api/api/templates/config.html:372
 #: apprise_api/api/templates/config.html:374
-#: apprise_api/api/templates/details.html:169
+#: apprise_api/api/templates/config.html:376
+#: apprise_api/api/templates/details.html:170
 msgid "Apprise URL Builder"
 msgstr "Apprise URL Builder"
 
-#: apprise_api/api/templates/base.html:434
+#: apprise_api/api/templates/base.html:426
 msgid "Manage your Apprise configuration on this server from your phone or tablet"
 msgstr "Verwalten Sie Ihre Apprise-Konfiguration auf diesem Server vom Handy oder Tablet aus"
 
-#: apprise_api/api/templates/base.html:438
+#: apprise_api/api/templates/base.html:430
 #: apprise_api/api/templates/components/mobile_app_dialog.html:15
 #: apprise_api/api/templates/login.html:88
 msgid "Get Apprise Mobile"
 msgstr "Abrufen Apprise Mobile"
 
-#: apprise_api/api/templates/base.html:441
+#: apprise_api/api/templates/base.html:433
 msgid "Support Development"
 msgstr "Unterstützung Entwicklung"
 
-#: apprise_api/api/templates/base.html:450
+#: apprise_api/api/templates/base.html:442
 msgid "Buy Developer A Coffee"
 msgstr "Entwickler auf einen Kaffee einladen"
 
-#: apprise_api/api/templates/base.html:459
+#: apprise_api/api/templates/base.html:451
 msgid "Sponsor Apprise Development"
 msgstr "Sponsor Apprise Entwicklung"
 
-#: apprise_api/api/templates/base.html:474
+#: apprise_api/api/templates/base.html:466
 msgid "Apprise Health Check Failed"
 msgstr "Apprise Gesundheitsprüfung fehlgeschlagen"
 
-#: apprise_api/api/templates/base.html:475
+#: apprise_api/api/templates/base.html:467
 msgid "The following issues have been detected with your Apprise instance:"
 msgstr "Die folgenden Probleme wurden bei Ihrer Apprise-Instanz festgestellt:"
 
-#: apprise_api/api/templates/base.html:482
+#: apprise_api/api/templates/base.html:474
 msgid "Notification Delivery Disabled"
 msgstr "Zustellung von Benachrichtigungen deaktiviert"
 
-#: apprise_api/api/templates/base.html:485
+#: apprise_api/api/templates/base.html:477
 msgid "Both stateless notifications and persistent storage are disabled. An administrator must enable at least one mode before this server can deliver notifications."
 msgstr "Sowohl zustandslose Benachrichtigungen als auch persistente Speicherung sind deaktiviert. Ein Administrator muss mindestens einen Modus aktivieren, bevor dieser Server Benachrichtigungen zustellen kann."
 
-#: apprise_api/api/templates/base.html:493
+#: apprise_api/api/templates/base.html:485
 msgid "Configuration Write Failure"
 msgstr "Konfigurationsschreibfehler"
 
-#: apprise_api/api/templates/base.html:495
+#: apprise_api/api/templates/base.html:487
 msgid "Apprise can not write new configuration information to the directory:"
 msgstr "Apprise kann keine neuen Konfigurationsinformationen in das Verzeichnis schreiben:"
 
-#: apprise_api/api/templates/base.html:497
-#: apprise_api/api/templates/base.html:521
+#: apprise_api/api/templates/base.html:489
+#: apprise_api/api/templates/base.html:513
 msgid "Path copied to clipboard"
 msgstr "Pfad in die Zwischenablage kopiert"
 
-#: apprise_api/api/templates/base.html:502
-#: apprise_api/api/templates/base.html:526
+#: apprise_api/api/templates/base.html:494
+#: apprise_api/api/templates/base.html:518
 msgid "<em>Note:</em> If this is the expected behavior, pre-set the environment variable shown below and reload your Apprise instance."
 msgstr "<em>Hinweis:</em> Wenn dies das erwartete Verhalten ist, setzen Sie die unten angezeigte Umgebungsvariable vorab und laden Sie Ihre Apprise-Instanz neu."
 
-#: apprise_api/api/templates/base.html:505
-#: apprise_api/api/templates/base.html:529
+#: apprise_api/api/templates/base.html:497
+#: apprise_api/api/templates/base.html:521
 msgid "Environment variable copied to clipboard"
 msgstr "Umgebungsvariable in die Zwischenablage kopiert"
 
-#: apprise_api/api/templates/base.html:515
+#: apprise_api/api/templates/base.html:507
 msgid "Attachment Temporary Storage Write Failure"
 msgstr "Anhang Temporärer Speicher Schreibfehler"
 
-#: apprise_api/api/templates/base.html:518
+#: apprise_api/api/templates/base.html:510
 msgid "Apprise can not circulate attachments (if provided) due to not having write access to the directory:"
 msgstr "Apprise kann Anhänge (falls vorhanden) nicht weiterleiten, da kein Schreibzugriff auf das Verzeichnis besteht:"
 
-#: apprise_api/api/templates/base.html:536
-#: apprise_api/api/templates/config.html:3411
+#: apprise_api/api/templates/base.html:528
+#: apprise_api/api/templates/config.html:3457
 msgid "More Details"
 msgstr "Weitere Details"
 
-#: apprise_api/api/templates/base.html:539
+#: apprise_api/api/templates/base.html:531
 msgid "Under most circumstances, the issue(s) identified here are usually related to permission issues. Make sure you set the correct <code>PUID</code> and <code>GUID</code> to reflect the permissions you wish Apprise to utilize when it is reading and writing its files. In addition to this, you may need to make sure the permissions are set correctly on the directories you mapped them too."
 msgstr "Unter den meisten Umständen hängen die hier identifizierten Probleme normalerweise mit Berechtigungsproblemen zusammen. Stellen Sie sicher, dass Sie das richtige <code>PUID</code> und <code>GUID</code> festlegen, um die Berechtigungen widerzuspiegeln, die Apprise beim Lesen und Schreiben seiner Dateien verwenden soll. Zusätzlich dazu müssen Sie möglicherweise sicherstellen, dass die Berechtigungen für die Verzeichnisse, die Sie zugeordnet haben, korrekt gesetzt sind."
 
-#: apprise_api/api/templates/base.html:542
+#: apprise_api/api/templates/base.html:534
 msgid "The issue(s) identified here can also be associated with SELinux. You may wish to rule out SELinux by temporarily disabling it with:"
 msgstr "Die hier identifizierten Probleme können auch mit SELinux zusammenhängen. Sie möchten möglicherweise SELinux ausschließen, indem Sie es vorübergehend mit folgendem Befehl deaktivieren:"
 
-#: apprise_api/api/templates/base.html:545
-#: apprise_api/api/templates/base.html:551
-#: apprise_api/api/templates/config.html:3970
+#: apprise_api/api/templates/base.html:537
+#: apprise_api/api/templates/base.html:543
+#: apprise_api/api/templates/config.html:4016
 msgid "Command copied to clipboard"
 msgstr "Befehl in die Zwischenablage kopiert"
 
-#: apprise_api/api/templates/base.html:549
+#: apprise_api/api/templates/base.html:541
 msgid "You can always re-enable it with:"
 msgstr "Sie können es jederzeit wieder aktivieren mit:"
 
-#: apprise_api/api/templates/base.html:878
+#: apprise_api/api/templates/base.html:880
 msgid "Privacy Mode is off. Config IDs and other hidden values are now shown in this browser."
 msgstr "Der Datenschutzmodus ist aus. Config-IDs und andere verborgene Werte werden in diesem Browser jetzt angezeigt."
 
-#: apprise_api/api/templates/base.html:879
+#: apprise_api/api/templates/base.html:881
 msgid "Privacy Mode is on. Config IDs and other values stay hidden until you show them."
 msgstr "Der Datenschutzmodus ist an. Config-IDs und andere Werte bleiben verborgen, bis Sie sie anzeigen."
 
-#: apprise_api/api/templates/base.html:893
+#: apprise_api/api/templates/base.html:895
 msgid "Log Out?"
 msgstr "Abmelden?"
 
-#: apprise_api/api/templates/base.html:894
+#: apprise_api/api/templates/base.html:896
 msgid "Are you sure you wish to log out?"
 msgstr "Sind Sie sicher, dass Sie sich abmelden möchten?"
 
-#: apprise_api/api/templates/base.html:896
-#: apprise_api/api/templates/base.html:1930
+#: apprise_api/api/templates/base.html:898
+#: apprise_api/api/templates/base.html:1973
 msgid "Yes"
 msgstr "Ja"
 
-#: apprise_api/api/templates/base.html:897
-#: apprise_api/api/templates/base.html:1931
+#: apprise_api/api/templates/base.html:899
+#: apprise_api/api/templates/base.html:1974
 msgid "No"
 msgstr "Nein"
 
-#: apprise_api/api/templates/base.html:1203
+#: apprise_api/api/templates/base.html:1212
 msgid "Abort Current Task?"
 msgstr "Aufgabe abbrechen?"
 
-#: apprise_api/api/templates/base.html:1204
+#: apprise_api/api/templates/base.html:1213
 msgid "Are you sure you wish to abort the current task?"
 msgstr "Sind Sie sicher, dass Sie die aktuelle Aufgabe abbrechen möchten?"
 
-#: apprise_api/api/templates/base.html:1207
+#: apprise_api/api/templates/base.html:1216
 msgid "Abort Task"
 msgstr "Aufgabe abbrechen"
 
-#: apprise_api/api/templates/base.html:1208
+#: apprise_api/api/templates/base.html:1217
 msgid "Keep Running"
 msgstr "Weiterlaufen lassen"
 
-#: apprise_api/api/templates/base.html:1345
-#: apprise_api/api/templates/base.html:1346
-#: apprise_api/api/templates/base.html:1347
+#: apprise_api/api/templates/base.html:1354
+#: apprise_api/api/templates/base.html:1355
+#: apprise_api/api/templates/base.html:1356
 msgid "Show Value"
 msgstr "Wert anzeigen"
 
-#: apprise_api/api/templates/base.html:1348
+#: apprise_api/api/templates/base.html:1357
 msgid "Hide Value"
 msgstr "Wert ausblenden"
 
-#: apprise_api/api/templates/base.html:1376
-#: apprise_api/api/templates/config.html:4040
+#: apprise_api/api/templates/base.html:1385
+#: apprise_api/api/templates/config.html:4086
 #: apprise_api/api/templates/config_list.html:68
-#: apprise_api/api/templates/reminder_list.html:86
+#: apprise_api/api/templates/reminder_list.html:89
 msgid "Config ID hidden"
 msgstr "Config-ID versteckt"
 
-#: apprise_api/api/templates/base.html:1482
+#: apprise_api/api/templates/base.html:1491
 msgid "Config ID copied to clipboard"
 msgstr "Config-ID in die Zwischenablage kopiert"
 
-#: apprise_api/api/templates/base.html:1507
-#: apprise_api/api/templates/base.html:1536
+#: apprise_api/api/templates/base.html:1522
+#: apprise_api/api/templates/base.html:1551
 msgid "The Apprise Mobile QR code could not be generated."
 msgstr "Der Apprise Mobile QR-Code konnte nicht erstellt werden."
 
-#: apprise_api/api/templates/base.html:1535
+#: apprise_api/api/templates/base.html:1550
 msgid "Apprise Mobile Quick Config"
 msgstr "Apprise Mobile Schnellkonfiguration"
 
-#: apprise_api/api/templates/base.html:1583
-#: apprise_api/api/templates/base.html:1952
+#: apprise_api/api/templates/base.html:1608
+#: apprise_api/api/templates/base.html:1995
 msgid "Enter a valid Config ID before continuing."
 msgstr "Geben Sie eine gültige Config-ID ein, bevor Sie fortfahren."
 
-#: apprise_api/api/templates/base.html:1594
+#: apprise_api/api/templates/base.html:1619
 msgid "Open Configuration"
 msgstr "Konfiguration öffnen"
 
-#: apprise_api/api/templates/base.html:1595
+#: apprise_api/api/templates/base.html:1620
 msgid "This opens a different Config ID. Any unsaved changes on this page will be lost."
 msgstr "Dies öffnet eine andere Config-ID. Alle ungespeicherten Änderungen auf dieser Seite gehen verloren."
 
-#: apprise_api/api/templates/base.html:1598
+#: apprise_api/api/templates/base.html:1623
 msgid "Continue"
 msgstr "Weiter"
 
-#: apprise_api/api/templates/base.html:1825
-#: apprise_api/api/templates/base.html:1845
+#: apprise_api/api/templates/base.html:1868
+#: apprise_api/api/templates/base.html:1888
 msgid "Unable to reach the server status endpoint."
 msgstr "Der Status-Endpunkt des Servers konnte nicht erreicht werden."
 
-#: apprise_api/api/templates/base.html:1831
+#: apprise_api/api/templates/base.html:1874
 msgid "Notification delivery is disabled. Enable stateless notifications or persistent storage to resume service."
 msgstr "Benachrichtigungszustellung ist deaktiviert. Aktivieren Sie zustandslose Benachrichtigungen oder persistenten Speicher, um den Dienst fortzusetzen."
 
-#: apprise_api/api/templates/base.html:1890
+#: apprise_api/api/templates/base.html:1933
 msgid "Choose a new Config ID. You can edit it or generate another before continuing."
 msgstr "Wählen Sie eine neue Konfigurations-ID. Sie können sie bearbeiten oder eine andere erstellen, bevor Sie fortfahren."
 
-#: apprise_api/api/templates/base.html:1903
+#: apprise_api/api/templates/base.html:1946
 msgid "New Config ID"
 msgstr "Neue Konfigurations-ID"
 
-#: apprise_api/api/templates/base.html:1919
-#: apprise_api/api/templates/base.html:1920
+#: apprise_api/api/templates/base.html:1962
+#: apprise_api/api/templates/base.html:1963
 msgid "Generate Another Config ID"
 msgstr "Andere Konfigurations-ID erstellen"
 
-#: apprise_api/api/templates/base.html:1925
+#: apprise_api/api/templates/base.html:1968
 msgid "Do you wish to open this configuration?"
 msgstr "Möchten Sie diese Konfiguration öffnen?"
 
-#: apprise_api/api/templates/base.html:1995
-#: apprise_api/api/templates/welcome.html:1051
+#: apprise_api/api/templates/base.html:2038
+#: apprise_api/api/templates/welcome.html:1056
 msgid "Copied to clipboard"
 msgstr "In die Zwischenablage kopiert"
 
@@ -1165,413 +1235,407 @@ msgstr "Konfigurations-ID öffnen"
 msgid "Copy Config ID to Clipboard"
 msgstr "Konfigurations-ID in die Zwischenablage kopieren"
 
-#: apprise_api/api/templates/components/config_reminders.html:15
-#: apprise_api/api/templates/components/config_reminders_script.html:2589
-#: apprise_api/api/views.py:5556
-msgid "Reminder"
-msgstr "Erinnerung"
-
-#: apprise_api/api/templates/components/config_reminders.html:30
-#: apprise_api/api/templates/config.html:1213
-#: apprise_api/api/templates/details.html:783
-msgid "Name"
-msgstr "Name"
-
-#: apprise_api/api/templates/components/config_reminders.html:38
-msgid "Send on"
-msgstr "Wann senden"
-
-#: apprise_api/api/templates/components/config_reminders.html:40
-msgid "A date"
-msgstr "Datum"
-
-#: apprise_api/api/templates/components/config_reminders.html:41
-msgid "A holiday"
-msgstr "Feiertag"
-
-#: apprise_api/api/templates/components/config_reminders.html:46
-#: apprise_api/api/templates/config.html:344
-msgid "Timezone"
-msgstr "Zeitzone"
-
-#: apprise_api/api/templates/components/config_reminders.html:66
-msgid "Country"
-msgstr "Land"
-
-#: apprise_api/api/templates/components/config_reminders.html:84
-msgid "Region"
-msgstr "Region"
-
-#: apprise_api/api/templates/components/config_reminders.html:91
-msgid "Holiday"
-msgstr "Feiertag"
-
-#: apprise_api/api/templates/components/config_reminders.html:105
-#: apprise_api/api/templates/components/config_reminders.html:106
-msgid "Date and time"
-msgstr "Datum und Uhrzeit"
-
-#: apprise_api/api/templates/components/config_reminders.html:106
-msgid "Starts (optional)"
-msgstr "Beginnt (optional)"
-
-#: apprise_api/api/templates/components/config_reminders.html:113
-msgid "Now"
-msgstr "Jetzt"
-
-#: apprise_api/api/templates/components/config_reminders.html:125
-#: apprise_api/api/templates/components/config_reminders.html:126
-msgid "Previous year"
-msgstr "Vorheriges Jahr"
-
-#: apprise_api/api/templates/components/config_reminders.html:133
-#: apprise_api/api/templates/components/config_reminders.html:134
-msgid "Next year"
-msgstr "Nächstes Jahr"
-
-#: apprise_api/api/templates/components/config_reminders.html:150
-msgid "Make recurring"
-msgstr "Wiederholen"
-
 #: apprise_api/api/templates/components/config_reminders.html:22
 msgid "Enabled"
 msgstr "Aktiviert"
 
-#: apprise_api/api/templates/components/config_reminders.html:154
+#: apprise_api/api/templates/components/config_reminders.html:44
+#: apprise_api/api/templates/config.html:1239
+#: apprise_api/api/templates/details.html:799
+msgid "Name"
+msgstr "Name"
+
+#: apprise_api/api/templates/components/config_reminders.html:61
+msgid "Send on"
+msgstr "Wann senden"
+
+#: apprise_api/api/templates/components/config_reminders.html:63
+msgid "A date"
+msgstr "Datum"
+
+#: apprise_api/api/templates/components/config_reminders.html:64
+msgid "A holiday"
+msgstr "Feiertag"
+
+#: apprise_api/api/templates/components/config_reminders.html:69
+#: apprise_api/api/templates/config.html:346
+msgid "Timezone"
+msgstr "Zeitzone"
+
+#: apprise_api/api/templates/components/config_reminders.html:89
+msgid "Country"
+msgstr "Land"
+
+#: apprise_api/api/templates/components/config_reminders.html:107
+msgid "Region"
+msgstr "Region"
+
+#: apprise_api/api/templates/components/config_reminders.html:114
+msgid "Holiday"
+msgstr "Feiertag"
+
+#: apprise_api/api/templates/components/config_reminders.html:131
+#: apprise_api/api/templates/components/config_reminders.html:132
+msgid "Date and time"
+msgstr "Datum und Uhrzeit"
+
+#: apprise_api/api/templates/components/config_reminders.html:132
+msgid "Starts (optional)"
+msgstr "Beginnt (optional)"
+
+#: apprise_api/api/templates/components/config_reminders.html:139
+msgid "Now"
+msgstr "Jetzt"
+
+#: apprise_api/api/templates/components/config_reminders.html:151
+#: apprise_api/api/templates/components/config_reminders.html:152
+msgid "Previous year"
+msgstr "Vorheriges Jahr"
+
+#: apprise_api/api/templates/components/config_reminders.html:159
+#: apprise_api/api/templates/components/config_reminders.html:160
+msgid "Next year"
+msgstr "Nächstes Jahr"
+
+#: apprise_api/api/templates/components/config_reminders.html:176
+msgid "Make recurring"
+msgstr "Wiederholen"
+
+#: apprise_api/api/templates/components/config_reminders.html:181
 msgid "Ends (optional)"
 msgstr "Endet (optional)"
 
-#: apprise_api/api/templates/components/config_reminders.html:160
+#: apprise_api/api/templates/components/config_reminders.html:187
 msgid "No end date"
 msgstr "Kein Enddatum"
 
-#: apprise_api/api/templates/components/config_reminders.html:171
+#: apprise_api/api/templates/components/config_reminders.html:198
 msgid "Only this one time changes. Use Clone to start a new repeating reminder from it."
 msgstr "Nur dieser eine Termin ändert sich. Mit Klonen starten Sie daraus eine neue wiederkehrende Erinnerung."
 
-#: apprise_api/api/templates/components/config_reminders.html:178
-#: apprise_api/api/templates/components/config_reminders.html:187
+#: apprise_api/api/templates/components/config_reminders.html:205
+#: apprise_api/api/templates/components/config_reminders.html:214
 msgid "Every"
 msgstr "Alle"
 
-#: apprise_api/api/templates/components/config_reminders.html:193
-#: apprise_api/api/templates/components/config_reminders.html:222
-#: apprise_api/api/templates/components/config_reminders_script.html:1106
+#: apprise_api/api/templates/components/config_reminders.html:220
+#: apprise_api/api/templates/components/config_reminders.html:249
+#: apprise_api/api/templates/components/config_reminders_script.html:1627
 msgid "Seconds"
 msgstr "Sekunden"
 
-#: apprise_api/api/templates/components/config_reminders.html:194
-#: apprise_api/api/templates/components/config_reminders.html:223
+#: apprise_api/api/templates/components/config_reminders.html:221
+#: apprise_api/api/templates/components/config_reminders.html:250
 msgid "Minutes"
 msgstr "Minuten"
 
-#: apprise_api/api/templates/components/config_reminders.html:195
-#: apprise_api/api/templates/components/config_reminders.html:224
+#: apprise_api/api/templates/components/config_reminders.html:222
+#: apprise_api/api/templates/components/config_reminders.html:251
 msgid "Hours"
 msgstr "Stunden"
 
-#: apprise_api/api/templates/components/config_reminders.html:196
-#: apprise_api/api/templates/components/config_reminders.html:225
+#: apprise_api/api/templates/components/config_reminders.html:223
+#: apprise_api/api/templates/components/config_reminders.html:252
 msgid "Days"
 msgstr "Tage"
 
-#: apprise_api/api/templates/components/config_reminders.html:236
-msgctxt "weekday"
-msgid "Days"
-msgstr "Tage"
-
-#: apprise_api/api/templates/components/config_reminders.html:197
-#: apprise_api/api/templates/components/config_reminders.html:226
+#: apprise_api/api/templates/components/config_reminders.html:224
+#: apprise_api/api/templates/components/config_reminders.html:253
 msgid "Weeks"
 msgstr "Wochen"
 
-#: apprise_api/api/templates/components/config_reminders.html:198
-#: apprise_api/api/templates/components/config_reminders.html:244
+#: apprise_api/api/templates/components/config_reminders.html:225
+#: apprise_api/api/templates/components/config_reminders.html:271
 msgid "Months"
 msgstr "Monate"
 
-#: apprise_api/api/templates/components/config_reminders.html:199
+#: apprise_api/api/templates/components/config_reminders.html:226
 msgid "Years"
 msgstr "Jahre"
 
-#: apprise_api/api/templates/components/config_reminders.html:200
+#: apprise_api/api/templates/components/config_reminders.html:227
 #: apprise_api/api/templates/components/reminder_shared_script.html:22
 msgid "Custom (crontab)"
 msgstr "Benutzerdefiniert (crontab)"
 
-#: apprise_api/api/templates/components/config_reminders.html:208
-#: apprise_api/api/templates/components/config_reminders.html:217
+#: apprise_api/api/templates/components/config_reminders.html:235
+#: apprise_api/api/templates/components/config_reminders.html:244
 msgid "Drift"
 msgstr "Versatz"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:625
-msgid "Offset"
-msgstr "Versatz"
+#: apprise_api/api/templates/components/config_reminders.html:263
+msgctxt "weekday"
+msgid "Days"
+msgstr "Tage"
 
-#: apprise_api/api/templates/components/config_reminders.html:252
+#: apprise_api/api/templates/components/config_reminders.html:279
 msgid "Crontab entry"
 msgstr "Crontab-Eintrag"
 
-#: apprise_api/api/templates/components/config_reminders.html:254
+#: apprise_api/api/templates/components/config_reminders.html:281
 msgid "Five fields: minute, hour, day of the month, month and day of the week."
 msgstr "Fünf Felder: Minute, Stunde, Tag des Monats, Monat und Wochentag."
 
-#: apprise_api/api/templates/components/config_reminders.html:258
+#: apprise_api/api/templates/components/config_reminders.html:285
 msgid "Upcoming"
 msgstr "Demnächst"
 
-#: apprise_api/api/templates/components/config_reminders.html:274
+#: apprise_api/api/templates/components/config_reminders.html:301
+#: apprise_api/api/templates/components/config_reminders_script.html:2762
+#: apprise_api/api/templates/components/reminder_shared_script.html:696
+#: apprise_api/api/templates/components/reminder_shared_script.html:832
 msgid "Nudges"
 msgstr "Anstupser"
 
-#: apprise_api/api/templates/components/config_reminders.html:289
-msgid "Be notified before or after the reminder."
-msgstr "Lassen Sie sich vor oder nach der Erinnerung benachrichtigen."
-
-#: apprise_api/api/templates/components/config_reminders.html:283
+#: apprise_api/api/templates/components/config_reminders.html:310
 msgid "Remind me"
 msgstr "Erinnere mich"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:509
-#, python-brace-format
-msgctxt "nudge"
-msgid "{} before"
-msgstr "{} vorher"
+#: apprise_api/api/templates/components/config_reminders.html:316
+msgid "Be notified before or after the reminder."
+msgstr "Lassen Sie sich vor oder nach der Erinnerung benachrichtigen."
 
-#: apprise_api/api/templates/components/config_reminders_script.html:509
-#, python-brace-format
-msgctxt "nudge"
-msgid "{} after"
-msgstr "{} danach"
-
-#: apprise_api/api/templates/components/config_reminders.html:294
+#: apprise_api/api/templates/components/config_reminders.html:321
 msgid "Add Nudge"
 msgstr "Anstupser hinzufügen"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:688
-msgid "Remove Nudge"
-msgstr "Anstupser entfernen"
+#: apprise_api/api/templates/components/config_reminders_script.html:457
+#, python-brace-format
+msgid "Saved but not sent: {}. Change the marked ones, or the schedule, to use them."
+msgstr "Gespeichert, aber nicht gesendet: {}. Ändere die markierten oder den Zeitplan, um sie zu nutzen."
 
-#: apprise_api/api/templates/components/config_reminders_script.html:668
+#: apprise_api/api/templates/components/config_reminders_script.html:502
+#: apprise_api/api/views.py:6219
+#, python-brace-format
+msgid "A reminder and its nudges must be at least {} seconds apart"
+msgstr "Eine Erinnerung und ihre Anstupser müssen mindestens {} Sekunden auseinanderliegen"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:675
+msgid "Offset"
+msgstr "Versatz"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:719
 msgctxt "nudge"
 msgid "Before"
 msgstr "Davor"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:668
+#: apprise_api/api/templates/components/config_reminders_script.html:719
 msgctxt "nudge"
 msgid "After"
 msgstr "Danach"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:365
-#: apprise_api/api/views.py:5274
+#: apprise_api/api/templates/components/config_reminders_script.html:739
+msgid "Remove Nudge"
+msgstr "Anstupser entfernen"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:868
+#: apprise_api/api/views.py:5411
 msgid "The end date is before the start"
 msgstr "Das Enddatum liegt vor dem Start"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:433
+#: apprise_api/api/templates/components/config_reminders_script.html:936
 msgid "All regions"
 msgstr "Alle Regionen"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:605
+#: apprise_api/api/templates/components/config_reminders_script.html:1108
 msgid "No more times after this"
 msgstr "Danach keine weiteren Termine"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:686
-#: apprise_api/api/views.py:5691
+#: apprise_api/api/templates/components/config_reminders_script.html:1204
+#: apprise_api/api/views.py:6086 apprise_api/api/views.py:6097
 msgid "This reminder would never be sent"
 msgstr "Diese Erinnerung würde nie gesendet werden"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:690
-msgid "The end date has already passed, so this reminder will not be sent."
-msgstr "Das Enddatum ist bereits vorbei, daher wird diese Erinnerung nicht gesendet."
-
-#: apprise_api/api/templates/components/config_reminders_script.html:691
-msgid "This time has already passed, so the reminder will not be sent."
-msgstr "Dieser Zeitpunkt ist bereits vorbei, daher wird die Erinnerung nicht gesendet."
-
-#: apprise_api/api/templates/components/config_reminders_script.html:917
-#: apprise_api/api/templates/components/config_reminders_script.html:932
+#: apprise_api/api/templates/components/config_reminders_script.html:1438
+#: apprise_api/api/templates/components/config_reminders_script.html:1453
 msgid "Today"
 msgstr "Heute"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:918
-#: apprise_api/api/templates/components/config_reminders_script.html:1103
-#: apprise_api/api/templates/components/list_search.html:17
+#: apprise_api/api/templates/components/config_reminders_script.html:1439
+#: apprise_api/api/templates/components/config_reminders_script.html:1624
 #: apprise_api/api/templates/components/list_search.html:18
+#: apprise_api/api/templates/components/list_search.html:19
 msgid "Clear"
 msgstr "Leeren"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:933
+#: apprise_api/api/templates/components/config_reminders_script.html:1454
 msgid "Tomorrow"
 msgstr "Morgen"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:934
+#: apprise_api/api/templates/components/config_reminders_script.html:1455
 msgid "This Weekend"
 msgstr "Dieses Wochenende"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:937
+#: apprise_api/api/templates/components/config_reminders_script.html:1458
 msgid "Later This Week"
 msgstr "Später diese Woche"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:938
+#: apprise_api/api/templates/components/config_reminders_script.html:1459
 msgid "Next Week"
 msgstr "Nächste Woche"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:941
+#: apprise_api/api/templates/components/config_reminders_script.html:1462
 msgid "Next Weekend"
 msgstr "Nächstes Wochenende"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:944
-#: apprise_api/api/templates/components/config_reminders_script.html:961
+#: apprise_api/api/templates/components/config_reminders_script.html:1465
+#: apprise_api/api/templates/components/config_reminders_script.html:1482
 msgid "End of Month"
 msgstr "Monatsende"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:947
+#: apprise_api/api/templates/components/config_reminders_script.html:1468
 msgid "In a Month"
 msgstr "In einem Monat"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:958
+#: apprise_api/api/templates/components/config_reminders_script.html:1479
 msgid "Start Date"
 msgstr "Startdatum"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:959
+#: apprise_api/api/templates/components/config_reminders_script.html:1480
 msgid "A Day Later"
 msgstr "Einen Tag später"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:960
+#: apprise_api/api/templates/components/config_reminders_script.html:1481
 msgid "A Week Later"
 msgstr "Eine Woche später"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:964
+#: apprise_api/api/templates/components/config_reminders_script.html:1485
 msgid "A Month Later"
 msgstr "Einen Monat später"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:965
+#: apprise_api/api/templates/components/config_reminders_script.html:1486
 msgid "A Year Later"
 msgstr "Ein Jahr später"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1102
+#: apprise_api/api/templates/components/config_reminders_script.html:1623
 msgid "Quick Select"
 msgstr "Schnellauswahl"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1104
+#: apprise_api/api/templates/components/config_reminders_script.html:1625
 msgid "Confirm"
 msgstr "Bestätigen"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1106
+#: apprise_api/api/templates/components/config_reminders_script.html:1627
 msgid "Hour"
 msgstr "Stunde"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1106
+#: apprise_api/api/templates/components/config_reminders_script.html:1627
 msgid "Minute"
 msgstr "Minute"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1359
+#: apprise_api/api/templates/components/config_reminders_script.html:1880
 msgid "Choose at least one."
 msgstr "Wähle mindestens einen Eintrag aus."
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1614
+#: apprise_api/api/templates/components/config_reminders_script.html:2283
 msgid "Copied into a new reminder. Change what you like, then choose Add Reminder."
 msgstr "In eine neue Erinnerung kopiert. Ändern Sie, was Sie möchten, und wählen Sie dann Erinnerung hinzufügen."
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1688
-#: apprise_api/api/templates/components/config_reminders_script.html:1704
-#: apprise_api/api/templates/components/reminder_shared_script.html:233
-#: apprise_api/api/templates/components/reminder_shared_script.html:240
-#: apprise_api/api/views.py:6412
-msgid "The reminders could not be saved"
-msgstr "Die Erinnerungen konnten nicht gespeichert werden"
-
-#: apprise_api/api/templates/components/config_reminders_script.html:2223
-msgid "This reminder could not be saved. Reload the page, then try again."
-msgstr "Diese Erinnerung konnte nicht gespeichert werden. Laden Sie die Seite neu und versuchen Sie es dann erneut."
-
-#: apprise_api/api/templates/components/config_reminders_script.html:2133
+#: apprise_api/api/templates/components/config_reminders_script.html:2382
 msgid "Unsaved changes"
 msgstr "Nicht gespeicherte Änderungen"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1699
-#: apprise_api/api/templates/components/config_reminders_script.html:1976
-#: apprise_api/api/templates/components/reminder_shared_script.html:419
-#: apprise_api/api/templates/components/reminder_shared_script.html:595
+#: apprise_api/api/templates/components/config_reminders_script.html:2420
+msgid "This reminder could not be saved. Reload the page, then try again."
+msgstr "Diese Erinnerung konnte nicht gespeichert werden. Laden Sie die Seite neu und versuchen Sie es dann erneut."
+
+#: apprise_api/api/templates/components/config_reminders_script.html:2450
+#: apprise_api/api/templates/components/config_reminders_script.html:2506
+#: apprise_api/api/templates/components/reminder_shared_script.html:244
+#: apprise_api/api/templates/components/reminder_shared_script.html:251
+#: apprise_api/api/views.py:6973
+msgid "The reminders could not be saved"
+msgstr "Die Erinnerungen konnten nicht gespeichert werden"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:2483
+#: apprise_api/api/templates/components/reminder_shared_script.html:542
 msgid "Reminder saved."
 msgstr "Erinnerung gespeichert."
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1744
+#: apprise_api/api/templates/components/config_reminders_script.html:2486
+#: apprise_api/api/templates/components/reminder_shared_script.html:319
+msgid "Not sent"
+msgstr "Nicht gesendet"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:2549
 msgid "No reminders have been added yet."
 msgstr "Es wurden noch keine Erinnerungen hinzugefügt."
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1909
+#: apprise_api/api/templates/components/config_reminders_script.html:2714
 msgid "Edit this time"
 msgstr "Diesen Termin bearbeiten"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1910
+#: apprise_api/api/templates/components/config_reminders_script.html:2715
 msgid "Edit the series"
 msgstr "Serie bearbeiten"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1935
+#: apprise_api/api/templates/components/config_reminders_script.html:2740
 msgid "None (untagged services only)"
 msgstr "Keine (nur Dienste ohne Tag)"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1954
-#: apprise_api/api/templates/reminder_list.html:112
+#: apprise_api/api/templates/components/config_reminders_script.html:2770
+#: apprise_api/api/templates/reminder_list.html:115
 msgid "Series"
 msgstr "Serie"
 
-#: apprise_api/api/templates/components/config_reminders_tab.html:109
-msgid "Collapse All"
-msgstr "Alle einklappen"
-
-#: apprise_api/api/templates/components/config_reminders_script.html:2850
-msgid "Expand All"
-msgstr "Alle ausklappen"
-
-#: apprise_api/api/templates/components/config_reminders_script.html:1963
-#: apprise_api/api/templates/components/reminder_shared_script.html:378
-#: apprise_api/api/templates/components/reminder_shared_script.html:627
-msgid "Paused"
-msgstr "Pausiert"
-
-#: apprise_api/api/templates/components/config_reminders_script.html:1965
-#: apprise_api/api/templates/components/reminder_shared_script.html:627
-msgid "Active"
-msgstr "Aktiv"
-
-#: apprise_api/api/templates/components/config_reminders_script.html:1975
+#: apprise_api/api/templates/components/config_reminders_script.html:2790
 msgid "Clear this result"
 msgstr "Dieses Ergebnis löschen"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:1996
-#: apprise_api/api/templates/components/reminder_shared_script.html:682
+#: apprise_api/api/templates/components/config_reminders_script.html:2791
+msgid "Result cleared."
+msgstr "Ergebnis gelöscht."
+
+#: apprise_api/api/templates/components/config_reminders_script.html:2805
+#: apprise_api/api/templates/components/reminder_shared_script.html:886
 msgid "Edit"
 msgstr "Bearbeiten"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:2005
-#: apprise_api/api/templates/components/reminder_shared_script.html:684
+#: apprise_api/api/templates/components/config_reminders_script.html:2808
+#: apprise_api/api/templates/components/reminder_shared_script.html:888
 msgid "Clone"
 msgstr "Klonen"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:2011
-#: apprise_api/api/templates/components/reminder_shared_script.html:589
-#: apprise_api/api/templates/components/reminder_shared_script.html:690
-#: apprise_api/api/templates/config.html:2920
-#: apprise_api/api/templates/config.html:2927
+#: apprise_api/api/templates/components/config_reminders_script.html:2814
+#: apprise_api/api/templates/components/reminder_shared_script.html:719
+#: apprise_api/api/templates/components/reminder_shared_script.html:894
+#: apprise_api/api/templates/config.html:523
+#: apprise_api/api/templates/config.html:524
+#: apprise_api/api/templates/config.html:2951
+#: apprise_api/api/templates/config.html:2958
 #: apprise_api/api/templates/config_list.html:159
 msgid "Delete"
 msgstr "Löschen"
 
-#: apprise_api/api/templates/components/config_reminders_script.html:2228
-#: apprise_api/api/templates/components/config_reminders_script.html:2313
+#: apprise_api/api/templates/components/config_reminders_script.html:2879
+#: apprise_api/api/templates/components/config_reminders_tab.html:99
+#: apprise_api/api/templates/reminder_list.html:34
+msgid "No reminders match your search."
+msgstr "Keine Erinnerungen passen zu Ihrer Suche."
+
+#: apprise_api/api/templates/components/config_reminders_script.html:2880
 msgid "No reminders have been defined for this timeframe."
 msgstr "Für diesen Zeitraum wurden keine Erinnerungen festgelegt."
 
-#: apprise_api/api/templates/components/config_reminders_script.html:2304
+#: apprise_api/api/templates/components/config_reminders_script.html:2971
+#: apprise_api/api/templates/components/config_reminders_tab.html:109
+#: apprise_api/api/templates/components/config_reminders_tab.html:110
+msgid "Collapse All"
+msgstr "Alle einklappen"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:2971
+msgid "Expand All"
+msgstr "Alle ausklappen"
+
+#: apprise_api/api/templates/components/config_reminders_script.html:3285
+#: apprise_api/api/templates/components/reminder_state_filter.html:8
 msgid "All"
 msgstr "Alle"
 
 #: apprise_api/api/templates/components/config_reminders_tab.html:8
 #: apprise_api/api/templates/components/mobile_app_dialog.html:63
-#: apprise_api/api/templates/config.html:63
 #: apprise_api/api/templates/config.html:64
+#: apprise_api/api/templates/config.html:65
 msgid "Reminders"
 msgstr "Erinnerungen"
 
@@ -1580,9 +1644,9 @@ msgid "All pre-saved notifications set to be sent at a later time are listed her
 msgstr "Hier sind alle gespeicherten Benachrichtigungen aufgeführt, die später gesendet werden sollen."
 
 #: apprise_api/api/templates/components/config_reminders_tab.html:35
-#: apprise_api/api/templates/components/config_reminders_tab.html:112
-#: apprise_api/api/templates/config.html:700
-#: apprise_api/api/templates/config.html:702
+#: apprise_api/api/templates/components/config_reminders_tab.html:125
+#: apprise_api/api/templates/config.html:725
+#: apprise_api/api/templates/config.html:727
 msgid "Add Reminder"
 msgstr "Erinnerung hinzufügen"
 
@@ -1609,21 +1673,16 @@ msgid "Use the configuration timezone"
 msgstr "Zeitzone der Konfiguration verwenden"
 
 #: apprise_api/api/templates/components/config_reminders_tab.html:97
-#: apprise_api/api/templates/reminder_list.html:30
+#: apprise_api/api/templates/reminder_list.html:32
 msgid "Search Reminders"
 msgstr "Erinnerungen durchsuchen"
 
 #: apprise_api/api/templates/components/config_reminders_tab.html:98
-#: apprise_api/api/templates/reminder_list.html:31
+#: apprise_api/api/templates/reminder_list.html:33
 msgid "No Matching Reminders"
 msgstr "Keine passenden Erinnerungen"
 
-#: apprise_api/api/templates/components/config_reminders_tab.html:99
-#: apprise_api/api/templates/reminder_list.html:32
-msgid "No reminders match your search."
-msgstr "Keine Erinnerungen passen zu Ihrer Suche."
-
-#: apprise_api/api/templates/components/legal_footer.html:11
+#: apprise_api/api/templates/components/legal_footer.html:9
 #, python-format
 msgid ""
 "\n"
@@ -1694,15 +1753,15 @@ msgid "Delivery Report"
 msgstr "Zustellbericht"
 
 #: apprise_api/api/templates/components/notify_stream_script.html:10
-#: apprise_api/api/templates/config.html:1110
-#: apprise_api/api/templates/config.html:2611
-#: apprise_api/api/templates/config.html:3803
-#: apprise_api/api/templates/config.html:3825
+#: apprise_api/api/templates/config.html:1136
+#: apprise_api/api/templates/config.html:2642
+#: apprise_api/api/templates/config.html:3849
+#: apprise_api/api/templates/config.html:3871
 msgid "Notification"
 msgstr "Benachrichtigung"
 
 #: apprise_api/api/templates/components/notify_stream_script.html:11
-#: apprise_api/api/templates/config.html:1111
+#: apprise_api/api/templates/config.html:1137
 msgid "Delivery Response"
 msgstr "Lieferantwort"
 
@@ -1890,126 +1949,146 @@ msgstr "Fehlgeschlagen: Die Anhänge konnten nicht verwendet werden"
 msgid "Failed: an error stopped the send"
 msgstr "Fehlgeschlagen: Ein Fehler hat das Senden abgebrochen"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:216
-#: apprise_api/api/templates/components/reminder_shared_script.html:223
-#: apprise_api/api/views.py:6407
+#: apprise_api/api/templates/components/reminder_shared_script.html:227
+#: apprise_api/api/templates/components/reminder_shared_script.html:234
+#: apprise_api/api/views.py:6968
 msgid "The reminders could not be read"
 msgstr "Die Erinnerungen konnten nicht gelesen werden"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:365
-#: apprise_api/api/templates/components/reminder_shared_script.html:374
+#: apprise_api/api/templates/components/reminder_shared_script.html:346
+#: apprise_api/api/templates/components/reminder_shared_script.html:841
+msgid "Next"
+msgstr "Nächste"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:363
+#, python-brace-format
+msgctxt "nudge"
+msgid "{} before"
+msgstr "{} vorher"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:363
+#, python-brace-format
+msgctxt "nudge"
+msgid "{} after"
+msgstr "{} danach"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:474
+#: apprise_api/api/templates/components/reminder_shared_script.html:487
+#: apprise_api/api/templates/components/reminder_state_filter.html:14
 msgid "Sent"
 msgstr "Gesendet"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:365
-#: apprise_api/api/templates/components/reminder_shared_script.html:379
+#: apprise_api/api/templates/components/reminder_shared_script.html:474
+#: apprise_api/api/templates/components/reminder_shared_script.html:492
+#: apprise_api/api/templates/components/reminder_state_filter.html:16
 msgid "Failed"
 msgstr "Fehlgeschlagen"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:376
+#: apprise_api/api/templates/components/reminder_shared_script.html:489
+#: apprise_api/api/templates/components/reminder_state_filter.html:15
 msgid "Skipped"
 msgstr "Übersprungen"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:408
-msgid "Resume"
-msgstr "Fortsetzen"
+#: apprise_api/api/templates/components/reminder_shared_script.html:491
+#: apprise_api/api/templates/components/reminder_shared_script.html:499
+#: apprise_api/api/templates/components/reminder_state_filter.html:11
+msgid "Paused"
+msgstr "Pausiert"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:408
-msgid "Pause"
-msgstr "Pausieren"
-
-#: apprise_api/api/templates/components/reminder_shared_script.html:410
-msgid "Resume Series"
-msgstr "Serie fortsetzen"
-
-#: apprise_api/api/templates/components/reminder_shared_script.html:410
-msgid "Pause Series"
-msgstr "Serie pausieren"
-
-#: apprise_api/api/templates/components/reminder_shared_script.html:428
-msgid "Send Now"
-msgstr "Jetzt senden"
-
-#: apprise_api/api/templates/components/reminder_shared_script.html:447
-#: apprise_api/api/templates/components/reminder_shared_script.html:455
-msgid "The diagnostics could not be read"
-msgstr "Die Diagnosedaten konnten nicht gelesen werden"
-
-#: apprise_api/api/templates/components/reminder_shared_script.html:460
-msgid "Paste this into a support ticket to help trace this reminder. Its message is left out, and passwords in its URLs are hidden. Redacted also hides its name, tags and URLs."
-msgstr "Fügen Sie dies in ein Support-Ticket ein, um diese Erinnerung nachzuverfolgen. Ihre Nachricht ist nicht enthalten, und Passwörter in ihren URLs sind verborgen. „Geschwärzt“ verbirgt zusätzlich ihren Namen, ihre Tags und URLs."
-
-#: apprise_api/api/templates/components/reminder_shared_script.html:467
-msgid "How to read these diagnostics"
-msgstr "So lesen Sie diese Diagnosedaten"
-
-#: apprise_api/api/templates/components/reminder_shared_script.html:474
-msgid "Redacted"
-msgstr "Geschwärzt"
-
-#: apprise_api/api/templates/components/reminder_shared_script.html:497
-#: apprise_api/api/templates/components/reminder_shared_script.html:524
-msgid "Diagnostics"
-msgstr "Diagnose"
-
-#: apprise_api/api/templates/components/reminder_shared_script.html:513
-msgid "Copy"
-msgstr "Kopieren"
-
-#: apprise_api/api/templates/components/reminder_shared_script.html:574
-msgid "Delete Entry removes only this time. Delete Series removes the reminder and every time."
-msgstr "„Eintrag löschen“ entfernt nur diesen Termin. „Serie löschen“ entfernt die Erinnerung mit allen Terminen."
-
-#: apprise_api/api/templates/components/reminder_shared_script.html:580
-msgid "Delete this reminder?"
-msgstr "Diese Erinnerung löschen?"
-
-#: apprise_api/api/templates/components/reminder_shared_script.html:588
-msgid "Delete Entry"
-msgstr "Eintrag löschen"
-
-#: apprise_api/api/templates/components/reminder_shared_script.html:589
-msgid "Delete Series"
-msgstr "Serie löschen"
-
-#: apprise_api/api/templates/components/config_reminders_script.html:2671
-msgid "Result cleared."
-msgstr "Ergebnis gelöscht."
-
-#: apprise_api/api/templates/components/reminder_shared_script.html:703
-msgid "Entry removed."
-msgstr "Eintrag entfernt."
-
-#: apprise_api/api/templates/components/reminder_shared_script.html:600
-msgid "Reminder removed."
-msgstr "Erinnerung entfernt."
-
-#: apprise_api/api/templates/components/reminder_shared_script.html:627
+#: apprise_api/api/templates/components/reminder_shared_script.html:502
+#: apprise_api/api/templates/components/reminder_state_filter.html:12
 msgid "Finished"
 msgstr "Beendet"
 
-#: apprise_api/api/templates/components/reminder_state_filter.html:7
-msgid "Status"
-msgstr "Status"
+#: apprise_api/api/templates/components/reminder_shared_script.html:503
+#: apprise_api/api/templates/components/reminder_state_filter.html:10
+msgid "Active"
+msgstr "Aktiv"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:632
+#: apprise_api/api/templates/components/reminder_shared_script.html:531
+msgid "Resume"
+msgstr "Fortsetzen"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:531
+msgid "Pause"
+msgstr "Pausieren"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:533
+msgid "Resume Series"
+msgstr "Serie fortsetzen"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:533
+msgid "Pause Series"
+msgstr "Serie pausieren"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:551
+msgid "Send Now"
+msgstr "Jetzt senden"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:570
+#: apprise_api/api/templates/components/reminder_shared_script.html:578
+msgid "The diagnostics could not be read"
+msgstr "Die Diagnosedaten konnten nicht gelesen werden"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:583
+msgid "Paste this into a support ticket to help trace this reminder. Its message is left out, and passwords in its URLs are hidden. Redacted also hides its name, tags and URLs."
+msgstr "Fügen Sie dies in ein Support-Ticket ein, um diese Erinnerung nachzuverfolgen. Ihre Nachricht ist nicht enthalten, und Passwörter in ihren URLs sind verborgen. „Geschwärzt“ verbirgt zusätzlich ihren Namen, ihre Tags und URLs."
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:590
+msgid "How to read these diagnostics"
+msgstr "So lesen Sie diese Diagnosedaten"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:597
+msgid "Redacted"
+msgstr "Geschwärzt"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:620
+#: apprise_api/api/templates/components/reminder_shared_script.html:647
+msgid "Diagnostics"
+msgstr "Diagnose"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:636
+msgid "Copy"
+msgstr "Kopieren"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:704
+msgid "Delete Entry removes only this time. Delete Series removes the reminder and every time."
+msgstr "„Eintrag löschen“ entfernt nur diesen Termin. „Serie löschen“ entfernt die Erinnerung mit allen Terminen."
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:710
+msgid "Delete this reminder?"
+msgstr "Diese Erinnerung löschen?"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:718
+msgid "Delete Entry"
+msgstr "Eintrag löschen"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:719
+msgid "Delete Series"
+msgstr "Serie löschen"
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:724
+msgid "Entry removed."
+msgstr "Eintrag entfernt."
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:729
+msgid "Reminder removed."
+msgstr "Erinnerung entfernt."
+
+#: apprise_api/api/templates/components/reminder_shared_script.html:826
 msgid "Repeat"
 msgstr "Wiederholen"
-
-#: apprise_api/api/templates/components/reminder_shared_script.html:637
-msgid "Next"
-msgstr "Nächste"
 
 #: apprise_api/api/templates/components/reminder_shared_script.html:840
 msgid "Next Nudge"
 msgstr "Nächster Anstupser"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:646
+#: apprise_api/api/templates/components/reminder_shared_script.html:849
 msgid "Last"
 msgstr "Letzte"
 
-#: apprise_api/api/templates/components/reminder_shared_script.html:650
-#: apprise_api/api/templates/config.html:663
+#: apprise_api/api/templates/components/reminder_shared_script.html:853
+#: apprise_api/api/templates/config.html:673
 msgid "Attachments"
 msgstr "Anhänge"
 
@@ -2021,49 +2100,53 @@ msgstr "Anhangspeicher voll"
 msgid "Your reminders use all of their attachment space. Remove attachments from them, or ask the administrator for more space, to add new ones. Sending notifications is not affected."
 msgstr "Deine Erinnerungen nutzen ihren gesamten Anhangspeicher. Entferne Anhänge daraus oder bitte den Administrator um mehr Speicher, um neue hinzuzufügen. Das Senden von Benachrichtigungen ist davon nicht betroffen."
 
+#: apprise_api/api/templates/components/reminder_state_filter.html:6
+msgid "Status"
+msgstr "Status"
+
 #: apprise_api/api/templates/config.html:9
-#: apprise_api/api/templates/config.html:44
-#: apprise_api/api/templates/config.html:51
+#: apprise_api/api/templates/config.html:45
+#: apprise_api/api/templates/config.html:52
 msgid "Review"
 msgstr "Überprüfen"
 
 #: apprise_api/api/templates/config.html:10
-#: apprise_api/api/templates/config.html:54
 #: apprise_api/api/templates/config.html:55
-#: apprise_api/api/templates/config.html:498
+#: apprise_api/api/templates/config.html:56
+#: apprise_api/api/templates/config.html:500
 msgid "Notifications"
 msgstr "Benachrichtigungen"
 
-#: apprise_api/api/templates/config.html:29
 #: apprise_api/api/templates/config.html:30
+#: apprise_api/api/templates/config.html:31
 msgid "Overview"
 msgstr "Übersicht"
 
-#: apprise_api/api/templates/config.html:77
+#: apprise_api/api/templates/config.html:78
 msgid "Getting Started"
 msgstr "Erste Schritte"
 
-#: apprise_api/api/templates/config.html:82
+#: apprise_api/api/templates/config.html:83
 msgid "Verify your server status:"
 msgstr "Überprüfen Sie den Status Ihres Servers:"
 
-#: apprise_api/api/templates/config.html:104
+#: apprise_api/api/templates/config.html:105
 msgid "The following is your Apprise Configuration ID:"
 msgstr "Folgendes ist Ihre Apprise Konfigurations-ID:"
 
-#: apprise_api/api/templates/config.html:106
+#: apprise_api/api/templates/config.html:107
 msgid "Apprise configuration ID copied to clipboard"
 msgstr "Apprise Konfigurations-ID in die Zwischenablage kopiert"
 
-#: apprise_api/api/templates/config.html:110
+#: apprise_api/api/templates/config.html:111
 msgid "For some examples on how to build a development environment around this:"
 msgstr "Für einige Beispiele, wie man eine Entwicklungsumgebung darum aufbaut:"
 
-#: apprise_api/api/templates/config.html:110
+#: apprise_api/api/templates/config.html:111
 msgid "click here"
 msgstr "hier klicken"
 
-#: apprise_api/api/templates/config.html:114
+#: apprise_api/api/templates/config.html:115
 msgid ""
 "\n"
 "              In the future you can return to this configuration screen at any time by placing the following into your browser:\n"
@@ -2072,11 +2155,11 @@ msgstr ""
 "\n"
 "In Zukunft können Sie jederzeit zu diesem Konfigurationsbildschirm zurückkehren, indem Sie Folgendes in Ihren Browser eingeben:"
 
-#: apprise_api/api/templates/config.html:118
+#: apprise_api/api/templates/config.html:119
 msgid "Apprise Configuration URL copied to clipboard"
 msgstr "Apprise Konfiguration URL in die Zwischenablage kopiert"
 
-#: apprise_api/api/templates/config.html:125
+#: apprise_api/api/templates/config.html:126
 #, python-format
 msgid ""
 "\n"
@@ -2086,7 +2169,7 @@ msgstr ""
 "\n"
 "Verwenden Sie den %(config_chip)s-Bereich, um Ihre Apprise-Konfiguration vorzubereiten und zu speichern."
 
-#: apprise_api/api/templates/config.html:130
+#: apprise_api/api/templates/config.html:131
 #, python-format
 msgid ""
 "\n"
@@ -2097,7 +2180,7 @@ msgstr ""
 "\n"
 "<i class=\"material-icons\">lightbulb_outline</i> Sie können jederzeit auf die %(builder_chip)s zugreifen, wenn Sie Probleme beim Zusammenstellen Ihrer URL(s) haben."
 
-#: apprise_api/api/templates/config.html:137
+#: apprise_api/api/templates/config.html:138
 #, python-format
 msgid ""
 "\n"
@@ -2107,7 +2190,7 @@ msgstr ""
 "\n"
 "Verwenden Sie den %(review_chip)s-Bereich, um zu überprüfen, was aus Ihrer definierten Konfiguration geparst/erkannt wurde."
 
-#: apprise_api/api/templates/config.html:143
+#: apprise_api/api/templates/config.html:144
 #, python-format
 msgid ""
 "\n"
@@ -2117,7 +2200,7 @@ msgstr ""
 "\n"
 "Verwenden Sie den %(notify_chip)s-Bereich, um Ihre gespeicherte Konfiguration zu testen."
 
-#: apprise_api/api/templates/config.html:148
+#: apprise_api/api/templates/config.html:149
 #, python-format
 msgid ""
 "\n"
@@ -2128,40 +2211,40 @@ msgstr ""
 "\n"
 "<i class=\"material-icons\">lightbulb_outline</i>: Die in der %(notify_chip)s-Registerkarte angegebene Zahl zeigt ebenfalls an, wie viele Benachrichtigungen (basierend auf den angegebenen Tags/Konfigurationen) beim Verwenden dieses Bereichs gesendet werden."
 
-#: apprise_api/api/templates/config.html:161
+#: apprise_api/api/templates/config.html:163
 msgid "Apprise Mobile Quick Setup"
 msgstr "Apprise Mobile Schnelle Einrichtung"
 
-#: apprise_api/api/templates/config.html:163
+#: apprise_api/api/templates/config.html:165
 #, python-format
 msgid "Reveal and scan this code to easily load this configuration into your %(mobile_app_link)s."
 msgstr "Zeigen Sie diesen Code an und scannen Sie ihn, um diese Konfiguration einfach in Ihrem %(mobile_app_link)s zu laden."
 
-#: apprise_api/api/templates/config.html:173
-#: apprise_api/api/templates/config.html:174
-#: apprise_api/api/templates/config.html:770
+#: apprise_api/api/templates/config.html:175
+#: apprise_api/api/templates/config.html:176
+#: apprise_api/api/templates/config.html:795
 msgid "Reveal QR Code"
 msgstr "QR-Code anzeigen"
 
-#: apprise_api/api/templates/config.html:183
+#: apprise_api/api/templates/config.html:185
 msgid "Click here to reveal QR Code"
 msgstr "Klicken Sie hier, um den QR-Code anzuzeigen"
 
-#: apprise_api/api/templates/config.html:188
-#: apprise_api/api/templates/config.html:789
+#: apprise_api/api/templates/config.html:190
+#: apprise_api/api/templates/config.html:815
 msgid "The QR code could not be loaded."
 msgstr "Der QR-Code konnte nicht geladen werden."
 
-#: apprise_api/api/templates/config.html:206
+#: apprise_api/api/templates/config.html:208
 #, python-format
 msgid "Need the app? Get %(mobile_app_link)s for Android or iOS."
 msgstr "Brauchen Sie die App? Holen Sie sich %(mobile_app_link)s für Android / iOS."
 
-#: apprise_api/api/templates/config.html:214
+#: apprise_api/api/templates/config.html:216
 msgid "Apprise Configuration is Locked"
 msgstr "Apprise Konfiguration ist gesperrt"
 
-#: apprise_api/api/templates/config.html:217
+#: apprise_api/api/templates/config.html:219
 msgid ""
 "At this time, the administrator of this server has locked down all configuration. This means\n"
 "          That pre-created configuration is securely hidden for the purpose of notification transmission only.\n"
@@ -2170,153 +2253,166 @@ msgid ""
 "          "
 msgstr "Zu diesem Zeitpunkt hat der Administrator dieses Servers alle Konfigurationen gesperrt. Das bedeutet, dass die vorerstellte Konfiguration sicher verborgen ist, nur zum Zweck der Benachrichtigungsübermittlung. Neue Konfigurationen können nicht festgelegt werden, und bestehende Konfigurationen können weder geändert noch angezeigt werden."
 
-#: apprise_api/api/templates/config.html:228
+#: apprise_api/api/templates/config.html:230
 msgid "Working Remotely With Your Configuration"
 msgstr "Arbeiten Sie aus der Ferne mit Ihrer Konfiguration"
 
-#: apprise_api/api/templates/config.html:230
+#: apprise_api/api/templates/config.html:232
 msgid "Using The Apprise CLI"
 msgstr "Verwendung des Apprise CLI"
 
-#: apprise_api/api/templates/config.html:232
+#: apprise_api/api/templates/config.html:234
 msgid "The following command would cause apprise to directly notify all of your services:"
 msgstr "Der folgende Befehl würde dazu führen, dass Apprise alle Ihre Dienste direkt benachrichtigt:"
 
-#: apprise_api/api/templates/config.html:239
+#: apprise_api/api/templates/config.html:241
 msgid "Send one or more attachments like this:"
 msgstr "Senden Sie einen oder mehrere Anhänge wie diesen:"
 
-#: apprise_api/api/templates/config.html:250
+#: apprise_api/api/templates/config.html:252
 msgid ""
 "The following command would cause apprise to retrieve the configuration loaded and\n"
 "          send a test notification to all of your added services:"
 msgstr "Der folgende Befehl würde dazu führen, dass Apprise die geladene Konfiguration abruft und eine Testbenachrichtigung an alle hinzugefügten Dienste sendet:"
 
-#: apprise_api/api/templates/config.html:258
+#: apprise_api/api/templates/config.html:260
 msgid "You may also create an <a href=\"https://appriseit.com/cli/usage/#default-configuration-locations\" target=\"_blank\" rel=\"nofollow noopener noreferrer\">Apprise configuration file</a> that contains this line somewhere in it:"
 msgstr "Sie können auch eine <a href=\"https://appriseit.com/cli/usage/#default-configuration-locations\" target=\"_blank\" rel=\"nofollow noopener noreferrer\">Apprise-Konfigurationsdatei</a> erstellen, die diese Zeile irgendwo enthält:"
 
-#: apprise_api/api/templates/config.html:260
+#: apprise_api/api/templates/config.html:262
 msgid "Apprise configuration 'include' entry copied to clipboard"
 msgstr "Apprise Konfiguration 'include'-Eintrag in die Zwischenablage kopiert"
 
-#: apprise_api/api/templates/config.html:266
+#: apprise_api/api/templates/config.html:268
 msgid "By leveraging the <em>include</em> directive, it will automatically be referenced for future calls to the <code>apprise</code> tool. All future calls using Apprise now simplify to:"
 msgstr "Durch die Verwendung der <em>include</em>-Direktive wird sie automatisch für zukünftige Aufrufe des <code>apprise</code>-Werkzeugs referenziert. Alle zukünftigen Aufrufe mit Apprise vereinfachen sich nun zu:"
 
-#: apprise_api/api/templates/config.html:272
+#: apprise_api/api/templates/config.html:274
 msgid "Using CURL"
 msgstr "Verwendung von CURL"
 
-#: apprise_api/api/templates/config.html:274
+#: apprise_api/api/templates/config.html:276
 msgid "The following command would cause Apprise to notify all of your services:"
 msgstr "Der folgende Befehl würde dazu führen, dass Apprise alle Ihre Dienste benachrichtigt:"
 
-#: apprise_api/api/templates/config.html:284
+#: apprise_api/api/templates/config.html:286
 msgid "When sending attachments, <code>curl</code> requires all local files be prefixed with <code>@</code>. You can an add attachment like this:"
 msgstr "Beim Senden von Anhängen verlangt <code>curl</code>, dass alle lokalen Dateien mit <code>@</code> vorangestellt werden. Sie können einen Anhang wie folgt hinzufügen:"
 
-#: apprise_api/api/templates/config.html:294
+#: apprise_api/api/templates/config.html:296
 msgid "When sending more than one attachment, you must uniquely assign each attachment to a new ID.  The example below leverages <code>attach1</code> and <code>attach2</code>:"
 msgstr "Wenn Sie mehr als einen Anhang senden, müssen Sie jedem Anhang eine eindeutige ID zuweisen. Das folgende Beispiel verwendet <code>attach1</code> und <code>attach2</code>:"
 
-#: apprise_api/api/templates/config.html:305
+#: apprise_api/api/templates/config.html:307
 msgid "Sends a notification to our endpoints with an attachment and no body specified:"
 msgstr "Sendet eine Benachrichtigung an unsere Endpunkte mit einem Anhang und ohne angegebenen Text:"
 
-#: apprise_api/api/templates/config.html:323
+#: apprise_api/api/templates/config.html:325
 msgid "Define your configuration below:"
 msgstr "Definieren Sie Ihre Konfiguration unten:"
 
-#: apprise_api/api/templates/config.html:327
+#: apprise_api/api/templates/config.html:329
 msgid "Configuration file times"
 msgstr "Konfigurationsdatei Zeiten"
 
-#: apprise_api/api/templates/config.html:330
+#: apprise_api/api/templates/config.html:332
 msgid "Created"
 msgstr "Erstellt"
 
-#: apprise_api/api/templates/config.html:337
+#: apprise_api/api/templates/config.html:339
 msgid "Modified"
 msgstr "Geändert"
 
-#: apprise_api/api/templates/config.html:391
+#: apprise_api/api/templates/config.html:393
 msgid "Save Configuration"
 msgstr "Konfiguration speichern"
 
-#: apprise_api/api/templates/config.html:401
-#: apprise_api/api/templates/config.html:487
+#: apprise_api/api/templates/config.html:403
+#: apprise_api/api/templates/config.html:489
 msgid "Your Configuration Is Locked"
 msgstr "Ihre Konfiguration ist gesperrt"
 
-#: apprise_api/api/templates/config.html:402
-#: apprise_api/api/templates/config.html:488
+#: apprise_api/api/templates/config.html:404
+#: apprise_api/api/templates/config.html:490
 msgid "Access to your configuration has been disabled by your administrator."
 msgstr "Der Zugriff auf Ihre Konfiguration wurde von Ihrem Administrator deaktiviert."
 
-#: apprise_api/api/templates/config.html:416
+#: apprise_api/api/templates/config.html:418
 #, python-format
 msgid "Once you have successfully loaded <i>at least one Apprise URL</i> on the %(config_chip)s section, your loaded entries will display here."
 msgstr "Sobald Sie erfolgreich <i> mindestens ein Apprise URL</i> im %(config_chip)s-Bereich geladen haben, werden Ihre geladenen Einträge hier angezeigt."
 
-#: apprise_api/api/templates/config.html:426
+#: apprise_api/api/templates/config.html:428
 msgid "Loaded Configuration"
 msgstr "Geladene Konfiguration"
 
-#: apprise_api/api/templates/config.html:427
+#: apprise_api/api/templates/config.html:429
 msgid "Review the parsed destinations below before sending."
 msgstr "Überprüfen Sie die unten geparsten Ziele, bevor Sie sie senden."
 
-#: apprise_api/api/templates/config.html:431
+#: apprise_api/api/templates/config.html:433
 msgid "Selected for sending"
 msgstr "Zum Senden ausgewählt"
 
-#: apprise_api/api/templates/config.html:437
+#: apprise_api/api/templates/config.html:439
 msgid "Show only selected"
 msgstr "Nur ausgewählte zeigen"
 
-#: apprise_api/api/templates/config.html:440
-#: apprise_api/api/templates/config.html:443
+#: apprise_api/api/templates/config.html:442
+#: apprise_api/api/templates/config.html:445
 msgid "Show only selected notification services"
 msgstr "Nur ausgewählte Benachrichtigungsdienste anzeigen"
 
-#: apprise_api/api/templates/config.html:461
+#: apprise_api/api/templates/config.html:463
 msgid "Unsaved Configuration Changes"
 msgstr "Ungespeicherte Konfigurationsänderungen"
 
-#: apprise_api/api/templates/config.html:463
+#: apprise_api/api/templates/config.html:465
 #, python-format
 msgid "The entries below were parsed from the configuration that was last saved, so they may not reflect your recent edits. Save them in the %(config_chip)s section to see the result here."
 msgstr "Die unten stehenden Einträge wurden aus der zuletzt gespeicherten Konfiguration analysiert, daher spiegeln sie möglicherweise nicht Ihre letzten Änderungen wider. Speichern Sie sie im %(config_chip)s-Bereich, um hier das Ergebnis zu sehen."
 
-#: apprise_api/api/templates/config.html:468
+#: apprise_api/api/templates/config.html:470
 #, python-format
 msgid "Select a tag (🏷️) on any entry to include it in %(notify_chip)s."
 msgstr "Wählen Sie ein Tag (🏷️) bei einem Eintrag aus, um es in %(notify_chip)s einzuschließen."
 
-#: apprise_api/api/templates/config.html:471
+#: apprise_api/api/templates/config.html:473
 #, python-format
 msgid "Use %(send_icon)s to run a quick test and inspect the full debug output for that entry."
 msgstr "Verwenden Sie %(send_icon)s, um einen Schnelltest durchzuführen und die vollständige Debug-Ausgabe für diesen Eintrag zu überprüfen."
 
-#: apprise_api/api/templates/config.html:474
+#: apprise_api/api/templates/config.html:476
 #, python-format
 msgid "Need more destinations? Add or update them in %(config_chip)s."
 msgstr "Benötigen Sie mehr Ziele? Fügen Sie diese hinzu oder aktualisieren Sie sie in %(config_chip)s."
 
-#: apprise_api/api/templates/config.html:499
+#: apprise_api/api/templates/config.html:501
 msgid "You can send a notification using the loaded configuration:"
 msgstr "Sie können eine Benachrichtigung mit der geladenen Konfiguration senden:"
 
-#: apprise_api/api/templates/config.html:509
+#: apprise_api/api/templates/config.html:514
+#: apprise_api/api/templates/config.html:516
+msgid "Editing reminder"
+msgstr "Erinnerung wird bearbeitet"
+
+#: apprise_api/api/templates/config.html:515
+msgid "Editing the series"
+msgstr "Serie wird bearbeitet"
+
+#: apprise_api/api/templates/config.html:516
+msgid "Editing one time of"
+msgstr "Einzelner Termin wird bearbeitet von"
+
+#: apprise_api/api/templates/config.html:543
 msgid "No Notification Targets Selected"
 msgstr "Keine Benachrichtigungsziele ausgewählt"
 
-#: apprise_api/api/templates/config.html:512
+#: apprise_api/api/templates/config.html:546
 msgid "Choose at least one tag. The saved destinations stay hidden while configuration locking is enabled."
 msgstr "Wählen Sie mindestens ein Tag aus. Die gespeicherten Ziele bleiben verborgen, während die Konfigurationssperre aktiviert ist."
 
-#: apprise_api/api/templates/config.html:514
+#: apprise_api/api/templates/config.html:548
 #, python-format
 msgid ""
 "\n"
@@ -2326,333 +2422,324 @@ msgstr ""
 "\n"
 "Wählen Sie ein oder mehrere Tags aus dem Dropdown-Menü <strong class=\"notify-target-keyword\">Tags</strong>, wählen Sie Ziel-Einträge aus dem Abschnitt %(review_chip)s oder fügen Sie weitere Einträge im Abschnitt %(config_chip)s hinzu."
 
-#: apprise_api/api/templates/config.html:535
-#: apprise_api/api/templates/config.html:536
-msgid "Editing reminder"
-msgstr "Erinnerung wird bearbeitet"
-
-#: apprise_api/api/templates/config.html:536
-msgid "Editing the series"
-msgstr "Serie wird bearbeitet"
-
-#: apprise_api/api/templates/config.html:536
-msgid "Editing one time of"
-msgstr "Einzelner Termin wird bearbeitet von"
-
-#: apprise_api/api/templates/config.html:553
+#: apprise_api/api/templates/config.html:563
 msgid "Delivery Options"
 msgstr "Lieferoptionen"
 
-#: apprise_api/api/templates/config.html:584
+#: apprise_api/api/templates/config.html:594
 msgid "Apprise URLs"
 msgstr "Apprise-URLs"
 
-#: apprise_api/api/templates/config.html:586
+#: apprise_api/api/templates/config.html:596
 msgid "Optionally specify Apprise URLs directly to notify. <a href=\"https://appriseit.com/url-builder/\" target=\"_blank\" rel=\"nofollow noopener noreferrer\">Click here</a> to get help constructing your URLs from the Apprise URL Builder."
 msgstr "Optional Apprise-URLs direkt angeben, die benachrichtigt werden sollen. <a href=\"https://appriseit.com/url-builder/\" target=\"_blank\" rel=\"nofollow noopener noreferrer\">Hier klicken</a>, um mit dem Apprise URL Builder Hilfe beim Erstellen der URLs zu erhalten."
 
-#: apprise_api/api/templates/config.html:594
-#: apprise_api/api/templates/config.html:673
+#: apprise_api/api/templates/config.html:604
+#: apprise_api/api/templates/config.html:683
 msgid "Add URL"
 msgstr "URL hinzufügen"
 
-#: apprise_api/api/templates/config.html:608
+#: apprise_api/api/templates/config.html:618
 msgid "Also send to untagged services"
 msgstr "Auch an Dienste ohne Tag senden"
 
-#: apprise_api/api/templates/config.html:619
-#: apprise_api/api/templates/config.html:1026
+#: apprise_api/api/templates/config.html:629
+#: apprise_api/api/templates/config.html:1052
 msgid "Template Values"
 msgstr "Vorlagenwerte"
 
-#: apprise_api/api/templates/config.html:620
+#: apprise_api/api/templates/config.html:630
 msgid "Rows with a value are sent; blank values use the server fallback (if defined)."
 msgstr "Zeilen mit einem Wert werden gesendet; leere Werte verwenden die Server-Standardeinstellung (falls definiert)."
 
-#: apprise_api/api/templates/config.html:627
-#: apprise_api/api/templates/details.html:831
+#: apprise_api/api/templates/config.html:637
+#: apprise_api/api/templates/details.html:847
 msgid "Add Value"
 msgstr "Wert hinzufügen"
 
-#: apprise_api/api/templates/config.html:639
+#: apprise_api/api/templates/config.html:649
 msgid "Message"
 msgstr "Nachricht"
 
-#: apprise_api/api/templates/config.html:664
+#: apprise_api/api/templates/config.html:674
 msgid "Upload files, or add web addresses that are downloaded each time the message is sent."
 msgstr "Laden Sie Dateien hoch oder fügen Sie Webadressen hinzu, die bei jedem Senden der Nachricht heruntergeladen werden."
 
-#: apprise_api/api/templates/config.html:692
+#: apprise_api/api/templates/config.html:710
+msgid "Some nudges do not fit this schedule"
+msgstr "Einige Anstupser passen nicht in diesen Zeitplan"
+
+#: apprise_api/api/templates/config.html:717
 msgid "Clear Form"
 msgstr "Formular leeren"
 
-#: apprise_api/api/templates/config.html:701
+#: apprise_api/api/templates/config.html:726
 msgid "Save Reminder"
 msgstr "Erinnerung speichern"
 
-#: apprise_api/api/templates/config.html:709
+#: apprise_api/api/templates/config.html:734
 msgid "Send Notification"
 msgstr "Benachrichtigung senden"
 
-#: apprise_api/api/templates/config.html:723
-#: apprise_api/api/templates/welcome.html:272
-#: apprise_api/api/templates/welcome.html:778
+#: apprise_api/api/templates/config.html:748
+#: apprise_api/api/templates/welcome.html:277
+#: apprise_api/api/templates/welcome.html:783
 msgid "Persistent Store Endpoints"
 msgstr "Persistente Speicher-Endpunkte"
 
-#: apprise_api/api/templates/config.html:725
-#: apprise_api/api/templates/welcome.html:780
+#: apprise_api/api/templates/config.html:750
+#: apprise_api/api/templates/welcome.html:785
 msgid "The administrator of this system has disabled persistent storage."
 msgstr "Der Administrator dieses Systems hat die persistente Speicherung deaktiviert."
 
-#: apprise_api/api/templates/config.html:770
+#: apprise_api/api/templates/config.html:795
 msgid "Hide QR Code"
 msgstr "QR-Code ausblenden"
 
-#: apprise_api/api/templates/config.html:824
+#: apprise_api/api/templates/config.html:850
 msgid "Escalation group"
 msgstr "Eskalationsgruppe"
 
-#: apprise_api/api/templates/config.html:832
+#: apprise_api/api/templates/config.html:858
 msgid "Maximum number of retries attempted if the service fails before giving up"
 msgstr "Maximale Anzahl an Wiederholungsversuchen, die unternommen werden, wenn der Dienst fehlschlägt, bevor aufgegeben wird"
 
-#: apprise_api/api/templates/config.html:843
+#: apprise_api/api/templates/config.html:869
 msgid "Unknown Plugin"
 msgstr "Unbekanntes Plugin"
 
-#: apprise_api/api/templates/config.html:887
-#: apprise_api/api/templates/config.html:2458
-#: apprise_api/api/templates/config.html:2463
+#: apprise_api/api/templates/config.html:913
+#: apprise_api/api/templates/config.html:2489
+#: apprise_api/api/templates/config.html:2494
 msgid "Template Variable"
 msgstr "Vorlagenvariable"
 
-#: apprise_api/api/templates/config.html:946
+#: apprise_api/api/templates/config.html:972
 msgid "Provide the required template values before sending."
 msgstr "Geben Sie die erforderlichen Vorlagenwerte ein, bevor Sie senden."
 
-#: apprise_api/api/templates/config.html:952
+#: apprise_api/api/templates/config.html:978
 msgid "Provide the values needed by the selected notification entries."
 msgstr "Geben Sie die Werte ein, die für die ausgewählten Benachrichtigungseinträge benötigt werden."
 
-#: apprise_api/api/templates/config.html:980
+#: apprise_api/api/templates/config.html:1006
 msgid "default used if blank"
 msgstr "Standard wird verwendet, wenn leer"
 
-#: apprise_api/api/templates/config.html:994
+#: apprise_api/api/templates/config.html:1020
 msgid "A value is required."
 msgstr "Ein Wert ist erforderlich."
 
-#: apprise_api/api/templates/config.html:1029
+#: apprise_api/api/templates/config.html:1055
 msgid "Send"
 msgstr "Senden"
 
-#: apprise_api/api/templates/config.html:1079
+#: apprise_api/api/templates/config.html:1105
 msgid "Apprise Test"
 msgstr "Apprise Test"
 
-#: apprise_api/api/templates/config.html:1080
+#: apprise_api/api/templates/config.html:1106
 msgid "Message Body"
 msgstr "Nachrichtentext"
 
-#: apprise_api/api/templates/config.html:1112
+#: apprise_api/api/templates/config.html:1138
 msgid "Sending test notification…"
 msgstr "Testbenachrichtigung wird gesendet…"
 
-#: apprise_api/api/templates/config.html:1113
+#: apprise_api/api/templates/config.html:1139
 msgid "Test notification sent."
 msgstr "Testbenachrichtigung gesendet."
 
-#: apprise_api/api/templates/config.html:1114
+#: apprise_api/api/templates/config.html:1140
 msgid "One or more test notifications were not sent."
 msgstr "Eine oder mehrere Testbenachrichtigungen wurden nicht gesendet."
 
-#: apprise_api/api/templates/config.html:1115
+#: apprise_api/api/templates/config.html:1141
 msgid "Failed to send test notification."
 msgstr "Testbenachrichtigung konnte nicht gesendet werden."
 
-#: apprise_api/api/templates/config.html:1156
+#: apprise_api/api/templates/config.html:1182
 msgid "No template values are currently defined."
 msgstr "Derzeit sind keine Vorlagenwerte festgelegt."
 
-#: apprise_api/api/templates/config.html:1232
-#: apprise_api/api/templates/details.html:783
+#: apprise_api/api/templates/config.html:1258
+#: apprise_api/api/templates/details.html:799
 msgid "Value"
 msgstr "Wert"
 
-#: apprise_api/api/templates/config.html:1251
-#: apprise_api/api/templates/config.html:1252
+#: apprise_api/api/templates/config.html:1277
+#: apprise_api/api/templates/config.html:1278
 msgid "Remove Template Value"
 msgstr "Vorlagenwert entfernen"
 
-#: apprise_api/api/templates/config.html:2219
-#: apprise_api/api/templates/config.html:2307
+#: apprise_api/api/templates/config.html:2250
+#: apprise_api/api/templates/config.html:2338
 msgid "Optional Tag(s)"
 msgstr "Optionale(r) Tag(s)"
 
-#: apprise_api/api/templates/config.html:2280
+#: apprise_api/api/templates/config.html:2311
 msgid "💣 An error occurred retrieving the list of loaded Apprise URL(s)"
 msgstr "💣 Beim Abrufen der Liste der geladenen Apprise URL(s) ist ein Fehler aufgetreten"
 
-#: apprise_api/api/templates/config.html:2308
+#: apprise_api/api/templates/config.html:2339
 msgid "Add another?"
 msgstr "Noch einen hinzufügen?"
 
-#: apprise_api/api/templates/config.html:2404
+#: apprise_api/api/templates/config.html:2435
 msgid "Required Tag"
 msgstr "Erforderlicher Tag"
 
-#: apprise_api/api/templates/config.html:2405
+#: apprise_api/api/templates/config.html:2436
 msgid "Another Tag"
 msgstr "Ein weiterer Tag"
 
-#: apprise_api/api/templates/config.html:2444
+#: apprise_api/api/templates/config.html:2475
 msgid "This server has disabled support for"
 msgstr "Dieser Server hat die Unterstützung deaktiviert für"
 
-#: apprise_api/api/templates/config.html:2478
+#: apprise_api/api/templates/config.html:2509
 msgid "Optional Service"
 msgstr "Optionale Dienstleistung"
 
-#: apprise_api/api/templates/config.html:2479
+#: apprise_api/api/templates/config.html:2510
 msgid "Optional Service: failures are ignored when determining notification success"
 msgstr "Optionale Dienstleistung: Fehler werden bei der Bestimmung des Benachrichtigungserfolgs ignoriert"
 
-#: apprise_api/api/templates/config.html:2524
+#: apprise_api/api/templates/config.html:2555
 msgid "Copy Full URL (Includes Credentials)"
 msgstr "Vollständige URL kopieren (mit Zugangsdaten)"
 
-#: apprise_api/api/templates/config.html:2533
-#: apprise_api/api/templates/config.html:3983
-#: apprise_api/api/templates/details.html:1048
+#: apprise_api/api/templates/config.html:2564
+#: apprise_api/api/templates/config.html:4029
+#: apprise_api/api/templates/details.html:1065
 msgid "URL copied to clipboard"
 msgstr "URL in die Zwischenablage kopiert"
 
-#: apprise_api/api/templates/config.html:2597
+#: apprise_api/api/templates/config.html:2628
 msgid "Send Test Notification"
 msgstr "Testbenachrichtigung senden"
 
-#: apprise_api/api/templates/config.html:2612
+#: apprise_api/api/templates/config.html:2643
 msgid "This notification service is disabled on this server."
 msgstr "Dieser Benachrichtigungsdienst ist auf diesem Server deaktiviert."
 
-#: apprise_api/api/templates/config.html:2684
+#: apprise_api/api/templates/config.html:2715
 msgid "no-tag"
 msgstr "kein Tag"
 
-#: apprise_api/api/templates/config.html:2783
+#: apprise_api/api/templates/config.html:2814
 msgid "There are no Apprise URL(s) loaded."
 msgstr "Es sind keine Apprise URL(s) geladen."
 
-#: apprise_api/api/templates/config.html:2888
+#: apprise_api/api/templates/config.html:2919
 msgid "Successfully saved the configuration."
 msgstr "Konfiguration erfolgreich gespeichert."
 
-#: apprise_api/api/templates/config.html:2895
+#: apprise_api/api/templates/config.html:2926
 msgid "There was an issue writing the configuration to disk. Check your file permissions and try again."
 msgstr "Es gab ein Problem beim Schreiben der Konfiguration auf die Festplatte. Überprüfen Sie Ihre Dateiberechtigungen und versuchen Sie es erneut."
 
-#: apprise_api/api/templates/config.html:2902
+#: apprise_api/api/templates/config.html:2933
 msgid "Failed to save the specified URL(s). Check your syntax and try again."
 msgstr "Das Speichern der angegebenen URL(s) ist fehlgeschlagen. Überprüfen Sie Ihre Syntax und versuchen Sie es erneut."
 
-#: apprise_api/api/templates/config.html:2921
+#: apprise_api/api/templates/config.html:2952
 msgid "Successfully removed configuration."
 msgstr "Konfiguration erfolgreich entfernt."
 
-#: apprise_api/api/templates/config.html:2928
+#: apprise_api/api/templates/config.html:2959
 msgid "There was an issue removing the configuration."
 msgstr "Es gab ein Problem beim Entfernen der Konfiguration."
 
-#: apprise_api/api/templates/config.html:3012 apprise_api/api/views.py:3967
-#: apprise_api/api/views.py:6303
+#: apprise_api/api/templates/config.html:3043 apprise_api/api/views.py:4035
+#: apprise_api/api/views.py:6850
 msgid "Bad Attachment"
 msgstr "Schlechter Anhang"
 
-#: apprise_api/api/templates/config.html:3035
+#: apprise_api/api/templates/config.html:3066
 msgid "Attachment URL"
 msgstr "Anhang-URL"
 
-#: apprise_api/api/templates/config.html:3074
-#: apprise_api/api/templates/config.html:3370
+#: apprise_api/api/templates/config.html:3105
+#: apprise_api/api/templates/config.html:3416
 msgid "Preview"
 msgstr "Vorschau"
 
-#: apprise_api/api/templates/config.html:3082
+#: apprise_api/api/templates/config.html:3113
 msgid "Remove Attachment"
 msgstr "Anhang entfernen"
 
-#: apprise_api/api/templates/config.html:3241
+#: apprise_api/api/templates/config.html:3280
 msgid "Remove URL"
 msgstr "URL entfernen"
 
-#: apprise_api/api/templates/config.html:3298
+#: apprise_api/api/templates/config.html:3344
 msgid "Local network access is turned off"
 msgstr "Zugriff auf das lokale Netzwerk ist deaktiviert"
 
-#: apprise_api/api/templates/config.html:3299
+#: apprise_api/api/templates/config.html:3345
 msgid "The administrator of this server has turned off downloads from the local network, so this address cannot be previewed."
 msgstr "Der Administrator dieses Servers hat Downloads aus dem lokalen Netzwerk deaktiviert, daher kann diese Adresse nicht angezeigt werden."
 
-#: apprise_api/api/templates/config.html:3302
+#: apprise_api/api/templates/config.html:3348
 msgid "This address is blocked"
 msgstr "Diese Adresse ist gesperrt"
 
-#: apprise_api/api/templates/config.html:3303
+#: apprise_api/api/templates/config.html:3349
 msgid "The attachment rules of this server do not allow downloads from this address."
 msgstr "Die Anhangsregeln dieses Servers erlauben keine Downloads von dieser Adresse."
 
-#: apprise_api/api/templates/config.html:3328
+#: apprise_api/api/templates/config.html:3374
 msgid "The administrator can change this with:"
 msgstr "Der Administrator kann dies ändern mit:"
 
-#: apprise_api/api/templates/config.html:3341
+#: apprise_api/api/templates/config.html:3387
 msgid "Learn more"
 msgstr "Mehr erfahren"
 
-#: apprise_api/api/templates/config.html:3365
+#: apprise_api/api/templates/config.html:3411
 msgid "Loading…"
 msgstr "Wird geladen…"
 
-#: apprise_api/api/templates/config.html:3399
-#: apprise_api/api/templates/config.html:3480
+#: apprise_api/api/templates/config.html:3445
+#: apprise_api/api/templates/config.html:3526
 msgid "The attachment could not be downloaded"
 msgstr "Der Anhang konnte nicht heruntergeladen werden"
 
-#: apprise_api/api/templates/config.html:3463
+#: apprise_api/api/templates/config.html:3509
 msgid "This file cannot be shown here."
 msgstr "Diese Datei kann hier nicht angezeigt werden."
 
-#: apprise_api/api/templates/config.html:3476
+#: apprise_api/api/templates/config.html:3522
 msgid "Download"
 msgstr "Herunterladen"
 
-#: apprise_api/api/templates/config.html:3490
+#: apprise_api/api/templates/config.html:3536
 msgid "Please provide at least a message body or one attachment before sending."
 msgstr "Bitte geben Sie mindestens einen Nachrichteninhalt oder einen Anhang an, bevor Sie senden."
 
-#: apprise_api/api/templates/config.html:3562
+#: apprise_api/api/templates/config.html:3608
 msgid "Stored with the reminder"
 msgstr "Mit der Erinnerung gespeichert"
 
-#: apprise_api/api/templates/config.html:3625
+#: apprise_api/api/templates/config.html:3671
 msgid "Browse"
 msgstr "Durchsuchen"
 
-#: apprise_api/api/templates/config.html:3804
+#: apprise_api/api/templates/config.html:3850
 msgid "Choose at least one tag before sending."
 msgstr "Wählen Sie mindestens ein Tag, bevor Sie senden."
 
-#: apprise_api/api/templates/config.html:3804 apprise_api/api/views.py:4587
+#: apprise_api/api/templates/config.html:3850 apprise_api/api/views.py:4688
 msgid "No notification targets are selected. Add configuration endpoints or choose one or more matching tags before sending."
 msgstr "Es sind keine Benachrichtigungsziele ausgewählt. Fügen Sie Konfigurationsendpunkte hinzu oder wählen Sie ein oder mehrere passende Tags, bevor Sie senden."
 
-#: apprise_api/api/templates/config.html:3975
+#: apprise_api/api/templates/config.html:4021
 msgid "Copy command to Clipboard"
 msgstr "Befehl in die Zwischenablage kopieren"
 
-#: apprise_api/api/templates/config.html:4002
-#: apprise_api/api/templates/welcome.html:1067
+#: apprise_api/api/templates/config.html:4048
+#: apprise_api/api/templates/welcome.html:1072
 msgid "Replace **** with your password before using this example."
 msgstr "Ersetzen Sie **** durch Ihr Passwort, bevor Sie dieses Beispiel verwenden."
 
@@ -2763,131 +2850,131 @@ msgstr "Dienste durchsuchen"
 msgid "Type to filter, e.g. Discord or mailto"
 msgstr "Zum Filtern tippen, z. B. Discord oder mailto"
 
-#: apprise_api/api/templates/details.html:64
+#: apprise_api/api/templates/details.html:65
 msgid "No Matching Services"
 msgstr "Keine passenden Dienste"
 
-#: apprise_api/api/templates/details.html:65
+#: apprise_api/api/templates/details.html:66
 msgid "No services match your search."
 msgstr "Keine Dienste passen zu Ihrer Suche."
 
-#: apprise_api/api/templates/details.html:100
+#: apprise_api/api/templates/details.html:101
 msgid "Or Paste an Apprise URL"
 msgstr "Oder eine Apprise-URL einfügen"
 
-#: apprise_api/api/templates/details.html:110
+#: apprise_api/api/templates/details.html:111
 msgid "Parse"
 msgstr "Zerlegen"
 
-#: apprise_api/api/templates/details.html:122
+#: apprise_api/api/templates/details.html:123
 msgid "Fill In the Details"
 msgstr "Angaben ausfüllen"
 
-#: apprise_api/api/templates/details.html:124
+#: apprise_api/api/templates/details.html:125
 msgid "Choose a service above, or paste a URL, to see what it needs."
 msgstr "Wählen Sie oben einen Dienst oder fügen Sie eine URL ein, um zu sehen, was benötigt wird."
 
-#: apprise_api/api/templates/details.html:138
+#: apprise_api/api/templates/details.html:139
 msgid "Setup Guide"
 msgstr "Einrichtungsanleitung"
 
-#: apprise_api/api/templates/details.html:147
+#: apprise_api/api/templates/details.html:148
 msgid "Service Website"
 msgstr "Website des Dienstes"
 
-#: apprise_api/api/templates/details.html:159
+#: apprise_api/api/templates/details.html:160
 msgid "Service Unavailable"
 msgstr "Dienst nicht verfügbar"
 
-#: apprise_api/api/templates/details.html:164
+#: apprise_api/api/templates/details.html:165
 msgid "You can still build its URL online."
 msgstr "Die URL lässt sich trotzdem online erstellen."
 
-#: apprise_api/api/templates/details.html:172
+#: apprise_api/api/templates/details.html:173
 msgid "The administrator has turned this service off on this server."
 msgstr "Der Administrator hat diesen Dienst auf diesem Server deaktiviert."
 
-#: apprise_api/api/templates/details.html:174
+#: apprise_api/api/templates/details.html:175
 msgid "This service is missing the necessary dependencies to function on this server."
 msgstr "Diesem Dienst fehlen die nötigen Abhängigkeiten, um auf diesem Server zu funktionieren."
 
-#: apprise_api/api/templates/details.html:178
+#: apprise_api/api/templates/details.html:179
 msgid "Required packages:"
 msgstr "Erforderliche Pakete:"
 
-#: apprise_api/api/templates/details.html:186
+#: apprise_api/api/templates/details.html:187
 msgid "Options"
 msgstr "Optionen"
 
-#: apprise_api/api/templates/details.html:190
+#: apprise_api/api/templates/details.html:191
 msgid "Advanced"
 msgstr "Erweitert"
 
-#: apprise_api/api/templates/details.html:203
+#: apprise_api/api/templates/details.html:204
 msgid "Copy Your URL"
 msgstr "URL kopieren"
 
-#: apprise_api/api/templates/details.html:213
+#: apprise_api/api/templates/details.html:214
 msgid "Fill in the details above to build the URL."
 msgstr "Füllen Sie die Angaben oben aus, um die URL zu erstellen."
 
-#: apprise_api/api/templates/details.html:217
 #: apprise_api/api/templates/details.html:218
+#: apprise_api/api/templates/details.html:219
 msgid "Copy URL"
 msgstr "URL kopieren"
 
-#: apprise_api/api/templates/details.html:234
+#: apprise_api/api/templates/details.html:236
 #, python-format
 msgid "Using this from your own program? See the <a href=\"%(BASE_URL)s/#url-endpoints\">API endpoints</a>."
 msgstr "Möchten Sie dies aus Ihrem eigenen Programm nutzen? Siehe die <a href=\"%(BASE_URL)s/#url-endpoints\">API-Endpunkte</a>."
 
-#: apprise_api/api/templates/details.html:237
+#: apprise_api/api/templates/details.html:239
 #, python-format
 msgid "Apprise v%(version)s · Apprise Core v%(core_version)s"
 msgstr "Apprise v%(version)s · Apprise Core v%(core_version)s"
 
-#: apprise_api/api/templates/details.html:296
-#: apprise_api/api/templates/details.html:301 apprise_api/api/views.py:4806
+#: apprise_api/api/templates/details.html:304
+#: apprise_api/api/templates/details.html:309 apprise_api/api/views.py:4907
 msgid "This URL could not be loaded"
 msgstr "Diese URL konnte nicht geladen werden"
 
-#: apprise_api/api/templates/details.html:508
+#: apprise_api/api/templates/details.html:516
 msgid "Required"
 msgstr "Erforderlich"
 
-#: apprise_api/api/templates/details.html:598
+#: apprise_api/api/templates/details.html:606
 msgid "Separate entries with commas"
 msgstr "Einträge durch Kommas trennen"
 
-#: apprise_api/api/templates/details.html:641
+#: apprise_api/api/templates/details.html:649
 msgid "This value is not in the form this service expects."
 msgstr "Dieser Wert hat nicht die Form, die dieser Dienst erwartet."
 
-#: apprise_api/api/templates/details.html:655
+#: apprise_api/api/templates/details.html:663
 #, python-brace-format
 msgid "Mark each entry with its kind: {}."
 msgstr "Kennzeichnen Sie jeden Eintrag mit seiner Art: {}."
 
-#: apprise_api/api/templates/details.html:656
+#: apprise_api/api/templates/details.html:664
 #, python-brace-format
 msgid "{} for {}"
 msgstr "{} für {}"
 
-#: apprise_api/api/templates/details.html:674
+#: apprise_api/api/templates/details.html:682
 #, python-brace-format
 msgid "Still needed: {}."
 msgstr "Noch erforderlich: {}."
 
-#: apprise_api/api/templates/details.html:718
+#: apprise_api/api/templates/details.html:726
 #, python-brace-format
 msgid "{} was read as a {}."
 msgstr "{} wurde als {} gelesen."
 
-#: apprise_api/api/templates/details.html:799
+#: apprise_api/api/templates/details.html:815
 msgid "Remove Value"
 msgstr "Wert entfernen"
 
-#: apprise_api/api/templates/details.html:956
+#: apprise_api/api/templates/details.html:972
 msgid "This URL could not be loaded. Check the highlighted fields."
 msgstr "Diese URL konnte nicht geladen werden. Prüfen Sie die markierten Felder."
 
@@ -2917,11 +3004,11 @@ msgstr "Verwalten Sie diesen Server von Ihrem Android / iOS-Gerät aus."
 msgid "Every reminder saved on this server, soonest first."
 msgstr "Alle auf diesem Server gespeicherten Erinnerungen, die nächste zuerst."
 
-#: apprise_api/api/templates/reminder_list.html:44
+#: apprise_api/api/templates/reminder_list.html:47
 msgid "No Reminders Yet"
 msgstr "Noch keine Erinnerungen"
 
-#: apprise_api/api/templates/reminder_list.html:48
+#: apprise_api/api/templates/reminder_list.html:51
 #, python-format
 msgid "No reminders have been added. Open a configuration from the %(list_chip)s and use its Notifications section to add one."
 msgstr "Es wurden keine Erinnerungen hinzugefügt. Öffnen Sie eine Konfiguration aus der %(list_chip)s und verwenden Sie deren Bereich Benachrichtigungen, um eine hinzuzufügen."
@@ -2953,238 +3040,238 @@ msgstr "Die Konfiguration kann dauerhaft gespeichert werden, um sie wieder abzur
 msgid "Scheduled reminders send a notification later: once, on a repeating schedule, or on a public holiday."
 msgstr "Geplante Erinnerungen senden eine Benachrichtigung später: einmalig, nach einem wiederkehrenden Zeitplan oder an einem Feiertag."
 
-#: apprise_api/api/templates/welcome.html:31
+#: apprise_api/api/templates/welcome.html:36
 msgid "Stateless Endpoints"
 msgstr "Zustandslose Endpunkte"
 
-#: apprise_api/api/templates/welcome.html:35
+#: apprise_api/api/templates/welcome.html:40
 msgid ""
 "Those who wish to treat this API as nothing but a <a href=\"https://docs.microsoft.com/en-us/azure/architecture/patterns/sidecar\" target=\"_blank\" rel=\"nofollow noopener noreferrer\">sidecar</a> and/or\n"
 "    microservice to their project only need to use the following URL."
 msgstr "Diejenigen, die dieses API nur als ein <a href=\"https://docs.microsoft.com/en-us/azure/architecture/patterns/sidecar\" target=\"_blank\" rel=\"nofollow noopener noreferrer\">sidecar</a> und/oder Microservice für ihr Projekt behandeln möchten, müssen nur das folgende URL verwenden."
 
-#: apprise_api/api/templates/welcome.html:42
-#: apprise_api/api/templates/welcome.html:289
-#: apprise_api/api/templates/welcome.html:798
+#: apprise_api/api/templates/welcome.html:47
+#: apprise_api/api/templates/welcome.html:294
+#: apprise_api/api/templates/welcome.html:803
 msgid "URL"
 msgstr "URL"
 
-#: apprise_api/api/templates/welcome.html:52
+#: apprise_api/api/templates/welcome.html:57
 msgid ""
 "Used to notify one one or more specified Apprise URLs. See the <a target=\"_blank\" href=\"https://appriseit.com/url-builder/\" rel=\"nofollow noopener noreferrer\">Apprise URL Builder</a> if you need help\n"
 "          constructing your URL(s)."
 msgstr "Wird verwendet, um eine oder mehrere angegebene Apprise-URLs zu benachrichtigen. Siehe den <a target=\"_blank\" href=\"https://appriseit.com/url-builder/\" rel=\"nofollow noopener noreferrer\">Apprise URL Builder</a>, wenn Sie Hilfe beim Erstellen Ihrer URL(s) benötigen."
 
-#: apprise_api/api/templates/welcome.html:58
-#: apprise_api/api/templates/welcome.html:306
-#: apprise_api/api/templates/welcome.html:545
+#: apprise_api/api/templates/welcome.html:63
+#: apprise_api/api/templates/welcome.html:311
+#: apprise_api/api/templates/welcome.html:550
 msgid "Parameter"
 msgstr "Parameter"
 
-#: apprise_api/api/templates/welcome.html:66
+#: apprise_api/api/templates/welcome.html:71
 msgid ""
 "Used to define one or more Apprise URL(s). Use a comma and/or space to separate\n"
 "                    one URL from the next."
 msgstr "Wird verwendet, um eine oder mehrere Apprise URL(s) zu definieren. Verwenden Sie ein Komma und/oder Leerzeichen, um einen URL vom nächsten zu trennen."
 
-#: apprise_api/api/templates/welcome.html:72
-#: apprise_api/api/templates/welcome.html:552
+#: apprise_api/api/templates/welcome.html:77
+#: apprise_api/api/templates/welcome.html:557
 msgid "Defines the message body. This field is required!"
 msgstr "Definiert den Nachrichteninhalt. Dieses Feld ist erforderlich!"
 
-#: apprise_api/api/templates/welcome.html:77
+#: apprise_api/api/templates/welcome.html:82
 msgid ""
 "The title to include in the notification. This is an optional\n"
 "                    field."
 msgstr "Der Titel, der in der Benachrichtigung enthalten sein soll. Dies ist ein optionales Feld."
 
-#: apprise_api/api/templates/welcome.html:84
+#: apprise_api/api/templates/welcome.html:89
 msgid ""
 "This optional field defines the notification type. The possible options\n"
 "                    are:"
 msgstr "Dieses optionale Feld definiert den Benachrichtigungstyp. Die möglichen Optionen sind:"
 
-#: apprise_api/api/templates/welcome.html:89
+#: apprise_api/api/templates/welcome.html:94
 msgid ""
 "this is the default option if a type\n"
 "                          isn't\n"
 "                          specified."
 msgstr "dies ist die Standardoption, falls kein Typ angegeben ist."
 
-#: apprise_api/api/templates/welcome.html:111
-#: apprise_api/api/templates/welcome.html:363
-#: apprise_api/api/templates/welcome.html:456
-#: apprise_api/api/templates/welcome.html:599
-#: apprise_api/api/templates/welcome.html:812
-#: apprise_api/api/templates/welcome.html:873
+#: apprise_api/api/templates/welcome.html:116
+#: apprise_api/api/templates/welcome.html:368
+#: apprise_api/api/templates/welcome.html:461
+#: apprise_api/api/templates/welcome.html:604
+#: apprise_api/api/templates/welcome.html:817
+#: apprise_api/api/templates/welcome.html:878
 msgid "Curl Example"
 msgstr "Curl-Beispiel"
 
-#: apprise_api/api/templates/welcome.html:115
+#: apprise_api/api/templates/welcome.html:120
 msgid "Notifies an email address"
 msgstr "Benachrichtigt eine E-Mail-Adresse"
 
-#: apprise_api/api/templates/welcome.html:120
-#: apprise_api/api/templates/welcome.html:163
+#: apprise_api/api/templates/welcome.html:125
+#: apprise_api/api/templates/welcome.html:168
 msgid "Notifies an email address with attachments"
 msgstr "Benachrichtigt eine E-Mail-Adresse mit Anhängen"
 
-#: apprise_api/api/templates/welcome.html:129
+#: apprise_api/api/templates/welcome.html:134
 msgid "Send an web based file attachment to a <a href=\"https://appriseit.com/services/discord/\" target=\"_blank\" rel=\"nofollow noopener noreferrer\">Discord</a> server:"
 msgstr "Sendet einen webbasierten Dateianhang an einen <a href=\"https://appriseit.com/services/discord/\" target=\"_blank\" rel=\"nofollow noopener noreferrer\">Discord</a>-Server:"
 
-#: apprise_api/api/templates/welcome.html:138
-#: apprise_api/api/templates/welcome.html:382
-#: apprise_api/api/templates/welcome.html:465
-#: apprise_api/api/templates/welcome.html:627
-#: apprise_api/api/templates/welcome.html:823
-#: apprise_api/api/templates/welcome.html:893
+#: apprise_api/api/templates/welcome.html:143
+#: apprise_api/api/templates/welcome.html:387
+#: apprise_api/api/templates/welcome.html:470
+#: apprise_api/api/templates/welcome.html:632
+#: apprise_api/api/templates/welcome.html:828
+#: apprise_api/api/templates/welcome.html:898
 msgid "Python Example"
 msgstr "Python Beispiel"
 
-#: apprise_api/api/templates/welcome.html:150
+#: apprise_api/api/templates/welcome.html:155
 msgid "The Request"
 msgstr "Die Anfrage"
 
-#: apprise_api/api/templates/welcome.html:180
-#: apprise_api/api/templates/welcome.html:406
-#: apprise_api/api/templates/welcome.html:482
-#: apprise_api/api/templates/welcome.html:672
-#: apprise_api/api/templates/welcome.html:838
-#: apprise_api/api/templates/welcome.html:941
+#: apprise_api/api/templates/welcome.html:185
+#: apprise_api/api/templates/welcome.html:411
+#: apprise_api/api/templates/welcome.html:487
+#: apprise_api/api/templates/welcome.html:677
+#: apprise_api/api/templates/welcome.html:843
+#: apprise_api/api/templates/welcome.html:946
 msgid "PHP Example"
 msgstr "PHP Beispiel"
 
-#: apprise_api/api/templates/welcome.html:186
-#: apprise_api/api/templates/welcome.html:221
-#: apprise_api/api/templates/welcome.html:713
-#: apprise_api/api/templates/welcome.html:844
-#: apprise_api/api/templates/welcome.html:948
-#: apprise_api/api/templates/welcome.html:982
+#: apprise_api/api/templates/welcome.html:191
+#: apprise_api/api/templates/welcome.html:226
+#: apprise_api/api/templates/welcome.html:718
+#: apprise_api/api/templates/welcome.html:849
+#: apprise_api/api/templates/welcome.html:953
+#: apprise_api/api/templates/welcome.html:987
 msgid "The URL"
 msgstr "Das URL"
 
-#: apprise_api/api/templates/welcome.html:189
-#: apprise_api/api/templates/welcome.html:224
-#: apprise_api/api/templates/welcome.html:414
-#: apprise_api/api/templates/welcome.html:490
-#: apprise_api/api/templates/welcome.html:681
-#: apprise_api/api/templates/welcome.html:716
-#: apprise_api/api/templates/welcome.html:847
-#: apprise_api/api/templates/welcome.html:951
-#: apprise_api/api/templates/welcome.html:985
+#: apprise_api/api/templates/welcome.html:194
+#: apprise_api/api/templates/welcome.html:229
+#: apprise_api/api/templates/welcome.html:419
+#: apprise_api/api/templates/welcome.html:495
+#: apprise_api/api/templates/welcome.html:686
+#: apprise_api/api/templates/welcome.html:721
+#: apprise_api/api/templates/welcome.html:852
+#: apprise_api/api/templates/welcome.html:956
+#: apprise_api/api/templates/welcome.html:990
 msgid "Initiate cURL."
 msgstr "Starten cURL."
 
-#: apprise_api/api/templates/welcome.html:192
-#: apprise_api/api/templates/welcome.html:417
-#: apprise_api/api/templates/welcome.html:684
-#: apprise_api/api/templates/welcome.html:954
-#: apprise_api/api/templates/welcome.html:988
+#: apprise_api/api/templates/welcome.html:197
+#: apprise_api/api/templates/welcome.html:422
+#: apprise_api/api/templates/welcome.html:689
+#: apprise_api/api/templates/welcome.html:959
+#: apprise_api/api/templates/welcome.html:993
 msgid "The JSON data."
 msgstr "Die JSON-Daten."
 
-#: apprise_api/api/templates/welcome.html:199
-#: apprise_api/api/templates/welcome.html:422
-#: apprise_api/api/templates/welcome.html:691
-#: apprise_api/api/templates/welcome.html:959
-#: apprise_api/api/templates/welcome.html:996
+#: apprise_api/api/templates/welcome.html:204
+#: apprise_api/api/templates/welcome.html:427
+#: apprise_api/api/templates/welcome.html:696
+#: apprise_api/api/templates/welcome.html:964
+#: apprise_api/api/templates/welcome.html:1001
 msgid "Encode the array into JSON."
 msgstr "Kodiert das Array in JSON."
 
-#: apprise_api/api/templates/welcome.html:202
-#: apprise_api/api/templates/welcome.html:244
-#: apprise_api/api/templates/welcome.html:425
-#: apprise_api/api/templates/welcome.html:493
-#: apprise_api/api/templates/welcome.html:694
-#: apprise_api/api/templates/welcome.html:736
-#: apprise_api/api/templates/welcome.html:962
-#: apprise_api/api/templates/welcome.html:999
+#: apprise_api/api/templates/welcome.html:207
+#: apprise_api/api/templates/welcome.html:249
+#: apprise_api/api/templates/welcome.html:430
+#: apprise_api/api/templates/welcome.html:498
+#: apprise_api/api/templates/welcome.html:699
+#: apprise_api/api/templates/welcome.html:741
+#: apprise_api/api/templates/welcome.html:967
+#: apprise_api/api/templates/welcome.html:1004
 msgid "Tell cURL that we want to send a POST request."
 msgstr "Teilt cURL mit, dass wir eine POST-Anfrage senden möchten."
 
-#: apprise_api/api/templates/welcome.html:205
-#: apprise_api/api/templates/welcome.html:428
-#: apprise_api/api/templates/welcome.html:697
-#: apprise_api/api/templates/welcome.html:965
-#: apprise_api/api/templates/welcome.html:1002
+#: apprise_api/api/templates/welcome.html:210
+#: apprise_api/api/templates/welcome.html:433
+#: apprise_api/api/templates/welcome.html:702
+#: apprise_api/api/templates/welcome.html:970
+#: apprise_api/api/templates/welcome.html:1007
 msgid "Attach our encoded JSON string to the POST fields."
 msgstr "Fügen Sie unsere codierte JSON-Zeichenfolge den POST-Feldern hinzu."
 
-#: apprise_api/api/templates/welcome.html:208
-#: apprise_api/api/templates/welcome.html:431
-#: apprise_api/api/templates/welcome.html:700
-#: apprise_api/api/templates/welcome.html:968
-#: apprise_api/api/templates/welcome.html:1005
+#: apprise_api/api/templates/welcome.html:213
+#: apprise_api/api/templates/welcome.html:436
+#: apprise_api/api/templates/welcome.html:705
+#: apprise_api/api/templates/welcome.html:973
+#: apprise_api/api/templates/welcome.html:1010
 msgid "Set the content type to application/json"
 msgstr "Setzen Sie den Inhaltstyp auf application/json"
 
-#: apprise_api/api/templates/welcome.html:211
-#: apprise_api/api/templates/welcome.html:250
-#: apprise_api/api/templates/welcome.html:434
-#: apprise_api/api/templates/welcome.html:496
-#: apprise_api/api/templates/welcome.html:703
-#: apprise_api/api/templates/welcome.html:742
-#: apprise_api/api/templates/welcome.html:852
-#: apprise_api/api/templates/welcome.html:971
-#: apprise_api/api/templates/welcome.html:1008
+#: apprise_api/api/templates/welcome.html:216
+#: apprise_api/api/templates/welcome.html:255
+#: apprise_api/api/templates/welcome.html:439
+#: apprise_api/api/templates/welcome.html:501
+#: apprise_api/api/templates/welcome.html:708
+#: apprise_api/api/templates/welcome.html:747
+#: apprise_api/api/templates/welcome.html:857
+#: apprise_api/api/templates/welcome.html:976
+#: apprise_api/api/templates/welcome.html:1013
 msgid "Execute the request"
 msgstr "Führen Sie die Anfrage aus"
 
-#: apprise_api/api/templates/welcome.html:214
-#: apprise_api/api/templates/welcome.html:253
-#: apprise_api/api/templates/welcome.html:437
-#: apprise_api/api/templates/welcome.html:499
-#: apprise_api/api/templates/welcome.html:706
-#: apprise_api/api/templates/welcome.html:745
-#: apprise_api/api/templates/welcome.html:855
-#: apprise_api/api/templates/welcome.html:974
-#: apprise_api/api/templates/welcome.html:1011
+#: apprise_api/api/templates/welcome.html:219
+#: apprise_api/api/templates/welcome.html:258
+#: apprise_api/api/templates/welcome.html:442
+#: apprise_api/api/templates/welcome.html:504
+#: apprise_api/api/templates/welcome.html:711
+#: apprise_api/api/templates/welcome.html:750
+#: apprise_api/api/templates/welcome.html:860
+#: apprise_api/api/templates/welcome.html:979
+#: apprise_api/api/templates/welcome.html:1016
 msgid "Close our handler"
 msgstr "Schließen Sie unseren Handler"
 
-#: apprise_api/api/templates/welcome.html:220
-#: apprise_api/api/templates/welcome.html:712
+#: apprise_api/api/templates/welcome.html:225
+#: apprise_api/api/templates/welcome.html:717
 msgid "Sending an attachment using PHP"
 msgstr "Senden eines Anhangs mit PHP"
 
-#: apprise_api/api/templates/welcome.html:227
-#: apprise_api/api/templates/welcome.html:719
+#: apprise_api/api/templates/welcome.html:232
+#: apprise_api/api/templates/welcome.html:724
 msgid "Prepare our file attachment"
 msgstr "Bereiten Sie unseren Datei-Anhang vor"
 
-#: apprise_api/api/templates/welcome.html:230
-#: apprise_api/api/templates/welcome.html:722
+#: apprise_api/api/templates/welcome.html:235
+#: apprise_api/api/templates/welcome.html:727
 msgid "Acquire our filename"
 msgstr "Ermitteln Sie unseren Dateinamen"
 
-#: apprise_api/api/templates/welcome.html:233
-#: apprise_api/api/templates/welcome.html:725
+#: apprise_api/api/templates/welcome.html:238
+#: apprise_api/api/templates/welcome.html:730
 msgid "Get the attachment MIME type (in this case it is 'image/jpg')"
 msgstr "Holen Sie den MIME-Typ des Anhangs (in diesem Fall 'image/jpg')"
 
-#: apprise_api/api/templates/welcome.html:236
-#: apprise_api/api/templates/welcome.html:728
+#: apprise_api/api/templates/welcome.html:241
+#: apprise_api/api/templates/welcome.html:733
 msgid "The multipart data."
 msgstr "Die Multipart-Daten."
 
-#: apprise_api/api/templates/welcome.html:247
-#: apprise_api/api/templates/welcome.html:739
+#: apprise_api/api/templates/welcome.html:252
+#: apprise_api/api/templates/welcome.html:744
 msgid "Attach the data to the POST fields."
 msgstr "Fügen Sie die Daten den POST-Feldern hinzu."
 
-#: apprise_api/api/templates/welcome.html:267
+#: apprise_api/api/templates/welcome.html:272
 msgid "The administrator of this system has disabled stateless URL support."
 msgstr "Der Administrator dieses Systems hat die zustandslose URL-Unterstützung deaktiviert."
 
-#: apprise_api/api/templates/welcome.html:275
+#: apprise_api/api/templates/welcome.html:280
 msgid ""
 "Those wishing to use the persistent store may do so. This section is a set it and forget it type\n"
 "      deal. Set your configuration once and just trigger notifications later on demand with light-weight API\n"
 "      calls."
 msgstr "Wer den persistenten Speicher verwenden möchte, kann dies tun. Dieser Abschnitt ist eine Art „einmal einstellen und vergessen“-Sache. Konfigurieren Sie Ihre Einstellungen einmal und lösen Sie später Benachrichtigungen nach Bedarf mit leichten API-Aufrufen aus."
 
-#: apprise_api/api/templates/welcome.html:280
+#: apprise_api/api/templates/welcome.html:285
 msgid ""
 "All endpoints that expect posted data can be received in either JSON or in it's standard\n"
 "      encoding.\n"
@@ -3192,7 +3279,7 @@ msgid ""
 "      interpreted properly."
 msgstr "Alle Endpunkte, die gepostete Daten erwarten, können entweder in JSON oder in ihrer Standardcodierung empfangen werden. Sie müssen den <code>Content-Type</code> als <code>application/json</code> übermitteln, damit er richtig interpretiert wird."
 
-#: apprise_api/api/templates/welcome.html:299
+#: apprise_api/api/templates/welcome.html:304
 #, python-format
 msgid ""
 "Used to add a new Apprise configuration or a set of URLs and associates them with configuration\n"
@@ -3200,19 +3287,19 @@ msgid ""
 "            constructing your URLs."
 msgstr "Wird verwendet, um eine neue Apprise-Konfiguration oder eine Reihe von URLs hinzuzufügen und sie mit der Konfiguration zu verknüpfen, die durch die ID von <em>%(key)s</em> identifiziert ist. Siehe den <a target=\"_blank\" href=\"https://appriseit.com/url-builder/\" rel=\"nofollow noopener noreferrer\">Apprise URL Builder</a>, wenn Sie Hilfe beim Erstellen Ihrer URLs benötigen."
 
-#: apprise_api/api/templates/welcome.html:314
+#: apprise_api/api/templates/welcome.html:319
 msgid ""
 "Used to define one or more Apprise URL(s). Use a comma and/or space to separate\n"
 "                      one URL from the next."
 msgstr "Wird verwendet, um eine oder mehrere Apprise URL(s) zu definieren. Verwenden Sie ein Komma und/oder Leerzeichen, um eine URL von der nächsten zu trennen."
 
-#: apprise_api/api/templates/welcome.html:321
+#: apprise_api/api/templates/welcome.html:326
 msgid ""
 "Provide the contents of either a YAML or TEXT based Apprise\n"
 "                      configuration."
 msgstr "Geben Sie den Inhalt entweder einer YAML- oder TEXT-basierten Apprise-Konfiguration an."
 
-#: apprise_api/api/templates/welcome.html:328
+#: apprise_api/api/templates/welcome.html:333
 msgid ""
 "This field is only required if you've specified the config option. It's purpose\n"
 "                      is\n"
@@ -3220,214 +3307,214 @@ msgid ""
 "                      options are:"
 msgstr "Dieses Feld ist nur erforderlich, wenn Sie die Konfigurationsoption angegeben haben. Sein Zweck ist es, dem Server mitzuteilen, welche der unterstützten (Apprise) Konfigurationstypen Sie übergeben. Gültige Optionen sind:"
 
-#: apprise_api/api/templates/welcome.html:342
+#: apprise_api/api/templates/welcome.html:347
 msgid ""
 "You must specify either the <code>urls</code> parameter or the\n"
 "                          <code>config</code>."
 msgstr "Sie müssen entweder den <code>urls</code> Parameter oder den <code>config</code> Parameter angeben."
 
-#: apprise_api/api/templates/welcome.html:346
+#: apprise_api/api/templates/welcome.html:351
 msgid ""
 "The <code>urls</code> takes priority over the <code>config</code> if both\n"
 "                          were\n"
 "                          specified."
 msgstr "Der <code>urls</code> Parameter hat Vorrang vor dem <code>config</code> Parameter, falls beide angegeben wurden."
 
-#: apprise_api/api/templates/welcome.html:351
+#: apprise_api/api/templates/welcome.html:356
 msgid ""
 "The <code>format</code> parameter is only required if the\n"
 "                          <code>config</code>\n"
 "                          parameter was also specified."
 msgstr "Der <code>format</code> Parameter ist nur erforderlich, wenn auch der <code>config</code> Parameter angegeben wurde."
 
-#: apprise_api/api/templates/welcome.html:367
+#: apprise_api/api/templates/welcome.html:372
 #, python-format
 msgid "Load a single URL and assign it to: <em>%(key)s</em>"
 msgstr "Laden Sie ein einzelnes URL und weisen Sie es zu: <em>%(key)s</em>"
 
-#: apprise_api/api/templates/welcome.html:373
+#: apprise_api/api/templates/welcome.html:378
 #, python-format
 msgid "Load a simple TEXT config entry sent to: <em>%(key)s</em>"
 msgstr "Laden Sie einen einfachen TEXT Konfigurationseintrag, der gesendet wurde an: <em>%(key)s</em>"
 
-#: apprise_api/api/templates/welcome.html:391
-#: apprise_api/api/templates/welcome.html:411
-#: apprise_api/api/templates/welcome.html:487
-#: apprise_api/api/templates/welcome.html:656
-#: apprise_api/api/templates/welcome.html:678
+#: apprise_api/api/templates/welcome.html:396
+#: apprise_api/api/templates/welcome.html:416
+#: apprise_api/api/templates/welcome.html:492
+#: apprise_api/api/templates/welcome.html:661
+#: apprise_api/api/templates/welcome.html:683
 #, python-format
 msgid "The URL if the key was <em>%(key)s</em>"
 msgstr "Das URL, wenn der Schlüssel <em>%(key)s</em> war"
 
-#: apprise_api/api/templates/welcome.html:451
+#: apprise_api/api/templates/welcome.html:456
 #, python-format
 msgid ""
 "There are no arguments required. If configuration id of <em>%(key)s</em> exists and has data associated with\n"
 "              it, it will be removed."
 msgstr "Es werden keine Argumente benötigt. Wenn die Konfigurations-ID von <em>%(key)s</em> existiert und Daten damit verknüpft sind, werden diese entfernt."
 
-#: apprise_api/api/templates/welcome.html:459
+#: apprise_api/api/templates/welcome.html:464
 #, python-format
 msgid "Remove previously loaded configuration associated with the id of <em>%(key)s</em>"
 msgstr "Entfernen Sie zuvor geladene Konfiguration, die mit der ID von <em>%(key)s</em> verknüpft ist"
 
-#: apprise_api/api/templates/welcome.html:469
+#: apprise_api/api/templates/welcome.html:474
 #, python-format
 msgid "The request if the key was <em>%(key)s</em>"
 msgstr "Die Anfrage, ob der Schlüssel <em>%(key)s</em>"
 
-#: apprise_api/api/templates/welcome.html:512
+#: apprise_api/api/templates/welcome.html:517
 #, python-format
 msgid ""
 "This feature can be used by Apprise itself. It provides a means of remotely fetching it's\n"
 "            the configuration associated with the configuration identified through the id of <em>%(key)s</em>."
 msgstr "lautet. Diese Funktion kann von Apprise selbst verwendet werden. Sie bietet die Möglichkeit, die mit der durch die ID von <em>%(key)s</em> identifizierten Konfiguration verknüpfte Konfiguration aus der Ferne abzurufen."
 
-#: apprise_api/api/templates/welcome.html:516
-#: apprise_api/api/templates/welcome.html:530
+#: apprise_api/api/templates/welcome.html:521
+#: apprise_api/api/templates/welcome.html:535
 msgid "Use Apprise to retrieve your configuration:"
 msgstr "Verwenden Sie Apprise, um Ihre Konfiguration abzurufen:"
 
-#: apprise_api/api/templates/welcome.html:526
+#: apprise_api/api/templates/welcome.html:531
 #, python-format
 msgid ""
 "This is an alias of <code>%(BASE_URL)s/get/<em>%(key)s</em></code> defined above. It provides a means of remotely fetching it's\n"
 "            the configuration associated with the configuration identified through the id of <em>%(key)s</em>."
 msgstr "Dies ist ein Alias von <code>%(BASE_URL)s/get/<em>%(key)s</em></code>, der oben definiert ist. Sie bietet die Möglichkeit, die mit der durch die ID von <em>%(key)s</em> identifizierten Konfiguration verknüpfte Konfiguration aus der Ferne abzurufen."
 
-#: apprise_api/api/templates/welcome.html:540
+#: apprise_api/api/templates/welcome.html:545
 #, python-format
 msgid "Notifies the URLs associated with configuration identified by the id of <em>%(key)s</em>."
 msgstr "Benachrichtigt die mit der Konfiguration verbundenen URLs, die durch die ID <em>%(key)s</em> identifiziert sind."
 
-#: apprise_api/api/templates/welcome.html:557
+#: apprise_api/api/templates/welcome.html:562
 msgid ""
 "The title to include in the notification. This is an optional\n"
 "                      field."
 msgstr "Der in der Benachrichtigung einzuschließende Titel. Dies ist ein optionales Feld."
 
-#: apprise_api/api/templates/welcome.html:564
+#: apprise_api/api/templates/welcome.html:569
 msgid ""
 "This optional field defines the notification type. The possible options\n"
 "                      are:"
 msgstr "Dieses optionale Feld definiert den Benachrichtigungstyp. Die möglichen Optionen sind:"
 
-#: apprise_api/api/templates/welcome.html:569
+#: apprise_api/api/templates/welcome.html:574
 msgid ""
 "this is the default option if a type\n"
 "                            isn't\n"
 "                            specified."
 msgstr "dies ist die Standardoption, wenn kein Typ angegeben ist."
 
-#: apprise_api/api/templates/welcome.html:590
+#: apprise_api/api/templates/welcome.html:595
 msgid ""
 "Apply tagging logic to the further filter your URLs. This is an optional\n"
 "                      field."
 msgstr "Wenden Sie die Tagging-Logik an, um Ihre URLs weiter zu filtern. Dies ist ein optionales Feld."
 
-#: apprise_api/api/templates/welcome.html:603
+#: apprise_api/api/templates/welcome.html:608
 msgid "Notifies all URLs assigned to the configuration"
 msgstr "Benachrichtigt alle URLs, die der Konfiguration zugewiesen sind"
 
-#: apprise_api/api/templates/welcome.html:611
+#: apprise_api/api/templates/welcome.html:616
 msgid "Sends a notification to our endpoints with an attachment"
 msgstr "Sendet eine Benachrichtigung an unsere Endpunkte mit einem Anhang"
 
-#: apprise_api/api/templates/welcome.html:618
+#: apprise_api/api/templates/welcome.html:623
 msgid "Notifies all URLs assigned the <em>devops</em> tag"
 msgstr "Benachrichtigt alle URLs, die das <em>devops</em>-Tag zugewiesen haben"
 
-#: apprise_api/api/templates/welcome.html:630
+#: apprise_api/api/templates/welcome.html:635
 msgid "Ideally you should leverage Apprise Core; it will make your life much easier:"
 msgstr "Idealerweise sollten Sie Apprise Core nutzen; es wird Ihr Leben erheblich erleichtern:"
 
-#: apprise_api/api/templates/welcome.html:634
+#: apprise_api/api/templates/welcome.html:639
 msgid "Create an Apprise instance"
 msgstr "Erstellen Sie eine Apprise-Instanz"
 
-#: apprise_api/api/templates/welcome.html:637
+#: apprise_api/api/templates/welcome.html:642
 msgid "Add our URL"
 msgstr "Fügen Sie unser URL hinzu"
 
-#: apprise_api/api/templates/welcome.html:640
+#: apprise_api/api/templates/welcome.html:645
 msgid "Send our notification:"
 msgstr "Senden Sie unsere Benachrichtigung:"
 
-#: apprise_api/api/templates/welcome.html:643
+#: apprise_api/api/templates/welcome.html:648
 msgid "Sending an attachment is just as easy:"
 msgstr "Auch das Senden eines Anhangs ist genauso einfach:"
 
-#: apprise_api/api/templates/welcome.html:646
+#: apprise_api/api/templates/welcome.html:651
 msgid "The legacy (but more compatible and lightweight) way of doing things:"
 msgstr "Die herkömmliche (aber kompatiblere und leichtere) Vorgehensweise:"
 
-#: apprise_api/api/templates/welcome.html:761
+#: apprise_api/api/templates/welcome.html:766
 msgid "Endpoint Notes"
 msgstr "Endpunkt-Notizen"
 
-#: apprise_api/api/templates/welcome.html:764
+#: apprise_api/api/templates/welcome.html:769
 #, python-format
 msgid "The Configuration ID (<em>%(key)s</em>) you plan to associate your configuration with:"
 msgstr "Die Konfigurations-ID (<em>%(key)s</em>), die Sie mit Ihrer Konfiguration verknüpfen möchten:"
 
-#: apprise_api/api/templates/welcome.html:768
+#: apprise_api/api/templates/welcome.html:773
 msgid ""
 "Cannot have spaces or special characters. A dash (<code>-</code>) and underscore\n"
 "              (<code>_</code>) are the only exceptions to this rule."
 msgstr "Darf keine Leerzeichen oder Sonderzeichen enthalten. Ein Bindestrich (<code>-</code>) und ein Unterstrich (<code>_</code>) sind die einzigen Ausnahmen von dieser Regel."
 
-#: apprise_api/api/templates/welcome.html:771
+#: apprise_api/api/templates/welcome.html:776
 msgid "Must start with at least two alphanumeric characters."
 msgstr "Muss mit mindestens zwei alphanumerischen Zeichen beginnen."
 
-#: apprise_api/api/templates/welcome.html:772
+#: apprise_api/api/templates/welcome.html:777
 msgid "Cannot exceed 64 characters in total length."
 msgstr "Darf insgesamt 64 Zeichen nicht überschreiten."
 
-#: apprise_api/api/templates/welcome.html:786
+#: apprise_api/api/templates/welcome.html:791
 msgid "Service and URL Endpoints"
 msgstr "Dienst- und URL-Endpunkte"
 
-#: apprise_api/api/templates/welcome.html:789
+#: apprise_api/api/templates/welcome.html:794
 #, python-format
 msgid "Your own programs can look up what each service needs and check Apprise URLs without sending anything. The <a href=\"%(BASE_URL)s/details/\">Available Services</a> page is built on these."
 msgstr "Ihre eigenen Programme können nachschlagen, was jeder Dienst benötigt, und Apprise-URLs prüfen, ohne etwas zu senden. Die Seite <a href=\"%(BASE_URL)s/details/\">Verfügbare Dienste</a> baut darauf auf."
 
-#: apprise_api/api/templates/welcome.html:791
+#: apprise_api/api/templates/welcome.html:796
 msgid "A configuration login also sends its Config ID in the <code>X-Apprise-Config-ID</code> header."
 msgstr "Eine Konfigurationsanmeldung sendet zusätzlich ihre Konfigurations-ID im Header <code>X-Apprise-Config-ID</code>."
 
-#: apprise_api/api/templates/welcome.html:808
+#: apprise_api/api/templates/welcome.html:813
 msgid "Lists every service this server supports and the fields each of its URLs is built from."
 msgstr "Listet jeden Dienst auf, den dieser Server unterstützt, und die Felder, aus denen seine URLs aufgebaut sind."
 
-#: apprise_api/api/templates/welcome.html:815
-#: apprise_api/api/templates/welcome.html:829
-#: apprise_api/api/templates/welcome.html:842
+#: apprise_api/api/templates/welcome.html:820
+#: apprise_api/api/templates/welcome.html:834
+#: apprise_api/api/templates/welcome.html:847
 msgid "List every service and its fields:"
 msgstr "Jeden Dienst mit seinen Feldern auflisten:"
 
-#: apprise_api/api/templates/welcome.html:868
+#: apprise_api/api/templates/welcome.html:873
 msgid "Takes Apprise URLs apart into their fields, or puts fields back together into a URL. Nothing is contacted; the URLs are only read."
 msgstr "Zerlegt Apprise-URLs in ihre Felder oder setzt Felder wieder zu einer URL zusammen. Es wird nichts kontaktiert; die URLs werden nur gelesen."
 
-#: apprise_api/api/templates/welcome.html:869
+#: apprise_api/api/templates/welcome.html:874
 msgid "More details on the JSON format can be found <a href=\"https://appriseit.com/library/inspection/\" target=\"_blank\" rel=\"nofollow noopener noreferrer\">here</a>."
 msgstr "Weitere Details zum JSON-Format finden Sie <a href=\"https://appriseit.com/library/inspection/\" target=\"_blank\" rel=\"nofollow noopener noreferrer\">hier</a>."
 
-#: apprise_api/api/templates/welcome.html:877
-#: apprise_api/api/templates/welcome.html:900
-#: apprise_api/api/templates/welcome.html:946
+#: apprise_api/api/templates/welcome.html:882
+#: apprise_api/api/templates/welcome.html:905
+#: apprise_api/api/templates/welcome.html:951
 msgid "Split a URL into its fields:"
 msgstr "Eine URL in ihre Felder zerlegen:"
 
-#: apprise_api/api/templates/welcome.html:883
-#: apprise_api/api/templates/welcome.html:919
-#: apprise_api/api/templates/welcome.html:980
+#: apprise_api/api/templates/welcome.html:888
+#: apprise_api/api/templates/welcome.html:924
+#: apprise_api/api/templates/welcome.html:985
 msgid "Put fields back together into a URL:"
 msgstr "Felder wieder zu einer URL zusammensetzen:"
 
-#: apprise_api/api/templates/welcome.html:1042
+#: apprise_api/api/templates/welcome.html:1047
 msgid "Copy to clipboard"
 msgstr "In die Zwischenablage kopieren"
 
@@ -3439,445 +3526,375 @@ msgstr "App Store"
 msgid "Get It on Google Play"
 msgstr "Holen Sie es sich auf Google Play"
 
-#: apprise_api/api/views.py:1284
+#: apprise_api/api/views.py:1301
 msgid "This configuration has been disabled by an administrator"
 msgstr "Diese Konfiguration wurde von einem Administrator deaktiviert"
 
-#: apprise_api/api/views.py:1295 apprise_api/core/middleware/auth.py:114
-#: apprise_api/core/middleware/auth.py:230 apprise_api/error/views.py:43
+#: apprise_api/api/views.py:1312 apprise_api/core/middleware/auth.py:116
+#: apprise_api/core/middleware/auth.py:235 apprise_api/error/views.py:43
 msgid "Access Denied"
 msgstr "Zugriff verweigert"
 
-#: apprise_api/api/views.py:1311
+#: apprise_api/api/views.py:1328
 msgid "Authentication mode is disabled (set APPRISE_AUTH_REQUIRED to enable it)"
 msgstr "Authentifizierungsmodus ist deaktiviert (setzen Sie APPRISE_AUTH_REQUIRED, um ihn zu aktivieren)"
 
-#: apprise_api/api/views.py:1320
+#: apprise_api/api/views.py:1337
 msgid "Persistent configuration storage is disabled"
 msgstr "Persistente Konfigurationsspeicherung ist deaktiviert"
 
-#: apprise_api/api/views.py:1329
+#: apprise_api/api/views.py:1346
 msgid "A configuration ID is required (URL path or X-Apprise-Config-ID header)"
 msgstr "Eine Konfigurations-ID wird benötigt (URL-Pfad oder X-Apprise-Config-ID-Header)"
 
-#: apprise_api/api/views.py:1342
+#: apprise_api/api/views.py:1359
 msgid "The X-Apprise-Config-ID header provided is invalid"
 msgstr "Der bereitgestellte X-Apprise-Config-ID-Header ist ungültig"
 
-#: apprise_api/api/views.py:1412 apprise_api/api/views.py:2074
-#: apprise_api/api/views.py:2335 apprise_api/api/views.py:2683
-#: apprise_api/api/views.py:2853 apprise_api/api/views.py:4251
-#: apprise_api/api/views.py:4389 apprise_api/api/views.py:4697
-#: apprise_api/api/views.py:6883
+#: apprise_api/api/views.py:1429 apprise_api/api/views.py:2099
+#: apprise_api/api/views.py:2381 apprise_api/api/views.py:2729
+#: apprise_api/api/views.py:2899 apprise_api/api/views.py:4325
+#: apprise_api/api/views.py:4467 apprise_api/api/views.py:4798
+#: apprise_api/api/views.py:7613
 msgid "The site has been configured to deny this request"
 msgstr "Die Website wurde so konfiguriert, dass diese Anfrage abgelehnt wird"
 
-#: apprise_api/api/views.py:1446 apprise_api/api/views.py:4167
-#: apprise_api/api/views.py:4551 apprise_api/api/views.py:6492
+#: apprise_api/api/views.py:1463 apprise_api/api/views.py:4241
+#: apprise_api/api/views.py:4629 apprise_api/api/views.py:7162
 msgid "An error occurred accessing configuration"
 msgstr "Beim Zugriff auf die Konfiguration ist ein Fehler aufgetreten"
 
-#: apprise_api/api/views.py:1610
+#: apprise_api/api/views.py:1628
 msgid "The login form is only available to the web interface"
 msgstr "Das Anmeldeformular ist nur für die Weboberfläche verfügbar"
 
-#: apprise_api/api/views.py:1668
+#: apprise_api/api/views.py:1687
 msgid "The username, password, or Config ID was not accepted."
 msgstr "Der Benutzername, das Passwort oder die Konfigurations-ID wurde nicht akzeptiert."
 
-#: apprise_api/api/views.py:2364 apprise_api/api/views.py:3764
-#: apprise_api/api/views.py:5330
+#: apprise_api/api/views.py:2410 apprise_api/api/views.py:3815
+#: apprise_api/api/views.py:5470
 msgid "The urls field must be a string or list of strings"
 msgstr "Das URLs-Feld muss eine Zeichenkette oder eine Liste von Zeichenketten sein"
 
-#: apprise_api/api/views.py:2372
+#: apprise_api/api/views.py:2418
 msgid "The config field must be a string"
 msgstr "Das Konfigurationsfeld muss eine Zeichenkette sein"
 
-#: apprise_api/api/views.py:2380
+#: apprise_api/api/views.py:2426
 msgid "The format field must be a string"
 msgstr "Das Format-Feld muss eine Zeichenkette sein"
 
-#: apprise_api/api/views.py:2393
+#: apprise_api/api/views.py:2439
 msgid "Invalid payload structure provided"
 msgstr "Ungültige Nutzlaststruktur bereitgestellt"
 
-#: apprise_api/api/views.py:2421
+#: apprise_api/api/views.py:2467
 msgid "No valid URLs defined"
 msgstr "Keine gültigen URLs definiert"
 
-#: apprise_api/api/views.py:2443
+#: apprise_api/api/views.py:2489
 msgid "The configuration could not be saved"
 msgstr "Die Konfiguration konnte nicht gespeichert werden"
 
-#: apprise_api/api/views.py:2467
+#: apprise_api/api/views.py:2513
 msgid "The configuration payload is too large"
 msgstr "Die Konfigurationsnutzlast ist zu groß"
 
-#: apprise_api/api/views.py:2491
+#: apprise_api/api/views.py:2537
 msgid "Invalid configuration format specified"
 msgstr "Ungültiges Konfigurationsformat angegeben"
 
-#: apprise_api/api/views.py:2523
+#: apprise_api/api/views.py:2569
 msgid "The configuration format could not be auto-detected"
 msgstr "Das Konfigurationsformat konnte nicht automatisch erkannt werden"
 
-#: apprise_api/api/views.py:2556
+#: apprise_api/api/views.py:2602
 msgid "The configuration could not be parsed"
 msgstr "Die Konfiguration konnte nicht verarbeitet werden"
 
-#: apprise_api/api/views.py:2576
+#: apprise_api/api/views.py:2622
 msgid "An error occurred saving configuration"
 msgstr "Beim Speichern der Konfiguration ist ein Fehler aufgetreten"
 
-#: apprise_api/api/views.py:2593
+#: apprise_api/api/views.py:2639
 msgid "No configuration provided"
 msgstr "Keine Konfiguration bereitgestellt"
 
-#: apprise_api/api/views.py:2622
+#: apprise_api/api/views.py:2668
 msgid "Successfully saved configuration"
 msgstr "Konfiguration erfolgreich gespeichert"
 
-#: apprise_api/api/views.py:2721
+#: apprise_api/api/views.py:2767
 msgid "The configuration store is not currently writable"
 msgstr "Der Konfigurationsspeicher ist derzeit nicht beschreibbar"
 
-#: apprise_api/api/views.py:2735
+#: apprise_api/api/views.py:2781
 msgid "A valid destination (to), different from the source, is required"
 msgstr "Ein gültiges Ziel (zu), das sich vom Quellort unterscheidet, ist erforderlich"
 
-#: apprise_api/api/views.py:2762
+#: apprise_api/api/views.py:2808
 msgid "There was no configuration to move"
 msgstr "Es gab keine Konfiguration zum Verschieben"
 
-#: apprise_api/api/views.py:2773
+#: apprise_api/api/views.py:2819
 msgid "A configuration already exists at the destination"
 msgstr "An der Zielposition existiert bereits eine Konfiguration"
 
-#: apprise_api/api/views.py:2784
+#: apprise_api/api/views.py:2830
 msgid "The configuration could not be moved"
 msgstr "Die Konfiguration konnte nicht verschoben werden"
 
-#: apprise_api/api/views.py:2794
+#: apprise_api/api/views.py:2840
 msgid "Successfully moved configuration"
 msgstr "Konfiguration erfolgreich verschoben"
 
-#: apprise_api/api/views.py:2871
+#: apprise_api/api/views.py:2917
 msgid "The configuration could not be removed"
 msgstr "Die Konfiguration konnte nicht entfernt werden"
 
-#: apprise_api/api/views.py:2894
+#: apprise_api/api/views.py:2940
 msgid "The configuration was removed, but its authentication could not be removed"
 msgstr "Die Konfiguration wurde entfernt, aber ihre Authentifizierung konnte nicht entfernt werden"
 
-#: apprise_api/api/views.py:3062 apprise_api/api/views.py:4532
+#: apprise_api/api/views.py:3110 apprise_api/api/views.py:4610
 msgid "Content-Type must be application/json"
 msgstr "Content-Type muss application/json sein"
 
-#: apprise_api/api/views.py:3100
+#: apprise_api/api/views.py:3148
 msgid "Only an administrator may set configuration access"
 msgstr "Nur ein Administrator darf den Konfigurationszugriff festlegen"
 
-#: apprise_api/api/views.py:3122
+#: apprise_api/api/views.py:3170
 msgid "Valid username and password fields are required"
 msgstr "Gültige Benutzername- und Passwortfelder sind erforderlich"
 
-#: apprise_api/api/views.py:3169
+#: apprise_api/api/views.py:3217
 msgid "The current password was not accepted"
 msgstr "Das aktuelle Passwort wurde nicht akzeptiert"
 
-#: apprise_api/api/views.py:3177
+#: apprise_api/api/views.py:3225
 msgid "The new password must differ from the current password"
 msgstr "Das neue Passwort muss sich vom aktuellen Passwort unterscheiden"
 
-#: apprise_api/api/views.py:3195
+#: apprise_api/api/views.py:3243
 msgid "The authentication could not be saved"
 msgstr "Die Authentifizierung konnte nicht gespeichert werden"
 
-#: apprise_api/api/views.py:3205
+#: apprise_api/api/views.py:3253
 msgid "Successfully set authentication"
 msgstr "Authentifizierung erfolgreich gesetzt"
 
-#: apprise_api/api/views.py:3248
+#: apprise_api/api/views.py:3296
 msgid "Global administrator credentials are required to remove authentication"
 msgstr "Globale Administratoranmeldeinformationen sind erforderlich, um die Authentifizierung zu entfernen"
 
-#: apprise_api/api/views.py:3269 apprise_api/api/views.py:3312
+#: apprise_api/api/views.py:3317 apprise_api/api/views.py:3360
 msgid "The authentication could not be removed"
 msgstr "Die Authentifizierung konnte nicht entfernt werden"
 
-#: apprise_api/api/views.py:3323
+#: apprise_api/api/views.py:3371
 msgid "Successfully removed authentication"
 msgstr "Authentifizierung erfolgreich entfernt"
 
-#: apprise_api/api/views.py:3477
+#: apprise_api/api/views.py:3528
 msgid "The server is temporarily unable to start a new live notification stream"
 msgstr "Der Server kann vorübergehend keinen neuen Live-Benachrichtigungsstrom starten"
 
-#: apprise_api/api/views.py:3515
+#: apprise_api/api/views.py:3566
 msgid "An error occurred delivering the notification"
 msgstr "Beim Zustellen der Benachrichtigung ist ein Fehler aufgetreten"
 
-#: apprise_api/api/views.py:3524 apprise_api/api/views.py:7319
+#: apprise_api/api/views.py:3575 apprise_api/api/views.py:8201
 msgid "One or more notification could not be sent"
 msgstr "Eine oder mehrere Benachrichtigungen konnten nicht gesendet werden"
 
-#: apprise_api/api/views.py:3612
+#: apprise_api/api/views.py:3663
 msgid "The selected notification entry is invalid"
 msgstr "Der ausgewählte Benachrichtigungseintrag ist ungültig"
 
-#: apprise_api/api/views.py:3631
+#: apprise_api/api/views.py:3682
 msgid "The selected notification entry is no longer available"
 msgstr "Der ausgewählte Benachrichtigungseintrag ist nicht mehr verfügbar"
 
-#: apprise_api/api/views.py:3668
+#: apprise_api/api/views.py:3719
 msgid "The message body provided is too large"
 msgstr "Der angegebene Nachrichtentext ist zu groß"
 
-#: apprise_api/api/views.py:3703
+#: apprise_api/api/views.py:3754
 msgid "The message body could not be decoded"
 msgstr "Der Nachrichtentext konnte nicht dekodiert werden"
 
-#: apprise_api/api/views.py:3723
+#: apprise_api/api/views.py:3774
 #, python-brace-format
 msgid "Payload field mapping failed using KEY: {}"
 msgstr "Feldzuordnung der Nutzlast fehlgeschlagen unter Verwendung von KEY: {}"
 
-#: apprise_api/api/views.py:3725
+#: apprise_api/api/views.py:3776
 msgid "Payload field mapping failed"
 msgstr "Feldzuordnung der Nutzlast fehlgeschlagen"
 
-#: apprise_api/api/views.py:3738 apprise_api/api/views.py:5543
+#: apprise_api/api/views.py:3789 apprise_api/api/views.py:5776
 #, python-brace-format
 msgid "The {} field must be a string"
 msgstr "Das {} Feld muss eine Zeichenkette sein"
 
-#: apprise_api/api/views.py:3750
+#: apprise_api/api/views.py:3801
 msgid "The format field must be a string or null"
 msgstr "Das Formatfeld muss eine Zeichenkette oder null sein"
 
-#: apprise_api/api/views.py:3801
+#: apprise_api/api/views.py:3866
 msgid "Bad FORM Payload provided"
 msgstr "Schlechte FORM Nutzlast bereitgestellt"
 
-#: apprise_api/api/views.py:3821 apprise_api/api/views.py:5608
-#: apprise_api/api/views.py:6001
+#: apprise_api/api/views.py:3886 apprise_api/api/views.py:5979
+#: apprise_api/api/views.py:6539
 msgid "The template field must be an object of name/value pairs"
 msgstr "Das Vorlagenfeld muss ein Objekt aus Namen/Wert-Paaren sein"
 
-#: apprise_api/api/views.py:3879
+#: apprise_api/api/views.py:3944
 msgid "The X-Apprise-Template header is invalid"
 msgstr "Der X-Apprise-Template-Header ist ungültig"
 
-#: apprise_api/api/views.py:3909 apprise_api/api/views.py:3928
+#: apprise_api/api/views.py:3974 apprise_api/api/views.py:3993
 msgid "A specific tag other than 'all' is required for this configuration"
 msgstr "Für diese Konfiguration ist ein spezifisches Tag erforderlich, das nicht 'all' ist"
 
-#: apprise_api/api/views.py:3921 apprise_api/api/views.py:5583
-#: apprise_api/api/views.py:5595
+#: apprise_api/api/views.py:3986 apprise_api/api/views.py:5793
+#: apprise_api/api/views.py:5805
 msgid "Unsupported characters found in tag definition"
 msgstr "Nicht unterstützte Zeichen in der Tag-Definition gefunden"
 
-#: apprise_api/api/views.py:3999 apprise_api/api/views.py:5572
+#: apprise_api/api/views.py:4067 apprise_api/api/views.py:5964
 msgid "An invalid body input format was specified"
 msgstr "Ein ungültiges Körper-Eingabeformat wurde angegeben"
 
-#: apprise_api/api/views.py:4022
+#: apprise_api/api/views.py:4096
 msgid "The recursion limit has been reached"
 msgstr "Das Rekursionslimit wurde erreicht"
 
-#: apprise_api/api/views.py:4034
+#: apprise_api/api/views.py:4108
 msgid "An invalid recursion value was specified"
 msgstr "Ein ungültiger Rekursionswert wurde angegeben"
 
-#: apprise_api/api/views.py:4049
+#: apprise_api/api/views.py:4123
 msgid "An error occurred preparing the notification"
 msgstr "Ein Fehler ist beim Vorbereiten der Benachrichtigung"
 
-#: apprise_api/api/views.py:4121 apprise_api/api/views.py:4306
-#: apprise_api/api/views.py:5549 apprise_api/api/views.py:6794
+#: apprise_api/api/views.py:4195 apprise_api/api/views.py:4382
+#: apprise_api/api/views.py:5942 apprise_api/api/views.py:7524
 msgid "Payload lacks minimum requirements"
 msgstr "aufgetreten. Die Nutzlast erfüllt nicht die Mindestanforderungen"
 
-#: apprise_api/api/views.py:4156 apprise_api/api/views.py:4437
-#: apprise_api/api/views.py:4549
+#: apprise_api/api/views.py:4230 apprise_api/api/views.py:4515
+#: apprise_api/api/views.py:4627
 msgid "There was no configuration found"
 msgstr "Es wurde keine Konfiguration gefunden"
 
-#: apprise_api/api/views.py:4346
+#: apprise_api/api/views.py:4424
 msgid "There was no valid URLs provided to notify"
 msgstr "Es wurden keine gültigen URLs zur Benachrichtigung bereitgestellt"
 
-#: apprise_api/api/views.py:4614
+#: apprise_api/api/views.py:4715
 msgid "This configuration does not permit stateless notifications"
 msgstr "Diese Konfiguration erlaubt keine zustandslosen Benachrichtigungen"
 
-#: apprise_api/api/views.py:4778 apprise_api/api/views.py:5036
-#: apprise_api/api/views.py:6656 apprise_api/api/views.py:6662
-#: apprise_api/api/views.py:6696 apprise_api/api/views.py:7394
-#: apprise_api/api/views.py:7434 apprise_api/api/views.py:7463
-#: apprise_api/api/views.py:7567
+#: apprise_api/api/views.py:4879 apprise_api/api/views.py:5156
+#: apprise_api/api/views.py:7373 apprise_api/api/views.py:7379
+#: apprise_api/api/views.py:7413 apprise_api/api/views.py:8289
+#: apprise_api/api/views.py:8330 apprise_api/api/views.py:8359
+#: apprise_api/api/views.py:8470
 #, python-brace-format
 msgid "The {} field is invalid"
 msgstr "Das {} Feld ist ungültig"
 
-#: apprise_api/api/views.py:4785 apprise_api/api/views.py:5046
-#: apprise_api/api/views.py:5600
+#: apprise_api/api/views.py:4886 apprise_api/api/views.py:5183
+#: apprise_api/api/views.py:5971
 #, python-brace-format
 msgid "The {} field is too long"
 msgstr "Das {} Feld ist zu lang"
 
-#: apprise_api/api/views.py:5353
+#: apprise_api/api/views.py:5497 apprise_api/api/views.py:5907
 #, python-brace-format
 msgid "A reminder can hold at most {} URLs"
 msgstr "Eine Erinnerung kann höchstens {} URLs enthalten"
 
-#: apprise_api/api/scheduler.py:220
-#, python-brace-format
-msgctxt "nudge"
-msgid "{} day"
-msgid_plural "{} days"
-msgstr[0] "{} Tag"
-msgstr[1] "{} Tagen"
-
-#: apprise_api/api/scheduler.py:221
-#, python-brace-format
-msgctxt "nudge"
-msgid "{} hour"
-msgid_plural "{} hours"
-msgstr[0] "{} Stunde"
-msgstr[1] "{} Stunden"
-
-#: apprise_api/api/scheduler.py:222
-#, python-brace-format
-msgctxt "nudge"
-msgid "{} minute"
-msgid_plural "{} minutes"
-msgstr[0] "{} Minute"
-msgstr[1] "{} Minuten"
-
-#: apprise_api/api/scheduler.py:223
-#, python-brace-format
-msgctxt "nudge"
-msgid "{} second"
-msgid_plural "{} seconds"
-msgstr[0] "{} Sekunde"
-msgstr[1] "{} Sekunden"
-
-#: apprise_api/api/scheduler.py:231
-#, python-brace-format
-msgctxt "nudge"
-msgid "{} and {}"
-msgstr "{} und {}"
-
-#: apprise_api/api/scheduler.py:234
-#, python-brace-format
-msgctxt "nudge"
-msgid "{}, and {}"
-msgstr "{} und {}"
-
-#: apprise_api/api/scheduler.py:234
-msgctxt "nudge"
-msgid ", "
-msgstr ", "
-
-#: apprise_api/api/scheduler.py:250
-#, python-brace-format
-msgctxt "nudge"
-msgid "[In {}] {}"
-msgstr "[In {}] {}"
-
-#: apprise_api/api/scheduler.py:250
-#, python-brace-format
-msgctxt "nudge"
-msgid "[{} ago] {}"
-msgstr "[Vor {}] {}"
-
-#: apprise_api/api/views.py:5680
+#: apprise_api/api/views.py:5886
 #, python-brace-format
 msgid "A reminder can hold at most {} nudges"
 msgstr "Eine Erinnerung kann höchstens {} Anstupser enthalten"
 
-#: apprise_api/api/views.py:6189
-msgid "A nudge cannot be more than {} years after its reminder"
-msgstr "Ein Anstupser darf höchstens {} Jahre nach seiner Erinnerung liegen"
+#: apprise_api/api/views.py:6077
+msgid "This time has already passed, so the reminder will not be sent."
+msgstr "Dieser Zeitpunkt ist bereits vorbei, daher wird die Erinnerung nicht gesendet."
 
-#: apprise_api/api/templates/config.html:703
-msgid "Some nudges do not fit this schedule"
-msgstr "Einige Anstupser passen nicht in diesen Zeitplan"
+#: apprise_api/api/views.py:6080
+msgid "The end date has already passed, so this reminder will not be sent."
+msgstr "Das Enddatum ist bereits vorbei, daher wird diese Erinnerung nicht gesendet."
 
-#: apprise_api/api/templates/components/config_reminders_script.html:447
-msgid "Saved but not sent: {}. Change the marked ones, or the schedule, to use them."
-msgstr "Gespeichert, aber nicht gesendet: {}. Ändere die markierten oder den Zeitplan, um sie zu nutzen."
-
-#: apprise_api/api/templates/components/reminder_shared_script.html:324
-msgid "Not sent"
-msgstr "Nicht gesendet"
-
-#: apprise_api/api/templates/components/config_reminders_script.html:468
-#: apprise_api/api/views.py:5986
-#, python-brace-format
-msgid "A reminder and its nudges must be at least {} seconds apart"
-msgstr "Eine Erinnerung und ihre Anstupser müssen mindestens {} Sekunden auseinanderliegen"
-
-#: apprise_api/api/views.py:5686
+#: apprise_api/api/views.py:6084
 msgid "Nothing would be sent before the end date"
 msgstr "Vor dem Enddatum würde nichts gesendet"
 
-#: apprise_api/api/views.py:5767
+#: apprise_api/api/views.py:6196
 #, python-brace-format
 msgid "A reminder cannot repeat more often than every {} seconds"
 msgstr "Eine Erinnerung kann sich höchstens alle {} Sekunden wiederholen"
 
-#: apprise_api/api/views.py:5796
+#: apprise_api/api/views.py:6214
+#, python-brace-format
+msgid "A nudge cannot be more than {} years after its reminder"
+msgstr "Ein Anstupser darf höchstens {} Jahre nach seiner Erinnerung liegen"
+
+#: apprise_api/api/views.py:6334
 msgid "Only an administrator may manage reminders for this configuration"
 msgstr "Nur ein Administrator darf die Erinnerungen dieser Konfiguration verwalten"
 
-#: apprise_api/api/views.py:5799
+#: apprise_api/api/views.py:6337
 msgid "Reminders are turned off while this configuration is disabled"
 msgstr "Erinnerungen sind ausgeschaltet, solange diese Konfiguration deaktiviert ist"
 
-#: apprise_api/api/views.py:5890
+#: apprise_api/api/views.py:6428
 msgid "This server does not save URLs with reminders"
 msgstr "Dieser Server speichert keine URLs mit Erinnerungen"
 
-#: apprise_api/api/views.py:6278
+#: apprise_api/api/views.py:6825
 msgid "There is not enough attachment space left on this server"
 msgstr "Auf diesem Server ist nicht mehr genug Speicher für Anhänge frei"
 
-#: apprise_api/api/views.py:6335
+#: apprise_api/api/views.py:6896
 msgid "The reminder is too large to save"
 msgstr "Die Erinnerung ist zu groß zum Speichern"
 
-#: apprise_api/api/views.py:6349
+#: apprise_api/api/views.py:6910
 msgid "This configuration already has the most reminders allowed"
 msgstr "Diese Konfiguration hat bereits die maximal erlaubte Anzahl an Erinnerungen"
 
-#: apprise_api/api/views.py:6360
+#: apprise_api/api/views.py:6921
 msgid "Attachments are turned off for this configuration's reminders"
 msgstr "Anhänge sind für die Erinnerungen dieser Konfiguration deaktiviert"
 
-#: apprise_api/api/views.py:6417
+#: apprise_api/api/views.py:6978
 msgid "The reminder was not found"
 msgstr "Die Erinnerung wurde nicht gefunden"
 
-#: apprise_api/api/views.py:6499
+#: apprise_api/api/views.py:7169
 msgid "There is not enough attachment space left for this configuration"
 msgstr "Für diese Konfiguration ist nicht genug Speicherplatz für Anhänge übrig"
 
-#: apprise_api/api/views.py:6620
+#: apprise_api/api/views.py:7336
 msgid "Successfully saved reminder"
 msgstr "Erinnerung erfolgreich gespeichert"
 
-#: apprise_api/api/views.py:7188
+#: apprise_api/api/views.py:7954
 msgid "A newer result has been saved since this one was shown"
 msgstr "Seit dieses Ergebnis angezeigt wurde, wurde ein neueres gespeichert"
 
-#: apprise_api/api/views.py:7554
+#: apprise_api/api/views.py:8457
 msgid "Only an administrator may change the limits of this configuration"
 msgstr "Nur ein Administrator darf die Grenzwerte dieser Konfiguration ändern"
 
-#: apprise_api/core/middleware/csrf.py:78
+#: apprise_api/core/middleware/csrf.py:88
 msgid "Cross-site request rejected"
 msgstr "Cross-Site-Anfrage abgelehnt"
 

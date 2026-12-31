@@ -17,7 +17,13 @@ Guarde sus URL de notificación una sola vez, en un servidor que usted administr
 
 ```bash
 mkdir -p config
-docker run --name apprise -p 8000:8000 --user "$(id -u):$(id -g)" -v ./config:/config -e APPRISE_STATEFUL_MODE=simple -e APPRISE_WORKER_COUNT=1 -d caronc/apprise:latest
+docker run --name apprise \
+    -p 8000:8000 \
+    --user "$(id -u):$(id -g)" \
+    -v ./config:/config \
+    -e APPRISE_STATEFUL_MODE=simple \
+    -e APPRISE_WORKER_COUNT=1 \
+    -d caronc/apprise:latest
 ```
 
 Luego abra `http://localhost:8000/` en su navegador. Consulte [Instalación](#instalación) para ver todas las opciones, o lea la [documentación del servidor](https://appriseit.com/server/) para una guía completa.
@@ -402,7 +408,7 @@ El uso de variables de entorno le permite proporcionar anulaciones a la configur
 | `APPRISE_ALLOW_PATHS` | Las carpetas de este servidor cuyos archivos pueden leer las URL de notificación (`template=`, `keyfile=`) y las líneas `include` de las configuraciones guardadas. Separe las entradas con comas. `*` permite todas las carpetas; también funcionan comodines como `/home/*/apprise` (una carpeta) o `/home/**/apprise` (cualquier profundidad). Cualquiera que pueda enviar o guardar una URL de notificación puede leer los archivos de estas carpetas, así que solo permita carpetas pensadas para compartirse. El valor predeterminado está vacío (ningún archivo local).
 | `APPRISE_REJECT_PATHS` | Carpetas dentro de las permitidas cuyos archivos se siguen rechazando, o nombres simples (como `.git` o `.config`) rechazados en cualquier parte de una ruta. Siempre prevalece sobre `APPRISE_ALLOW_PATHS`. Las carpetas propias de este servidor (`APPRISE_CONFIG_DIR`, `APPRISE_STORAGE_DIR` y `APPRISE_ATTACH_DIR`) también se rechazan siempre. El valor predeterminado está vacío.
 | `SECRET_KEY`       | Una variable de Django que actúa como un *sal* para la mayoría de las cosas que requieren seguridad. Esta API lo utiliza para las secuencias hash al escribir los archivos de configuración en el disco (`hash` modo solamente).
-| `ALLOWED_HOSTS` | Hosts en los que se puede acceder a la interfaz web o mostrarla en un marco. Separe las entradas con espacios o comas, por ejemplo `http://localhost:8080 https://apprise.example.com`. El valor predeterminado `*` permite cualquier host. Para los cambios desde el navegador, consulte `APPRISE_TRUSTED_ORIGINS`.
+| `ALLOWED_HOSTS` | Opcional en una red doméstica. El valor predeterminado `*` acepta cualquier nombre de host y permite que cualquier sitio muestre la interfaz en un marco. Para un servidor público, indique la dirección pública, por ejemplo `https://apprise.example.com`. Separe las entradas con espacios o comas. Para los cambios desde el navegador, consulte `APPRISE_TRUSTED_ORIGINS`.
 | `APPRISE_TRUSTED_ORIGINS` | Por defecto, Apprise usa `ALLOWED_HOSTS` para decidir qué sitios pueden enviar cambios desde el navegador. Indique los orígenes separados por comas para añadir sitios o limitar a HTTPS un host sin protocolo, por ejemplo `https://apprise.example.com`. Si usa `ALLOWED_HOSTS=*`, incluya en la lista el origen del servidor.
 | `APPRISE_RECURSION_MAX` | Esto define el número de veces que un Apprise Server puede (recursivamente) llamar a otro.  Esto es para apoyar y mitigar el abuso a través de [el `apprise://` esquema](https://appriseit.com/services/apprise_api/) para aquellos que eligen usarlo. Cuando se aprovecha correctamente, puede aumentar este valor (máximo de recursividad) y equilibrar con éxito la carga del manejo de muchas solicitudes de notificación a través de muchos servidores API adicionales.  De forma predeterminada, este valor se establece en `1` (uno).
 | `APPRISE_BASE_URL` | Si el proxy sirve Apprise en una subruta, indíquela aquí, por ejemplo `/apprise`. Por defecto está vacía.

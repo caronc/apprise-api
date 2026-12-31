@@ -9,13 +9,13 @@
 To inform or tell (someone). To make one aware of something.
 <hr/>
 
-# Apprise
+**One Server. Hundreds of Notification Services.**
 
-**One private place for every notification.**
+Apprise Server (formerly Apprise API) lets you send a message to multiple services with one HTTP request. Send a Home Assistant alert to your family on Signal and Discord, or notify your team of an outage by Slack, email, and SMS.
 
-Apprise Server (formerly Apprise API) is a self-hosted notification hub. Keep every notification URL in one private place, let all your tools send through it, and have it send your reminders on a schedule.
+Manage recipients and credentials in one place on a server you control. Add a recipient, switch messaging apps, or rotate a password without updating each application.
 
-Save your notification URLs once, on a server you run. After that, anything that can make an HTTP request (Home Assistant, a cron job, a CI pipeline, a monitoring tool or a short script) can send a notification with a single call, without knowing which services you use or holding any of their passwords. It runs on [Apprise Core](https://github.com/caronc/apprise), so it can reach hundreds of notification services. It can also send scheduled reminders for you: once, on a repeating schedule, or on a public holiday.
+Your server uses [Apprise Core](https://github.com/caronc/apprise) to deliver messages directly to the services you choose.
 
 [![Paypal](https://img.shields.io/badge/paypal-donate-green.svg)](https://www.paypal.com/donate/?hosted_button_id=CR6YF7KLQWQ5E)
 [![Follow](https://img.shields.io/twitter/follow/l2gnux)](https://twitter.com/l2gnux/)<br/>
@@ -24,34 +24,24 @@ Save your notification URLs once, on a server you run. After that, anything that
 [![CodeCov Status](https://codecov.io/github/caronc/apprise-api/branch/master/graph/badge.svg)](https://codecov.io/github/caronc/apprise-api)
 [![Docker Pulls](https://img.shields.io/docker/pulls/caronc/apprise.svg?style=flat-square)](https://hub.docker.com/r/caronc/apprise)
 
-## Quick Start
-
-```bash
-mkdir -p config
-docker run --name apprise -p 8000:8000 --user "$(id -u):$(id -g)" -v ./config:/config -e APPRISE_STATEFUL_MODE=simple -e APPRISE_WORKER_COUNT=1 -d caronc/apprise:latest
-```
-
-Then open `http://localhost:8000/` in your browser. See [Installation](#installation) for every option, or read the [server documentation](https://appriseit.com/server/) for a full guide.
-
 ## Features
 
-- **Hundreds of notification services** through Apprise Core: Telegram, Discord, Slack, email, SMS and many more.
-- **Saved configurations:** store your Apprise URLs under a Configuration ID you choose ([persistent storage](#persistent-stateful-storage-solution)), or pass the URLs with each request ([stateless](#stateless-solution)).
-- **Tags:** group your services with tags, then notify only the ones that need to know ([Tagging](#tagging)).
-- **Web interface:** create and edit configurations, review what was loaded and send test notifications from your browser.
-- **Logins and access control:** an optional administrator login, plus credentials and an access level for each configuration ([Authentication](#authentication)).
-- **Template values:** keep secrets out of a saved configuration and fill them in when a notification is sent ([Template Values](#template-values)).
-- **Scheduled reminders:** send a notification later, once, on a repeating schedule, or on a public holiday ([Reminders](#reminders)).
-- **Attachments:** send uploaded files, or files fetched from a URL, along with a message.
-- **Webhook mapping:** accept payloads from third-party tools and map their fields onto a notification ([Third Party Webhook Support](#third-party-webhook-support)).
-- **Private by design:** messages go straight from your own server to each service, with no third party in between.
-- **Apprise Mobile:** an optional [Android and iOS companion app](#apprise-mobile).
+- **[Centralized configuration](#persistent-stateful-storage-solution).** Save your notification URLs on the server and share a Configuration ID across applications. Service credentials stay on the server.
+- **[Tags](#tagging).** Send routine updates to a team channel and urgent alerts to everyone tagged `on-call`.
+- **[Apprise Mobile](#apprise-mobile).** Send messages, photos, and files from Android or iOS to any destination or group you’ve configured.
+- **[Scheduled reminders](#reminders).** Send a reminder once, repeat it every Monday, or schedule it for a public holiday.
+- **[Web interface](#screenshots).** Manage configurations, review destinations, and send test messages from your browser.
+- **Attachments.** Include a report or photo by uploading the file or providing a URL.
+- **[Webhooks](#third-party-webhook-support).** Map fields from incoming webhooks to Apprise fields so tools you already use can send notifications.
+- **[Stateless requests](#stateless-solution).** Pass notification URLs with each request when you don’t need a saved configuration.
+- **[Template values](#template-values).** Supply secrets when you send a message to keep them out of saved configurations.
+- **[Access control](#authentication).** Set a login and access level for each configuration, or manage them all with an administrator account.
 
-Visit the [server documentation](https://appriseit.com/server/) for guides, every endpoint and every setting.
+The [server documentation](https://appriseit.com/server/) includes setup guides, API endpoints, and configuration options.
 
 ## How It Works
 
-Apprise provides one consistent notification interface for your apps, automation, and infrastructure. Generate an Apprise URL, send it through the Apprise REST API or Apprise Core, and deliver notifications to a large number of supported services.
+Each [Apprise URL](https://appriseit.com/services/) tells the server which service to use and where to send the message. Save your URLs together under a Configuration ID, then use that ID to send a notification to all or part of the group.
 
 <a href="https://appriseit.com/getting-started/#how-apprise-fits-together">
   <picture>
@@ -60,21 +50,21 @@ Apprise provides one consistent notification interface for your apps, automation
   </picture>
 </a>
 
-For example, a message sent to the `family` tag goes to every service with that tag in the server's configuration:
+For example, send “Dinner’s ready!” to `family` and Apprise delivers it to every destination with that tag.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/caronc/apprise-api/master/Apprise-server-dark.svg">
   <img alt="A person sends Dinner's ready! to the family tag on their Apprise Server, which keeps the configuration and passes the message on to Discord, email, Home Assistant and Signal" src="https://raw.githubusercontent.com/caronc/apprise-api/master/Apprise-server.svg">
 </picture>
 
-Everything you run can share the same server. Each one names a tag, and the server keeps every address and password in one place:
+Home Assistant, Immich, the Apprise CLI, and your own scripts can all share the same configuration.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/caronc/apprise-api/master/Apprise-server-hub-dark.svg">
   <img alt="Home Assistant, Immich, the Apprise CLI and your own scripts all send to one Apprise Server, which delivers to Discord, email, Home Assistant, ntfy and Telegram" src="https://raw.githubusercontent.com/caronc/apprise-api/master/Apprise-server-hub.svg">
 </picture>
 
-The server can also send [reminders](https://appriseit.com/server/reminders/), once or recurring:
+Schedule [reminders](https://appriseit.com/server/reminders/) once or have the server repeat them automatically.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/caronc/apprise-api/master/Apprise-server-reminders-dark.svg">
@@ -144,6 +134,20 @@ Once the app is installed, open the *Configuration Manager* in your browser and 
 
 Visit the [Apprise Mobile](https://appriseit.com/mobile/) page for more details, screenshots, and the app's privacy policy and terms.
 
+## Quick Start
+
+```bash
+mkdir -p config
+docker run --name apprise \
+    -p 8000:8000 \
+    --user "$(id -u):$(id -g)" \
+    -v ./config:/config \
+    -e APPRISE_STATEFUL_MODE=simple \
+    -e APPRISE_WORKER_COUNT=1 \
+    -d caronc/apprise:latest
+```
+
+Then open `http://localhost:8000/` in your browser. See [Installation](#installation) for every option, or read the [server documentation](https://appriseit.com/server/) for a full guide.
 
 ## Installation
 
@@ -878,7 +882,7 @@ The use of environment variables allow you to provide overrides to default setti
 | `APPRISE_ALLOW_PATHS` | The folders on this server whose files may be read by notification URLs (`template=`, `keyfile=`) and saved configuration `include` lines. Separate entries with commas. `*` allows every folder; wildcards such as `/home/*/apprise` (one folder) or `/home/**/apprise` (any depth) also work. Anyone who can send or save a notification URL can read the files in these folders, so only allow folders meant to be shared. By default this is empty (no local files).
 | `APPRISE_REJECT_PATHS` | Folders inside the allowed ones whose files are still refused, or plain names (such as `.git` or `.config`) refused anywhere in a path. It always wins over `APPRISE_ALLOW_PATHS`. This server's own folders (`APPRISE_CONFIG_DIR`, `APPRISE_STORAGE_DIR` and `APPRISE_ATTACH_DIR`) are always refused as well. By default this is empty.
 | `SECRET_KEY`       | A Django variable acting as a *salt* for most things that require security. This API uses it for the hash sequences when writing the configuration files to disk (`hash` mode only).
-| `ALLOWED_HOSTS` | Hosts that can serve or frame the web interface. Separate entries with spaces or commas, e.g. `http://localhost:8080 https://apprise.example.com`. The default `*` allows any host to serve or frame the interface. See `APPRISE_TRUSTED_ORIGINS` for browser writes.
+| `ALLOWED_HOSTS` | Optional on a home network. The default `*` accepts any hostname and allows any site to frame the web interface. For public hosting, set the public address, e.g. `https://apprise.example.com`. Separate multiple entries with spaces or commas. See `APPRISE_TRUSTED_ORIGINS` for browser writes.
 | `APPRISE_PLUGIN_PATHS` | Apprise supports the ability to define your own `schema://` definitions and load them.  To read more about how you can create your own customizations, check out [this link here](https://appriseit.com/library/extending/decorator/). You may define one or more paths (separated by comma `,`) here. By default the `apprise_api/var/plugin` directory is scanned (which does not include anything). Feel free to set this to an empty string to disable any custom plugin loading.
 | `APPRISE_RECURSION_MAX` | This defines the number of times one Apprise Server can (recursively) call another.  This is to both support and mitigate abuse through [the `apprise://` schema](https://appriseit.com/services/apprise_api/) for those who choose to use it. When leveraged properly, you can increase this (recursion max) value and successfully load balance the handling of many notification requests through many additional Apprise Servers.  By default this value is set to `1` (one).
 | `APPRISE_WEBHOOK_URL` | Define a Webhook that Apprise should `POST` results to upon each notification call made.  This must be in the format of an `http://` or `https://` URI.  By default no URL is specified and no webhook is actioned.
