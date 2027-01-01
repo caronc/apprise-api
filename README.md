@@ -1509,17 +1509,15 @@ Basic Prometheus support added through `/metrics` reference point.
 
 ## OpenAPI Specification
 
-This repository includes an OpenAPI 3 specification in `openapi.yaml` at the root
-of the repository.
-
-For local development you can bring up a standalone Swagger UI that reads the
-checked-in spec file without changing how Apprise runs:
+[openapi.yaml](openapi.yaml) describes the API in OpenAPI 3.2 format.
+Run this command from the repository root to browse it locally.
 
 ```bash
 docker compose -f docker-compose.openapi.yml up -d
-# Then browse to:
-#   http://localhost:8001
 ```
+
+Open [Swagger UI](http://127.0.0.1:8001/). This starts only the viewer.
+After **Try it out**, **Execute** sends a real request to the selected server.
 
 # Want To Learn More?
 
