@@ -4,7 +4,7 @@ pytest
 pytest-cov
 djlint
 jsbeautifier
-openapi-spec-validator
+openapi-spec-validator>=0.8.2
 tox
 ruff
 playwright

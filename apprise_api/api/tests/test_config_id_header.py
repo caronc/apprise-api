@@ -465,8 +465,8 @@ class ConfigIdHeaderTests(SimpleTestCase):
         APPRISE_AUTH_REQUIRED=True, APPRISE_BASIC_AUTH_TOKEN=_MASTER_TOKEN, APPRISE_REMINDER_ENABLED=True
     )
     def test_every_keyed_operation_documents_the_header(self):
-        """Each one in swagger.yaml lists the header and its 400, and the server gives that 400."""
-        with open(os.path.join(settings.BASE_DIR, "..", "swagger.yaml"), encoding="utf-8") as spec:
+        """Each one in openapi.yaml lists the header and its 400, and the server gives that 400."""
+        with open(os.path.join(settings.BASE_DIR, "..", "openapi.yaml"), encoding="utf-8") as spec:
             paths = yaml.safe_load(spec)["paths"]
 
         headers = {**_GOOD_MASTER, "X-Apprise-Config-ID": "bad key"}

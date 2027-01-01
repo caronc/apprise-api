@@ -1,4 +1,4 @@
-openapi: '3.0.3'
+openapi: 3.2.0
 
 info:
   title: Apprise REST API
@@ -16,15 +16,24 @@ info:
     freezes configuration-user access without removing saved data. An
     administrator bypasses per-configuration policy, but never a globally
     disabled stateful or stateless mode. Packaged nginx deployments may return
-    429 with Retry-After when a route is rate-limited.
+    429 with Retry-After when a route is rate-limited, or 413 when the
+    request body exceeds the limit for that route.
+
+    Browsers use a signed login cookie. If a client prefers HTML and needs
+    to sign in, the server normally redirects it to /login (302). When a
+    header selects a different Config ID, the server returns 401 to keep
+    that ID out of the redirect URL.
   version: 2.5.0
+  license:
+    name: MIT
+    identifier: MIT
 
 servers:
   # The relative entry lets Swagger UI use whichever host served this document.
   - url: http://localhost:8000
     description: Local hosting of Apprise
   - url: /
-    description: Relative path (current host of your Apprise Server)
+    description: Same origin (only when the API and specification share a host and port)
 
 tags:
   # Tags keep the generated endpoint list approachable for first-time users.
@@ -44,12 +53,48 @@ tags:
 security:
   - {}
   - basicAuth: []
+  - browserSession: []
 
 paths:
+  /:
+    get:
+      operationId: Meta_Welcome
+      summary: Shows the web-interface welcome page.
+      tags:
+        - Meta
+      parameters:
+        - in: query
+          name: key
+          schema:
+            type: string
+            maxLength: 128
+          required: false
+          description: The Config ID the examples on the page use.
+      responses:
+        '200':
+          description: Welcome page displayed.
+          content:
+            text/html:
+              schema:
+                type: string
+        '421':
+          description: The HTML interface is disabled.
+
   # Browser sessions are separate from Basic Auth used by API clients.
   /login:
     get:
       operationId: Meta_LoginForm
+      parameters:
+        - in: query
+          name: key
+          description: Prefill the Config ID. Query values may appear in access logs.
+          schema:
+            type: string
+        - in: query
+          name: next
+          description: Local destination after login.
+          schema:
+            type: string
       summary: Shows the web-interface login form.
       description: Browser logins expire after 24 hours without activity and renew when used; API clients continue using Basic Auth.
       security: []
@@ -58,23 +103,53 @@ paths:
       responses:
         '200':
           description: Login form displayed.
+        '302':
+          description: Authentication is disabled; return to the welcome page.
         '421':
           description: The HTML interface is disabled.
     post:
       operationId: Meta_Login
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                username:
+                  type: string
+                  maxLength: 255
+                password:
+                  $ref: '#/components/schemas/Password'
+                key:
+                  type: string
+                  maxLength: 128
+                  description: Required for a configuration login.
+                next:
+                  type: string
+                  maxLength: 2048
+                  description: Local destination after login.
       summary: Starts a web-interface login.
+      description: "Send `Accept: text/html`. API clients use Basic Auth instead."
       security: []
       tags:
         - Meta
       responses:
         '302':
-          description: Credentials accepted and browser login created.
+          description: >
+            Credentials accepted and browser login created, or authentication
+            is disabled and the browser returns to the welcome page.
         '400':
           description: Login fields are invalid.
         '401':
           description: Credentials were not accepted.
         '403':
           description: The browser Origin is not allowed.
+        '406':
+          description: Not Acceptable. The client does not accept HTML; API clients use Basic Auth.
+        '421':
+          description: The HTML interface is disabled.
         '429':
           $ref: '#/components/responses/TooManyRequests'
 
@@ -88,6 +163,8 @@ paths:
       responses:
         '302':
           description: Return to the welcome page without changing browser state.
+        '421':
+          description: The HTML interface is disabled.
     post:
       operationId: Meta_Logout
       summary: Ends the web-interface login.
@@ -96,10 +173,10 @@ paths:
       tags:
         - Meta
       responses:
-        '200':
-          description: Browser login ended.
         '302':
-          description: Authentication is disabled; return to the welcome page.
+          description: >
+            Browser login ended; continue to the login form. When
+            authentication is disabled, return to the welcome page instead.
         '403':
           description: The browser Origin is not allowed.
         '421':
@@ -118,17 +195,10 @@ paths:
         - Meta
       parameters:
         - $ref: '#/components/parameters/ConfigIdHeader'
+        - $ref: '#/components/parameters/StatusForce'
       responses:
         '200':
-          description: Server is healthy.
-          content:
-            text/plain:
-              schema:
-                type: string
-                example: "OK"
-            application/json:
-              schema:
-                $ref: '#/components/schemas/StatusResponse'
+          $ref: '#/components/responses/Healthy'
         '400':
           description: >
             Bad Request. Returned only when X-Apprise-Config-ID is supplied and
@@ -138,16 +208,12 @@ paths:
             Unauthorized. Authentication is enabled and the administrator
             login was not accepted, or X-Apprise-Config-ID supplied a key
             whose authentication requirements were not met.
+        '403':
+          description: >
+            Forbidden. The configuration named by X-Apprise-Config-ID has been
+            disabled by an administrator.
         '417':
-          description: Expectation Failed (Configuration or Permission issues).
-          content:
-            text/plain:
-              schema:
-                type: string
-                example: "CONFIG_PERMISSION_ISSUE"
-            application/json:
-              schema:
-                $ref: '#/components/schemas/StatusResponse'
+          $ref: '#/components/responses/Unhealthy'
         '429':
           $ref: '#/components/responses/TooManyRequests'
 
@@ -162,7 +228,34 @@ paths:
         - Persistent
       parameters:
         - $ref: '#/components/parameters/key'
+        - $ref: '#/components/parameters/StatusForce'
         - $ref: '#/components/parameters/ConfigIdHeader'
+      responses:
+        '200':
+          $ref: '#/components/responses/Healthy'
+        '400':
+          description: Bad Request. X-Apprise-Config-ID is invalid.
+        '401':
+          description: Unauthorized (this key's authentication requirements were not met).
+        '403':
+          description: Forbidden. This configuration has been disabled by an administrator.
+        '417':
+          $ref: '#/components/responses/Unhealthy'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /status/@:
+    get:
+      operationId: Persistent_GetStatusForCurrent
+      summary: Server Health Check for the Config ID the browser is signed in to.
+      description: >
+        A web-interface route. Behaves as /status/{key} for the Config ID the
+        browser login remembers, without placing it in the URL. Clients that
+        do not prefer HTML receive 400.
+      tags:
+        - Persistent
+      parameters:
+        - $ref: '#/components/parameters/StatusForce'
       responses:
         '200':
           description: Server is healthy.
@@ -171,13 +264,14 @@ paths:
               schema:
                 type: string
                 example: "OK"
-            application/json:
-              schema:
-                $ref: '#/components/schemas/StatusResponse'
         '400':
-          description: Bad Request. X-Apprise-Config-ID is invalid.
+          description: >
+            Bad Request (the client does not prefer HTML, or the browser has
+            no Config ID to use).
         '401':
           description: Unauthorized (this key's authentication requirements were not met).
+        '403':
+          description: Forbidden. This configuration has been disabled by an administrator.
         '417':
           description: Expectation Failed (Configuration or Permission issues).
         '429':
@@ -290,6 +384,9 @@ paths:
         - $ref: '#/components/parameters/NotifyTagHeader'
         - $ref: '#/components/parameters/NotifyTemplateHeader'
         - $ref: '#/components/parameters/StreamQueryParam'
+        - $ref: '#/components/parameters/NotificationIndexHeader'
+        - $ref: '#/components/parameters/NotificationFingerprintHeader'
+        - $ref: '#/components/parameters/FieldMappingQuery'
         - $ref: '#/components/parameters/ConfigIdHeader'
       requestBody:
         required: true
@@ -335,7 +432,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/LogResponse'
             text/event-stream:
-              schema:
+              itemSchema:
                 $ref: '#/components/schemas/StreamEvent'
         '400':
           description: >
@@ -357,11 +454,15 @@ paths:
         '406':
           description: Method Not Accepted (Recursion limit reached).
         '424':
-          description: One or more notifications could not be sent.
+          $ref: '#/components/responses/DeliveryFailed'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '431':
           description: Request Header Fields Too Large (JSON payload or plain text message body too big).
+        '500':
+          description: >
+            Internal Server Error (the configuration could not be read, or the
+            notification could not be prepared).
         '503':
           $ref: '#/components/responses/StreamCapacityUnavailable'
 
@@ -444,8 +545,7 @@ paths:
                         key:
                           type: string
                         user:
-                          type: string
-                          nullable: true
+                          type: [string, 'null']
                           description: >
                             The assigned username, an empty string for password-only
                             access, or null when no username is available.
@@ -462,6 +562,74 @@ paths:
             Forbidden (persistent storage is disabled, APPRISE_ADMIN was
             turned off, authentication is insufficient, or CONFIG_LOCK is
             enabled and the caller is not an authenticated administrator).
+        '421':
+          description: >
+            Misdirected Request. HTML is turned off by APPRISE_API_ONLY and the
+            client did not ask for JSON.
+
+  /cfg/@:
+    get:
+      operationId: Persistent_GetCurrentConfigurationPage
+      summary: Shows the configuration page of the Config ID the browser is signed in to.
+      description: >
+        A web-interface route. Behaves as GET /cfg/{key} for the Config ID the
+        browser login remembers, without placing it in the URL. Clients that
+        do not prefer HTML receive 400.
+      tags:
+        - Persistent
+      responses:
+        '200':
+          description: Configuration page displayed.
+          content:
+            text/html:
+              schema:
+                type: string
+        '400':
+          description: >
+            Bad Request (the client does not prefer HTML, or the browser has
+            no Config ID to use).
+        '401':
+          description: Unauthorized (this key's authentication requirements were not met).
+        '403':
+          description: Forbidden. This configuration has been disabled by an administrator.
+        '421':
+          description: Misdirected Request. HTML is turned off by APPRISE_API_ONLY.
+    post:
+      operationId: Persistent_SelectCurrentConfiguration
+      summary: Switches the browser to another Config ID.
+      description: >
+        A web-interface route. Remembers `key` for the browser, then returns
+        to the configuration or authentication page. A browser signed in to
+        one configuration is sent to /login first when it picks another.
+        Clients that do not prefer HTML receive 400.
+      tags:
+        - Persistent
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [key]
+              properties:
+                key:
+                  type: string
+                  maxLength: 128
+                  description: The Config ID to switch to.
+                next:
+                  type: string
+                  enum: [config_current, auth_current]
+                  default: config_current
+                  description: Which page to open next.
+      responses:
+        '302':
+          description: Config ID remembered; continue to the next page, or to /login.
+        '400':
+          description: >
+            Bad Request (the client does not prefer HTML, or `key` is missing
+            or invalid).
+        '403':
+          description: The browser Origin is not allowed.
 
   /add/{key}:
     post:
@@ -494,8 +662,7 @@ paths:
                 type: object
                 properties:
                   error:
-                    type: string
-                    nullable: true
+                    type: [string, 'null']
         '400':
           description: Bad Request (Invalid format or payload).
         '401':
@@ -593,8 +760,7 @@ paths:
                 type: object
                 properties:
                   error:
-                    type: string
-                    nullable: true
+                    type: [string, 'null']
         '400':
           description: >
             Bad Request (missing/invalid `to`, a destination equal
@@ -614,6 +780,8 @@ paths:
           description: Failed Dependency (the configuration store is not currently writable).
         '429':
           $ref: '#/components/responses/TooManyRequests'
+        '431':
+          $ref: '#/components/responses/JsonTooLarge'
         '500':
           description: Internal Error (the configuration could not be moved).
 
@@ -677,32 +845,17 @@ paths:
         - $ref: '#/components/parameters/ConfigIdHeader'
       responses:
         '200':
-          description: Current authentication state.
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [mode, access, username]
-                properties:
-                  mode:
-                    type: string
-                    enum: [global, assigned]
-                  access:
-                    type: string
-                    enum: [user, locked, public, disabled]
-                    description: Access selected for this configuration.
-                  username:
-                    type: string
-                    nullable: true
-            text/html:
-              schema:
-                type: string
+          $ref: '#/components/responses/AuthState'
         '400':
           description: Bad Request. X-Apprise-Config-ID is invalid.
         '401':
           description: Unauthorized.
         '403':
           description: Forbidden because persistent storage or authentication mode is disabled.
+        '421':
+          description: >
+            Misdirected Request. HTML is turned off by APPRISE_API_ONLY and the
+            client did not ask for JSON.
         '429':
           $ref: '#/components/responses/TooManyRequests'
     post:
@@ -728,38 +881,10 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              description: >
-                Access defaults to the saved mode, `user` for a new unlocked
-                record, or `locked` while APPRISE_CONFIG_LOCK is enabled.
-                Administrators may select `public` or `disabled` without
-                credentials. Other new modes require a password. Configuration
-                users repeat the saved username and send a new password.
-              properties:
-                access:
-                  type: string
-                  enum: [user, locked, public, disabled]
-                  description: Administrator-only. Configuration users must omit this field.
-                username:
-                  type: string
-                  maxLength: 255
-                password:
-                  type: string
-                  maxLength: 255
-                password_confirm:
-                  type: string
-                  maxLength: 255
+              $ref: '#/components/schemas/AuthChangeRequest'
       responses:
         '200':
-          description: Authentication set (or replaced).
-          content:
-            text/plain:
-              schema:
-                type: string
-                example: "Successfully set authentication"
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AuthChangeResponse'
+          $ref: '#/components/responses/AuthSet'
         '400':
           description: >
             Bad Request (missing/invalid JSON payload, a Content-Type
@@ -776,6 +901,8 @@ paths:
             or a configuration user attempted to change the username or access.
         '429':
           $ref: '#/components/responses/TooManyRequests'
+        '431':
+          $ref: '#/components/responses/JsonTooLarge'
         '500':
           description: Internal Error (Could not write to disk).
     delete:
@@ -795,15 +922,7 @@ paths:
         - $ref: '#/components/parameters/KeepReminders'
       responses:
         '200':
-          description: Authentication removed.
-          content:
-            text/plain:
-              schema:
-                type: string
-                example: "Successfully removed authentication"
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AuthChangeResponse'
+          $ref: '#/components/responses/AuthRemoved'
         '400':
           description: Bad Request. X-Apprise-Config-ID is invalid.
         '401':
@@ -831,11 +950,7 @@ paths:
         - $ref: '#/components/parameters/ConfigIdHeader'
       responses:
         '200':
-          description: Apprise Mobile setup URL.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/MobileQrResponse'
+          $ref: '#/components/responses/MobileQr'
         '400':
           description: Bad Request. X-Apprise-Config-ID is invalid.
         '401':
@@ -847,7 +962,152 @@ paths:
         '429':
           $ref: '#/components/responses/TooManyRequests'
 
+  /qr/@:
+    get:
+      operationId: Persistent_GetMobileQrUrlForCurrent
+      summary: Browser equivalent of GET /qr/{key}.
+      description: >
+        Identical to GET /qr/{key}, for the Config ID the browser is signed
+        in to. The response is not cacheable.
+      tags:
+        - Persistent
+      responses:
+        '200':
+          $ref: '#/components/responses/MobileQr'
+        '400':
+          description: Bad Request (the browser has no Config ID to use).
+        '401':
+          description: Unauthorized.
+        '403':
+          description: >
+            Forbidden because persistent storage is disabled or the
+            configuration permits only an administrator.
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /auth/@:
+    get:
+      operationId: Persistent_GetKeyAuthForCurrent
+      summary: Browser equivalent of GET /auth/{key}.
+      description: >
+        Identical to GET /auth/{key}, for the Config ID the browser is
+        signed in to. The saved password is never returned.
+      tags:
+        - Persistent
+      security:
+        - browserSession: []
+      responses:
+        '200':
+          $ref: '#/components/responses/AuthState'
+        '400':
+          description: Bad Request (the browser has no Config ID to use).
+        '401':
+          description: Unauthorized.
+        '403':
+          description: Forbidden because persistent storage or authentication mode is disabled.
+        '421':
+          description: >
+            Misdirected Request. HTML is turned off by APPRISE_API_ONLY and the
+            client did not ask for JSON.
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    post:
+      operationId: Persistent_SetKeyAuthForCurrent
+      summary: Browser equivalent of POST /auth/{key}.
+      description: >
+        Identical to POST /auth/{key}, for the Config ID the browser is
+        signed in to. The body must be JSON.
+      tags:
+        - Persistent
+      security:
+        - browserSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthChangeRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/AuthSet'
+        '400':
+          description: >
+            Bad Request (missing/invalid JSON payload, a missing
+            browser Config ID, a Content-Type other than
+            application/json, invalid credential lengths, a username
+            containing ':', or confirmation passwords that do not match).
+        '401':
+          description: >
+            Unauthorized. Use global credentials for a first access record, or
+            global/current key credentials for later changes.
+        '403':
+          description: >
+            Forbidden. Persistent storage or authentication mode is disabled,
+            or a configuration user attempted to change the username or access.
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '431':
+          $ref: '#/components/responses/JsonTooLarge'
+        '500':
+          description: Internal Error (Could not write to disk).
+    delete:
+      operationId: Persistent_DeleteKeyAuthForCurrent
+      summary: Browser equivalent of DELETE /auth/{key}.
+      description: >
+        Identical to DELETE /auth/{key}, for the Config ID the browser is
+        signed in to. Global administrator credentials are required.
+      tags:
+        - Persistent
+      security:
+        - browserSession: []
+      parameters:
+        - $ref: '#/components/parameters/KeepReminders'
+      responses:
+        '200':
+          $ref: '#/components/responses/AuthRemoved'
+        '400':
+          description: Bad Request (the browser has no Config ID to use).
+        '401':
+          description: Unauthorized because the supplied credentials are invalid.
+        '403':
+          description: >
+            Forbidden. Persistent storage or authentication mode is disabled,
+            or configuration credentials were used. An administrator account is required.
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          description: Internal Error (Could not remove from disk).
+
   /cfg/{key}:
+    get:
+      operationId: Persistent_GetConfigurationPage
+      summary: Shows the web-interface configuration page for {key}.
+      description: >
+        The page loads the configuration separately, so it shows no saved
+        content by itself. The key in X-Apprise-Config-ID takes precedence
+        over the one in the URL.
+      tags:
+        - Persistent
+      parameters:
+        - $ref: '#/components/parameters/key'
+        - $ref: '#/components/parameters/ConfigIdHeader'
+      responses:
+        '200':
+          description: Configuration page displayed.
+          content:
+            text/html:
+              schema:
+                type: string
+        '400':
+          description: Bad Request (X-Apprise-Config-ID is invalid).
+        '401':
+          description: Unauthorized (this key's authentication requirements were not met).
+        '403':
+          description: Forbidden. This configuration has been disabled by an administrator.
+        '421':
+          description: Misdirected Request. HTML is turned off by APPRISE_API_ONLY.
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
     post:
       operationId: Persistent_GetConfigurationAlias
       summary: >
@@ -914,7 +1174,10 @@ paths:
         - $ref: '#/components/parameters/NotifyTypeHeader'
         - $ref: '#/components/parameters/NotifyTagHeader'
         - $ref: '#/components/parameters/NotifyTemplateHeader'
+        - $ref: '#/components/parameters/NotificationIndexHeader'
+        - $ref: '#/components/parameters/NotificationFingerprintHeader'
         - $ref: '#/components/parameters/StreamQueryParam'
+        - $ref: '#/components/parameters/FieldMappingQuery'
       requestBody:
         required: false
         content:
@@ -957,7 +1220,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/LogResponse'
             text/event-stream:
-              schema:
+              itemSchema:
                 $ref: '#/components/schemas/StreamEvent'
         '400':
           description: >
@@ -974,11 +1237,15 @@ paths:
         '406':
           description: Method Not Accepted (Recursion limit reached).
         '424':
-          description: One or more notifications could not be sent.
+          $ref: '#/components/responses/DeliveryFailed'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '431':
           description: Payload Too Large.
+        '500':
+          description: >
+            Internal Server Error (the configuration could not be read, or the
+            notification could not be prepared).
         '503':
           $ref: '#/components/responses/StreamCapacityUnavailable'
 
@@ -1007,8 +1274,8 @@ paths:
             x-enumNames: ["ShowSecrets", "HideSecrets"]
           required: false
           description: >
-            When set to 1, URL secrets are redacted. Template names remain
-            listed, but every name is null.
+            Set to 1 to hide URL secrets and template defaults. Omitting
+            this parameter can expose credentials.
         - in: query
           name: tag
           schema:
@@ -1038,6 +1305,8 @@ paths:
             an authenticated administrator).
         '429':
           $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/UrlsReadFailed'
 
   /attach/{key}:
     post:
@@ -1136,7 +1405,7 @@ paths:
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '431':
-          description: Request Header Fields Too Large (the JSON payload is too big).
+          $ref: '#/components/responses/JsonTooLarge'
         '500':
           description: The configuration could not be read.
 
@@ -1159,7 +1428,7 @@ paths:
       security:
         - basicAuth: []
       parameters:
-        - $ref: '#/components/parameters/key'
+        - $ref: '#/components/parameters/ConfigKeyOrCurrent'
         - $ref: '#/components/parameters/ConfigIdHeader'
       requestBody:
         required: true
@@ -1202,7 +1471,7 @@ paths:
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '431':
-          description: Request Header Fields Too Large (the JSON payload is too big).
+          $ref: '#/components/responses/JsonTooLarge'
 
   /reminder/{key}:
     get:
@@ -1213,7 +1482,7 @@ paths:
       security:
         - basicAuth: []
       parameters:
-        - $ref: '#/components/parameters/ReminderKey'
+        - $ref: '#/components/parameters/ConfigKeyOrCurrent'
         - $ref: '#/components/parameters/ConfigIdHeader'
         - $ref: '#/components/parameters/ReminderWindowStart'
         - $ref: '#/components/parameters/ReminderWindowEnd'
@@ -1277,7 +1546,7 @@ paths:
       security:
         - basicAuth: []
       parameters:
-        - $ref: '#/components/parameters/ReminderKey'
+        - $ref: '#/components/parameters/ConfigKeyOrCurrent'
         - $ref: '#/components/parameters/ConfigIdHeader'
         - $ref: '#/components/parameters/ReminderPrivacy'
         - $ref: '#/components/parameters/NotifyTitleHeader'
@@ -1369,7 +1638,7 @@ paths:
             quota is used up or set to 0, or APPRISE_REMINDER_STORE_MAX has no
             room left. The administrator is not limited.
         '431':
-          description: Request Header Fields Too Large (the JSON payload is too big).
+          $ref: '#/components/responses/JsonTooLarge'
         '500':
           description: The reminders could not be read or saved.
   /reminder/{key}/preview:
@@ -1386,7 +1655,7 @@ paths:
       security:
         - basicAuth: []
       parameters:
-        - $ref: '#/components/parameters/ReminderKey'
+        - $ref: '#/components/parameters/ConfigKeyOrCurrent'
         - $ref: '#/components/parameters/ConfigIdHeader'
         - in: query
           name: at
@@ -1559,7 +1828,7 @@ paths:
       security:
         - basicAuth: []
       parameters:
-        - $ref: '#/components/parameters/ReminderKey'
+        - $ref: '#/components/parameters/ConfigKeyOrCurrent'
         - $ref: '#/components/parameters/ConfigIdHeader'
         - in: query
           name: country
@@ -1601,8 +1870,7 @@ paths:
                                   code:
                                     type: string
                                   name:
-                                    type: string
-                                    nullable: true
+                                    type: [string, 'null']
                   - type: object
                     required: [holidays]
                     properties:
@@ -1640,7 +1908,7 @@ paths:
       security:
         - basicAuth: []
       parameters:
-        - $ref: '#/components/parameters/ReminderKey'
+        - $ref: '#/components/parameters/ConfigKeyOrCurrent'
         - $ref: '#/components/parameters/ConfigIdHeader'
       responses:
         '200':
@@ -1684,7 +1952,7 @@ paths:
       security:
         - basicAuth: []
       parameters:
-        - $ref: '#/components/parameters/ReminderKey'
+        - $ref: '#/components/parameters/ConfigKeyOrCurrent'
         - $ref: '#/components/parameters/ConfigIdHeader'
       requestBody:
         required: true
@@ -1694,12 +1962,10 @@ paths:
               type: object
               properties:
                 reminders:
-                  type: integer
-                  nullable: true
+                  type: [integer, 'null']
                   minimum: 1
                 attach_size:
-                  type: integer
-                  nullable: true
+                  type: [integer, 'null']
                   minimum: 0
       responses:
         '200':
@@ -1729,7 +1995,7 @@ paths:
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '431':
-          description: Request Header Fields Too Large (the JSON payload is too big).
+          $ref: '#/components/responses/JsonTooLarge'
         '500':
           description: The limits could not be read or saved.
   /reminder/{key}/{id}:
@@ -1741,7 +2007,7 @@ paths:
       security:
         - basicAuth: []
       parameters:
-        - $ref: '#/components/parameters/ReminderKey'
+        - $ref: '#/components/parameters/ConfigKeyOrCurrent'
         - $ref: '#/components/parameters/ConfigIdHeader'
         - $ref: '#/components/parameters/ReminderId'
         - $ref: '#/components/parameters/ReminderPrivacy'
@@ -1784,7 +2050,7 @@ paths:
       security:
         - basicAuth: []
       parameters:
-        - $ref: '#/components/parameters/ReminderKey'
+        - $ref: '#/components/parameters/ConfigKeyOrCurrent'
         - $ref: '#/components/parameters/ConfigIdHeader'
         - $ref: '#/components/parameters/ReminderId'
         - $ref: '#/components/parameters/ReminderPrivacy'
@@ -1870,7 +2136,7 @@ paths:
             quota is used up or set to 0, or APPRISE_REMINDER_STORE_MAX has no
             room left. The administrator is not limited.
         '431':
-          description: Request Header Fields Too Large (the JSON payload is too big).
+          $ref: '#/components/responses/JsonTooLarge'
         '500':
           description: The reminders could not be read or saved.
     patch:
@@ -1884,7 +2150,7 @@ paths:
       security:
         - basicAuth: []
       parameters:
-        - $ref: '#/components/parameters/ReminderKey'
+        - $ref: '#/components/parameters/ConfigKeyOrCurrent'
         - $ref: '#/components/parameters/ConfigIdHeader'
         - $ref: '#/components/parameters/ReminderId'
         - $ref: '#/components/parameters/ReminderPrivacy'
@@ -1970,7 +2236,7 @@ paths:
             quota is used up or set to 0, or APPRISE_REMINDER_STORE_MAX has no
             room left. The administrator is not limited.
         '431':
-          description: Request Header Fields Too Large (the JSON payload is too big).
+          $ref: '#/components/responses/JsonTooLarge'
         '500':
           description: The reminders could not be read or saved.
     delete:
@@ -1984,7 +2250,7 @@ paths:
       security:
         - basicAuth: []
       parameters:
-        - $ref: '#/components/parameters/ReminderKey'
+        - $ref: '#/components/parameters/ConfigKeyOrCurrent'
         - $ref: '#/components/parameters/ConfigIdHeader'
         - $ref: '#/components/parameters/ReminderId'
       responses:
@@ -2019,7 +2285,7 @@ paths:
       security:
         - basicAuth: []
       parameters:
-        - $ref: '#/components/parameters/ReminderKey'
+        - $ref: '#/components/parameters/ConfigKeyOrCurrent'
         - $ref: '#/components/parameters/ConfigIdHeader'
         - $ref: '#/components/parameters/ReminderId'
         - $ref: '#/components/parameters/StreamQueryParam'
@@ -2041,7 +2307,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/LogResponse'
             text/event-stream:
-              schema:
+              itemSchema:
                 $ref: '#/components/schemas/StreamEvent'
         '400':
           description: >
@@ -2064,7 +2330,7 @@ paths:
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '424':
-          description: One or more notifications could not be sent.
+          $ref: '#/components/responses/DeliveryFailed'
         '500':
           description: The reminders could not be read.
         '503':
@@ -2081,7 +2347,7 @@ paths:
       security:
         - basicAuth: []
       parameters:
-        - $ref: '#/components/parameters/ReminderKey'
+        - $ref: '#/components/parameters/ConfigKeyOrCurrent'
         - $ref: '#/components/parameters/ConfigIdHeader'
         - $ref: '#/components/parameters/ReminderId'
         - $ref: '#/components/parameters/ReminderPrivacy'
@@ -2177,7 +2443,7 @@ paths:
       security:
         - basicAuth: []
       parameters:
-        - $ref: '#/components/parameters/ReminderKey'
+        - $ref: '#/components/parameters/ConfigKeyOrCurrent'
         - $ref: '#/components/parameters/ConfigIdHeader'
         - $ref: '#/components/parameters/ReminderId'
         - in: query
@@ -2365,7 +2631,7 @@ paths:
             quota is used up or set to 0, or APPRISE_REMINDER_STORE_MAX has no
             room left. The administrator is not limited.
         '431':
-          description: Request Header Fields Too Large (the JSON payload is too big).
+          $ref: '#/components/responses/JsonTooLarge'
         '500':
           description: The reminders could not be read or saved.
   /add/:
@@ -2492,6 +2758,8 @@ paths:
           description: Failed Dependency (the configuration store is not currently writable).
         '429':
           $ref: '#/components/responses/TooManyRequests'
+        '431':
+          $ref: '#/components/responses/JsonTooLarge'
         '500':
           description: Internal Error (the configuration could not be moved).
 
@@ -2549,32 +2817,17 @@ paths:
         - $ref: '#/components/parameters/ConfigIdHeaderRequired'
       responses:
         '200':
-          description: Current authentication state.
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [mode, access, username]
-                properties:
-                  mode:
-                    type: string
-                    enum: [global, assigned]
-                  access:
-                    type: string
-                    enum: [user, locked, public, disabled]
-                    description: Access selected for this configuration.
-                  username:
-                    type: string
-                    nullable: true
-            text/html:
-              schema:
-                type: string
+          $ref: '#/components/responses/AuthState'
         '400':
           description: Bad Request (missing or invalid X-Apprise-Config-ID).
         '401':
           description: Unauthorized.
         '403':
           description: Forbidden because persistent storage or authentication mode is disabled.
+        '421':
+          description: >
+            Misdirected Request. HTML is turned off by APPRISE_API_ONLY and the
+            client did not ask for JSON.
         '429':
           $ref: '#/components/responses/TooManyRequests'
     post:
@@ -2598,39 +2851,10 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              description: >
-                Access defaults to the saved mode, `user` for a new unlocked
-                record, or `locked` while APPRISE_CONFIG_LOCK is enabled.
-                Administrators may select `public` or `disabled` without
-                credentials. Configuration users repeat the saved username and
-                provide a new password. password_confirm is optional for API
-                callers.
-              properties:
-                access:
-                  type: string
-                  enum: [user, locked, public, disabled]
-                  description: Administrator-only. Configuration users must omit this field.
-                username:
-                  type: string
-                  maxLength: 255
-                password:
-                  type: string
-                  maxLength: 255
-                password_confirm:
-                  type: string
-                  maxLength: 255
+              $ref: '#/components/schemas/AuthChangeRequest'
       responses:
         '200':
-          description: Authentication set (or replaced).
-          content:
-            text/plain:
-              schema:
-                type: string
-                example: "Successfully set authentication"
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AuthChangeResponse'
+          $ref: '#/components/responses/AuthSet'
         '400':
           description: >
             Bad Request (missing/invalid JSON payload, a missing/invalid
@@ -2647,6 +2871,8 @@ paths:
             or a configuration user attempted to change the username or access.
         '429':
           $ref: '#/components/responses/TooManyRequests'
+        '431':
+          $ref: '#/components/responses/JsonTooLarge'
         '500':
           description: Internal Error (Could not write to disk).
     delete:
@@ -2664,15 +2890,7 @@ paths:
         - $ref: '#/components/parameters/KeepReminders'
       responses:
         '200':
-          description: Authentication removed.
-          content:
-            text/plain:
-              schema:
-                type: string
-                example: "Successfully removed authentication"
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AuthChangeResponse'
+          $ref: '#/components/responses/AuthRemoved'
         '400':
           description: Bad Request (missing or invalid X-Apprise-Config-ID).
         '401':
@@ -2706,8 +2924,8 @@ paths:
             x-enumNames: ["ShowSecrets", "HideSecrets"]
           required: false
           description: >
-            When set to 1, URL secrets are redacted. Template names remain
-            listed, but every name is null.
+            Set to 1 to hide URL secrets and template defaults. Omitting
+            this parameter can expose credentials.
         - in: query
           name: tag
           schema:
@@ -2737,6 +2955,8 @@ paths:
             an authenticated administrator).
         '429':
           $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/UrlsReadFailed'
 
   /resolve/:
     post:
@@ -2792,7 +3012,7 @@ paths:
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '431':
-          description: Request Header Fields Too Large (the JSON payload is too big).
+          $ref: '#/components/responses/JsonTooLarge'
 
   /qr/:
     get:
@@ -2807,11 +3027,7 @@ paths:
         - $ref: '#/components/parameters/ConfigIdHeaderRequired'
       responses:
         '200':
-          description: Apprise Mobile setup URL.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/MobileQrResponse'
+          $ref: '#/components/responses/MobileQr'
         '400':
           description: Bad Request (missing or invalid X-Apprise-Config-ID).
         '401':
@@ -2825,6 +3041,14 @@ paths:
 
 components:
   securitySchemes:
+    browserSession:
+      type: apiKey
+      in: cookie
+      name: apprise_web_auth
+      description: >
+        The browser sends this signed cookie after login. For requests
+        that do not prefer HTML, the web interface also sends
+        `X-Apprise-Web-Auth: 1`. API clients should use Basic Auth.
     basicAuth:
       type: http
       scheme: basic
@@ -2834,6 +3058,95 @@ components:
         still work without an administrator account.
 
   responses:
+    Healthy:
+      description: Server is healthy.
+      content:
+        text/plain:
+          schema:
+            type: string
+            example: "OK"
+        application/json:
+          schema:
+            $ref: '#/components/schemas/StatusResponse'
+
+    Unhealthy:
+      description: Expectation Failed (Configuration or Permission issues).
+      content:
+        text/plain:
+          schema:
+            type: string
+            example: "CONFIG_PERMISSION_ISSUE"
+        application/json:
+          schema:
+            $ref: '#/components/schemas/StatusResponse'
+
+    MobileQr:
+      description: Apprise Mobile setup URL.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/MobileQrResponse'
+
+    AuthState:
+      description: Current authentication state.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [mode, access, username]
+            properties:
+              mode:
+                type: string
+                enum: [global, assigned]
+              access:
+                type: string
+                enum: [user, locked, public, disabled]
+                description: Access selected for this configuration.
+              username:
+                type: [string, 'null']
+        text/html:
+          schema:
+            type: string
+
+    AuthSet:
+      description: Authentication set (or replaced).
+      content:
+        text/plain:
+          schema:
+            type: string
+            example: "Successfully set authentication"
+        application/json:
+          schema:
+            $ref: '#/components/schemas/AuthChangeResponse'
+
+    AuthRemoved:
+      description: Authentication removed.
+      content:
+        text/plain:
+          schema:
+            type: string
+            example: "Successfully removed authentication"
+        application/json:
+          schema:
+            $ref: '#/components/schemas/AuthChangeResponse'
+
+    UrlsReadFailed:
+      description: >
+        Internal Server Error (the configuration could not be read). The
+        JSON body still carries `error`, with empty `tags` and `urls`.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/JsonUrlsResponse'
+
+    DeliveryFailed:
+      description: >
+        One or more notifications could not be sent. A live event stream
+        answers 200 instead and reports this in its `result` event.
+
+    JsonTooLarge:
+      description: The JSON request body exceeds the server limit.
+
     TooManyRequests:
       description: >
         Too Many Requests. The reverse proxy has temporarily limited this
@@ -2876,7 +3189,7 @@ components:
         Configuration key (letters and numbers of any language, _, -). Up to
         128 bytes of UTF-8: 128 plain letters, or fewer with letters outside of
         ASCII. Combining marks, as in Hindi and Thai, are not accepted.
-    ReminderKey:
+    ConfigKeyOrCurrent:
       in: path
       name: key
       required: true
@@ -2947,11 +3260,9 @@ components:
         type: string
         enum: [trace, debug, info, warning, error, critical]
       description: >
-        How much detail to report back about the delivery. `debug` and `trace`
-        may expose a saved configuration, so stateful calls allow them only for
-        administrators or configurations with `user` access. Calls using
-        `locked`, `public`, or `disabled` access receive no more than `info`.
-        Stateless calls allow every level because the caller supplies the URLs.
+        Delivery log detail. `debug` and `trace` can include URLs and passwords.
+        For saved configurations, callers without read access receive at most
+        `info`. Stateless calls support all levels.
 
     RecursionHeader:
       in: header
@@ -3042,6 +3353,58 @@ components:
         notification progress; `%2B` is also accepted. This matches other
         Apprise boolean options and is equivalent to sending
         `Accept: text/event-stream`.
+    FieldMappingQuery:
+      in: query
+      name: mapping
+      style: form
+      explode: true
+      schema:
+        type: object
+        additionalProperties:
+          type: string
+      required: false
+      description: >
+        Rename the fields a third-party tool sends, before they are read. Each
+        rule is a query argument that starts with a colon. `:subject=title`
+        moves `subject` to `title`, `:subject=` removes it, and `:body=text`
+        sets a field to a fixed value. A source may be a path into the payload,
+        such as `:event.title=title` or `:items[0].title=title`, at most
+        APPRISE_WEBHOOK_MAPPING_MAX_DEPTH steps deep.
+      example:
+        ':subject': title
+        ':payload': body
+    NotificationIndexHeader:
+      in: header
+      name: X-Apprise-Notification-Index
+      schema:
+        type: string
+        pattern: '^(0|[1-9][0-9]{0,9})$'
+      required: false
+      description: >
+        Select one saved entry by its position in /json/urls, starting at 0.
+        Any supplied tag must match the entry. With explicit URLs the server
+        ignores both selection headers.
+        An invalid position, or one that no longer exists, returns 400.
+    NotificationFingerprintHeader:
+      in: header
+      name: X-Apprise-Notification-Fingerprint
+      schema:
+        type: string
+        pattern: '^[0-9a-f]{64}$'
+      required: false
+      description: >
+        For saved configurations, send the `fingerprint` from /json/urls
+        with X-Apprise-Notification-Index. A missing index or a changed
+        entry returns 400.
+    StatusForce:
+      in: query
+      name: force
+      schema:
+        type: string
+      required: false
+      description: >
+        When present, run the health checks again instead of reusing the
+        last result.
 
   schemas:
     NotificationType:
@@ -3055,8 +3418,7 @@ components:
       default: info
 
     NotificationFormat:
-      type: string
-      nullable: true
+      type: [string, 'null']
       description: >-
         Text format of the message body. If omitted, no
         format is applied and the content is passed through untouched
@@ -3068,6 +3430,7 @@ components:
         - markdown
         - html
         - ""
+        - null
 
     StatusResponse:
       type: object
@@ -3116,6 +3479,9 @@ components:
               type: boolean
             details:
               type: array
+              description: >-
+                `OK`, or each problem found: CONFIG_PERMISSION_ISSUE,
+                ATTACH_PERMISSION_ISSUE or STORE_PERMISSION_ISSUE.
               items:
                 type: string
         reminders_enabled:
@@ -3202,12 +3568,10 @@ components:
                   The same fields with every entry /details marks as private
                   hidden; given whenever `fields` is.
               service:
-                type: string
-                nullable: true
+                type: [string, 'null']
                 description: The service's name, or null when it cannot be loaded.
               id:
-                type: string
-                nullable: true
+                type: [string, 'null']
                 description: >
                   The ID /json/urls gives the same URL in a configuration; only
                   when `valid` is true.
@@ -3344,8 +3708,7 @@ components:
           type: boolean
           default: true
         last:
-          type: object
-          nullable: true
+          type: [object, 'null']
           description: >
             On a PUT or PATCH, null clears how the last send went. The result
             as it was listed clears it only while it is still the latest; a
@@ -3361,9 +3724,8 @@ components:
         type:
           $ref: '#/components/schemas/NotificationType'
         format:
-          type: string
-          nullable: true
-          enum: [text, markdown, html, ""]
+          type: [string, 'null']
+          enum: [text, markdown, html, "", null]
           description: >
             The message format. Left out or null uses APPRISE_DEFAULT_FORMAT;
             an empty string sends the body as it is.
@@ -3374,6 +3736,7 @@ components:
             of its tags. `tags` is accepted the same way. At most 1000
             characters once joined.
           oneOf:
+            - type: 'null'
             - type: string
             - type: array
               items:
@@ -3408,15 +3771,14 @@ components:
             is removed.
             URLs named this way count toward APPRISE_REMINDER_URLS_MAX like
             any other.
-          nullable: true
           oneOf:
             - type: string
             - type: array
               items:
                 type: string
+            - type: 'null'
         template:
-          type: object
-          nullable: true
+          type: [object, 'null']
           maxProperties: 256
           additionalProperties:
             oneOf:
@@ -3431,8 +3793,7 @@ components:
         when:
           $ref: '#/components/schemas/ReminderWhen'
         start:
-          type: string
-          nullable: true
+          type: [string, 'null']
           description: >
             A local date and time, as `YYYY-MM-DD` with an optional `hh`,
             `hh:mm` or `hh:mm:ss`. A repeating reminder's own times start
@@ -3441,8 +3802,7 @@ components:
             offset is converted first), and may give just `hh:mm` or
             `hh:mm:ss`, saved on the holiday's next date. One already passed changes nothing.
         until:
-          type: string
-          nullable: true
+          type: [string, 'null']
           description: >
             A local date and time after which nothing more is sent. One before
             the start (a holiday's start year) is refused. A reminder with
@@ -3450,8 +3810,7 @@ components:
             next set to null and answered with a 202. A schedule that falls on
             no date at all, such as February 30, is refused.
         count:
-          type: integer
-          nullable: true
+          type: [integer, 'null']
           minimum: 1
           maximum: 1000000
           description: Stop after this many times, counting ones skipped as late and failed sends.
@@ -3488,8 +3847,7 @@ components:
               - type: string
               - type: object
         nudges:
-          type: array
-          nullable: true
+          type: [array, 'null']
           maxItems: 10
           description: >
             Extra messages sent before or after each time the reminder is
@@ -3504,8 +3862,7 @@ components:
           items:
             $ref: '#/components/schemas/ReminderNudgeInput'
         language:
-          type: string
-          nullable: true
+          type: [string, 'null']
           example: fr
           description: >
             The reminder's language, which the titles of its nudges are written
@@ -3550,7 +3907,6 @@ components:
           default: info
           description: Always the nudge's own; the reminder's type is not used.
         tag:
-          nullable: true
           description: >
             Which services to send to, written like a reminder's. A nudge with
             a `tag` or `urls` uses only those; one with neither goes where its
@@ -3558,6 +3914,7 @@ components:
             services. On its own, null counts as left out. `tags` is accepted
             the same way.
           oneOf:
+            - type: 'null'
             - type: string
             - type: array
               items:
@@ -3567,13 +3924,13 @@ components:
                     items:
                       type: string
         urls:
-          nullable: true
           description: >
             Apprise URLs to send to, written like a reminder's, so `@<id>` and
             `@<ref>` can name one this configuration's reminders or their nudges hold. Without a `tag` they are sent to alone; with `tag` set to null
             or empty, the configuration's untagged services are as well. They
             count toward APPRISE_REMINDER_URLS_MAX with the reminder's own.
           oneOf:
+            - type: 'null'
             - type: string
             - type: array
               items:
@@ -3598,12 +3955,10 @@ components:
                 type: string
               description: One reference per entry in `urls`, as for a reminder. Only present when it holds URLs.
             next:
-              type: integer
-              nullable: true
+              type: [integer, 'null']
               description: When it is next due, as a UNIX timestamp. Null when nothing is left.
             last:
-              type: object
-              nullable: true
+              type: [object, 'null']
               description: How its most recent send went, with the same fields as a reminder's `last`.
 
     ReminderInput:
@@ -3826,12 +4181,10 @@ components:
               type: integer
               description: How many times it has been due.
             next:
-              type: integer
-              nullable: true
+              type: [integer, 'null']
               description: When it is next due, as a UNIX timestamp. Null when nothing is left.
             last:
-              type: object
-              nullable: true
+              type: [object, 'null']
               description: How the most recent send went.
               properties:
                 at:
@@ -3942,17 +4295,14 @@ components:
           type: object
           properties:
             saved:
-              type: boolean
-              nullable: true
+              type: [boolean, 'null']
               description: Whether a configuration is saved; null when that could not be told.
             access:
-              type: string
-              nullable: true
+              type: [string, 'null']
               description: Its access setting, `unreadable` when it could not be read, or null without one.
             last_used:
-              type: string
+              type: [string, 'null']
               format: date-time
-              nullable: true
               description: When the configuration was last used.
         versions:
           type: object
@@ -3960,8 +4310,7 @@ components:
             The versions of apprise-api, apprise, dateblock, holidays, python
             and tzdata (the timezone database, null when unknown).
           additionalProperties:
-            type: string
-            nullable: true
+            type: [string, 'null']
         reminder:
           type: object
           description: >
@@ -3974,8 +4323,7 @@ components:
             `json://`), and each attachment only its `size` or its address's
             scheme.
         upcoming:
-          type: array
-          nullable: true
+          type: [array, 'null']
           items:
             type: string
             format: date-time
@@ -3990,13 +4338,42 @@ components:
           type: string
           description: The field that could not be accepted.
 
+    Password:
+      type: string
+      format: password
+      writeOnly: true
+      maxLength: 255
+
+    AuthChangeRequest:
+      type: object
+      description: >
+        Access defaults to the saved mode, `user` for a new configuration,
+        or `locked` when APPRISE_CONFIG_LOCK is enabled. Administrators can
+        select `public` or `disabled` without credentials. Configuration
+        users must repeat their username and supply a new password.
+      properties:
+        access:
+          type: string
+          enum: [user, locked, public, disabled]
+          description: Only administrators may send this field.
+        username:
+          type: string
+          maxLength: 255
+        password:
+          $ref: '#/components/schemas/Password'
+        password_confirm:
+          $ref: '#/components/schemas/Password'
+          description: Repeat the new password. Required for configuration users signed in through the browser.
+        current_password:
+          $ref: '#/components/schemas/Password'
+          description: Required for configuration users signed in through the browser.
+
     AuthChangeResponse:
       type: object
       required: [error, auth_state]
       properties:
         error:
-          type: string
-          nullable: true
+          type: [string, 'null']
           description: Null on success, otherwise why the change was refused.
         auth_state:
           type: string
@@ -4035,8 +4412,7 @@ components:
       type: object
       properties:
         error:
-          type: string
-          nullable: true
+          type: [string, 'null']
         details:
           type: array
           description: A list of log entries [Level, Date, Message].
@@ -4046,13 +4422,23 @@ components:
               type: string
 
     StreamEvent:
-      type: string
+      type: object
+      required: [event, data]
+      properties:
+        event:
+          type: string
+          enum: [log, result, error]
+        data:
+          type: string
+          contentMediaType: application/json
+          description: The event's fields as JSON, listed below.
       description: >
-        A Server-Sent Events response. Each event has an `event: <name>`
-        line, a `data: <json>` line, and a blank line. It contains zero or
-        more `log` events followed by one `result` or `error` event. Slow
-        clients keep 2 MB in memory and use up to 256 MB of automatically
-        cleaned temporary storage by default. A storage limit or failure does
+        One Server-Sent Event. Each event has an `event: <name>` line, a
+        `data: <json>` line, and a blank line. The stream opens with a
+        `: connected` comment and sends a `: heartbeat` comment while idle.
+        It contains zero or more `log` events followed by one `result` or
+        `error` event. Slow clients keep 2 MB in memory and use up to 256 MB of
+        automatically cleaned temporary storage by default. A storage limit or failure does
         not stop notification delivery; the stream reports it as an `ERROR`
         log and continues when space is available:
           - `log`: `{"level": string, "asctime": string, "message": string,
@@ -4064,12 +4450,9 @@ components:
             "PARTIAL", "TIMEOUT") once every service has finished.
           - `error`: `{"message": string}` - sent instead of `result` if
             notification processing raised unexpectedly.
-      example: |
+      example:
         event: log
-        data: {"level": "INFO", "asctime": "2025-01-01 12:00:00,000", "message": "Sent to Telegram", "service": "Telegram"}
-
-        event: result
-        data: {"status": "SUCCESS"}
+        data: '{"level": "INFO", "asctime": "2025-01-01 12:00:00,000", "message": "Sent to Telegram", "service": "Telegram"}'
 
     # JSON Request
     StatelessNotificationRequest:
@@ -4305,6 +4688,9 @@ components:
     JsonUrlsResponse:
       type: object
       properties:
+        error:
+          type: string
+          description: Present when the configuration could not be read.
         tags:
           type: array
           description: Bare tag names available in this configuration.
@@ -4319,8 +4705,7 @@ components:
       type: object
       properties:
         id:
-          type: string
-          nullable: true
+          type: [string, 'null']
           description: >
             Null while a URL is still waiting on a template value; it cannot
             be worked out until the service is built.
@@ -4344,8 +4729,7 @@ components:
             It comes from the same read as `url`, so with privacy=0 the two
             always describe the same entry.
         fingerprint:
-          type: string
-          nullable: true
+          type: [string, 'null']
           description: >
             A fixed-length value that changes whenever this entry's full URL
             or its template defaults change. It tells nothing about the URL
@@ -4375,8 +4759,7 @@ components:
             empty when the URL uses no template names, the configuration is
             not YAML, or templates are disabled.
           additionalProperties:
-            type: string
-            nullable: true
+            type: [string, 'null']
           example:
             recipient: default@example.com
             smtpserver: null

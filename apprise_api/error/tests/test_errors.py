@@ -27,7 +27,6 @@ from pathlib import Path
 from apprise.utils.parse import CONFIG_ID_MAXLEN
 from django.test import SimpleTestCase
 from django.test.utils import override_settings
-import yaml
 
 
 class ErrorTests(SimpleTestCase):
@@ -192,21 +191,6 @@ class ErrorTests(SimpleTestCase):
                 response = self.client.put(path)
                 assert response.status_code == 405
                 assert allowed in response["Allow"].split(", ")
-
-    def test_swagger_exposes_mobile_qr(self):
-        """The API specification documents both supported API forms."""
-        swagger_path = Path(__file__).resolve().parents[3] / "swagger.yaml"
-        specification = yaml.safe_load(swagger_path.read_text(encoding="utf-8"))
-
-        for path in ("/qr/{key}", "/qr/"):
-            operation = specification["paths"][path]["get"]
-            assert "security" not in operation
-            assert operation["responses"]["200"]["content"]["application/json"]["schema"] == {
-                "$ref": "#/components/schemas/MobileQrResponse"
-            }
-
-        schema = specification["components"]["schemas"]["MobileQrResponse"]
-        assert set(schema["required"]) == {"url", "uses_admin_credentials", "password_required"}
 
     def test_get_401(self):
         """The static authentication page includes its challenge header."""

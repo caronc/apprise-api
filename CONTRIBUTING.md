@@ -43,7 +43,7 @@ GitHub Actions runs the tests, the lint checks and a Docker test build on your P
 
 - Prefer small, well-scoped pull requests.
 - Include tests when practical, especially for behavioural changes.
-- If you add or change an endpoint, update `swagger.yaml` to match.
+- If you add or change an endpoint, update `openapi.yaml` to match.
 - If people will notice the change, update the [documentation](https://github.com/caronc/apprise-docs) too.
 
 ## Need Help?

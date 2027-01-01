@@ -67,7 +67,7 @@ dev = [
   "ruff==0.15.8",
   "djlint==1.54.17",
   "jsbeautifier",
-  "openapi-spec-validator",
+  "openapi-spec-validator>=0.8.2",
   "tox",
   "mock",
   "playwright",

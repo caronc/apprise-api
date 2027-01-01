@@ -45,7 +45,7 @@ Then use these in place of `tox`:
 | `tox -e translations` | `python scripts/translations.py` |
 
 The tox lint and format tasks also cover the web page templates.
-`tox -e lint` checks `swagger.yaml` too, and `tox -e format` tidies the CSS.
+`tox -e lint` checks `openapi.yaml` too, and `tox -e format` tidies the CSS.
 
 ## Running the Server
 
@@ -130,12 +130,19 @@ only the container has.
 
 ### Browsing the API
 
-The API is described in `swagger.yaml`. To read your copy in Swagger UI at
-<http://localhost:8001/>:
+Run the following command from the repository root to view
+[`openapi.yaml`](openapi.yaml) in [Swagger UI](http://127.0.0.1:8001/).
 
 ```bash
-docker compose -f docker-compose.swagger.yml up
+docker compose -f docker-compose.openapi.yml up
 ```
+
+The viewer listens on the loopback interface. Set `SWAGGER_PORT` to change
+the port. Start Apprise Server separately to send requests.
+If the viewer still shows an older copy after an edit, stop it and run
+`docker compose -f docker-compose.openapi.yml up --force-recreate`.
+
+Validate the OpenAPI 3.2 document with `python -m openapi_spec_validator openapi.yaml`.
 
 ## Running Tests
 
@@ -173,7 +180,7 @@ tox -e format  # fix what can be fixed automatically
 | ------- | ---- |
 | Python code | [Ruff](https://docs.astral.sh/ruff/) |
 | Web page templates | [djLint](https://djlint.com/) |
-| `swagger.yaml` | openapi-spec-validator |
+| `openapi.yaml` | openapi-spec-validator |
 | CSS (`tox -e format` only) | css-beautify |
 
 ## Translations
@@ -247,7 +254,7 @@ Only missing or outdated catalogs are compiled, so starts stay fast.
 The API release version is defined once in `apprise_api/core/version.py`.
 Update `__version__` there when preparing a release. Python package metadata,
 the web UI, webhook user agents, and the TerraMaster package builder all use
-that value. The `info.version` in `swagger.yaml` must be updated to match
+that value. The `info.version` in `openapi.yaml` must be updated to match
 (a test checks this).
 
 Keep the module free of imports: Docker and native source installs copy or

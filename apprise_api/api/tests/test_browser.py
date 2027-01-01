@@ -2303,6 +2303,8 @@ class PageBrowserTests(BrowserTestCase):
             "([start, end]) => reminderCalendar.changeView('list', {start: new Date(start), end: new Date(end)})",
             [(now - 5 * 86400) * 1000, (now + 5 * 86400) * 1000],
         )
+        # A custom range does not load its own reminders, so ask for them
+        self.page.evaluate("reminderCalendar.refetchEvents()")
         self.settle()
         days = self.page.locator("#reminder-calendar .reminder-calendar-day")
         past = self.page.locator("#reminder-calendar .reminder-calendar-day[data-past]")
@@ -2375,6 +2377,8 @@ class PageBrowserTests(BrowserTestCase):
             "([start, end]) => reminderCalendar.changeView('list', {start: new Date(start), end: new Date(end)})",
             [(now - 5 * 86400) * 1000, (now + 5 * 86400) * 1000],
         )
+        # A custom range does not load its own reminders, so ask for them
+        self.page.evaluate("reminderCalendar.refetchEvents()")
         self.settle()
         button = self.page.locator("#reminder-days-toggle")
         headers = self.page.locator("#reminder-calendar .reminder-calendar-day-header")

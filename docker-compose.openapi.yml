@@ -1,0 +1,12 @@
+services:
+  swagger-ui:
+    image: swaggerapi/swagger-ui:v5.36.0
+    ports:
+      - "127.0.0.1:${SWAGGER_PORT:-8001}:8080"
+    environment:
+      SWAGGER_JSON: /docs/openapi.yaml
+      # Keep the local specification out of the online validator.
+      VALIDATOR_URL: none
+      CORS: "false"
+    volumes:
+      - ./openapi.yaml:/docs/openapi.yaml:ro
