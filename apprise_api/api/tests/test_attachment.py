@@ -32,7 +32,6 @@ from tempfile import TemporaryDirectory
 from unittest import mock
 from unittest.mock import mock_open, patch
 
-from apprise.utils.pathfilter import PathRuleKind
 from apprise.utils.urlfilter import AppriseURLFilter
 from django.conf import settings
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -1494,13 +1493,13 @@ class LocalFileDisclosureTests(LocalFileFixtureMixin, SimpleTestCase):
 
     def test_stored_configuration_follows_allowed_paths(self):
         """Services from a stored configuration only name files on this server when allowed."""
-        for allowed, expected in (("", ()), (" , ", ()), ("*", ((None, PathRuleKind.ANY),))):
+        for allowed, expected in (("", False), (" , ", False), ("*", True)):
             with self.settings(APPRISE_ALLOW_PATHS=allowed):
                 a_obj = utils.config_apprise("json://localhost", "text", utils.new_asset())
 
             # Both the URLs and the configuration they came from follow the setting
-            self.assertEqual(a_obj.asset.path_filter.allow_rules, expected)
-            self.assertEqual(a_obj.services[0].asset.path_filter.allow_rules, expected)
+            self.assertEqual(a_obj.asset.path_filter.is_allowed(__file__), expected)
+            self.assertEqual(a_obj.services[0].asset.path_filter.is_allowed(__file__), expected)
 
     def test_stored_configuration_includes_server_files_when_allowed(self):
         """A stored configuration can only include a file from an allowed folder.

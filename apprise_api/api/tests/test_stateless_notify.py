@@ -22,10 +22,11 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 # THE SOFTWARE.
 import json
+import os
+from tempfile import TemporaryDirectory
 from unittest import mock
 
 import apprise
-from apprise.utils.pathfilter import PathRuleKind
 from django.core.exceptions import RequestDataTooBig
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.http import UnreadablePostError
@@ -742,15 +743,43 @@ class StatelessNotifyTests(SimpleTestCase):
 
     @override_settings(APPRISE_STATELESS_URLS="json://localhost")
     @mock.patch("apprise.Apprise.notify", autospec=True)
-    def test_notify_default_urls_may_name_server_files(self, mock_notify):
-        """URLs the administrator defined may still name files on this server."""
+    def test_notify_default_urls_follow_the_path_rules(self, mock_notify):
+        """APPRISE_STATELESS_URLS may only name files APPRISE_ALLOW_PATHS allows."""
         mock_notify.return_value = notify_result(True)
 
-        response = self.client.post("/notify", {"body": "test"})
-        assert response.status_code == 200
+        for allowed, expected in (("", False), ("*", True)):
+            with self.settings(APPRISE_ALLOW_PATHS=allowed):
+                response = self.client.post("/notify", {"body": "test"})
+            assert response.status_code == 200
+            assert mock_notify.call_args[0][0].asset.path_filter.is_allowed(__file__) == expected
 
-        # Any folder is allowed for them, even with APPRISE_ALLOW_PATHS empty
-        assert mock_notify.call_args[0][0].asset.path_filter.allow_rules == ((None, PathRuleKind.ANY),)
+    def test_notify_default_urls_template_needs_an_allowed_folder(self):
+        """A default URL's local template is refused outside the allowed folders.
+
+        - No folder allowed, or a rejected one, refuses the URL
+        - The folder holding the template lets it send
+        """
+        with TemporaryDirectory() as tmpdir:
+            path = os.path.join(tmpdir, "template.json")
+            with open(path, "w") as stream:
+                stream.write("{}")
+
+            for allowed, rejected, status, sent in (
+                ("", "", 400, 0),
+                ("*", tmpdir, 400, 0),
+                (tmpdir, "", 200, 1),
+            ):
+                with (
+                    self.settings(
+                        APPRISE_STATELESS_URLS=f"workflows://host:443/wf/sig/?template=file://{path}",
+                        APPRISE_ALLOW_PATHS=allowed,
+                        APPRISE_REJECT_PATHS=rejected,
+                    ),
+                    mock.patch("apprise.Apprise.notify", return_value=notify_result(True)) as mock_notify,
+                ):
+                    response = self.client.post("/notify", {"body": "test"})
+                assert response.status_code == status
+                assert mock_notify.call_count == sent
 
     @override_settings(APPRISE_ALLOW_PATHS="*")
     @mock.patch("apprise.Apprise.notify", autospec=True)
@@ -760,7 +789,7 @@ class StatelessNotifyTests(SimpleTestCase):
 
         response = self.client.post("/notify", {"urls": "json://localhost", "body": "test"})
         assert response.status_code == 200
-        assert mock_notify.call_args[0][0].asset.path_filter.allow_rules == ((None, PathRuleKind.ANY),)
+        assert mock_notify.call_args[0][0].asset.path_filter.is_allowed(__file__)
 
     @override_settings(APPRISE_STATELESS_URLS="mailto://user:pass@localhost")
     @mock.patch("apprise.Apprise.notify")

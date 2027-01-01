@@ -4069,15 +4069,9 @@ def clean_notify_body_format(request, content, key=None):
     )
 
 
-def build_notify_asset(request, body_format, persistent, admin_urls=False):
-    """Build the common Apprise asset and validate recursion once.
-
-    - ``admin_urls``: the URLs are the administrator's own, so they may name
-      any file on this server that APPRISE_REJECT_PATHS does not refuse.
-    """
+def build_notify_asset(request, body_format, persistent):
+    """Build the common Apprise asset and validate recursion once."""
     kwargs = notify_asset_kwargs(body_format, persistent)
-    if admin_urls:
-        kwargs["allow_path"] = "*"
 
     recursion = request.headers.get("X-Apprise-Recursion-Count", 0)
     try:
@@ -4341,9 +4335,7 @@ class StatelessNotifyView(View):
         if refused is not None:
             return refused
 
-        # URLs the administrator defined may name files on this server
-        admin_urls = bool(not content.get("urls") and settings.APPRISE_STATELESS_URLS)
-        if admin_urls:
+        if not content.get("urls") and settings.APPRISE_STATELESS_URLS:
             # fallback to settings.APPRISE_STATELESS_URLS if no urls were
             # defined
             content["urls"] = settings.APPRISE_STATELESS_URLS
@@ -4401,8 +4393,6 @@ class StatelessNotifyView(View):
             request,
             body_format,
             persistent=settings.APPRISE_STATELESS_STORAGE,
-            # The administrator's own URLs may name files on this server
-            admin_urls=admin_urls,
         )
         if invalid is not None:
             return invalid
